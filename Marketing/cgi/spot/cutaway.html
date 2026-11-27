@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<!--
+  Maios „Cutaway“-Spot (three.js 0.170, 1080x1920, deterministisch).
+  Methode nach Cutaway (github.com/Nyxera0x/cutaway, MIT, © 2026 Nyxera0x; Kit aus whaleyxbt/claude-motion, MIT):
+  ein Objekt, das sich auf Knopfdruck selbst zerlegt, jede Einstellung mit eigener Kamera, Zusammenbau am Ende.
+  Maios-Unterschied (Regel „Produkt nie erfinden“): Cutaway baut das Objekt frei in Code nach. Hier ist jedes Teil ein
+  RELIEF AUS EINEM ECHTEN FREISTELLER: der Umriss des Fotos wird zu einem Körper mit Tiefe extrudiert, auf der Vorderseite
+  liegt das echte Shopfoto. Von vorn sieht man also genau das Produkt, beim Drehen der Kamera (±30°) bekommt es Tiefe.
+  Keine erfundenen Innenteile: zerlegt wird nur, was auf Shopfotos zu sehen ist bzw. in products.json steht.
+  Ablauf: Held 3/4 + Hook → Tipp auf das Teil → Teil löst sich (eigene Kamera) → Zubehör fliegt ein (Kamerafahrt) →
+  Nahaufnahme mit Etiketten → Zusammenbau → Endkarte in derselben Ansicht wie Bild 0 (Loop).
+  Schnittstelle für render_spot.mjs: window.__ready, window.__dauer, window.__frame(t), window.__events
+  Messmodus ("mess": true in der Konfiguration): reine Vorderansicht, magenta Grund, ohne Texte – für form_check.py.
+  Aufruf: node Marketing/cgi/spot/render_spot.mjs Marketing/cgi/spot/58_mini-massagepistole_cutaway.json --seite Marketing/cgi/spot/cutaway.html --out x.mp4
+-->
+<script type="importmap">{"imports":{"three":"/Marketing/cgi/node_modules/three/build/three.module.js"}}</script>
+<style>
+@font-face{font-family:'Inter';src:url(/schriften/inter-latin.woff2) format('woff2');font-weight:400 800;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Inter';src:url(/schriften/inter-latin-ext.woff2) format('woff2');font-weight:400 800;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Marcellus';src:url(/schriften/marcellus-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+FEFF,U+FFFD}
+:root{--ink:#F5F0E6;--gold:#D8B56C;--gold-hell:#E4C077;--grau:#B9AFA2}
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#0D0C0B}
+#bg,#gl,#korn,#linien{position:absolute;left:0;top:0;width:1080px;height:1920px}
+#korn{opacity:.06;mix-blend-mode:overlay;z-index:8;pointer-events:none}
+#linien{z-index:4;pointer-events:none}
+#ov{position:absolute;inset:0;z-index:5;pointer-events:none;font-family:Inter,sans-serif;-webkit-font-smoothing:antialiased;color:var(--ink)}
+.pill{position:absolute;top:200px;height:60px;border-radius:30px;padding:0 24px;font-size:30px;font-weight:700;display:flex;align-items:center;white-space:nowrap;box-sizing:border-box}
+.pw{left:50px;background:var(--ink);color:#151311}
+.pp{background:rgba(20,18,16,.6);color:var(--ink);border:2px solid rgba(245,240,230,.75)}
+#hook{position:absolute;left:56px;top:298px;font-size:68px;font-weight:800;letter-spacing:-.025em;white-space:nowrap;line-height:1.05}
+#hook .w{display:inline-block;white-space:pre}
+#zeile{position:absolute;left:58px;top:390px;font-size:42px;font-weight:600;color:var(--gold-hell);white-space:nowrap}
+.eti{position:absolute;white-space:nowrap}
+.eti .nr{font-size:28px;font-weight:700;letter-spacing:.2em;color:var(--gold);font-variant-numeric:tabular-nums}
+.eti .name{font-size:46px;font-weight:800;letter-spacing:-.015em;line-height:1.1}
+.eti .sub{font-size:32px;font-weight:600;color:var(--grau);margin-top:2px;white-space:pre}
+.eti.rechts{text-align:right}
+.klein .nr{font-size:28px}.klein .name{font-size:36px}
+#tipp{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:4px solid var(--gold-hell);box-sizing:border-box}
+#ende{position:absolute;left:0;right:0;top:1130px;text-align:center}
+#ende .ename{font-size:48px;font-weight:800;letter-spacing:-.02em;max-width:820px;margin:0 auto;line-height:1.15}
+#ende .epreis{font-family:Marcellus,serif;font-size:140px;line-height:1.05;color:var(--gold-hell);margin-top:8px}
+#ende .evers{font-size:30px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#CFC4B0;margin-top:14px}
+#ende .ecta{display:inline-block;margin-top:28px;font-size:36px;font-weight:800;padding:18px 46px;border-radius:50px;background:var(--gold);color:#13100B}
+</style>
+</head>
+<body>
+<canvas id="bg" width="1080" height="1920"></canvas>
+<div id="gl"></div>
+<svg id="linien" viewBox="0 0 1080 1920"></svg>
+<div id="ov">
+  <div class="pill pw" id="pw">Werbung</div><div class="pill pp" id="pp"></div>
+  <div id="hook"></div><div id="zeile"></div>
+  <div id="tipp"></div>
+  <div id="etis"></div>
+  <div id="ende"><div class="ename" id="ename"></div><div class="epreis" id="epreis"></div><div class="evers" id="evers"></div><div class="ecta" id="ecta"></div></div>
+</div>
+<canvas id="korn" width="540" height="960"></canvas>
+<script type="module">
+try {
+Promise.all([import('three'), import('./lib/effekte.js')]).then(async ([THREE, FX]) => {
+try {
+// ---------------------------------------------------------------- Werkzeuge
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, x) => a + (b - a) * x;
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const eio = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const eout = x => 1 - Math.pow(1 - x, 3);
+const sio = x => 0.5 - Math.cos(Math.PI * x) / 2;
+// Einrasten: schnell hinein, 1,5 % zu weit, sofort zurück – mechanisch, nicht wie Gummi (Lemo-Opuscar „Teardown“: nichts federt, was nicht aus Gummi ist)
+const einrasten = x => x < 0.8 ? 1.015 * eio(x / 0.8) : lerp(1.015, 1, sio((x - 0.8) / 0.2));
+const rad = d => d * Math.PI / 180;
+const $ = id => document.getElementById(id);
+const zeige = (el, a) => { el.style.opacity = a; el.style.visibility = a > 0.001 ? 'visible' : 'hidden'; };
+
+const qs = new URLSearchParams(location.search);
+const CFG = await (await fetch(qs.get('cfg'))).json();
+const A = CFG.assets, MESS = CFG.mess === true;
+
+// Name, Preis, Lieferbarkeit gegen products.json (Regel: Angaben nur aus dem Stamm)
+{
+  const P = (await (await fetch('/products.json')).json()).find(p => Number(p.id) === Number(CFG.produkt));
+  if (!P) throw new Error('Produkt fehlt in products.json');
+  if (P.inStock === false) throw new Error('Produkt ist nicht lieferbar (inStock false)');
+  const soll = P.price.toFixed(2).replace('.', ',') + ' €';
+  if (CFG.ende.preis !== soll) throw new Error(`Preis ${CFG.ende.preis} passt nicht zu products.json (${soll})`);
+  if (CFG.ende.name !== P.name) throw new Error(`Name ${CFG.ende.name} passt nicht zu products.json (${P.name})`);
+}
+
+// ---------------------------------------------------------------- Zeitplan (Takte auf den Schlag)
+const B = CFG.schlag;
+const T = {};
+T.tipp = (CFG.takte?.tipp ?? 1.5) * B;            // Tipp-Ring auf dem Teil
+T.los0 = T.tipp + 0.18; T.los1 = T.los0 + 0.9;      // Teil löst sich
+T.expl = (CFG.takte?.explosion ?? 6) * B;           // Zubehör fliegt ein
+T.nah = (CFG.takte?.nah ?? 11) * B;                 // Nahaufnahme mit Etiketten
+T.zus = (CFG.takte?.zusammen ?? 15) * B;            // Zusammenbau (Nahaufnahme 4 Takte: Etiketten lesbar)
+T.ende = T.zus + 0.9;
+const DAUER = T.ende + (CFG.ende.dauer || 2.8);
+
+// ---------------------------------------------------------------- Renderer, Szene, Licht
+const W = 1080, H = 1920;
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1); renderer.setSize(W, H);
+renderer.toneMapping = THREE.NeutralToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.setClearColor(MESS ? 0xff00ff : 0x000000, MESS ? 1 : 0);
+$('gl').appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(MESS ? 4 : 28, W / H, 1, 60000);
+scene.add(new THREE.HemisphereLight(0xfff4e6, 0x2a2118, MESS ? 2.2 : 1.25));
+const key = new THREE.DirectionalLight(0xfff1dd, MESS ? 0 : 2.6); key.position.set(-700, 1000, 1200); scene.add(key);
+const rim = new THREE.DirectionalLight(0xffd9a0, MESS ? 0 : 3.4); rim.position.set(1100, 500, -500); scene.add(rim);
+const fill = new THREE.DirectionalLight(0xffffff, MESS ? 0 : 0.6); fill.position.set(700, -200, 900); scene.add(fill);
+
+// ---------------------------------------------------------------- Relief aus Freisteller
+const lade = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Bild fehlt: ' + src)); i.src = src; });
+const DIRS = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];   // im Uhrzeigersinn (y nach unten)
+function kontur(mask, w, h) {   // Moore-Nachbarschaft: äußerer Umriss der ersten Fläche
+  let s = -1; for (let i = 0; i < w * h; i++) if (mask[i]) { s = i; break; }
+  if (s < 0) throw new Error('Freisteller ist leer');
+  const x0 = s % w, y0 = (s / w) | 0, pts = [[x0, y0]];
+  const an = (x, y) => x >= 0 && y >= 0 && x < w && y < h && mask[y * w + x];
+  let cx = x0, cy = y0, back = 4;
+  for (let n = 0; n < w * h * 4; n++) {
+    let gefunden = false;
+    for (let i = 1; i <= 8; i++) {
+      const k = (back + i) % 8, nx = cx + DIRS[k][0], ny = cy + DIRS[k][1];
+      if (an(nx, ny)) {
+        const pk = (back + i - 1) % 8, bx = cx + DIRS[pk][0] - nx, by = cy + DIRS[pk][1] - ny;
+        back = DIRS.findIndex(d => d[0] === bx && d[1] === by);
+        cx = nx; cy = ny; gefunden = true; break;
+      }
+    }
+    if (!gefunden || (cx === x0 && cy === y0)) break;
+    pts.push([cx, cy]);
+  }
+  return pts;
+}
+function rdp(p, eps) {   // Ramer-Douglas-Peucker
+  if (p.length < 3) return p;
+  let dmax = 0, idx = 0; const [ax, ay] = p[0], [bx, by] = p[p.length - 1], L = Math.hypot(bx - ax, by - ay) || 1;
+  for (let i = 1; i < p.length - 1; i++) { const d = Math.abs((by - ay) * p[i][0] - (bx - ax) * p[i][1] + bx * ay - by * ax) / L; if (d > dmax) { dmax = d; idx = i; } }
+  return dmax > eps ? [...rdp(p.slice(0, idx + 1), eps).slice(0, -1), ...rdp(p.slice(idx), eps)] : [p[0], p[p.length - 1]];
+}
+// Aufblasen (Standard seit 26.11., nach Nevios Rückmeldung „sieht 2D und flach aus“): jeder Punkt des Freistellers bekommt eine
+// Höhe aus seinem Abstand zum Rand, z = √(R² − (R − min(d, R))²) mit R = Tiefe/2. Schmale Teile (Griff, Aufsätze) werden im
+// Querschnitt rund, breite Teile bekommen gerundete Kanten und eine ruhige Fläche – wie ein gegossenes Gehäuse. Vorder- und
+// Rückseite treffen sich am Umriss; die feine Kante kommt aus dem Alphakanal des Fotos (alphaTest), nicht aus dem Raster.
+function abstandsfeld(mask, w, h) {   // Chamfer 3-4, Ergebnis in Zellen
+  const INF = 1e9, d = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) d[i] = mask[i] ? INF : 0;
+  const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h) ? 0 : d[y * w + x];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (!d[i]) continue;
+    d[i] = Math.min(d[i], at(x - 1, y) + 3, at(x, y - 1) + 3, at(x - 1, y - 1) + 4, at(x + 1, y - 1) + 4); }
+  for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) { const i = y * w + x; if (!d[i]) continue;
+    d[i] = Math.min(d[i], at(x + 1, y) + 3, at(x, y + 1) + 3, at(x + 1, y + 1) + 4, at(x - 1, y + 1) + 4); }
+  for (let i = 0; i < w * h; i++) d[i] /= 3;
+  return d;
+}
+function ohneSaum(img) {   // weiße Reste vom Fotogrund am Rand: Kantenpixel (Alpha < 250 oder an transparentem Nachbarn) bekommen die Farbe
+  // ihres dunkelsten deckenden Nachbarn – sonst leuchtet im Licht ein heller Saum (Nevio 26.11.: „nicht realistisch“)
+  const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; const x = c.getContext('2d');
+  x.drawImage(img, 0, 0); const W2 = c.width, H2 = c.height, im = x.getImageData(0, 0, W2, H2), d = im.data, src = new Uint8ClampedArray(d);
+  for (let r = 0; r < 2; r++) for (let y = 1; y < H2 - 1; y++) for (let xx = 1; xx < W2 - 1; xx++) {
+    const i = (y * W2 + xx) * 4; if (src[i + 3] < 8) continue;
+    let rand = src[i + 3] < 250, best = -1, bl = 1e9;
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const yy = y + dy, x2 = xx + dx; if (yy < 0 || x2 < 0 || yy >= H2 || x2 >= W2) continue;
+      const j = (yy * W2 + x2) * 4; if (src[j + 3] < 128) { rand = true; continue; }
+      if (src[j + 3] >= 250) { const l = src[j] + src[j + 1] + src[j + 2]; if (l < bl) { bl = l; best = j; } } }
+    if (rand && best >= 0 && src[i] + src[i + 1] + src[i + 2] > bl) { d[i] = src[best]; d[i + 1] = src[best + 1]; d[i + 2] = src[best + 2]; }
+  }
+  x.putImageData(im, 0, 0); return c;
+}
+function aufblasen(img, tiefe, rau = 0.34) {
+  const IW = img.naturalWidth, IH = img.naturalHeight, k = Math.min(1, 300 / Math.max(IW, IH));
+  const w = Math.round(IW * k) + 1, h = Math.round(IH * k) + 1;
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const cx = cv.getContext('2d');
+  cx.drawImage(img, 0, 0, w - 1, h - 1);
+  const px = cx.getImageData(0, 0, w, h).data, innen = new Uint8Array(w * h), netz = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) innen[i] = px[i * 4 + 3] > 128 ? 1 : 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {   // Netz eine Zelle größer als der Umriss: die Kante schneidet das Foto
+    let n = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < w && yy < h && innen[yy * w + xx]) n = 1; }
+    netz[y * w + x] = n; }
+  const d = abstandsfeld(innen, w, h), R = tiefe / 2;
+  const hoehe = i => { const dd = Math.min(d[i] / k, R); return Math.sqrt(Math.max(0, R * R - (R - dd) * (R - dd))); };
+  // Höhen glätten (3 × Kastenfilter 3×3 über dem Netz): sonst zeichnet das Raster Streifen ins Licht
+  let z = new Float32Array(w * h); for (let i = 0; i < w * h; i++) z[i] = netz[i] ? hoehe(i) : 0;
+  for (let r = 0; r < 3; r++) { const z2 = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (!netz[i]) continue; let sum = 0, n = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue; const j = yy * w + xx; sum += netz[j] ? z[j] : 0; n++; }
+      z2[i] = sum / n; }
+    z = z2; }
+  for (let i = 0; i < w * h; i++) if (netz[i]) z[i] = Math.min(z[i], hoehe(i));   // Rand bleibt geschlossen: Glätten darf ihn nicht anheben
+  const idx = new Int32Array(w * h).fill(-1), pos = [], uv = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (!netz[i]) continue;
+    idx[i] = pos.length / 3; pos.push(x / k - IW / 2, IH / 2 - y / k, z[i]); uv.push(x / (w - 1), 1 - y / (h - 1)); }
+  const tri = [];
+  for (let y = 0; y < h - 1; y++) for (let x = 0; x < w - 1; x++) {
+    const a = idx[y * w + x], b = idx[y * w + x + 1], c = idx[(y + 1) * w + x], e = idx[(y + 1) * w + x + 1];
+    if (a >= 0 && b >= 0 && c >= 0) tri.push(a, c, b);
+    if (b >= 0 && c >= 0 && e >= 0) tri.push(b, c, e);
+  }
+  const vorn = new THREE.BufferGeometry();
+  vorn.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); vorn.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  vorn.setIndex(tri); vorn.computeVertexNormals();
+  const hinten = vorn.clone(); hinten.scale(1, 1, -1);   // Spiegel: Rückseite
+  const ix = hinten.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; }
+  hinten.computeVertexNormals();
+  const tex = new THREE.CanvasTexture(ohneSaum(img)); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const mat = MESS ? new THREE.MeshBasicMaterial({ map: tex, color: 0x000000, alphaTest: 0.5 })
+    : new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.6, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.28, roughness: rau, metalness: rau > 0.45 ? 0.02 : 0.08 });
+  const g = new THREE.Group(); g.add(new THREE.Mesh(vorn, mat), new THREE.Mesh(hinten, mat));
+  return { mesh: g, IW, IH };
+}
+async function relief(datei, tiefe, form, rau) {
+  const img = await lade(A + datei), IW = img.naturalWidth, IH = img.naturalHeight;
+  if (!form || form === 'rund') return aufblasen(img, tiefe, rau);   // Standard; "form": "flach" = alte Platte, "kugel" = Kugel
+  const k = Math.min(1, 320 / Math.max(IW, IH)), w = Math.round(IW * k), h = Math.round(IH * k);
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, w, h);
+  const d = cx.getImageData(0, 0, w, h).data, mask = new Uint8Array(w * h);
+  let r = 0, g = 0, b = 0, n = 0;
+  for (let i = 0; i < w * h; i++) mask[i] = d[i * 4 + 3] > 128 ? 1 : 0;
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x;   // Randfarbe für die Seitenwand
+    if (mask[i] && (!mask[i - 1] || !mask[i + 1] || !mask[i - w] || !mask[i + w])) { r += d[i * 4]; g += d[i * 4 + 1]; b += d[i * 4 + 2]; n++; } }
+  // geschlossener Umriss: am weitesten entfernten Punkt teilen, beide Hälften einzeln vereinfachen
+  const roh = kontur(mask, w, h); let m = 0, dm = -1;
+  roh.forEach(([x, y], i) => { const dd = (x - roh[0][0]) ** 2 + (y - roh[0][1]) ** 2; if (dd > dm) { dm = dd; m = i; } });
+  const p = [...rdp(roh.slice(0, m + 1), 0.8).slice(0, -1), ...rdp([...roh.slice(m), roh[0]], 0.8).slice(0, -1)];
+  if (p.length < 3) throw new Error('Umriss zu klein: ' + datei);
+  const shape = new THREE.Shape(p.map(([x, y]) => new THREE.Vector2(x / k, IH - y / k)));
+  if (form === 'kugel') {   // runde Teile: echte Kugel, Foto von vorn projiziert (planare UV) – sonst wirkt es von der Seite wie ein Puck
+    const r = Math.min(IW, IH) / 2, geo = new THREE.SphereGeometry(r, 64, 40), pos = geo.attributes.position, uv = geo.attributes.uv;
+    for (let i = 0; i < pos.count; i++) uv.setXY(i, 0.94 * pos.getX(i) / IW + 0.5, 0.94 * pos.getY(i) / IH + 0.5);   // 6 % nach innen: Rand trifft nicht den Fotogrund
+    uv.needsUpdate = true;
+    const tex = new THREE.Texture(img); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; tex.needsUpdate = true;
+    const mat = MESS ? new THREE.MeshBasicMaterial({ color: 0x000000 })
+      : new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.3, roughness: 0.3, metalness: 0.08 });
+    return { mesh: new THREE.Mesh(geo, mat), IW, IH };
+  }
+  const fase = Math.min(tiefe * 0.22, 10);
+  const UVG = {
+    generateTopUV: (g, v, a, b2, c) => [a, b2, c].map(j => new THREE.Vector2(v[j * 3] / IW, v[j * 3 + 1] / IH)),
+    generateSideWallUV: () => [new THREE.Vector2(0, 0), new THREE.Vector2(1, 0), new THREE.Vector2(1, 1), new THREE.Vector2(0, 1)],
+  };
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: Math.max(1, tiefe - 2 * fase), bevelEnabled: true, bevelThickness: fase,
+    bevelSize: fase * 0.7, bevelOffset: -fase * 0.7, bevelSegments: 4, curveSegments: 4, UVGenerator: UVG });
+  geo.translate(-IW / 2, -IH / 2, -(tiefe - 2 * fase) / 2);
+  const tex = new THREE.Texture(img); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; tex.needsUpdate = true;
+  const vorn = MESS ? new THREE.MeshBasicMaterial({ color: 0x000000 })
+    : new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.62, roughness: 0.42, metalness: 0.05 });
+  const rc = n ? new THREE.Color(r / n / 255, g / n / 255, b / n / 255).multiplyScalar(0.85) : new THREE.Color(0.1, 0.1, 0.1);
+  const seite = MESS ? new THREE.MeshBasicMaterial({ color: 0x000000 }) : new THREE.MeshStandardMaterial({ color: rc.convertSRGBToLinear(), roughness: 0.35, metalness: 0.2 });
+  const mesh = new THREE.Mesh(geo, [vorn, seite]);
+  return { mesh, IW, IH };
+}
+
+// ---------------------------------------------------------------- Produkt zusammensetzen (Koordinaten = Pixel von ganz.png)
+const GANZ = CFG.ganz;                         // [Breite, Höhe] von ganz.png
+const welt = new THREE.Group(); scene.add(welt);
+const zuWelt = (px, py) => new THREE.Vector3(px - GANZ[0] / 2, -(py - GANZ[1] / 2), 0);
+const TEILE = [];
+for (const t of [CFG.koerper, ...(CFG.teile || [])]) {
+  const r = await relief(t.bild, t.tiefe, t.form);
+  const g = new THREE.Group(); g.add(r.mesh);
+  const ruhe = zuWelt(t.pos[0] + r.IW / 2, t.pos[1] + r.IH / 2); ruhe.z = t.z || 0;
+  g.position.copy(ruhe); welt.add(g);
+  TEILE.push({ cfg: t, g, ruhe, weg: new THREE.Vector3(...(t.weg || [0, 0, 0])), IW: r.IW, IH: r.IH });
+}
+const KOERPER = TEILE[0], FOKUS = TEILE[1];
+const ZUB = [];
+for (const [i, z] of (CFG.zubehoer || []).entries()) {
+  const r = await relief(z.bild, z.tiefe || 60, z.form, z.rau ?? 0.6);   // Zubehör matter: kleine, hochgerechnete Freisteller vertragen keine harten Glanzlichter
+  const s = z.hoehe / r.IH; r.mesh.scale.setScalar(s);
+  const g = new THREE.Group(); g.add(r.mesh); welt.add(g);
+  ZUB.push({ cfg: z, g, ziel: new THREE.Vector3(...z.ziel), start: new THREE.Vector3(...(z.start || [z.ziel[0] * 0.3, z.ziel[1] * 0.2, -900])), i, h: z.hoehe });
+}
+
+// Bodenschatten (weicher Fleck, kein Schattenwurf: schnell und gleichbleibend)
+let schatten;
+if (!MESS) {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+  const gr = x.createRadialGradient(128, 128, 0, 128, 128, 128); gr.addColorStop(0, 'rgba(0,0,0,0.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 256, 256);
+  const tx = new THREE.CanvasTexture(c);
+  schatten = new THREE.Mesh(new THREE.PlaneGeometry(GANZ[0] * 1.2, GANZ[0] * 0.5), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false }));
+  schatten.rotation.x = -Math.PI / 2; schatten.position.set(0, -GANZ[1] / 2 - 30, 0); welt.add(schatten);
+}
+
+// ---------------------------------------------------------------- Kamera je Takt (Cutaway-Regel: jede Einstellung eigene Seite, Höhe, Entfernung)
+const R0 = Math.max(GANZ[0], GANZ[1]);
+const K = CFG.kamera || {};
+// Hochkant: die Breite begrenzt. d = 5,6 × größte Seite → Produkt füllt ~65 % der Bildbreite (Cutaway: 60–70 %)
+const HELD = { ziel: [0, -R0 * 0.08, 0], az: 24, el: 7, d: R0 * 5.6, ...(K.held || {}) };
+const FOK = { ziel: [FOKUS ? (FOKUS.ruhe.x + FOKUS.weg.x * 0.55) : 0, FOKUS ? FOKUS.ruhe.y - R0 * 0.12 : 0, FOKUS ? FOKUS.weg.z * 0.5 : 0], az: 30, el: 10, d: R0 * 4.6, ...(K.fokus || {}) };
+const EXP = { ziel: [0, -R0 * 0.36, 0], az: -18, el: 14, d: R0 * 7.2, ...(K.explosion || {}) };
+const NAH = { ziel: [R0 * 0.1, R0 * 0.06, 0], az: 12, el: 4, d: R0 * 3.4, ...(K.nah || {}) };
+const ENDE = { ...HELD, ziel: [0, -R0 * 0.44, 0], d: HELD.d * 1.16 };
+const KEYS = [[0, HELD], [T.tipp, { ...HELD, az: HELD.az - 4 }], [T.los1 + 0.2, FOK], [T.expl - 0.1, { ...FOK, az: FOK.az + 6 }],
+  [T.expl + 1.1, EXP], [T.nah - 0.1, { ...EXP, az: EXP.az - 6 }], [T.nah + 0.6, NAH], [T.zus - 0.05, { ...NAH, az: NAH.az + 7, d: NAH.d * 0.93 }],
+  [T.ende + 0.3, ENDE], [DAUER, { ...ENDE, az: ENDE.az - 7, d: ENDE.d * 0.97 }]];
+const V = new THREE.Vector3();
+// Kamera als monotone kubische Kurve durch alle Stationen (Fritsch–Carlson): sie fährt durch, statt an jeder Station
+// anzuhalten, schießt aber nie über eine Station hinaus – gleiche Nachbarwerte bleiben ein echter Halt.
+// Idee aus Lemo-Opuscar, Stil „Exploded Teardown“ (github.com/lemomo-ai/lemo-opuscar, eigene Umsetzung).
+function monoton(xs, ys) {
+  const n = xs.length, dl = [], m = new Array(n);
+  for (let i = 0; i < n - 1; i++) dl[i] = (ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i]);
+  m[0] = dl[0]; m[n - 1] = dl[n - 2];
+  for (let i = 1; i < n - 1; i++) m[i] = dl[i - 1] * dl[i] <= 0 ? 0 : (dl[i - 1] + dl[i]) / 2;
+  for (let i = 0; i < n - 1; i++) {
+    if (dl[i] === 0) { m[i] = 0; m[i + 1] = 0; continue; }
+    const a = m[i] / dl[i], b = m[i + 1] / dl[i], q = a * a + b * b;
+    if (q > 9) { const tau = 3 / Math.sqrt(q); m[i] = tau * a * dl[i]; m[i + 1] = tau * b * dl[i]; }
+  }
+  return t => {
+    if (t <= xs[0]) return ys[0]; if (t >= xs[n - 1]) return ys[n - 1];
+    let i = 0; while (t > xs[i + 1]) i++;
+    const h = xs[i + 1] - xs[i], u = (t - xs[i]) / h, u2 = u * u, u3 = u2 * u;
+    return (2 * u3 - 3 * u2 + 1) * ys[i] + (u3 - 2 * u2 + u) * h * m[i] + (-2 * u3 + 3 * u2) * ys[i + 1] + (u3 - u2) * h * m[i + 1];
+  };
+}
+const KT = KEYS.map(k => k[0]);
+// Abstand im Logarithmus mischen (Remotion: Wahrnehmungs-Skala) – sonst wirkt das Heranfahren hinten langsamer als vorn
+const KAM = { az: monoton(KT, KEYS.map(k => k[1].az)), el: monoton(KT, KEYS.map(k => k[1].el)), lnd: monoton(KT, KEYS.map(k => Math.log(k[1].d))),
+  z: [0, 1, 2].map(j => monoton(KT, KEYS.map(k => k[1].ziel[j]))) };
+function kamera(t) {
+  if (MESS) { camera.position.set(0, 0, R0 * 30); camera.lookAt(0, 0, 0); return; }
+  const az = KAM.az(t) + 0.8 * Math.sin(2 * Math.PI * t / 6.4), el = KAM.el(t);      // + Drift (pitch.md §4)
+  const d = Math.exp(KAM.lnd(t)) * (1 - 0.01 * Math.sin(2 * Math.PI * t / 4.9 + 1));
+  const z = KAM.z.map(f => f(t));
+  camera.position.set(z[0] + Math.sin(rad(az)) * Math.cos(rad(el)) * d, z[1] + Math.sin(rad(el)) * d, z[2] + Math.cos(rad(az)) * Math.cos(rad(el)) * d);
+  camera.lookAt(z[0], z[1], z[2]);
+}
+const auf = (v) => { V.copy(v).project(camera); return [(V.x + 1) / 2 * W, (1 - V.y) / 2 * H]; };   // Welt → Bildschirm
+
+// ---------------------------------------------------------------- Texte
+$('pp').textContent = CFG.produktwort;
+const HOOKW = CFG.texte.hook.split(' ').map((w, i, arr) => { const s = document.createElement('span'); s.className = 'w'; s.textContent = w + (i < arr.length - 1 ? ' ' : ''); $('hook').appendChild(s); return s; });
+$('zeile').textContent = CFG.texte.zeile || '';
+const SVGNS = 'http://www.w3.org/2000/svg';
+function eti(e, klein) {
+  const d = document.createElement('div'); d.className = 'eti' + (e.seite === 'rechts' ? ' rechts' : '') + (klein ? ' klein' : '');
+  d.innerHTML = `<div class="nr"></div><div class="name"></div>${e.sub ? '<div class="sub"></div>' : ''}`;
+  d.querySelector('.nr').textContent = e.nr; d.querySelector('.name').textContent = e.name; if (e.sub) d.querySelector('.sub').textContent = e.sub;
+  $('etis').appendChild(d);
+  const l = document.createElementNS(SVGNS, 'polyline'); l.setAttribute('fill', 'none'); l.setAttribute('stroke', '#D8B56C'); l.setAttribute('stroke-width', '3');
+  $('linien').appendChild(l);
+  const p = document.createElementNS(SVGNS, 'circle'); p.setAttribute('r', '7'); p.setAttribute('fill', '#E4C077'); $('linien').appendChild(p);
+  return { e, d, l, p };
+}
+const ETI_FOKUS = FOKUS && FOKUS.cfg.etikett ? eti(FOKUS.cfg.etikett) : null;
+const ETI_ZUB = ZUB.map(z => eti({ nr: z.cfg.nr, name: z.cfg.name }, true));
+const ETI_REIHE = FOKUS && FOKUS.cfg.reihe && FOKUS.cfg.etikett ? eti({ nr: FOKUS.cfg.etikett.nr, name: FOKUS.cfg.etikett.name }, true) : null;
+const ETI_NAH = (CFG.etiketten || []).map(e => eti(e));
+$('ename').textContent = CFG.ende.name; $('epreis').textContent = CFG.ende.preis; $('evers').textContent = CFG.ende.versand; $('ecta').textContent = CFG.ende.cta;
+if (MESS) $('ov').style.display = $('linien').style.display = 'none';
+
+// ---------------------------------------------------------------- Maßlinien nach dem Zusammenbau (nur Werte aus products.json, "masse" in der Konfiguration)
+const MASS = [];
+if (CFG.masse && !MESS) {
+  const mk = (txt) => { const l = document.createElementNS(SVGNS, 'polyline'); l.setAttribute('fill', 'none'); l.setAttribute('stroke', '#D8B56C'); l.setAttribute('stroke-width', '2.5');
+    $('linien').appendChild(l); const d = document.createElement('div'); d.textContent = txt;
+    d.style.cssText = 'position:absolute;font:700 30px Inter,sans-serif;color:#F5F0E6;background:rgba(13,12,11,.78);padding:4px 12px;border-radius:8px;white-space:nowrap;font-variant-numeric:tabular-nums';
+    $('etis').appendChild(d); return { l, d }; };
+  const a = 46, z0 = (CFG.koerper.tiefe || 100) / 2;
+  if (CFG.masse.laenge) MASS.push({ ...mk(CFG.masse.laenge), p0: new THREE.Vector3(-GANZ[0] / 2, -GANZ[1] / 2 - a, z0), p1: new THREE.Vector3(GANZ[0] / 2, -GANZ[1] / 2 - a, z0), quer: [0, 1], unten: true });
+  if (CFG.masse.hoehe) MASS.push({ ...mk(CFG.masse.hoehe), p0: new THREE.Vector3(-GANZ[0] / 2 - a, -GANZ[1] / 2, z0), p1: new THREE.Vector3(-GANZ[0] / 2 - a, GANZ[1] / 2, z0), quer: [1, 0], unten: false });
+}
+function masslinien(t) {
+  MASS.forEach((M, i) => {
+    const k = eio(seg(t, T.ende + 0.35 + i * 0.25, T.ende + 0.95 + i * 0.25));
+    if (k <= 0) { M.l.setAttribute('points', ''); zeige(M.d, 0); return; }
+    const [x0, y0] = auf(M.p0), [x1b, y1b] = auf(M.p1), x1 = lerp(x0, x1b, k), y1 = lerp(y0, y1b, k);
+    const [qx, qy] = M.quer, s = 12;   // Endstriche quer zur Linie
+    M.l.setAttribute('points', `${x0 - qx * s},${y0 - qy * s} ${x0 + qx * s},${y0 + qy * s} ${x0},${y0} ${x1},${y1} ${x1 + qx * s},${y1 + qy * s} ${x1 - qx * s},${y1 - qy * s}`);
+    const a = seg(t, T.ende + 0.8 + i * 0.25, T.ende + 1.1 + i * 0.25); zeige(M.d, a);
+    const w = M.d.offsetWidth, h = M.d.offsetHeight;
+    if (M.unten) { M.d.style.left = ((x0 + x1b) / 2 - w / 2) + 'px'; M.d.style.top = ((y0 + y1b) / 2 + 14) + 'px'; }
+    else { M.d.style.left = Math.max(56, Math.min(x0, x1b) - w - 18) + 'px'; M.d.style.top = ((y0 + y1b) / 2 - h / 2) + 'px'; }
+  });
+}
+
+// ---------------------------------------------------------------- Hintergrund + statisches Korn
+const bg = $('bg').getContext('2d');
+function hintergrund(px, py, staerke, t = 0) {
+  bg.fillStyle = MESS ? '#ff00ff' : '#0D0C0B'; bg.fillRect(0, 0, W, H); if (MESS) return;
+  if (FLUSS) { FLUSS.zeichne(FLUSSC.getContext('2d'), t, staerke); bg.drawImage(FLUSSC, 0, 0); }   // Goldfluss unter dem Licht
+  const g = bg.createRadialGradient(px, py, 0, px, py, 900);
+  g.addColorStop(0, `rgba(78,60,36,${0.9 * staerke})`); g.addColorStop(0.5, `rgba(44,34,22,${0.65 * staerke})`); g.addColorStop(1, 'rgba(13,12,11,0)');
+  bg.fillStyle = g; bg.fillRect(0, 0, W, H);
+}
+{ const k = $('korn').getContext('2d'), im = k.createImageData(540, 960); let x = 1442695040;
+  for (let i = 0; i < im.data.length; i += 4) { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; const v = (x >>> 0) % 256; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; }
+  k.putImageData(im, 0, 0); if (MESS) $('korn').style.display = 'none'; }
+
+// ---------------------------------------------------------------- Effekte (lib/effekte.js), abschaltbar über "effekte" in der Konfiguration
+// Standard aus: Leucht-Effekte nur, wenn die Konfiguration sie einschaltet (Glow-Look ist verworfen, sparsam bleiben)
+const FXC = { staub: false, funken: false, glanz: false, fluss: false, markiere: null, ...(CFG.effekte || {}) };
+const STAUB = FXC.staub && !MESS ? FX.goldStaub(THREE, scene, { anzahl: 60, bereich: [R0 * 1.3, R0 * 1.9, R0 * 0.8], groesse: R0 * 0.05, deckkraft: 0.42 }) : null;
+const FUNKEN = FXC.funken && FOKUS && !MESS ? FX.funken(THREE, welt, FOKUS.ruhe.clone().add(new THREE.Vector3(FOKUS.IW * 0.42, 0, 40)), T.zus + 0.52,
+  { anzahl: 30, tempo: R0 * 0.9, schwere: R0 * 1.5, groesse: R0 * 0.11, dauer: 0.6 }) : null;
+const FLUSS = FXC.fluss && !MESS ? FX.goldfluss(W, H, { seed: 11, deckkraft: 0.08 }) : null;
+const FLUSSC = FLUSS ? Object.assign(document.createElement('canvas'), { width: W, height: H }) : null;
+const MARK = FXC.markiere != null && !MESS ? FX.markierung($('linien'), 'strich', 5) : null;
+
+// ---------------------------------------------------------------- Klang-Ereignisse (für spot_ton.py)
+const EV = []; const ev = (t, typ, st = 1) => EV.push({ t: +t.toFixed(3), typ, staerke: st });
+HOOKW.forEach((w, i) => ev(0.05 + i * 0.06, 'tipp', 0.6));
+ev(T.tipp, 'klick', 1); ev(T.los0 + 0.05, 'whoosh', 0.6);
+if (ETI_FOKUS) ev(T.los1 + 0.15, 'tipp', 0.9);
+ev(T.expl - 0.2, 'whoosh', 0.55); ZUB.forEach((z, i) => ev(T.expl + 0.55 + i * 0.16, 'pop', 0.7));
+ev(T.nah - 0.15, 'whoosh', 0.45); ETI_NAH.forEach((_, i) => ev(T.nah + 0.35 + i * 0.25, 'tipp', 0.9));
+ev(T.zus, 'whoosh', 0.5); ev(T.zus + 0.52, 'klick', 1); ev(T.zus + 0.56, 'pop', 0.6);   // Einrasten: Klick + dumpfer Anschlag
+ev(T.ende + 0.25, 'ting', 1); ev(T.ende + 0.8, 'klick', 0.7);
+if (CFG.masse) [0, 1].forEach(i => ev(T.ende + 0.4 + i * 0.25, 'tipp', 0.5));   // Maßlinie zeichnet sich
+
+// ---------------------------------------------------------------- Bild t
+function setzeEti(E, a, anker, lx, ly) {   // Etikett mit Führungslinie: Punkt am Teil, Knick, Text
+  zeige(E.d, a); E.l.style.opacity = E.p.style.opacity = a;
+  if (a <= 0) { E.l.setAttribute('points', ''); return; }
+  const [ax, ay] = anker, rechts = E.e.seite === 'rechts';
+  const tx = clamp(lx, 56, 900), ty = clamp(ly, 470, 1460);
+  E.d.style.top = (ty - 26) + 'px';
+  if (rechts) { E.d.style.left = 'auto'; E.d.style.right = (1080 - tx) + 'px'; } else { E.d.style.right = 'auto'; E.d.style.left = tx + 'px'; }
+  const kx = rechts ? tx + 14 : tx - 14;
+  const u = eout(clamp(a * 1.4));
+  const ex = lerp(ax, kx, u), ey = lerp(ay, ty, u);
+  E.l.setAttribute('points', `${ax},${ay} ${lerp(ax, ex, 0.6)},${ey} ${ex},${ey}`);
+  E.p.setAttribute('cx', ax); E.p.setAttribute('cy', ay);
+  E.d.style.transform = `translateX(${(rechts ? 1 : -1) * (1 - eout(clamp(a * 1.2))) * 10}px)`;   // erst Punkt und Linie, dann gleitet der Text nach
+}
+function frame(t) {
+  kamera(t);
+  // Teil löst sich vom Körper (Cutaway: ein Teil, eigene Kamera), Zusammenbau mit einer Überschwingung
+  const los = eout(seg(t, T.los0, T.los1)) * (1 - einrasten(seg(t, T.zus + 0.1, T.zus + 0.62)));
+  const zurReihe = eout(seg(t, T.expl, T.expl + 0.75)) * (1 - einrasten(seg(t, T.zus + 0.1, T.zus + 0.62)));
+  for (const P of TEILE.slice(1)) {
+    P.g.position.copy(P.ruhe).addScaledVector(P.weg, MESS ? 0 : los);
+    if (P.cfg.reihe && !MESS) { P.g.position.lerp(new THREE.Vector3(...P.cfg.reihe), zurReihe); P.g.position.y += 4 * Math.sin(2 * Math.PI * t / 2.6 + 4) * zurReihe; }   // gelöstes Teil reiht sich ein und schwebt mit
+    P.g.rotation.y = MESS ? 0 : rad(-18) * los * (1 - zurReihe) + rad(P.cfg.dreh || 14) * zurReihe; P.g.rotation.z = MESS ? 0 : rad(8) * los * (1 - zurReihe);
+  }
+  KOERPER.g.position.copy(KOERPER.ruhe);
+  // Zubehör fliegt aus der Tiefe ein, gestaffelt, und beim Zusammenbau wieder nach hinten
+  for (const Z of ZUB) {
+    const ein = eout(seg(t, T.expl + Z.i * 0.16, T.expl + 0.75 + Z.i * 0.16));
+    const aus = eio(seg(t, T.nah - 0.35 + Z.i * 0.05, T.nah + 0.3 + Z.i * 0.05));   // vor der Nahaufnahme nach hinten weg
+    const k = MESS ? 0 : ein * (1 - aus);
+    Z.g.visible = k > 0.001;
+    Z.g.position.lerpVectors(Z.start, Z.ziel, k);
+    Z.g.position.y += MESS ? 0 : 4 * Math.sin(2 * Math.PI * t / 2.6 + Z.i * 1.3) * k;   // leichtes Schweben, je Teil versetzt
+    Z.g.rotation.y = rad(lerp(-70, Z.cfg.dreh || 14, k)); Z.g.rotation.x = rad(lerp(25, 0, k));
+    Z.g.scale.setScalar(lerp(0.4, 1, k));
+  }
+  if (schatten) schatten.material.opacity = 1;
+  if (STAUB) STAUB.update(t, lerp(0.4, 1, eout(seg(t, 0, 1.2))));
+  if (FUNKEN) FUNKEN.update(t);
+  renderer.render(scene, camera);
+  // Hintergrund-Licht folgt dem Körper
+  const [bx, by] = auf(new THREE.Vector3(0, 0, 0));
+  hintergrund(bx, by + 80, MESS ? 0 : lerp(0.55, 1, eout(seg(t, 0, 0.8))), t);
+  if (MESS) return;
+
+  // Pillen, Hook, Zeile
+  $('pp').style.left = (50 + $('pw').offsetWidth + 14) + 'px';
+  const hookAus = 1 - seg(t, T.los1 + 0.1, T.los1 + 0.35);
+  HOOKW.forEach((w, i) => { const k = eout(seg(t, -0.12 + i * 0.05, 0.12 + i * 0.05)); w.style.opacity = lerp(0.55, 1, k) * hookAus; w.style.transform = `translateY(${(1 - k) * 14}px)`; });
+  zeige($('zeile'), eout(seg(t, 0.8, 1.05)) * hookAus);
+  if (MARK) {   // gezeichneter Unterstrich unter einem Hook-Wort
+    const r = HOOKW[FXC.markiere].getBoundingClientRect();
+    MARK.update({ x: r.left, y: r.top, w: r.width - 18, h: r.height - 10 }, FX.STOSS(seg(t, 0.45, 0.95)));
+    MARK.el.style.opacity = MARK.el.style.opacity * hookAus;
+  }
+  // Tipp-Ring auf dem Teil
+  { const k = seg(t, T.tipp - 0.05, T.tipp + 0.45), el = $('tipp');
+    zeige(el, k > 0 && k < 1 ? (1 - k) : 0);
+    if (FOKUS) { const [x, y] = auf(FOKUS.g.getWorldPosition(new THREE.Vector3())); el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.transform = `scale(${lerp(0.4, 1.6, eout(k))})`; } }
+  // Etikett am gelösten Teil
+  if (ETI_FOKUS) {
+    const a = seg(t, T.los1 - 0.1, T.los1 + 0.3) * (1 - seg(t, T.expl - 0.25, T.expl));
+    const [x, y] = auf(FOKUS.g.getWorldPosition(new THREE.Vector3()));
+    const e = ETI_FOKUS.e; setzeEti(ETI_FOKUS, a, [x, y], e.x ?? (e.seite === 'rechts' ? x - 140 : x + 160), e.y ?? y + 260);
+  }
+  // Etikett des gelösten Teils, sobald es in der Reihe steht
+  if (ETI_REIHE) {
+    const a = seg(t, T.expl + 0.6, T.expl + 0.85) * (1 - seg(t, T.nah - 0.25, T.nah)), E = ETI_REIHE;
+    const p = FOKUS.g.getWorldPosition(new THREE.Vector3()); p.y -= FOKUS.IH * 0.55; const [x, y] = auf(p);
+    E.d.style.textAlign = 'center'; zeige(E.d, a); E.l.style.opacity = E.p.style.opacity = 0;
+    E.d.style.left = (clamp(x, 120, 860) - 90) + 'px'; E.d.style.width = '180px'; E.d.style.top = clamp(y + 18, 470, 1440) + 'px';
+  }
+  // Zubehör-Etiketten unter jedem Teil
+  ETI_ZUB.forEach((E, i) => {
+    const Z = ZUB[i], a = seg(t, T.expl + 0.7 + i * 0.16, T.expl + 0.95 + i * 0.16) * (1 - seg(t, T.nah - 0.25, T.nah));
+    const p = Z.g.getWorldPosition(new THREE.Vector3()); const unten = p.clone(); unten.y -= Z.h * 0.55;
+    const [x, y] = auf(unten);
+    E.d.style.textAlign = 'center'; zeige(E.d, a); E.l.style.opacity = E.p.style.opacity = 0;
+    E.d.style.left = (clamp(x, 120, 860) - 90) + 'px'; E.d.style.width = '180px'; E.d.style.top = clamp(y + 18, 470, 1440) + 'px';
+  });
+  // Etiketten in der Nahaufnahme (Anker in Pixeln von ganz.png)
+  ETI_NAH.forEach((E, i) => {
+    const a = seg(t, T.nah + 0.3 + i * 0.25, T.nah + 0.6 + i * 0.25) * (1 - seg(t, T.zus - 0.2, T.zus));
+    const [x, y] = auf(zuWelt(...E.e.anker).setZ((CFG.koerper.tiefe || 100) / 2));
+    setzeEti(E, a, [x, y], E.e.x, E.e.y);
+  });
+  masslinien(t);
+  // Endkarte
+  { const k = seg(t, T.ende, T.ende + 0.35), e = $('ende'); zeige(e, Math.min(1, k * 2.5)); e.style.transform = `translateY(${(1 - eout(k)) * 36}px)`;
+    const ck = seg(t, T.ende + 0.6, T.ende + 0.9); $('ecta').style.opacity = ck; $('ecta').style.transform = `scale(${lerp(0.9, 1, eout(ck))})`;
+    if (FXC.glanz) FX.glanz($('epreis'), seg(t, T.ende + 0.3, T.ende + 1.2), '#E4C077'); }   // Lichtband einmal über den Preis
+}
+
+await document.fonts.ready;
+await Promise.all(['800 68px Inter', '600 42px Inter', '400 140px Marcellus'].map(f => document.fonts.load(f)));
+// Hook muss vor der rechten Sperrzone enden (x 930): notfalls Schrift verkleinern, nie unter 56 px
+for (let fs = 68; fs >= 56 && $('hook').getBoundingClientRect().right > 924; fs -= 2) $('hook').style.fontSize = fs + 'px';
+if ($('hook').getBoundingClientRect().right > 924) throw new Error('Hook zu lang für eine Zeile (rechte Sperrzone) – kürzer fassen');
+renderer.compile(scene, camera);
+frame(0); frame(DAUER * 0.5); frame(0);
+window.__dauer = MESS ? 0.2 : DAUER;
+window.__events = EV.sort((a, b) => a.t - b.t);
+window.__frame = t => new Promise(res => { frame(t); requestAnimationFrame(() => requestAnimationFrame(() => res(true))); });
+window.__ready = true;
+} catch (e) { window.__fehler = 'cutaway: ' + (e && e.stack || e); console.error(e); }
+});
+} catch (e) { window.__fehler = 'cutaway: ' + (e && e.stack || e); }
+</script>
+</body></html>

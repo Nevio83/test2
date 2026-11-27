@@ -193,6 +193,9 @@ npm run spot -- neu 11       # Motion-Spot-Gerüst aus products.json, wechselnde
 npm run spot -- neu 11 --ki  # Texte schreibt FreeLLMAPI (Gratis-Modelle) oder Ollama, mit harter Prüfung; Rest bleibt HIER_
 npm run spot -- 11           # Motion-Spot fertig rendern, ohne KI: Prüfung (Preis/Fotos/Platzhalter) → Bild → Musik → Ton → Marketing/videos/geschnitten/
 npm run spot -- 11 --stills  # nur Standbilder + Übersicht · `npm run spot -- liste` zeigt alle Konfigurationen
+node Marketing/cgi/pruefung/text_check.mjs <cfg.json> --seite Marketing/cgi/spot/<vorlage>.html   # Text im Spot prüfen (Sperrzonen, Größe, Lesezeit)
+py Marketing/cgi/pruefung/video_check.py <video.mp4> --ohne-musik <..._ohne_musik.mp4>             # fertiges Video technisch prüfen
+py Marketing/cgi/pruefung/kontaktbogen.py <video.mp4|ordner> --sperrzonen                          # Kontaktbogen (--handy: 1 Bild/s in 360 px)
 node cj-bestseller.js        # Kandidaten für neue Produkte im deutschen CJ-Lager suchen
 node cj-neue-produkte.js     # Daten + Bilder ausgewählter Produkte holen
 node test-retouren-email.js  # Retouren-/Refund-Mail-Flow testen
@@ -524,7 +527,7 @@ nur über den grünen Prüflauf (§0 und §3). Node-Version via `NODE_VERSION`/`
 
 ## 9. Nützliche Skills (im Cowork/Claude-Umfeld)
 
-**Videos/TikTok: vor jeder Video-Arbeit `Marketing/VIDEO-HANDBUCH.md` lesen** (Regeln, Formate, Ablauf, Werkzeuge, offene Punkte).
+**Videos/TikTok: vor jeder Video-Arbeit `Marketing/VIDEO-HANDBUCH.md` lesen** (Regeln, Formate, Ablauf, Werkzeuge, offene Punkte). Stile, Hooks, Bewegungsregeln und Kritiker aus MotionForge (seit 25.11.): `Marketing/cgi/motionforge/README.md`.
 
 **Maßgeblich ist `SKILLS-MAIOS.md`** (wird hier mitgeladen): welcher Skill bei welcher Aufgabe
 ohne Nachfrage geladen wird, auch für Videos/TikTok. Die Tabelle darunter ist der ältere Überblick.

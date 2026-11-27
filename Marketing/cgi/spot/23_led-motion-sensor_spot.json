@@ -1,0 +1,44 @@
+{
+  "_hinweis": "Spot Produkt 23 (22.11.2026). Angaben aus products.json: 'LED Motion Sensor Licht Drahtlose', 19,99 €, Merkmale 'Drahtlos - einfache Installation überall', 'Bewegungsmelder mit 3m Reichweite', 'Automatische Ein-/Ausschaltung', Beschreibung 'für Flure, Treppen, Schränke'. '6 Monate Laufzeit' bewusst weggelassen (ALI-Produkt, nicht geprüft). Hinweis: ALI-SKU, wird nicht automatisch bei CJ geprüft.",
+  "wort": "Licht",
+  "oben": "Nachts nie mehr Lichtschalter suchen.",
+  "farbe": "#C7862E",
+  "hintergrund": [
+    "#F6F2EC",
+    "#E7DDCF"
+  ],
+  "stimmung": "ruhig",
+  "szenen": [
+    {
+      "typ": "karte",
+      "dauer": 3.2,
+      "sofort": true,
+      "foto": "produkt bilder/LED Motion Sensor Licht Drahtlose.jpeg",
+      "name": "LED Motion Sensor Licht",
+      "nutzen": "Geht an, wenn du kommst.",
+      "tap": 1.6
+    },
+    {
+      "typ": "zahl",
+      "dauer": 1.6,
+      "wert": 3,
+      "label": "Meter|Reichweite Bewegungsmelder",
+      "zaehl": 0.9
+    },
+    {
+      "typ": "nutzen",
+      "dauer": 2.2,
+      "zeilen": [
+        "Drahtlos, überall montierbar",
+        "Für Flur, Treppe und Schrank",
+        "Geht von selbst wieder aus"
+      ]
+    },
+    {
+      "typ": "ende",
+      "dauer": 2.6,
+      "wort": "LED Motion Sensor Licht Drahtlose",
+      "preis": "19,99 €"
+    }
+  ]
+}

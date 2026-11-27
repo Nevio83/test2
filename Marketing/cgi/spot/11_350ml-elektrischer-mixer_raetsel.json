@@ -1,0 +1,56 @@
+{
+  "_hinweis": "Form \"raetsel\" (Zoom-Rätsel: Nahaufnahme, falsche Tipps werden weggekreuzt, Auflösung). Gerüst aus products.json (2026-11-22). Beschreibung: Kompakter elektrischer Mixer und Entsafter. Perfekt für Smoothies und frische Säfte unterwegs. – Texte NUR daraus, nichts erfinden. Hook-Ideen: Behauptung, die neugierig macht („Das hier ersetzt X.“) / Alltagsproblem („Nachts nie mehr …“) / Wette/Spiel („Du darfst nur einen behalten.“) / Detail-Frage als Aussage („Niemand sieht, wofür das ist.“). fokus = [x%, y%] des Details im Foto, mit --stills prüfen.",
+  "form": "raetsel",
+  "wort": "Entsafter",
+  "oben": "HIER_Rätselfrage zu einem Detail, z. B. „Wofür ist dieser Knopf?“",
+  "farbe": "#3F8F6B",
+  "hintergrund": [
+    "#EFF5F1",
+    "#D8E8DE"
+  ],
+  "stimmung": "lebhaft",
+  "szenen": [
+    {
+      "typ": "raetsel",
+      "dauer": 4,
+      "foto": "produkt bilder/350ml Elektrischer Mixer Entsafter bilder/350ml Elektrischer Mixer Entsafter Weiß.jpg",
+      "fokus": [
+        50,
+        45
+      ],
+      "zoom": [
+        3.2,
+        2.2
+      ],
+      "aufloesung": 3,
+      "tipps": [
+        [
+          "HIER_eindeutig falscher Tipp?",
+          0.75,
+          1.3
+        ],
+        [
+          "HIER_zweiter falscher Tipp?",
+          1.55,
+          2.15
+        ]
+      ],
+      "antwort": "HIER_*Antwort* (Akzent mit Sternchen)"
+    },
+    {
+      "typ": "nutzen",
+      "dauer": 2.1,
+      "takt": 0.38,
+      "zeilen": [
+        "HIER_Punkt 1",
+        "HIER_Punkt 2"
+      ]
+    },
+    {
+      "typ": "ende",
+      "dauer": 2.6,
+      "wort": "350ml Elektrischer Mixer Entsafter",
+      "preis": "47,99 €"
+    }
+  ]
+}

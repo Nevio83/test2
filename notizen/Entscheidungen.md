@@ -7,6 +7,36 @@ Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in d
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
 ## 2026-11-26
+- **Rest der „15 Repos“ eingebaut** (Nevio: „und warum hast du die anderen nicht eingebaut“ → „ja“). Ohne neue Pakete:
+  Bewegungsregeln aus den Remotion Skills in [[Marketing/cgi/motionforge/handwerk.md]] (Zoom im Logarithmus, Stoß-Kurve,
+  Bewegungsunschärfe, Effekte nur als Überlagerung am Schnitt); Bausteine [[Marketing/cgi/spot/lib/effekte.js]] (Goldstaub,
+  Funken, Lichtfleck, Goldfluss nach algorithmic-art, Unterstrich von Hand, Glanz); `render_spot.mjs --unschaerfe 2`;
+  11 Stil-Ideen aus Lemo-Opuscar in [[Marketing/cgi/motionforge/stile.md]]. In Cutaway alle Effekte Standard aus
+  (Glow-Look ist verworfen), Test 58 v4 mit allen an zum Vergleichen. **Nicht gebaut:** Remotion selbst und Blender MCP
+  (Installation nötig, wartet auf Nevios Ja), GSAP ist schon in maios-hyperframes. Die 8 im Video nicht genannten Repos sind unbekannt.
+- **Cutaway v3 + Schnitt-Analyse** (Nevio zum TikTok „15 Repos“ von @saraevarchive: „bau die sachen die gut für maios videos passen ein“,
+  Sichtung [[Marketing/cgi/vorbilder.md]] Runde 11). In [[Marketing/cgi/spot/cutaway.html]] nach Lemo-Opuscar „Exploded Teardown“
+  (eigene Umsetzung, deren Texte CC BY-NC, nicht kopiert): Kamera als monotone Kurve ohne Stopps, Einrasten mit Klick statt
+  Gummi-Feder, Teile schweben versetzt, Etiketten-Text gleitet nach, Maßlinien aus `masse` (nur products.json). Test 58 v3:
+  0 Fehler, form_check 0,970. Neu [[Marketing/cgi/pruefung/schnitt_analyse.py]]: Einstellungen, Tempo, Taktpunkte, Kontaktbogen;
+  Gegenprobe mit bekannten Schnitten bei 1,2/3,7 s exakt getroffen. Übrige Repos der Liste passen nicht (Begründung in vorbilder.md).
+- **Neues Format „Cutaway“** (Nevio: „lade den skill und mach das als skill für videos und bau das in maios video ein“,
+  nach @jackroberts____, Sichtung [[Marketing/cgi/vorbilder.md]] Runde 10). Original Cutaway (Nyxera0x, MIT) baut Objekte frei in
+  three.js nach. **Bei Maios bewusst anders:** jedes Teil ist ein Relief aus einem echten Freisteller (Umriss mit Tiefe, Shopfoto
+  vorn, runde Teile als Kugel), keine erfundenen Innenteile. Vorlage [[Marketing/cgi/spot/cutaway.html]], Methode, Prüfliste und
+  Lektionen in [[Marketing/cgi/cutaway/README]], neue Messung [[Marketing/cgi/pruefung/form_check.py]] (Umriss gegen ganz.png,
+  Test 58: IoU 0,986, Gegenprobe mit versetzter Kugel 0,745 = FEHLER). Testvideo 58 ohne Fehler in text_check/video_check,
+  noch nicht abgenommen. Das Cutaway-Plugin selbst ist nicht installiert (bräuchte Playwright, esbuild, three 0.186).
+- **Pitch-Runde für jedes Format** (Nevio zum Story-Shorts-TikTok von @saraevdaily: „wieso nur wissen?“, dann „bau“):
+  vor dem Bauen 3 unterschiedliche Vorschläge, Nevio wählt. Dazu das 5-Takt-Geschichten-Rezept (Hook → Steigerung →
+  Gegenreaktion → „Der Grund:“ → Wendung, die den Hook umdreht) mit und ohne Stimme und die Freigabe-Reihenfolge
+  Pitch → Storyboard → Standbilder → Render. Alles in [[Marketing/cgi/pitch.md]], Ablauf in [[Marketing/VIDEO-HANDBUCH.md]] §6.
+  Finns Original-Prompt war nicht frei auffindbar; das Rezept stammt aus einem Transkript zum selben Format.
+- **Kamera steht nie still:** Drift in [[Marketing/cgi/spot/zerlegt.html]], [[Marketing/cgi/spot/spot.html]],
+  [[Marketing/cgi/spot/haus3d.html]], [[Marketing/cgi/spot/edel.html]], [[Marketing/cgi/spot/katalog.html]]
+  (Hineinfahren 4–5 %, Schweben ±6–8 px, Puppenhaus ±0,8°). Vorher gemessen: Stillstände bis 0,9 s in Zerlegt, 4 im
+  Motion-Spot; danach keiner außer der Lesepause am Ende. Abschaltbar mit `"drift": false`. `video_check.py` warnt bei
+  Stillstand ≥ 0,6 s. Betrifft auch das abgenommene Zerlegt-Format: beim nächsten Zerlegt-Video Nevio die Drift zeigen.
 - **Preisanalyse neu** für alle 61 DE-Produkte: `excel/Maios Preisanalyse 2026-11.xlsx` (nur lokal, Formeln, Annahmen-Blatt). Die Fassung 2026-06 (40 alte Produkte) wird gelöscht.
 - **Alte Produktbilder raus:** Bilder der entfernten China-/AliExpress-Produkte werden aus `produkt bilder/` gelöscht (Skript `alte-bilder-weg.ps1`, behält nur Bilder der 61 Produkte und `ware.png`).
 - **OmniRoute komplett weg**, nur noch FreeLLMAPI: Hinweise in [[SKILLS-MAIOS.md]] und [[free-claude/ANLEITUNG.md]] entfernt; Abschnitt für die Projektanweisungen steht in [[free-claude/PROJEKTANWEISUNG-abschnitt.md]].

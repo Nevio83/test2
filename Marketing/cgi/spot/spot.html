@@ -549,8 +549,9 @@ function frame(t){
     const sicht=Math.min(ein,aus);
     if(lt<-UE||lt>s.dauer+UE||sicht<=0.001){s.r.style.display='none';continue}
     s.r.style.display='block';
-    const kam=1+0.02*seg(lt,0,s.dauer);
-    css(s.r,{opacity:sicht,filter:sicht<1?`blur(${(1-sicht)*18}px)`:'none',transform:`scale(${kam*(aus<1?lerp(1.05,1,aus):1)})`});
+    // Kamera-Drift (26.11.): je Szene 4 % statt 2 % Hineinfahren + leichtes Schweben, damit kein Halt ganz still steht; aus mit "drift": false
+    const dr=CFG.drift!==false,kam=1+(dr?0.04:0.02)*seg(lt,0,s.dauer),dx=dr?6*Math.sin(2*Math.PI*t/6.4):0,dy=dr?4*Math.sin(2*Math.PI*t/4.9+1):0;
+    css(s.r,{opacity:sicht,filter:sicht<1?`blur(${(1-sicht)*18}px)`:'none',transform:`translate(${dx}px,${dy}px) scale(${kam*(aus<1?lerp(1.05,1,aus):1)})`});
     B[s.typ].set(lt,s);
   }
   utSetzen(t);

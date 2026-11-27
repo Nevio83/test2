@@ -1,0 +1,322 @@
+{
+ "_hinweis": "Zerlegt-Spot (Vorlage zerlegt.html, Skill maios-zerlegt). Alle Angaben aus products.json, Produkt 52 (features + description). Die Aufsätze heißen in products.json nicht einzeln, deshalb nur Nummern. Maße stehen nur im Foto, nicht in products.json, deshalb keine Maßlinien. Lage von USB-Anschluss (Griffende) belegt Foto 05. Merkmale am Gerät ohne Nummer (Prüfer: Nummern 08–11 wirkten wie weitere Teile im Paket). Sockel unten per Ellipse (boden) vom Fotoschatten getrennt.",
+ "produkt": 52,
+ "produktwort": "Akku-Reinigungsbürste",
+ "assets": "/Marketing/cgi/spot/assets/52/",
+ "schlag": 0.6269,
+ "musik": {
+  "stueck": "cinematic_soft_96bpm.mp3",
+  "ab": 40.708,
+  "musik_db": -7,
+  "sfx_db": 6
+ },
+ "texte": {
+  "titel": "Putzbürste, zerlegt.",
+  "z1": "Was ist dabei?",
+  "z2": "7 Aufsätze dabei",
+  "z3": "Am Gerät",
+  "z4": "Für Bad, Küche, Fugen und Grill."
+ },
+ "freisteller": {
+  "kante": 150,
+  "schwelle": 250,
+  "geraet": {
+   "foto": "produkt bilder/Akku-Reinigungsbürste mit 7 Aufsätzen bilder/Akku-Reinigungsbürste mit 7 Aufsätzen 02.jpg",
+   "box": [
+    300,
+    120,
+    710,
+    990
+   ],
+   "saat": [
+    520,
+    650
+   ]
+  },
+  "teile": [
+   {
+    "name": "flach_a",
+    "foto": "produkt bilder/Akku-Reinigungsbürste mit 7 Aufsätzen.jpg",
+    "box": [
+     334,
+     635,
+     580,
+     792
+    ],
+    "saat": [
+     450,
+     690
+    ],
+    "schwelle": 246,
+    "boden": [
+     452,
+     761,
+     108,
+     26
+    ]
+   },
+   {
+    "name": "flach_b",
+    "foto": "produkt bilder/Akku-Reinigungsbürste mit 7 Aufsätzen.jpg",
+    "box": [
+     575,
+     635,
+     830,
+     792
+    ],
+    "saat": [
+     700,
+     690
+    ],
+    "schwelle": 246,
+    "boden": [
+     701,
+     763,
+     108,
+     26
+    ]
+   },
+   {
+    "name": "ecke",
+    "foto": "produkt bilder/Akku-Reinigungsbürste mit 7 Aufsätzen.jpg",
+    "box": [
+     835,
+     375,
+     1035,
+     584
+    ],
+    "saat": [
+     935,
+     450
+    ],
+    "schwelle": 246,
+    "boden": [
+     935,
+     552,
+     90,
+     28
+    ]
+   },
+   {
+    "name": "bezug",
+    "foto": "produkt bilder/Akku-Reinigungsbürste mit 7 Aufsätzen.jpg",
+    "box": [
+     860,
+     625,
+     1082,
+     812
+    ],
+    "saat": [
+     960,
+     720
+    ]
+   },
+   {
+    "name": "draht",
+    "foto": "produkt bilder/Akku-Reinigungsbürste mit 7 Aufsätzen.jpg",
+    "box": [
+     315,
+     870,
+     590,
+     1035
+    ],
+    "saat": [
+     450,
+     930
+    ],
+    "schwelle": 246,
+    "boden": [
+     453,
+     998,
+     103,
+     33
+    ]
+   },
+   {
+    "name": "schwamm",
+    "foto": "produkt bilder/Akku-Reinigungsbürste mit 7 Aufsätzen.jpg",
+    "box": [
+     585,
+     870,
+     805,
+     1035
+    ],
+    "saat": [
+     695,
+     950
+    ],
+    "schwelle": 246,
+    "boden": [
+     693,
+     998,
+     102,
+     33
+    ]
+   },
+   {
+    "name": "pad",
+    "foto": "produkt bilder/Akku-Reinigungsbürste mit 7 Aufsätzen.jpg",
+    "box": [
+     805,
+     870,
+     1032,
+     1035
+    ],
+    "saat": [
+     915,
+     950
+    ],
+    "schwelle": 246,
+    "boden": [
+     916,
+     998,
+     102,
+     33
+    ]
+   }
+  ]
+ },
+ "geraet": {
+  "stellung1": [
+   600,
+   900,
+   0.9
+  ],
+  "stellung2": [
+   540,
+   680,
+   0.5
+  ],
+  "stellung_ende": [
+   540,
+   620,
+   0.5
+  ]
+ },
+ "aufsaetze": [
+  {
+   "bild": "flach_a.png",
+   "name": ""
+  },
+  {
+   "bild": "flach_b.png",
+   "name": ""
+  },
+  {
+   "bild": "ecke.png",
+   "name": ""
+  },
+  {
+   "bild": "bezug.png",
+   "name": ""
+  },
+  {
+   "bild": "draht.png",
+   "name": ""
+  },
+  {
+   "bild": "schwamm.png",
+   "name": ""
+  },
+  {
+   "bild": "pad.png",
+   "name": ""
+  }
+ ],
+ "reihe": {
+  "y": [
+   1170,
+   1170,
+   1170,
+   1170,
+   1400,
+   1400,
+   1400
+  ],
+  "x": [
+   175,
+   375,
+   575,
+   775,
+   275,
+   475,
+   675
+  ],
+  "massstab": 0.72,
+  "start": 0.45,
+  "takt": 0.1
+ },
+ "nah": {
+  "cx": 440,
+  "cy": 680,
+  "s": 1.5
+ },
+ "etiketten": [
+  {
+   "nr": "",
+   "name": "Drehzahl",
+   "sub": "rund 350 Umdrehungen\npro Minute",
+   "einstellung": "nah",
+   "anker": [
+    200,
+    140
+   ],
+   "linie": "waagerecht",
+   "x": 520,
+   "seite": "links"
+  },
+  {
+   "nr": "",
+   "name": "Griff",
+   "sub": "rutschfeste\nSilikonfläche",
+   "einstellung": "nah",
+   "anker": [
+    200,
+    600
+   ],
+   "linie": "waagerecht",
+   "x": 520,
+   "seite": "links"
+  },
+  {
+   "nr": "",
+   "name": "Akku",
+   "sub": "1500 mAh,\nLaden per USB",
+   "einstellung": "klein",
+   "anker": [
+    205,
+    820
+   ],
+   "linie": "waagerecht",
+   "x": 420,
+   "seite": "links",
+   "ab": 0.4
+  },
+  {
+   "nr": "",
+   "name": "IPX6",
+   "sub": "gegen Spritzwasser,\nnicht untertauchen",
+   "einstellung": "klein",
+   "anker": [
+    230,
+    150
+   ],
+   "linie": "waagerecht",
+   "x": 420,
+   "seite": "links",
+   "ab": 0.75
+  }
+ ],
+ "ende": {
+  "name": "Akku-Reinigungsbürste mit 7 Aufsätzen",
+  "preis": "23,99 €",
+  "versand": "Versandkostenfrei in Deutschland",
+  "cta": "Link im Profil"
+ },
+ "zeilen_ab": [
+  0.42,
+  0.32,
+  0.32,
+  0.12
+ ]
+}

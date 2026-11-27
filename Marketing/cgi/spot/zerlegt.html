@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<!--
+  Maios „Zerlegt“-Spot (1080x1920, deterministisch, 2D aus echten Shopfotos).
+  Idee aus der Sichtung 24.11.2026 (@aiagentgeorg, „6 Animations-Stile mit Claude“, Stil „zerlegt“): dunkler Grund,
+  Produkt fliegt auseinander, jedes Teil mit Nummer, Name und Unterzeile. Hier ohne 3D-Modell: alle Teile sind
+  Freisteller der echten Shopfotos (freistellen.py), nichts ist gezeichnet oder erfunden.
+  Alles Produktbezogene steht in der Konfiguration (Skill maios-zerlegt), Freisteller: freistellen.py <cfg>.
+  Schnittstelle für render_spot.mjs: window.__ready, window.__dauer, window.__frame(t), window.__events
+  Aufruf: node Marketing/cgi/spot/render_spot.mjs Marketing/cgi/spot/58_mini-massagepistole_zerlegt.json --seite Marketing/cgi/spot/zerlegt.html --out x.mp4
+-->
+<style>
+@font-face{font-family:'Inter';src:url(/schriften/inter-latin.woff2) format('woff2');font-weight:400 800;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Inter';src:url(/schriften/inter-latin-ext.woff2) format('woff2');font-weight:400 800;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Marcellus';src:url(/schriften/marcellus-latin.woff2) format('woff2')}
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#0d0c0b}
+#bg,#korn{position:absolute;left:0;top:0;width:1080px;height:1920px}
+#korn{opacity:.07;mix-blend-mode:overlay;z-index:8;pointer-events:none}
+#welt{position:absolute;left:0;top:0;width:1px;height:1px;transform-origin:0 0;z-index:2}
+#welt .t{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+#welt img{display:block}
+.gruppe img{position:absolute}
+#glanz{position:absolute;left:0;top:0;mix-blend-mode:screen;-webkit-mask-repeat:no-repeat}
+#leuchten{width:1000px;height:820px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,214,160,.16),rgba(255,214,160,.06) 55%,rgba(255,214,160,0) 100%)}
+#spiegel{-webkit-mask-image:linear-gradient(to top,rgba(0,0,0,.55) 0%,rgba(0,0,0,0) 38%)}
+#ov{position:absolute;inset:0;z-index:5;pointer-events:none;font-family:Inter,sans-serif;-webkit-font-smoothing:antialiased;color:#F5F0E6}
+#vign{position:absolute;inset:0;background:radial-gradient(85% 60% at 50% 46%,rgba(0,0,0,0) 55%,rgba(0,0,0,.5) 100%)}
+.pill{position:absolute;top:200px;height:60px;border-radius:30px;padding:0 24px;font-size:30px;font-weight:700;display:flex;align-items:center;white-space:nowrap;box-sizing:border-box}
+.pw{left:50px;background:#F5F0E6;color:#151311}
+.pp{background:rgba(20,18,16,.55);color:#F5F0E6;border:2px solid rgba(245,240,230,.75)}
+#titel{position:absolute;left:56px;top:298px;font-size:66px;font-weight:800;letter-spacing:-.025em;white-space:nowrap;line-height:1.05}
+#titel .w{display:inline-block;white-space:pre}
+.zeile{position:absolute;left:58px;top:386px;font-size:42px;font-weight:600;color:#B9AFA2;letter-spacing:-.01em;white-space:nowrap}
+.zeile b{color:#E2C27E;font-weight:700}
+svg{position:absolute;left:0;top:0;overflow:visible}
+.lab{position:absolute;white-space:nowrap}
+.lab .k{font-size:44px;font-weight:800;letter-spacing:-.015em;line-height:1.1}
+.lab .nr{color:#D8B56C;font-weight:700;font-variant-numeric:tabular-nums;margin-right:14px;font-size:36px}
+.lab .sb{font-size:34px;font-weight:600;color:#CFC6B8;margin-top:4px;letter-spacing:0}
+.lab.r{text-align:right}
+.reihe{position:absolute;text-align:center;white-space:nowrap;transform:translateX(-50%)}
+.reihe .nr{display:block;color:#D8B56C;font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+.reihe .k{display:block;font-size:42px;font-weight:800;letter-spacing:-.015em;margin-top:2px}
+.mass{position:absolute;font-size:31px;font-weight:700;color:#E2C27E;white-space:nowrap;letter-spacing:.01em}
+.rund{position:absolute;border-radius:50%;box-shadow:0 0 0 3px rgba(216,181,108,.85),0 24px 50px rgba(0,0,0,.6)}
+#ende{position:absolute;left:0;right:0;top:1000px;text-align:center}
+#ende .ename{font-size:54px;font-weight:800;letter-spacing:-.02em;max-width:660px;margin:0 auto}
+#ende .epreis{font-family:Marcellus,serif;font-size:156px;line-height:1.05;color:#E4C077;margin-top:6px}
+#ende .evers{font-size:27px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#CFC4B0;margin-top:8px}
+#ende .ecta{display:inline-block;margin-top:34px;font-size:36px;font-weight:800;padding:18px 46px;border-radius:50px;background:#D8B56C;color:#13100B}
+</style>
+</head>
+<body>
+<canvas id="bg" width="1080" height="1920"></canvas>
+<div id="welt"></div>
+<div id="ov"><div id="vign"></div>
+  <div class="pill pw" id="pw">Werbung</div><div class="pill pp" id="pp"></div>
+  <div id="titel"></div>
+  <svg id="linien" width="1080" height="1920"></svg>
+  <div id="ende"><div class="ename" id="ename"></div><div class="epreis" id="epreis"></div><div class="evers" id="evers"></div><div class="ecta" id="ecta"></div></div>
+</div>
+<canvas id="korn" width="540" height="960"></canvas>
+<script type="module">
+try {
+// ---------------------------------------------------------------- Werkzeuge
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, x) => a + (b - a) * x;
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const eio = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const eout = x => 1 - Math.pow(1 - x, 3);
+const eout5 = x => 1 - Math.pow(1 - x, 5);
+const eback = x => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const $ = id => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+
+const qs = new URLSearchParams(location.search);
+const CFG = await (await fetch(qs.get('cfg'))).json();
+const TX = CFG.texte, A = CFG.assets;
+
+// Preis und Name gegen products.json prüfen (Regel: Angaben nur aus dem Stamm)
+{
+  const P = (await (await fetch('/products.json')).json()).find(p => Number(p.id) === Number(CFG.produkt));
+  if (!P) throw new Error('Produkt fehlt in products.json');
+  const soll = P.price.toFixed(2).replace('.', ',') + ' €';
+  if (CFG.ende.preis !== soll) throw new Error(`Preis ${CFG.ende.preis} passt nicht zu products.json (${soll})`);
+  if (CFG.ende.name !== P.name) throw new Error(`Name ${CFG.ende.name} passt nicht zu products.json (${P.name})`);
+}
+
+// ---------------------------------------------------------------- Zeitplan (Schnitte auf den Schlag)
+const B = CFG.schlag;
+const SH = [
+  { id: 'hook', t0: 0, t1: 4 * B },             // Gerät ganz, Titel, Lichtkante
+  { id: 'aufsaetze', t0: 4 * B, t1: 7 * B },    // Teil springt ab, Zubehör in einer Reihe
+  { id: 'geraet', t0: 7 * B, t1: 10 * B },      // Nah aufs Gerät: Etiketten "nah"
+  { id: 'klein', t0: 10 * B, t1: 13 * B },      // Teil zurück, Maße, Etiketten "klein"
+  { id: 'ende', t0: 13 * B, t1: 13 * B + 3.0 }  // Endkarte
+];
+const [T1, T2, T3, T4, T5] = SH.map(s => s.t0);
+const DAUER = SH[4].t1;
+const T_SNAP = T4 + 0.46;            // Teil rastet wieder ein
+
+// ---------------------------------------------------------------- Bilder
+const lade = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Bild fehlt: ' + src)); i.src = src; });
+const TEILE = await (await fetch(A + 'teile.json')).json();   // von freistellen.py
+const GW = TEILE.ganz[0], GH = TEILE.ganz[1];
+const [kx0, ky0] = TEILE.koerper;
+const HAT_TEIL = !!TEILE.teil;                                  // abnehmbares Teil (springt ab, rastet wieder ein)
+const [bx0, by0, bx1, by1] = TEILE.teil || [0, 0, 0, 0];
+const TEIL_C = [(bx0 + bx1) / 2, (by0 + by1) / 2];              // Teilmitte in Pixeln von ganz.png
+const ACHSE = TEILE.achse || 'x', VORNE = (TEILE.seite || 'anfang') === 'anfang' ? -1 : 1;
+const RICHT = ACHSE === 'x' ? [VORNE, 0] : [0, VORNE];          // vom Gerät weg, in Richtung des Teils
+
+const welt = $('welt');
+function knoten(el) { const d = document.createElement('div'); d.className = 't'; d.appendChild(el); welt.appendChild(d); return d; }
+function setT(d, x, y, s = 1, r = 0, w = 0, h = 0) { d.style.transform = `translate(${x}px,${y}px) rotate(${r}deg) scale(${s}) translate(${-w / 2}px,${-h / 2}px)`; }
+
+// Leuchten hinter dem Gerät
+const leuchten = document.createElement('div'); leuchten.id = 'leuchten'; const nLeuchten = knoten(leuchten);
+// Gerät als Gruppe: Körper + Teil an ihren Originalplätzen aus ganz.png (fugenlos)
+function geraetGruppe(id) {
+  const g = document.createElement('div'); g.className = 'gruppe'; if (id) g.id = id;
+  g.style.width = GW + 'px'; g.style.height = GH + 'px';
+  const k = document.createElement('img'); k.src = A + 'koerper.png'; k.style.left = kx0 + 'px'; k.style.top = ky0 + 'px'; g.appendChild(k);
+  let b = null;
+  if (HAT_TEIL) { b = document.createElement('img'); b.src = A + 'teil.png'; b.style.left = bx0 + 'px'; b.style.top = by0 + 'px'; g.appendChild(b); }
+  return { g, k, b };
+}
+const SP = geraetGruppe('spiegel'); const nSpiegel = knoten(SP.g);
+const GE = geraetGruppe(null); const nGeraet = knoten(GE.g);
+GE.g.style.filter = 'drop-shadow(0 28px 34px rgba(0,0,0,.62))';
+const glanz = document.createElement('div'); glanz.id = 'glanz'; GE.g.appendChild(glanz);
+glanz.style.width = GW + 'px'; glanz.style.height = GH + 'px'; glanz.style.webkitMaskSize = `${GW}px ${GH}px`;
+glanz.style.webkitMaskImage = `url("${A}ganz.png")`;
+
+// Reihe (Zubehör). Mit abnehmbarem Teil ist aufsaetze[0] dieses Teil: es fliegt vom Gerät in Platz 1 und blendet
+// dabei in sein Reihenbild über (teil_mitte = Mitte des Teils in diesem Bild). Alle anderen kommen von unten.
+const R = CFG.reihe || {}, RS = R.massstab ?? 1.05, SLOT_X = R.x || [192, 388, 592, 800];
+// reihe.y: eine Zahl (alle in einer Reihe) oder je Aufsatz eine Unterkante (z. B. zwei Reihen bei 7 Aufsätzen)
+const REIHE_YS = Array.isArray(R.y) ? R.y : SLOT_X.map(() => R.y ?? 1368);
+if (SLOT_X.length !== CFG.aufsaetze.length || REIHE_YS.length !== SLOT_X.length) throw new Error('reihe.x (und reihe.y als Liste) brauchen so viele Plätze wie aufsaetze');
+function slotMitte(i, w, h) { return [SLOT_X[i], REIHE_YS[i] - h * RS / 2]; }
+const AUF = [];
+for (let i = HAT_TEIL ? 1 : 0; i < CFG.aufsaetze.length; i++) {
+  const im = await lade(A + CFG.aufsaetze[i].bild);
+  const el = document.createElement('img'); el.src = im.src;
+  AUF.push({ i, j: AUF.length, el, n: knoten(el), w: im.naturalWidth, h: im.naturalHeight });
+}
+const AUF_MITTE = HAT_TEIL ? 2 : (CFG.aufsaetze.length - 1) / 2;
+for (const a of AUF) a.el.style.filter = 'drop-shadow(0 18px 20px rgba(0,0,0,.55))';
+
+// loses Teil (fliegt) – zwei Bilder übereinander: Teil vom Gerät und sein Reihenbild
+let freiBox = null, fbA = null, fbB = null, nFrei = null, KS = null, FREI = [0, 0];
+if (HAT_TEIL) {
+  KS = await lade(A + CFG.aufsaetze[0].bild);
+  const imA = await lade(A + (TEILE.teil_rund ? 'teil_rund.png' : 'teil.png'));
+  FREI = CFG.aufsaetze[0].teil_mitte || [KS.naturalWidth / 2, KS.naturalHeight / 2];
+  freiBox = document.createElement('div'); freiBox.style.position = 'relative';
+  freiBox.style.width = KS.naturalWidth + 'px'; freiBox.style.height = KS.naturalHeight + 'px';
+  fbA = document.createElement('img'); fbA.src = imA.src; fbA.style.position = 'absolute';
+  fbA.style.left = (FREI[0] - (by1 - by0) / 2) + 'px'; fbA.style.top = (FREI[1] - (by1 - by0) / 2) + 'px';
+  if (!TEILE.teil_rund) { fbA.style.left = (FREI[0] - imA.naturalWidth / 2) + 'px'; fbA.style.top = (FREI[1] - imA.naturalHeight / 2) + 'px'; }
+  fbB = document.createElement('img'); fbB.src = KS.src; fbB.style.position = 'absolute'; fbB.style.left = '0px'; fbB.style.top = '0px';
+  freiBox.append(fbB, fbA); nFrei = knoten(freiBox);
+  freiBox.style.filter = 'drop-shadow(0 18px 20px rgba(0,0,0,.55))';
+}
+const ETI_CFG = CFG.etiketten || [];
+const RUND = {};
+for (const e of ETI_CFG) if (e.bild) RUND[e.bild] = await lade(A + e.bild);
+await Promise.all([lade(A + 'koerper.png'), lade(A + 'ganz.png'), ...(HAT_TEIL ? [lade(A + 'teil.png')] : [])]);
+
+// ---------------------------------------------------------------- Gerät, Kamera
+const GS = CFG.geraet || {};
+const [S1x, S1y, S1s] = GS.stellung1 || [540, 900, 1.1], [S2x, S2y, S2s] = GS.stellung2 || [560, 770, 0.82], [S5x, S5y, S5s] = GS.stellung_ende || [540, 700, 0.72];
+function geraet(t) {
+  let g;
+  if (t < T2) {
+    const u = seg(t, 0, T2);
+    g = { x: S1x - 10 * eio(u), y: S1y + Math.sin(t * 2.0) * 7, s: S1s, r: -1.6 + 3.0 * eio(u) };
+  } else if (t < T4) {
+    const u = eio(seg(t, T2, T2 + 0.55)), r0 = 1.4;
+    g = { x: lerp(S1x - 10, S2x, u), y: lerp(S1y, S2y, u) + Math.sin(t * 2.0) * 5 * u, s: lerp(S1s, S2s, u), r: lerp(r0, 0, u) };
+  } else if (t < T5) {
+    const u = eio(seg(t, T4, T4 + 0.44));
+    g = { x: lerp(S2x, S1x, u), y: lerp(S2y, S1y, u), s: lerp(S2s, S1s, u), r: 0 };
+  } else {
+    const u = eio(seg(t, T5, T5 + 0.5));
+    g = { x: lerp(S1x, S5x, u), y: lerp(S1y, S5y, u) + Math.sin((t - T5) * 2.0) * 4 * u, s: lerp(S1s, S5s, u), r: 0 };
+  }
+  return g;
+}
+// Punkt in ganz.png-Pixeln -> Welt
+function gp(g, px, py) {
+  const dx = (px - GW / 2) * g.s, dy = (py - GH / 2) * g.s, a = g.r * Math.PI / 180;
+  return [g.x + dx * Math.cos(a) - dy * Math.sin(a), g.y + dx * Math.sin(a) + dy * Math.cos(a)];
+}
+const NAH = CFG.nah || { cx: 610, cy: 806, s: 1.36 };
+function kamera(t) {
+  if (t < T2) return { cx: 540, cy: 960, s: 1 + 0.035 * eio(seg(t, 0, T2)) };
+  if (t < T3) return { cx: 540, cy: 960, s: lerp(1.035, 1, eio(seg(t, T2, T2 + 0.5))) };
+  if (t < T4) { const u = eio(seg(t, T3, T3 + 0.48)); return { cx: lerp(540, NAH.cx, u), cy: lerp(960, NAH.cy, u), s: lerp(1, NAH.s, u) }; }
+  if (t < T5) { const u = eio(seg(t, T4, T4 + 0.44)); return { cx: lerp(NAH.cx, 540, u), cy: lerp(NAH.cy, 960, u), s: lerp(NAH.s, 1, u) }; }
+  return { cx: 540, cy: 960, s: 1 };
+}
+// Kamera-Drift (26.11.2026): das Bild steht nie ganz still (Regel aus MotionForge/Story-Shorts-Sichtung, Marketing/cgi/motionforge/handwerk.md).
+// Langsames Hineinfahren um 5 % über das ganze Video + leichtes Schweben (±8 px / ±6 px). Aus mit "drift": false in der Konfiguration.
+const DRIFT = CFG.drift !== false;
+function drift(c, t) {
+  if (!DRIFT) return c;
+  const s = 1 + 0.05 * (t / DAUER);
+  return { cx: c.cx + 8 * Math.sin(2 * Math.PI * t / 6.4) / (c.s * s), cy: c.cy + 6 * Math.sin(2 * Math.PI * t / 4.9 + 1) / (c.s * s), s: c.s * s };
+}
+let CAM = { cx: 540, cy: 960, s: 1 };
+const scr = ([x, y]) => [(x - CAM.cx) * CAM.s + 540, (y - CAM.cy) * CAM.s + 960];
+
+// ---------------------------------------------------------------- Hintergrund + Korn
+const bg = $('bg').getContext('2d');
+function hintergrund(t, mitte) {
+  bg.fillStyle = '#0c0b0a'; bg.fillRect(0, 0, 1080, 1920);
+  const [mx, my] = mitte;
+  let r = bg.createRadialGradient(mx, my, 40, mx, my, 1050);
+  r.addColorStop(0, '#3a342d'); r.addColorStop(0.35, '#26221e'); r.addColorStop(0.75, '#141210'); r.addColorStop(1, '#0c0b0a');
+  bg.fillStyle = r; bg.fillRect(0, 0, 1080, 1920);
+  // Boden: weicher, etwas hellerer Streifen unter dem Gerät
+  const fy = mitte[2];
+  const b = bg.createLinearGradient(0, fy - 40, 0, fy + 260);
+  b.addColorStop(0, 'rgba(255,236,210,0)'); b.addColorStop(0.18, 'rgba(255,236,210,.035)'); b.addColorStop(1, 'rgba(255,236,210,0)');
+  bg.fillStyle = b; bg.fillRect(0, fy - 40, 1080, 300);
+}
+const korn = $('korn').getContext('2d'), KD = korn.createImageData(540, 960);
+function kornBild(n) {
+  let s = (n * 2654435761 + 1013904223) >>> 0;
+  const d = KD.data;
+  for (let i = 0; i < d.length; i += 4) { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; const v = s & 255; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; }
+  korn.putImageData(KD, 0, 0);
+}
+
+// ---------------------------------------------------------------- Texte
+const EV = []; const ev = (t, typ, st = 1) => EV.push({ t: +t.toFixed(3), typ, staerke: st });
+$('pp').textContent = CFG.produktwort;
+const titel = $('titel');
+const TW = TX.titel.split(' ');
+titel.innerHTML = TW.map((w, i) => `<span class="w">${w}${i < TW.length - 1 ? ' ' : ''}</span>`).join('');
+const TWS = [...titel.querySelectorAll('.w')];
+TWS.forEach((_, i) => ev(0.06 + i * 0.12, 'tipp', 0.95));
+const ZAB = CFG.zeilen_ab || [0.42, 0.32, 0.32, 0.32];   // Einblendung je Zeile, Sekunden nach Schnittbeginn
+const ZEILEN = [
+  { text: TX.z1, t0: ZAB[0], t1: T2 },
+  { text: TX.z2, t0: T2 + ZAB[1], t1: T3 },
+  { text: TX.z3, t0: T3 + ZAB[2], t1: T4 },
+  { text: TX.z4, t0: T4 + ZAB[3], t1: T5 }
+].map(z => { const d = document.createElement('div'); d.className = 'zeile'; d.textContent = z.text; $('ov').appendChild(d); ev(z.t0, 'tipp', 0.9); return { ...z, d }; });
+
+// Beschriftungen (Bildschirmraum)
+const svg = $('linien');
+function linie() { const p = document.createElementNS(NS, 'path'); p.setAttribute('fill', 'none'); p.setAttribute('stroke', '#D8B56C'); p.setAttribute('stroke-width', '3'); p.setAttribute('stroke-linecap', 'round'); p.setAttribute('pathLength', '1'); p.setAttribute('stroke-dasharray', '1 1'); svg.appendChild(p); return p; }
+function punkt() { const c = document.createElementNS(NS, 'circle'); c.setAttribute('r', '9'); c.setAttribute('fill', '#D8B56C'); c.setAttribute('stroke', 'rgba(13,12,11,.85)'); c.setAttribute('stroke-width', '4'); svg.appendChild(c); return c; }
+function etikett(nr, name, sub, rechts) {
+  const d = document.createElement('div'); d.className = 'lab' + (rechts ? ' r' : '');
+  d.innerHTML = `<div class="k">${nr ? `<span class="nr">${nr}</span>` : ''}${name}</div>` + (sub ? `<div class="sb">${sub.replace(/\n/g, '<br>')}</div>` : '');
+  $('ov').appendChild(d); return d;
+}
+// Reihe 01–0n
+const REIHE = CFG.aufsaetze.map((a, i) => {
+  const d = document.createElement('div'); d.className = 'reihe';
+  d.innerHTML = `<span class="nr">${String(i + 1).padStart(2, '0')}</span><span class="k">${a.name}</span>`;
+  $('ov').appendChild(d);
+  const t0 = T2 + (R.start ?? 0.56) + i * (R.takt ?? 0.16); ev(t0, 'pop', 0.7); ev(t0 + 0.01, 'tipp', 1);
+  return { d, t0, strich: linie() };
+});
+// Etiketten am Gerät: "nah" (Nahaufnahme, Schnitt 3) und "klein" (Maße, Schnitt 4).
+// anker = Punkt auf dem Gerät in Pixeln von ganz.png; linie "senkrecht" (bis Höhe y, dann kurz waagerecht) oder
+// "waagerecht" (bis x); seite = auf welcher Seite der Linie das Etikett steht. bild = Rundbild ohne Ortslinie
+// (für Details, deren Lage am Gerät kein Foto belegt).
+const ETI = [];
+for (const typ of ['nah', 'klein']) {
+  ETI_CFG.filter(e => (e.einstellung || 'nah') === typ).forEach((e, k) => {
+    const basis = typ === 'nah' ? T3 + 0.5 : T4 + 0.86;
+    const seite = e.seite || (e.bild ? 'rechts' : 'links');
+    const L = { ...e, typ, seite, t0: e.ab != null ? (typ === 'nah' ? T3 : T4) + e.ab : basis + 0.4 * k, aus: typ === 'nah' ? T4 : T5 };
+    ETI.push(L);
+  });
+}
+// DOM in Konfigurationsreihenfolge anlegen (gleiche Reihenfolge wie die ursprüngliche Fassung)
+for (const e of ETI_CFG) {
+  const L = ETI.find(x => x.nr === e.nr && x.name === e.name);
+  L.e = etikett(L.nr, L.name, L.sub, L.seite === 'links'); L.l = linie(); L.p = L.anker ? punkt() : null;
+  if (L.bild) {
+    const im = document.createElement('img'); im.className = 'rund'; im.src = A + L.bild; im.alt = '';
+    L.W = RUND[L.bild].naturalWidth + 2; L.H = RUND[L.bild].naturalHeight + 2;
+    im.style.width = L.W + 'px'; im.style.height = L.H + 'px'; $('ov').appendChild(im); L.img = im;
+  }
+  ev(L.t0, 'pop', 0.75); ev(L.t0 + 0.01, 'tipp', 1);
+}
+// Maße
+const MASSE = CFG.masse || null;
+const massText = t => { const d = document.createElement('div'); d.className = 'mass'; d.textContent = t; $('ov').appendChild(d); return d; };
+const M_L = MASSE ? { l: linie(), d: massText(MASSE.laenge) } : null;
+const M_H = MASSE ? { l: linie(), d: massText(MASSE.hoehe) } : null;
+const T_MASS = T4 + 0.5;
+if (MASSE) { ev(T_MASS + 0.28, 'tipp', 0.95); ev(T_MASS + 0.4, 'tipp', 0.95); }
+// Ende
+$('ename').textContent = CFG.ende.name; $('epreis').textContent = CFG.ende.preis; $('evers').textContent = CFG.ende.versand; $('ecta').textContent = CFG.ende.cta;
+const T_KARTE = T5 + 0.28;
+// Klänge an den Schnitten und Bewegungen
+ev(T2, 'whoosh', 0.5); if (HAT_TEIL) ev(T2 + 0.05, 'klick', 0.9);
+ev(T3, 'whoosh', 0.32); ev(T4, 'whoosh', 0.35); if (HAT_TEIL) ev(T_SNAP, 'klick', 1); ev(T5, 'whoosh', 0.32);
+ev(T_KARTE + 0.12, 'pop', 0.8); ev(T_KARTE + 0.13, 'tipp', 1); ev(T_KARTE + 0.45, 'ting', 0.9); ev(T_KARTE + 0.75, 'klick', 0.7);
+
+const zeige = (el, a) => { el.style.display = a > 0.001 ? '' : 'none'; el.style.opacity = a; };
+function strichPfad(p, pts, u) { p.setAttribute('d', 'M' + pts.map(q => q.map(v => v.toFixed(1)).join(' ')).join(' L')); p.setAttribute('stroke-dashoffset', String(1 - u)); p.style.display = u > 0.001 ? '' : 'none'; }
+
+// ---------------------------------------------------------------- Bild für Sekunde t
+let letztesKorn = -1;
+function frame(t) {
+  t = clamp(t, 0, DAUER - 1e-4);
+  CAM = drift(kamera(t), t);
+  welt.style.transform = `translate(540px,960px) scale(${CAM.s}) translate(${-CAM.cx}px,${-CAM.cy}px)`;
+  const g = geraet(t);
+
+  // Gerät + Spiegel + Leuchten
+  setT(nGeraet, g.x, g.y, g.s, g.r, GW, GH);
+  const boden = g.y + GH / 2 * g.s;   // Unterkante des Geräts
+  const steht = t < T2 ? 1 : t < T3 ? 1 - seg(t, T2, T2 + 0.3) : t < T4 ? 0 : t < T5 ? seg(t, T4 + 0.25, T4 + 0.55) : 1;
+  nSpiegel.style.transform = `translate(${g.x}px,${boden}px) scale(${g.s},${-g.s}) translate(${-GW / 2}px,${-GH}px)`;
+  nSpiegel.style.opacity = 0.32 * steht; nSpiegel.style.display = steht > 0.01 ? '' : 'none';
+  setT(nLeuchten, g.x + 30 * g.s, g.y, g.s / 1.1, 0, 1000, 820);
+  hintergrund(t, [...scr([g.x, g.y - 40]), scr([0, boden])[1]]);
+
+  // Lichtkante über das ganze Gerät (nur am Anfang, Teil sitzt noch)
+  const gl = seg(t, 0.35, 1.55);
+  glanz.style.display = gl > 0 && gl < 1 ? '' : 'none';
+  glanz.style.background = `linear-gradient(105deg,rgba(255,240,220,0) ${lerp(-40, 110, eio(gl)) - 14}%,rgba(255,236,205,.42) ${lerp(-40, 110, eio(gl))}%,rgba(255,240,220,0) ${lerp(-40, 110, eio(gl)) + 14}%)`;
+
+  if (HAT_TEIL) {
+    // Teil am Gerät: sitzt bis T2 (zieht kurz vorher an), ab T_SNAP wieder
+    const zug = t < T2 ? 16 * eio(seg(t, T2 - 0.55, T2 - 0.05)) - 3 * Math.sin(seg(t, T2 - 0.55, T2 - 0.05) * Math.PI * 6) * seg(t, T2 - 0.55, T2 - 0.3) : 0;
+    const dran = t < T2 || t >= T_SNAP;
+    GE.b.style.display = SP.b.style.display = dran ? '' : 'none';
+    GE.b.style.transform = ACHSE === 'x' ? `translateX(${RICHT[0] * zug}px)` : `translateY(${RICHT[1] * zug}px)`;
+
+    // loses Teil
+    let fb = null;
+    if (t >= T2 && t < T4) {
+      const u = eout5(seg(t, T2, T2 + 0.62));
+      const [sx, sy] = gp(geraet(T2 - 1e-4), TEIL_C[0] + RICHT[0] * 16, TEIL_C[1] + RICHT[1] * 16);
+      const zx = SLOT_X[0], zy = REIHE_YS[0] - KS.naturalHeight * RS + FREI[1] * RS;
+      const x = lerp(sx, zx, u), y = lerp(sy, zy, u) - Math.sin(Math.PI * u) * 120;
+      const s = lerp(S1s, RS, u);
+      const aus = t >= T3 ? seg(t, T3, T3 + 0.28) : 0;
+      fb = { x, y: y + 70 * eio(aus), s, r: lerp(-28, 0, u), a: 1 - aus, mix: seg(t, T2 + 0.12, T2 + 0.42), blur: 7 * (1 - seg(t, T2, T2 + 0.4)) };
+    } else if (t >= T4 && t < T_SNAP) {
+      const u = eio(seg(t, T4 + 0.02, T_SNAP));
+      const [zx, zy] = gp(g, TEIL_C[0], TEIL_C[1]);
+      const st = ACHSE === 'x' ? [VORNE < 0 ? -180 : 1260, zy + 40] : [zx + 40, VORNE < 0 ? -220 : 2140];
+      const bogen = Math.sin(Math.PI * u) * 60;
+      fb = { x: lerp(st[0], zx, u) - (ACHSE === 'x' ? 0 : bogen), y: lerp(st[1], zy, u) - (ACHSE === 'x' ? bogen : 0), s: g.s, r: lerp(-200, 0, u), a: 1, mix: 0, blur: 6 * (1 - u) };
+    }
+    if (fb) {
+      nFrei.style.display = '';
+      // Box so setzen, dass die Teilmitte auf (x,y) liegt
+      nFrei.style.transform = `translate(${fb.x}px,${fb.y}px) rotate(${fb.r}deg) scale(${fb.s}) translate(${-FREI[0]}px,${-FREI[1]}px)`;
+      nFrei.style.opacity = fb.a; fbA.style.opacity = 1 - fb.mix; fbB.style.opacity = fb.mix;
+      freiBox.style.filter = `drop-shadow(0 18px 20px rgba(0,0,0,.55))${fb.blur > 0.3 ? ` blur(${fb.blur.toFixed(2)}px)` : ''}`;
+    } else nFrei.style.display = 'none';
+  }
+
+  // übriges Zubehör: kommt von unten ins Bild (liegt bei, steckt NICHT im Gerät – Prüferfund 24.11.), verschwindet beim Nah-Schnitt
+  for (const a of AUF) {
+    if (t < T2 + 0.02 || t >= T4) { a.n.style.display = 'none'; continue; }
+    const t0 = T2 + 0.1 + a.j * 0.09;
+    const u = eout5(seg(t, t0, t0 + 0.6));
+    const [zx, zy] = slotMitte(a.i, a.w, a.h);
+    const x = lerp(zx + (a.i - AUF_MITTE) * 40, zx, u), y = lerp(2150, zy, u);
+    const aus = t >= T3 ? seg(t, T3 + 0.02 * a.i, T3 + 0.28 + 0.02 * a.i) : 0;
+    a.n.style.display = ''; a.n.style.opacity = 1 - aus;
+    setT(a.n, x, y + 70 * eio(aus), RS, lerp(a.i % 2 ? 14 : -14, 0, u), a.w, a.h);
+    const bl = 7 * (1 - seg(t, t0, t0 + 0.42));
+    a.el.style.filter = `drop-shadow(0 18px 20px rgba(0,0,0,.55))${bl > 0.3 ? ` blur(${bl.toFixed(2)}px)` : ''}`;
+  }
+
+  // ---- Text-Ebene
+  TWS.forEach((w, i) => { const a = seg(t, 0.03 + i * 0.12, 0.2 + i * 0.12); w.style.opacity = a; w.style.transform = `translateY(${(1 - eout(a)) * 26}px)`; });
+  const tAus = seg(t, T5, T5 + 0.22); titel.style.opacity = 1 - tAus; titel.style.transform = `translateY(${-24 * tAus}px)`;
+  for (const z of ZEILEN) {
+    const ein = seg(t, z.t0, z.t0 + 0.2), aus = seg(t, z.t1 - 0.001, z.t1 + 0.18);
+    const a = t < z.t0 ? 0 : Math.min(ein, 1 - aus);
+    zeige(z.d, a); z.d.style.transform = `translateY(${(1 - eout(ein)) * 22 - 18 * aus}px)`;
+  }
+  // Reihe 01–0n
+  REIHE.forEach((r, i) => {
+    const a = seg(t, r.t0, r.t0 + 0.18) * (1 - seg(t, T3, T3 + 0.2));
+    zeige(r.d, a);
+    r.d.style.left = SLOT_X[i] + 'px'; r.d.style.top = (REIHE_YS[i] + 52) + 'px';
+    r.d.style.transform = `translateX(-50%) translateY(${(1 - eout(seg(t, r.t0, r.t0 + 0.22))) * 18}px)`;
+    const [x0, y0] = scr([SLOT_X[i], REIHE_YS[i] + 8]);
+    strichPfad(r.strich, [[x0, y0], [x0, y0 + 34]], seg(t, r.t0 - 0.06, r.t0 + 0.1) * (1 - seg(t, T3, T3 + 0.2)));
+  });
+  // Etiketten
+  for (const L of ETI) {
+    const weg = 1 - seg(t, L.aus, L.aus + (L.typ === 'nah' ? 0.18 : 0.2));
+    const links = L.seite === 'links';
+    if (L.bild) {
+      const [cx, cy] = L.mitte;
+      const k = seg(t, L.t0 - 0.1, L.t0 + 0.22), a = Math.min(1, k * 3) * weg;
+      zeige(L.img, a); L.img.style.left = (cx - L.W / 2) + 'px'; L.img.style.top = (cy - L.H / 2) + 'px';
+      L.img.style.transform = `scale(${lerp(0.4, 1, eback(k))})`;
+      const sg = links ? -1 : 1, x1 = cx + sg * (L.W / 2 + 12), x2 = cx + sg * (L.W / 2 + 48);
+      strichPfad(L.l, [[x1, cy], [x2, cy]], seg(t, L.t0, L.t0 + 0.14) * (a > 0 ? 1 : 0));
+      zeige(L.e, a); L.e.style.top = (cy - 40) + 'px';
+      if (links) { L.e.style.right = (1080 - (cx - L.W / 2 - 62)) + 'px'; L.e.style.clipPath = `inset(0 0 0 ${(1 - eout(seg(t, L.t0 + 0.05, L.t0 + 0.32))) * 100}%)`; }
+      else { L.e.style.left = (cx + L.W / 2 + 62) + 'px'; L.e.style.clipPath = `inset(0 ${(1 - eout(seg(t, L.t0 + 0.05, L.t0 + 0.32))) * 100}% 0 0)`; }
+      continue;
+    }
+    const a = seg(t, L.t0, L.t0 + 0.2) * weg;
+    const A0 = scr(gp(g, L.anker[0], L.anker[1]));
+    L.p.setAttribute('cx', A0[0]); L.p.setAttribute('cy', A0[1]);
+    L.p.setAttribute('r', String(9 * eback(seg(t, L.t0 - 0.08, L.t0 + 0.12)))); L.p.style.display = a > 0 ? '' : 'none'; L.p.style.opacity = a;
+    const u = seg(t, L.t0 - 0.04, L.t0 + 0.2) * (a > 0 ? 1 : 0), sg = links ? -1 : 1;
+    let kante, top;
+    if (L.linie === 'waagerecht') {
+      strichPfad(L.l, [A0, [L.x, A0[1]]], u);
+      kante = L.x + sg * 14; top = A0[1] - 30;
+    } else {
+      const E = [A0[0], L.y];
+      strichPfad(L.l, [A0, E, [E[0] + sg * 22, L.y]], u);
+      kante = E[0] + sg * 34; top = L.y - 32;
+    }
+    zeige(L.e, a); L.e.style.top = top + 'px';
+    const rev = (1 - eout(seg(t, L.t0, L.t0 + 0.28))) * 100;
+    if (links) { L.e.style.right = (1080 - kante) + 'px'; L.e.style.clipPath = `inset(0 0 0 ${rev}%)`; }
+    else { L.e.style.left = kante + 'px'; L.e.style.clipPath = `inset(0 ${rev}% 0 0)`; }
+  }
+  // Maße
+  if (MASSE) {
+    const u = eio(seg(t, T_MASS, T_MASS + 0.42)), a = (t >= T_MASS ? 1 : 0) * (1 - seg(t, T5, T5 + 0.2));
+    const l = scr(gp(g, 0, 0)), r = scr(gp(g, GW, 0)), un = scr(gp(g, 0, GH));
+    const yL = l[1] - 36, xH = l[0] - 40;
+    M_L.l.style.opacity = M_H.l.style.opacity = a;
+    strichPfad(M_L.l, [[l[0], yL + 14], [l[0], yL], [r[0], yL], [r[0], yL + 14]], u * (a > 0 ? 1 : 0));
+    strichPfad(M_H.l, [[xH + 14, l[1]], [xH, l[1]], [xH, un[1]], [xH + 14, un[1]]], u * (a > 0 ? 1 : 0));
+    const ta = seg(t, T_MASS + 0.26, T_MASS + 0.44) * (1 - seg(t, T5, T5 + 0.2));
+    zeige(M_L.d, ta); M_L.d.style.left = ((l[0] + r[0]) / 2) + 'px'; M_L.d.style.top = (yL - 52) + 'px'; M_L.d.style.transform = 'translateX(-50%)';
+    zeige(M_H.d, ta); M_H.d.style.left = (xH - 28) + 'px'; M_H.d.style.top = ((l[1] + un[1]) / 2) + 'px'; M_H.d.style.transform = 'translate(-50%,-50%) rotate(-90deg)';
+  }
+  // Endkarte
+  {
+    const k = seg(t, T_KARTE, T_KARTE + 0.35), e = $('ende');
+    zeige(e, Math.min(1, k * 2.5)); e.style.transform = `translateY(${(1 - eout(k)) * 50}px)`;
+    const pk = seg(t, T_KARTE + 0.12, T_KARTE + 0.42); $('epreis').style.opacity = pk; $('epreis').style.transform = `scale(${lerp(0.82, 1, eback(pk))})`;
+    const ck = seg(t, T_KARTE + 0.62, T_KARTE + 0.9); $('ecta').style.opacity = ck; $('ecta').style.transform = `scale(${lerp(0.85, 1, eback(ck))})`;
+  }
+  $('pp').style.left = (50 + $('pw').offsetWidth + 14) + 'px';
+  const kn = Math.floor(t * 15); if (kn !== letztesKorn) { kornBild(kn); letztesKorn = kn; }
+}
+
+await document.fonts.ready;
+await Promise.all(['800 66px Inter', '600 42px Inter', '400 150px Marcellus'].map(f => document.fonts.load(f)));
+frame(0); frame(DAUER * 0.5); frame(0);
+window.__dauer = DAUER;
+window.__events = EV.sort((a, b) => a.t - b.t);
+window.__frame = t => new Promise(res => { frame(t); requestAnimationFrame(() => requestAnimationFrame(() => res(true))); });
+window.__ready = true;
+} catch (e) { window.__fehler = 'zerlegt: ' + (e && e.stack || e); console.error(e); }
+</script>
+</body></html>

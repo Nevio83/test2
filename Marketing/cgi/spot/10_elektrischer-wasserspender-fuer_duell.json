@@ -1,0 +1,49 @@
+{
+  "_hinweis": "Duell Produkt 10 (22.11.2026). Angaben aus products.json: 'Elektrischer Wasserspender für Schreibtisch', 35,99 €, Farben Schwarz/Weiß (saubere Variantenfotos, nicht das Hauptbild mit SALE-Aufkleber), Beschreibung 'Automatischer Wasserspender für Gallon-Flaschen. Wiederaufladbar ... für Büro und Zuhause'.",
+  "form": "duell",
+  "wort": "Wasserspender",
+  "oben": "Du darfst nur eine Farbe behalten.",
+  "farbe": "#6B4FB5",
+  "hintergrund": [
+    "#F3F1F8",
+    "#E0DAEE"
+  ],
+  "stimmung": "lebhaft",
+  "szenen": [
+    {
+      "typ": "duell",
+      "dauer": 2,
+      "links": [
+        "Schwarz",
+        "produkt bilder/Elektrischer Wasserspender für Schreibtisch bilder/Elektrischer Wasserspender für Schreibtisch schwarz.jpg"
+      ],
+      "rechts": [
+        "Weiß",
+        "produkt bilder/Elektrischer Wasserspender für Schreibtisch bilder/Elektrischer Wasserspender für Schreibtisch weiß.jpg"
+      ],
+      "frage": "Schwarz oder Weiß?"
+    },
+    {
+      "typ": "zahl",
+      "dauer": 1.6,
+      "wert": 2,
+      "label": "Farben|Schwarz · Weiß",
+      "zaehl": 0.9
+    },
+    {
+      "typ": "nutzen",
+      "dauer": 2.2,
+      "zeilen": [
+        "Für Gallon-Flaschen",
+        "Wiederaufladbar",
+        "Für Büro und Zuhause"
+      ]
+    },
+    {
+      "typ": "ende",
+      "dauer": 2.6,
+      "wort": "Elektrischer Wasserspender für Schreibtisch",
+      "preis": "35,99 €"
+    }
+  ]
+}

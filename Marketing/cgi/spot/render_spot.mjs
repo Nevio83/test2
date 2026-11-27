@@ -3,6 +3,8 @@
 //   node Marketing/cgi/spot/render_spot.mjs <cfg.json> --out x.mp4            ganzes Video (30 fps, ohne Ton)
 //   node Marketing/cgi/spot/render_spot.mjs <cfg.json> --stills 0,0.5,1.5,3   nur Standbilder (still_<t>.jpg)
 //   Optionen: --fps 30  --dir <ordner für Standbilder/Ereignisse>  --chrome <pfad zu chrome.exe>
+//             --unschaerfe 4   Bewegungsunschärfe: 4 Zwischenbilder je Bild über einen halben Bildabstand (180°-Verschluss),
+//                              gemittelt. Kostet 4× Rechenzeit, nur für schnelle Fahrten/Einrasten (Idee: Remotion motion-blur)
 //             --seite Marketing/cgi/spot/vision.html   andere Vorlage mit derselben Schnittstelle (Standard: spot.html)
 //
 // <cfg.json> liegt neben spot.html oder irgendwo im Repo. Nebenbei entsteht <out>.events.json
@@ -23,6 +25,7 @@ const opt = (n, d) => { const i = arg.indexOf('--' + n); return i >= 0 ? arg[i +
 const cfg = arg[0];
 if (!cfg || cfg.startsWith('--')) { console.error('Aufruf: node render_spot.mjs <cfg.json> --out x.mp4 | --stills 0,1.5'); process.exit(1); }
 const FPS = +opt('fps', 30);
+const UNSCH = Math.max(1, Math.round(+opt('unschaerfe', 1)));
 const OUT = opt('out', null), STILLS = opt('stills', null);
 const DIR = opt('dir', OUT ? path.dirname(path.resolve(OUT)) : path.resolve('.'));
 const CHROME = opt('chrome', ['C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -84,12 +87,16 @@ try {
     fs.mkdirSync(path.dirname(path.resolve(OUT)), { recursive: true });
     fs.writeFileSync(OUT.replace(/\.mp4$/, '') + '.events.json', JSON.stringify({ dauer, events: await js('window.__events') }, null, 1));
     const n = Math.round(dauer * FPS);
-    const ff = spawn('ffmpeg', ['-nostdin', '-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(FPS), '-i', '-',
-      '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-pix_fmt', 'yuv420p', OUT], { stdio: ['pipe', 'inherit', 'inherit'] });
+    // Mit --unschaerfe N gehen N Zwischenbilder je Bild in ffmpeg; tmix mittelt sie, select behält je Gruppe das gemittelte letzte.
+    const misch = UNSCH > 1 ? ['-vf', `tmix=frames=${UNSCH},select='eq(mod(n,${UNSCH}),${UNSCH - 1})',setpts=N/(${FPS}*TB)`, '-r', String(FPS)] : [];
+    const ff = spawn('ffmpeg', ['-nostdin', '-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(FPS * UNSCH), '-i', '-',
+      ...misch, '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-pix_fmt', 'yuv420p', OUT], { stdio: ['pipe', 'inherit', 'inherit'] });
     const t0 = Date.now();
     for (let i = 0; i < n; i++) {
-      await js(`window.__frame(${(i / FPS).toFixed(5)})`);
-      const b = await shot(); if (!ff.stdin.write(b)) await new Promise(r => ff.stdin.once('drain', r));
+      for (let k = 0; k < UNSCH; k++) {   // k = 0 ist das scharfe Bild; weitere über einen halben Bildabstand verteilt
+        await js(`window.__frame(${((i + k * 0.5 / UNSCH) / FPS).toFixed(5)})`);
+        const b = await shot(); if (!ff.stdin.write(b)) await new Promise(r => ff.stdin.once('drain', r));
+      }
       if (i % 30 === 0) process.stdout.write(`Bild ${i}/${n}  ${((Date.now() - t0) / 1000 / (i + 1)).toFixed(2)} s/Bild\n`);
     }
     ff.stdin.end(); await new Promise(r => ff.on('close', r));

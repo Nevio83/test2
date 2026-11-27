@@ -1,0 +1,153 @@
+{
+ "_hinweis": "Cutaway-Spot (Vorlage cutaway.html, Skill maios-cutaway). Teile = Reliefs aus den Freistellern von 58_mini-massagepistole_zerlegt.json (assets/58, freistellen.py). Angaben nur aus products.json 58: '4 Aufsätze: Kugel, flach, Gabel, Spitze', 'Bürstenloser Motor, leise im Betrieb', 'Kabellos, mit Akku', 'Klein: ca. 17,5 × 14 cm', Preis 24,99 €. TESTFASSUNG 26.11.2026, noch nicht von Nevio abgenommen.",
+ "_pruefliste": [
+  "1. Umriss und Ansicht: Pistole von der Seite, Kopf links, Griff unten; Held 3/4 von vorn rechts. Verhältnisse aus ganz.png: Höhe/Länge 0,82, Kopf 0,30 der Länge, Griff 0,40 der Höhe.",
+  "2. Erkennungsmerkmal: schwarzer Kugelkopf links, goldener Lichtstreifen am Körper, goldener Ring unten am Griff – alles aus dem Foto, nichts nachgemalt.",
+  "3. Kopf sitzt im Ruhezustand bündig am Hals, NIE mit Lücke oder versetzt (Messmodus: Umriss deckt sich mit ganz.png, IoU ≥ 0,95).",
+  "4. Tiefe: Körper 150, Kugelkopf als echte Kugel (form kugel), Aufsätze 50–70 – beim Drehen bis ±30° nie wie ein flacher Keks oder Puck.",
+  "5. Seitenwände in der Randfarbe des Fotos (dunkelgrau), nie bunt.",
+  "6. Gelöster Kopf: 0,9 s, eine leichte Drehung, Etikett 01 Kugel.",
+  "7. Zubehör: genau 3 weitere Aufsätze (Flach, Gabel, Spitze) – es sind 4 laut products.json, nie mehr.",
+  "8. Etiketten nur mit Angaben aus products.json; Linie zeigt auf das Teil, Text nie auf dem Produkt.",
+  "9. Gold nur als Linie, Punkt, Ring und Preis.",
+  "10. Kein Teil schwebt ohne Grund beim Halt: jedes Teil hat Schatten oder Bezug zum Körper.",
+  "11. Zusammenbau: alles zurück an die Ruheposition, letzte Ansicht wie Bild 0 (Loop).",
+  "12. Bild 0: Pistole groß, 3/4, bewegt sich, Hook ganz lesbar."
+ ],
+ "produkt": 58,
+ "produktwort": "Mini-Massagepistole",
+ "assets": "/Marketing/cgi/spot/assets/58/",
+ "schlag": 0.6269,
+ "musik": {
+  "stueck": "cinematic_soft_96bpm.mp3",
+  "ab": 40.708,
+  "musik_db": -6,
+  "sfx_db": 2
+ },
+ "texte": {
+  "hook": "Ein Tipp, alles zerlegt.",
+  "zeile": "Was ist dabei?"
+ },
+ "ganz": [
+  654,
+  535
+ ],
+ "koerper": {
+  "bild": "koerper.png",
+  "pos": [
+   197,
+   27
+  ],
+  "tiefe": 170
+ },
+ "teile": [
+  {
+   "name": "kopf",
+   "bild": "teil_rund.png",
+   "pos": [
+    12,
+    0
+   ],
+   "tiefe": 180,
+   "weg": [
+    -240,
+    40,
+    240
+   ],
+   "etikett": {
+    "nr": "01",
+    "name": "Kugel",
+    "sub": "einer von 4 Aufsätzen",
+    "seite": "links"
+   },
+   "reihe": [
+    -345,
+    -470,
+    160
+   ],
+   "form": "kugel"
+  }
+ ],
+ "zubehoer": [
+  {
+   "bild": "flach.png",
+   "nr": "02",
+   "name": "Flach",
+   "hoehe": 230,
+   "tiefe": 100,
+   "ziel": [
+    -115,
+    -470,
+    160
+   ]
+  },
+  {
+   "bild": "gabel.png",
+   "nr": "03",
+   "name": "Gabel",
+   "hoehe": 270,
+   "tiefe": 70,
+   "ziel": [
+    115,
+    -480,
+    220
+   ]
+  },
+  {
+   "bild": "spitze.png",
+   "nr": "04",
+   "name": "Spitze",
+   "hoehe": 240,
+   "tiefe": 75,
+   "ziel": [
+    345,
+    -470,
+    160
+   ]
+  }
+ ],
+ "etiketten": [
+  {
+   "nr": "05",
+   "name": "Motor",
+   "sub": "bürstenlos,\nleise im Betrieb",
+   "anker": [
+    380,
+    120
+   ],
+   "seite": "links",
+   "x": 70,
+   "y": 520
+  },
+  {
+   "nr": "06",
+   "name": "Akku",
+   "sub": "kabellos",
+   "anker": [
+    470,
+    430
+   ],
+   "seite": "links",
+   "x": 70,
+   "y": 1330
+  }
+ ],
+ "ende": {
+  "name": "Mini-Massagepistole",
+  "preis": "24,99 €",
+  "versand": "Versandkostenfrei in Deutschland",
+  "cta": "Link im Profil",
+  "dauer": 2.8
+ },
+ "masse": {
+  "laenge": "ca. 17,5 cm",
+  "hoehe": "ca. 14 cm"
+ },
+ "effekte": {
+  "staub": true,
+  "funken": true,
+  "glanz": true,
+  "fluss": true,
+  "markiere": 3
+ }
+}

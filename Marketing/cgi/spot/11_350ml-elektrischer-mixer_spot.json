@@ -1,0 +1,44 @@
+{
+  "_hinweis": "Erstes Beispiel für npm run spot (22.11.2026). Angaben aus products.json: '350ml Elektrischer Mixer Entsafter', 47,99 €, Farben Weiß/Rosa/Blau (je echtes Variantenfoto), Beschreibung 'Kompakter elektrischer Mixer und Entsafter ... für Smoothies und frische Säfte unterwegs'. 'Perfekt' bewusst nicht übernommen.",
+  "wort": "Mixer",
+  "oben": "Frischer Saft, wo du willst.",
+  "farbe": "#3F8FC4",
+  "hintergrund": [
+    "#F1F5F8",
+    "#DCE8F0"
+  ],
+  "stimmung": "lebhaft",
+  "szenen": [
+    {
+      "typ": "karte",
+      "dauer": 3.2,
+      "sofort": true,
+      "foto": "produkt bilder/350ml Elektrischer Mixer Entsafter bilder/350ml Elektrischer Mixer Entsafter Blau.jpg",
+      "name": "350ml Mixer Entsafter",
+      "nutzen": "Mixer und Entsafter in einem.",
+      "tap": 1.6
+    },
+    {
+      "typ": "zahl",
+      "dauer": 1.6,
+      "wert": 3,
+      "label": "Farben|Weiß · Rosa · Blau",
+      "zaehl": 0.9
+    },
+    {
+      "typ": "nutzen",
+      "dauer": 2.2,
+      "zeilen": [
+        "Fasst 350 ml",
+        "Für Smoothies und Säfte",
+        "Kompakt für unterwegs"
+      ]
+    },
+    {
+      "typ": "ende",
+      "dauer": 2.6,
+      "wort": "350ml Elektrischer Mixer Entsafter",
+      "preis": "47,99 €"
+    }
+  ]
+}

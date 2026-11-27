@@ -1,0 +1,22 @@
+{
+ "ganz": [
+  654,
+  535
+ ],
+ "koerper": [
+  197,
+  27,
+  654,
+  535
+ ],
+ "teil": [
+  0,
+  0,
+  197,
+  204
+ ],
+ "achse": "x",
+ "seite": "anfang",
+ "teil_rund": true,
+ "hinweis": "Boxen in Pixeln von ganz.png (x0,y0,x1,y1), erzeugt von freistellen.py"
+}

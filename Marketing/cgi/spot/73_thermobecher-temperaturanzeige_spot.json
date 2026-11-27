@@ -1,0 +1,44 @@
+{
+  "_hinweis": "Spot Produkt 73 (22.11.2026). Angaben aus products.json: 'Thermobecher mit Temperaturanzeige', 21,99 €, 450 ml, Temperaturanzeige im Deckel, doppelwandig, innen Edelstahl 316, für heiße und kalte Getränke, mit Trageschlaufe, 3 Farben (3 echte Variantenfotos). Dramaturgie Entdecken: Karte ab Bild 0, Zahl, Haken, Ende.",
+  "wort": "Thermobecher",
+  "oben": "Mein Becher zeigt die Temperatur.",
+  "farbe": "#A8653A",
+  "hintergrund": [
+    "#F6F1EB",
+    "#E8DCCD"
+  ],
+  "stimmung": "klar",
+  "szenen": [
+    {
+      "typ": "karte",
+      "dauer": 3.2,
+      "sofort": true,
+      "foto": "produkt bilder/Thermobecher mit Temperaturanzeige.jpg",
+      "name": "Thermobecher",
+      "nutzen": "Temperatur direkt im Deckel.",
+      "tap": 1.6
+    },
+    {
+      "typ": "zahl",
+      "dauer": 1.6,
+      "wert": 450,
+      "label": "ml|Doppelwandig, innen Edelstahl 316",
+      "zaehl": 0.9
+    },
+    {
+      "typ": "nutzen",
+      "dauer": 2.2,
+      "zeilen": [
+        "Für heiße und kalte Getränke",
+        "Mit Trageschlaufe",
+        "In 3 Farben"
+      ]
+    },
+    {
+      "typ": "ende",
+      "dauer": 2.6,
+      "wort": "Thermobecher mit Temperaturanzeige",
+      "preis": "21,99 €"
+    }
+  ]
+}

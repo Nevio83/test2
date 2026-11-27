@@ -17,6 +17,9 @@ Die Quelle der Wahrheit bleiben die Dateien im Repo, nicht diese Notiz.
 - [[Marketing/VIDEO-HANDBUCH|Video-Handbuch]]
 - [[Marketing/trends/vorrat|Vorrat je Slot]] · [[Marketing/trends/tageslog|Tageslog]]
 - [[Marketing/cgi/vorbilder|Vorbilder]]
+- [[Marketing/cgi/motionforge/README|MotionForge-Fassung]]: Stilkatalog, Hooks, Handwerk, Kritiker
+- [[Marketing/cgi/cutaway/README|Cutaway]]: 3D-Zerlegen aus echten Freistellern, Prüfliste, Lektionen
+- [[Marketing/cgi/pitch|Pitch-Runde]]: 3 Vorschläge vor jedem Video, Geschichten-Rezept, Kamera-Drift
 
 ## Entscheidungen
 - [[Entscheidungen]]: was wann entschieden wurde (neueste oben, Claude ergänzt nach jeder Sitzung)

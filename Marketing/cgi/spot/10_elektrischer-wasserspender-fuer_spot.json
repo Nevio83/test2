@@ -1,0 +1,36 @@
+{
+  "_hinweis": "Gerüst aus products.json (2026-11-22). Beschreibung: Automatischer Wasserspender für Gallon-Flaschen. Wiederaufladbar und perfekt für Büro und Zuhause. – Nutzen-Zeilen NUR daraus nehmen, nichts erfinden.",
+  "wort": "Schreibtisch",
+  "oben": "HIER_Hook: Aussage mit offener Frage, max 6 Wörter, ohne Preis",
+  "farbe": "#2F6FB0",
+  "hintergrund": [
+    "#F3F1EE",
+    "#DEDDEA"
+  ],
+  "stimmung": "klar",
+  "szenen": [
+    {
+      "typ": "karte",
+      "dauer": 3.2,
+      "sofort": true,
+      "foto": "produkt bilder/Elektrischer Wasserspender für Schreibtisch bilder/Elektrischer Wasserspender für Schreibtisch schwarz.jpg",
+      "name": "Elektrischer Wasserspender für Schreibtisch",
+      "nutzen": "HIER_kurzer Satz aus der Beschreibung",
+      "tap": 1.6
+    },
+    {
+      "typ": "nutzen",
+      "dauer": 2,
+      "zeilen": [
+        "HIER_Punkt 1 (max 30 Zeichen)",
+        "HIER_Punkt 2"
+      ]
+    },
+    {
+      "typ": "ende",
+      "dauer": 2.6,
+      "wort": "Elektrischer Wasserspender für Schreibtisch",
+      "preis": "35,99 €"
+    }
+  ]
+}

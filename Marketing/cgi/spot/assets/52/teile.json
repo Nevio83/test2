@@ -1,0 +1,13 @@
+{
+ "ganz": [
+  372,
+  849
+ ],
+ "koerper": [
+  0,
+  0,
+  372,
+  849
+ ],
+ "hinweis": "Boxen in Pixeln von ganz.png (x0,y0,x1,y1), erzeugt von freistellen.py"
+}

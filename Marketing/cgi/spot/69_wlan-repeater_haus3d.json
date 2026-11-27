@@ -1,0 +1,31 @@
+{
+  "_hinweis": "3D-Puppenhaus-Spot (three.js), Vorlage Marketing/cgi/spot/haus3d.html. Alle Angaben aus products.json (ID 69). Render: node Marketing/cgi/spot/render_spot.mjs <diese Datei> --seite Marketing/cgi/spot/haus3d.html --out <x>.mp4",
+  "produktId": 69,
+  "produktwort": "WLAN-Repeater",
+  "foto": "/produkt bilder/WLAN-Repeater Dual-Band.jpg",
+  "fotoAusschnitt": [
+    448,
+    600,
+    765,
+    1042
+  ],
+  "texte": {
+    "hook": "Warum lädt das Büro nicht?",
+    "buero": "Nur ein Balken WLAN.",
+    "stecken": "Einstecken. WPS-Taste drücken.",
+    "wirkung": "Verstärkt schwaches WLAN.",
+    "daten": "2,4 + 5 GHz · vier Antennen"
+  },
+  "ende": {
+    "name": "WLAN-Repeater Dual-Band",
+    "preis": "30,99 €",
+    "versand": "Versandkostenfrei in Deutschland",
+    "cta": "Link im Profil"
+  },
+  "kartenFoto": [
+    350,
+    50,
+    900,
+    1065
+  ]
+}

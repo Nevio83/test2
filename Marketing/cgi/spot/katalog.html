@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<!--
+  Maios „Katalog“-Spot (1080x1920, deterministisch, 2D aus echten Shopfotos) – mehrere Produkte in einem Video.
+  Stil „catalog-grid“ aus MotionForge (github.com/aykutucesai/motionforge, MIT, Stand 03.11.2026), Maios-Fassung
+  (Marketing/cgi/motionforge/stile.md): eine Wand aus hellen Produktkacheln auf warmem Schwarz, die Kamera gleitet
+  darüber, taucht in eine Kachel ein, bis sie das Bild füllt, ein Anhänger schwingt mit Nummer, Name und Preis ein,
+  dann weiter zur nächsten Kachel; am Ende fährt die Kamera zurück auf die ganze Wand.
+  Name und Preis kommen DIREKT aus products.json (nicht aus der Konfiguration) – sie können nicht abweichen.
+  Nicht lieferbare Produkte (inStock false) brechen den Aufbau ab.
+  Gut für: Geschenkideen, „5 Dinge für …“, neue Produkte, Kategorie-Rundgang (Listen werden gespeichert).
+  Schnittstelle für render_spot.mjs: window.__ready, window.__dauer, window.__frame(t), window.__events
+  Aufruf: node Marketing/cgi/spot/render_spot.mjs Marketing/cgi/spot/katalog_wichteln.json --seite Marketing/cgi/spot/katalog.html --out x.mp4
+-->
+<style>
+@font-face{font-family:'Inter';src:url(/schriften/inter-latin.woff2) format('woff2');font-weight:400 800;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Inter';src:url(/schriften/inter-latin-ext.woff2) format('woff2');font-weight:400 800;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Marcellus';src:url(/schriften/marcellus-latin.woff2) format('woff2')}
+:root{--bg:#0D0C0B;--ink:#F5F0E6;--gold:#D8B56C;--gold-hell:#E4C077;--grau:#B9AFA2;--kachel:#F3EEE5}
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:var(--bg)}
+#korn{position:absolute;left:0;top:0;width:1080px;height:1920px;opacity:.06;mix-blend-mode:overlay;z-index:8;pointer-events:none}
+#licht{position:absolute;inset:0;background:radial-gradient(70% 45% at 50% 52%,rgba(70,54,32,.55),rgba(13,12,11,0) 70%)}
+#wand{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.kachel{position:absolute;border-radius:26px;background:var(--kachel);overflow:hidden;box-shadow:0 30px 70px rgba(0,0,0,.55)}
+.kachel img{position:absolute;mix-blend-mode:multiply}
+.kachel .knr{position:absolute;left:22px;top:18px;font:700 26px Inter,sans-serif;color:#8A7F6E;letter-spacing:.12em;font-variant-numeric:tabular-nums}
+#ov{position:absolute;inset:0;z-index:5;pointer-events:none;font-family:Inter,sans-serif;-webkit-font-smoothing:antialiased;color:var(--ink)}
+#vign{position:absolute;inset:0;background:radial-gradient(90% 62% at 50% 50%,rgba(0,0,0,0) 55%,rgba(0,0,0,.5) 100%)}
+.pill{position:absolute;top:200px;height:60px;border-radius:30px;padding:0 24px;font-size:30px;font-weight:700;display:flex;align-items:center;white-space:nowrap;box-sizing:border-box}
+.pw{left:50px;background:var(--ink);color:#151311}
+.pp{background:rgba(20,18,16,.6);color:var(--ink);border:2px solid rgba(245,240,230,.75)}
+#hook{position:absolute;left:56px;top:298px;font-size:70px;font-weight:800;letter-spacing:-.025em;white-space:nowrap;line-height:1.05}
+#hook .w{display:inline-block;white-space:pre}
+#zeile{position:absolute;left:58px;top:394px;font-size:42px;font-weight:600;color:var(--gold-hell);white-space:nowrap}
+#zaehler{position:absolute;left:58px;top:298px;font-size:44px;font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.tag{position:absolute;left:96px;top:1270px;width:760px;transform-origin:70px -60px}
+.tag .faden{position:absolute;left:68px;top:-74px;width:3px;height:78px;background:linear-gradient(var(--gold),rgba(216,181,108,.4))}
+.tag .karte{background:#14120F;border:2px solid rgba(216,181,108,.85);border-radius:22px;padding:22px 30px 24px;box-shadow:0 26px 60px rgba(0,0,0,.6)}
+.tag .loch{position:absolute;left:58px;top:-8px;width:22px;height:22px;border-radius:50%;background:var(--bg);border:2px solid rgba(216,181,108,.85)}
+.tag .tnr{font-size:26px;font-weight:700;letter-spacing:.24em;color:var(--gold);font-variant-numeric:tabular-nums}
+.tag .tname{font-size:44px;font-weight:800;letter-spacing:-.015em;line-height:1.12;margin-top:6px}
+.tag .tpreis{font-family:Marcellus,serif;font-size:84px;line-height:1.05;color:var(--gold-hell);margin-top:8px}
+#ende{position:absolute;left:0;right:0;top:1300px;text-align:center}
+#ende .etitel{font-size:54px;font-weight:800;letter-spacing:-.02em}
+#ende .evers{font-size:30px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#CFC4B0;margin-top:16px}
+#ende .ecta{display:inline-block;margin-top:30px;font-size:36px;font-weight:800;padding:18px 46px;border-radius:50px;background:var(--gold);color:#13100B}
+</style>
+</head>
+<body>
+<div id="licht"></div>
+<div id="wand"></div>
+<div id="ov"><div id="vign"></div>
+  <div class="pill pw" id="pw">Werbung</div><div class="pill pp" id="pp"></div>
+  <div id="hook"></div><div id="zeile"></div><div id="zaehler"></div>
+  <div id="tags"></div>
+  <div id="ende"><div class="etitel" id="etitel"></div><div class="evers" id="evers"></div><div class="ecta" id="ecta"></div></div>
+</div>
+<canvas id="korn" width="540" height="960"></canvas>
+<script type="module">
+try {
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, x) => a + (b - a) * x;
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const eio = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const eout = x => 1 - Math.pow(1 - x, 3);
+const sio = x => 0.5 - Math.cos(Math.PI * x) / 2;
+// gedämpfte Feder für den Anhänger (eine Überschwingung, nur auf dem Helden – MotionForge motion-craft)
+const feder = x => x >= 1 ? 1 : 1 - Math.exp(-6 * x) * Math.cos(9 * x);
+const $ = id => document.getElementById(id);
+const zeige = (el, a) => { el.style.opacity = a; el.style.visibility = a > 0.001 ? 'visible' : 'hidden'; };
+
+const qs = new URLSearchParams(location.search);
+const CFG = await (await fetch(qs.get('cfg'))).json();
+const ALLE = await (await fetch('/products.json')).json();
+const PR = CFG.produkte.map((k, i) => {
+  const p = ALLE.find(x => Number(x.id) === Number(k.id));
+  if (!p) throw new Error('Produkt ' + k.id + ' fehlt in products.json');
+  if (p.inStock === false) throw new Error('Produkt ' + k.id + ' ist nicht lieferbar (inStock false)');
+  return { ...k, nr: String(i + 1).padStart(2, '0'), name: p.name, preis: p.price.toFixed(2).replace('.', ',') + ' €', foto: k.foto || p.image };
+});
+if (CFG.texte.titel_max_preis) {   // z. B. „alle unter 25 €“ nur, wenn es stimmt
+  const max = Math.max(...PR.map(p => ALLE.find(x => Number(x.id) === Number(p.id)).price));
+  if (max >= CFG.texte.titel_max_preis) throw new Error(`Nicht alle Produkte unter ${CFG.texte.titel_max_preis} € (teuerstes ${max} €)`);
+}
+
+// ---------------------------------------------------------------- Wand
+const SP = CFG.wand?.spalten || 3, K = CFG.wand?.kachel || 440, GAP = CFG.wand?.abstand || 40;
+const ZEILEN = Math.ceil(PR.length / SP);
+const WB = SP * K + (SP - 1) * GAP, WH = ZEILEN * K + (ZEILEN - 1) * GAP;
+const wand = $('wand');
+const lade = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Bild fehlt: ' + src)); i.src = src; });
+for (const [i, p] of PR.entries()) {
+  const d = document.createElement('div'); d.className = 'kachel';
+  p.x = (i % SP) * (K + GAP); p.y = Math.floor(i / SP) * (K + GAP);
+  d.style.left = p.x + 'px'; d.style.top = p.y + 'px'; d.style.width = d.style.height = K + 'px';
+  const im = await lade('/' + p.foto.split('/').map(encodeURIComponent).join('/'));
+  // Ausschnitt (box in Foto-Pixeln) so in die Kachel legen, dass er sie mit 8 % Rand füllt
+  const [x0, y0, x1, y1] = p.box || [0, 0, im.naturalWidth, im.naturalHeight];
+  const s = (K * 0.84) / Math.max(x1 - x0, y1 - y0);
+  const img = document.createElement('img'); img.src = im.src;
+  img.style.width = im.naturalWidth * s + 'px'; img.style.height = im.naturalHeight * s + 'px';
+  img.style.left = (K / 2 - ((x0 + x1) / 2) * s) + 'px'; img.style.top = (K / 2 - ((y0 + y1) / 2) * s) + 'px';
+  // alles außerhalb des Ausschnitts abdecken (Herstellertexte, Fremdlogos)
+  img.style.clipPath = `inset(${y0 * s}px ${(im.naturalWidth - x1) * s}px ${(im.naturalHeight - y1) * s}px ${x0 * s}px)`;
+  d.appendChild(img);
+  wand.appendChild(d); p.el = d;
+}
+
+// ---------------------------------------------------------------- Zeitplan
+const B = CFG.schlag;                                      // 112 BPM → 0,536 s
+const HOOK = (CFG.hook_schlaege || 6) * B;                 // ≥ 3 s: Preise erst danach
+const JE = (CFG.schlaege_je_produkt || 3) * B;             // ≤ 2 s je Produkt
+const ZEIG = PR.filter(p => p.zeigen !== false);
+ZEIG.forEach((p, i) => { p.t0 = HOOK + i * JE; p.t1 = p.t0 + JE; });
+const T_ENDE = HOOK + ZEIG.length * JE;
+const DAUER = T_ENDE + (CFG.ende?.dauer || 2.8);
+
+// Kamera in Wand-Koordinaten: Mitte (cx, cy), Zoom z, Bildschirmhöhe ky, auf die die Mitte gelegt wird
+// Übersicht: Wand unter dem Hook (y 500–1500); Nah: Kachel zwischen Zähler und Anhänger (y 370–1230)
+const UEBERSICHT = { cx: WB / 2, cy: WH / 2, z: Math.min(960 / WB, 960 / WH), ky: 1010 };
+const NAH = p => ({ cx: p.x + K / 2, cy: p.y + K / 2, z: 860 / K, ky: 800 });
+function kamera(t) {
+  if (t < HOOK) {   // Gleiten über die Wand, leicht schräg von links nach rechts
+    const u = sio(seg(t, 0, HOOK));
+    return { cx: lerp(UEBERSICHT.cx - 70, UEBERSICHT.cx + 40, u), cy: UEBERSICHT.cy, z: UEBERSICHT.z * lerp(1.06, 1.0, u), ky: UEBERSICHT.ky };
+  }
+  for (let i = 0; i < ZEIG.length; i++) {
+    const p = ZEIG[i];
+    if (t < p.t1) {
+      const von = i === 0 ? { cx: UEBERSICHT.cx + 40, cy: UEBERSICHT.cy, z: UEBERSICHT.z, ky: UEBERSICHT.ky } : NAH(ZEIG[i - 1]);
+      const nach = NAH(p);
+      const k = eio(seg(t, p.t0, p.t0 + 0.5));
+      const dip = Math.sin(Math.PI * k) * (i === 0 ? 0 : 0.28);   // beim Wechsel kurz herauszoomen (Katalog-Gleiten)
+      const drift = seg(t, p.t0 + 0.5, p.t1) * 0.03;               // langsames Weiterzoomen im Halt
+      return { cx: lerp(von.cx, nach.cx, k), cy: lerp(von.cy, nach.cy, k), z: lerp(von.z, nach.z, k) * (1 - dip) * (1 + drift), ky: lerp(von.ky, nach.ky, k) };
+    }
+  }
+  const letzt = NAH(ZEIG[ZEIG.length - 1]);
+  const k = eio(seg(t, T_ENDE, T_ENDE + 0.7));
+  return { cx: lerp(letzt.cx, UEBERSICHT.cx, k), cy: lerp(letzt.cy, UEBERSICHT.cy, k), z: lerp(letzt.z, UEBERSICHT.z * 0.72, k), ky: lerp(letzt.ky, 820, k) };
+}
+
+// ---------------------------------------------------------------- Texte
+$('pp').textContent = CFG.produktwort;
+const HOOKW = CFG.texte.hook.split(' ').map((w, i, arr) => { const s = document.createElement('span'); s.className = 'w'; s.textContent = w + (i < arr.length - 1 ? ' ' : ''); $('hook').appendChild(s); return s; });
+$('zeile').textContent = CFG.texte.zeile || '';
+for (const p of ZEIG) {
+  const d = document.createElement('div'); d.className = 'tag';
+  d.innerHTML = `<div class="faden"></div><div class="karte"><div class="tname"></div><div class="tpreis"></div></div><div class="loch"></div>`;
+  d.querySelector('.tname').textContent = p.name; d.querySelector('.tpreis').textContent = p.preis;
+  $('tags').appendChild(d); p.tag = d;
+}
+$('etitel').textContent = CFG.ende?.titel || `Alle ${PR.length} im Shop`;
+$('evers').textContent = CFG.ende?.versand || 'Versandkostenfrei in Deutschland';
+$('ecta').textContent = CFG.ende?.cta || 'Link im Profil';
+{ const k = $('korn').getContext('2d'), im = k.createImageData(540, 960); let x = 88172645;
+  for (let i = 0; i < im.data.length; i += 4) { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; const v = (x >>> 0) % 256; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; }
+  k.putImageData(im, 0, 0); }
+
+// ---------------------------------------------------------------- Klang-Ereignisse
+const EV = []; const ev = (t, typ, st = 1) => EV.push({ t: +t.toFixed(3), typ, staerke: st });
+HOOKW.forEach((w, i) => ev(0.05 + i * 0.07, 'tipp', 0.7));
+ev(0.95, 'tipp', 0.8);
+for (const p of ZEIG) { ev(p.t0 - 0.12, 'whoosh', 0.45); ev(p.t0 + 0.42, 'klick', 0.8); ev(p.t0 + 0.62, 'tipp', 0.9); }
+ev(T_ENDE - 0.1, 'whoosh', 0.45); ev(T_ENDE + 0.55, 'ting', 1);
+
+// ---------------------------------------------------------------- Bild t
+// Kamera-Drift (26.11.2026): das Bild steht nie ganz still (Regel aus MotionForge/Story-Shorts-Sichtung, Marketing/cgi/motionforge/handwerk.md).
+// Langsames Hineinfahren um 5 % über das ganze Video + leichtes Schweben (±8 px / ±6 px). Aus mit "drift": false in der Konfiguration.
+const DRIFT = CFG.drift !== false;
+function frame(t) {
+  const c = kamera(t);
+  if (DRIFT) { c.z *= 1 + 0.05 * (t / DAUER); c.cx += 8 * Math.sin(2 * Math.PI * t / 6.4) / c.z; c.cy += 6 * Math.sin(2 * Math.PI * t / 4.9 + 1) / c.z; }
+  wand.style.transform = `translate(${540 - c.cx * c.z}px,${c.ky - c.cy * c.z}px) scale(${c.z})`;
+  // Kacheln: die aktive bleibt hell, die übrigen treten zurück
+  const aktiv = ZEIG.find(p => t >= p.t0 && t < p.t1);
+  for (const p of PR) {
+    const zurueck = aktiv && aktiv !== p ? seg(t, aktiv.t0, aktiv.t0 + 0.4) : (t >= T_ENDE ? 0 : 0);
+    p.el.style.filter = zurueck > 0 ? `brightness(${1 - 0.55 * zurueck}) blur(${3 * zurueck}px)` : 'none';
+  }
+  $('pp').style.left = (50 + $('pw').offsetWidth + 14) + 'px';
+  const hookAus = 1 - seg(t, HOOK - 0.1, HOOK + 0.15);
+  HOOKW.forEach((w, i) => { const k = eout(seg(t, -0.12 + i * 0.05, 0.12 + i * 0.05)); w.style.opacity = lerp(0.55, 1, k) * hookAus; w.style.transform = `translateY(${(1 - k) * 14}px)`; });
+  { const k = eout(seg(t, 0.95, 1.2)); zeige($('zeile'), k * hookAus); }
+  // Zähler oben links (statt Hook) während der Produkte
+  if (aktiv) { zeige($('zaehler'), seg(t, HOOK, HOOK + 0.2) * (1 - seg(t, T_ENDE - 0.05, T_ENDE + 0.15))); $('zaehler').textContent = `${aktiv.nr} / ${String(PR.length).padStart(2, '0')}`; }
+  else zeige($('zaehler'), 0);
+  // Anhänger: schwingt am Faden ein (Feder), geht schneller raus als rein
+  for (const p of ZEIG) {
+    const ein = seg(t, p.t0 + 0.35, p.t0 + 1.0), aus = seg(t, p.t1 - 0.14, p.t1);
+    const a = Math.min(1, ein * 4) * (1 - aus);
+    zeige(p.tag, a);
+    if (a <= 0) continue;
+    const w = lerp(-8, 0, feder(ein));
+    p.tag.style.transform = `translateY(${(1 - eout(Math.min(1, ein * 2))) * -40}px) rotate(${w}deg)`;
+  }
+  // Ende
+  { const k = seg(t, T_ENDE + 0.4, T_ENDE + 0.8), e = $('ende'); zeige(e, k); e.style.transform = `translateY(${(1 - eout(k)) * 30}px)`;
+    const ck = seg(t, T_ENDE + 0.75, T_ENDE + 1.05); $('ecta').style.opacity = ck; $('ecta').style.transform = `scale(${lerp(0.9, 1, eout(ck))})`; }
+}
+
+await document.fonts.ready;
+await Promise.all(['800 70px Inter', '600 42px Inter', '400 84px Marcellus'].map(f => document.fonts.load(f)));
+frame(0); frame(DAUER * 0.5); frame(0);
+window.__dauer = DAUER;
+window.__events = EV.sort((a, b) => a.t - b.t);
+window.__frame = t => new Promise(res => { frame(t); requestAnimationFrame(() => requestAnimationFrame(() => res(true))); });
+window.__ready = true;
+} catch (e) { window.__fehler = 'katalog: ' + (e && e.stack || e); console.error(e); }
+</script>
+</body></html>

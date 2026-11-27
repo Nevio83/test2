@@ -1,0 +1,66 @@
+{
+ "_hinweis": "Katalog-Spot (Vorlage katalog.html, Stil 'catalog-grid' aus MotionForge, Maios-Fassung). Name und Preis liest die Vorlage selbst aus products.json. box = sichtbarer Ausschnitt im Shopfoto (Herstellertexte/Fremdlogos abdecken). TESTFASSUNG 25.11.2026, noch nicht von Nevio abgenommen.",
+ "produktwort": "Geschenkideen",
+ "schlag": 0.5341,
+ "musik": {
+  "stueck": "clean_minimal_112bpm.mp3",
+  "ab": 0.302,
+  "musik_db": -6,
+  "sfx_db": 5
+ },
+ "hook_schlaege": 6,
+ "schlaege_je_produkt": 3,
+ "texte": {
+  "hook": "4 Ideen fürs Wichteln.",
+  "zeile": "Welche nimmst du?"
+ },
+ "wand": {
+  "spalten": 2,
+  "kachel": 460,
+  "abstand": 40
+ },
+ "produkte": [
+  {
+   "id": 55,
+   "box": [
+    90,
+    120,
+    730,
+    900
+   ]
+  },
+  {
+   "id": 71,
+   "box": [
+    120,
+    0,
+    1060,
+    830
+   ]
+  },
+  {
+   "id": 113,
+   "box": [
+    0,
+    0,
+    1004,
+    1000
+   ]
+  },
+  {
+   "id": 85,
+   "box": [
+    300,
+    200,
+    860,
+    1040
+   ]
+  }
+ ],
+ "ende": {
+  "titel": "Alle 4 im Shop",
+  "versand": "Versandkostenfrei in Deutschland",
+  "cta": "Link im Profil",
+  "dauer": 2.6
+ }
+}

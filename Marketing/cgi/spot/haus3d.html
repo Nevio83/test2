@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<!--
+  Maios 3D-Puppenhaus-Spot (three.js, 1080x1920, deterministisch).
+  Idee aus der Sichtung 23.11.2026: "3D-Welt in einem Chat mit three.js gebaut" (isometrische Miniaturwelt,
+  cremeweiß, weiche Schatten). Eigenes Haus, eigene Möbel; das Produkt ist ein 3D-Körper in echter Größe,
+  dessen Vorderseite das echte Shopfoto trägt.
+  Schnittstelle für render_spot.mjs: window.__ready, window.__dauer, window.__frame(t), window.__events
+  Aufruf: node Marketing/cgi/spot/render_spot.mjs Marketing/cgi/spot/69_wlan-repeater_haus3d.json --seite Marketing/cgi/spot/haus3d.html --out x.mp4
+-->
+<script type="importmap">{"imports":{"three":"/Marketing/cgi/node_modules/three/build/three.module.js","three/addons/":"/Marketing/cgi/node_modules/three/examples/jsm/"}}</script>
+<style>
+@font-face{font-family:'Manrope';src:url(/schriften/manrope-latin.woff2) format('woff2');font-weight:200 800;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Manrope';src:url(/schriften/manrope-latin-ext.woff2) format('woff2');font-weight:200 800;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Marcellus';src:url(/schriften/marcellus-latin.woff2) format('woff2')}
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#E9E0D0}
+#stage,#ov{position:absolute;inset:0}
+#stage canvas{display:block}
+#ov{pointer-events:none;font-family:Manrope,sans-serif;-webkit-font-smoothing:antialiased;z-index:5}
+#vign{position:absolute;inset:0;background:radial-gradient(90% 70% at 50% 48%,rgba(60,40,10,0) 60%,rgba(60,40,10,.22) 100%)}
+.pill{position:absolute;top:200px;height:60px;border-radius:30px;padding:0 24px;font-size:30px;font-weight:700;display:flex;align-items:center;white-space:nowrap;box-sizing:border-box}
+.pw{left:50px;background:#1A1714;color:#F5F0E6}
+.pp{background:rgba(255,253,248,.9);color:#1A1714;border:2px solid #1A1714}
+#oben{position:absolute;left:72px;width:816px;top:292px;text-align:center}
+#oben .box{display:inline-block;background:#fff;color:#121110;font-size:48px;font-weight:800;letter-spacing:-.015em;padding:13px 28px 15px;border-radius:18px;
+  box-shadow:0 12px 34px rgba(70,45,10,.20);white-space:nowrap;transform-origin:50% 100%}
+#oben .w{display:inline-block;white-space:pre}
+#oben .ak{color:#B0802E}
+#karte{position:absolute;left:150px;width:660px;top:1000px;height:510px;border-radius:46px;background:rgba(19,16,11,.95);
+  box-shadow:0 34px 80px rgba(50,32,8,.38);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#F5F0E6;transform-origin:50% 60%}
+#karte .kname{font-size:44px;font-weight:800;letter-spacing:-.01em}
+#karte .krow{display:flex;align-items:center;gap:34px;margin:18px 0 14px}
+#karte .kfoto{width:130px;height:240px;border-radius:20px;background-color:#fff;background-repeat:no-repeat;flex:none;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+#karte .kpreis{font-family:Marcellus,serif;font-size:124px;line-height:1;color:#E4C077}
+#karte .kvers{font-size:25px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:#D7CDB8}
+#karte .kcta{margin-top:28px;font-size:34px;font-weight:800;padding:16px 42px;border-radius:50px;background:#D8B56C;color:#13100B}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="ov"><div id="vign"></div>
+  <div class="pill pw" id="pw">Werbung</div><div class="pill pp" id="pp"></div>
+  <div id="oben"></div>
+  <div id="karte"><div class="kname" id="kname"></div><div class="krow"><div class="kfoto" id="kfoto"></div><div class="kpreis" id="kpreis"></div></div><div class="kvers" id="kvers"></div><div class="kcta" id="kcta"></div></div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+try {
+// ---------------------------------------------------------------- Werkzeuge
+const W = 1080, H = 1920;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, x) => a + (b - a) * x;
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const eio = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;          // easeInOutCubic
+const eioq = x => x < .5 ? 8 * x ** 4 : 1 - Math.pow(-2 * x + 2, 4) / 2;            // easeInOutQuart
+const eout = x => 1 - Math.pow(1 - x, 3);
+const eback = x => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const rad = d => d * Math.PI / 180;
+
+const qs = new URLSearchParams(location.search);
+const CFG = await (await fetch(qs.get('cfg'))).json();
+const TX = CFG.texte;
+
+// ---------------------------------------------------------------- Zeitplan (Schnitte auf den Schlag, 112 BPM: 0,534 s)
+const B = 0.5341;
+const SH = [
+  { id: 'hook',    t0: 0,       t1: 5 * B },    // 0 – 2,67  Produkt nah → Rückfahrt aufs ganze Haus
+  { id: 'buero',   t0: 5 * B,   t1: 8 * B },    // 2,67 – 4,27  Büro oben: Laptop lädt nicht
+  { id: 'stecken', t0: 8 * B,   t1: 11 * B },   // 4,27 – 5,87  Repeater in die Steckdose
+  { id: 'wirkung', t0: 11 * B,  t1: 14 * B },   // 5,87 – 7,48  Wellen erreichen das Büro
+  { id: 'daten',   t0: 14 * B,  t1: 17 * B },   // 7,48 – 9,08  Fahrt um den Repeater
+  { id: 'ende',    t0: 17 * B,  t1: 17 * B + 3.0 } // 9,08 – 12,08  Endkarte
+];
+const DAUER = SH[SH.length - 1].t1;
+const T_HOCH0 = SH[2].t0 + 0.12, T_HOCH1 = SH[2].t0 + 0.62;   // Repeater fährt zur Steckdose
+const T_LED = SH[2].t0 + 0.74;                                  // LEDs an
+const T_WELLE = SH[2].t0 + 0.80;                                // Wellen des Repeaters starten
+const T_B2 = SH[3].t0 + 0.42, T_B3 = SH[3].t0 + 0.66, T_OK = SH[3].t0 + 0.80;   // Büro: 2 Balken, 3 Balken, Seite geladen
+
+// ---------------------------------------------------------------- Renderer, Szene, Licht
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1); renderer.setSize(W, H);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.0;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.localClippingEnabled = true;
+document.getElementById('stage').appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#E9E0D0');
+const camera = new THREE.PerspectiveCamera(30, W / H, 0.01, 300);
+
+scene.add(new THREE.HemisphereLight(0xfffaf0, 0xcbbca2, 1.55));
+const sonne = new THREE.DirectionalLight(0xfff0da, 2.3);
+sonne.position.set(4, 14, 10); sonne.target.position.set(0, 2.4, 0);
+sonne.castShadow = true; sonne.shadow.mapSize.set(2048, 2048);
+Object.assign(sonne.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 2, far: 40 });
+sonne.shadow.bias = -0.0004; sonne.shadow.normalBias = 0.02;
+scene.add(sonne, sonne.target);
+const fuell = new THREE.DirectionalLight(0xf3ece0, 0.55); fuell.position.set(-8, 6, 6); scene.add(fuell);
+// Nahlicht für die Großaufnahmen (eigener, feiner Schatten am Repeater)
+const nah = new THREE.SpotLight(0xfff3e2, 0, 4, 0.55, 0.7, 1.2);
+nah.position.set(-0.35, 3.95, -1.55); nah.target.position.set(-0.9, 3.2, -2.45);
+nah.castShadow = true; nah.shadow.mapSize.set(1024, 1024); nah.shadow.bias = -0.0002; nah.shadow.normalBias = 0.004;
+nah.shadow.camera.near = 0.3; nah.shadow.camera.far = 4;
+scene.add(nah, nah.target);
+
+// ---------------------------------------------------------------- Bausteine
+const MATS = new Map();
+const mat = (c, r = 0.9, m = 0) => { const k = c + r + m; if (!MATS.has(k)) MATS.set(k, new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m })); return MATS.get(k); };
+function box(w, h, d, c, x, y, z, rr = 0.02, par = scene, r = 0.9) {
+  const g = rr > 0 ? new RoundedBoxGeometry(w, h, d, 2, Math.min(rr, w / 2.2, h / 2.2, d / 2.2)) : new THREE.BoxGeometry(w, h, d);
+  const m = new THREE.Mesh(g, typeof c === 'string' ? mat(c, r) : c);
+  m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; par.add(m); return m;
+}
+function zyl(rt, rb, h, c, x, y, z, seg = 32, par = scene) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), typeof c === 'string' ? mat(c) : c);
+  m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; par.add(m); return m;
+}
+const F = { wand: '#F2EDE4', wand2: '#EAE3D7', boden: '#D8BB93', boden2: '#CFAF85', sockel: '#C7AE8C', eiche: '#C49A6C', weiss: '#F7F4EE',
+  terra: '#C97A5A', salbei: '#9DB29A', gruen: '#7F9D78', dunkel: '#2B2724', glas: '#C6D6DB', gold: '#C9A24E' };
+
+// ---------------------------------------------------------------- Haus (aufgeschnitten: vorne und rechts offen)
+// Innenraum x -3,1 … 3,1 · z -2,5 … 2,6 · Erdgeschoss Boden y 0 · Obergeschoss Boden y 3
+const boden0 = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ opacity: 0.16 }));
+boden0.rotation.x = -Math.PI / 2; boden0.position.y = -0.34; boden0.receiveShadow = true; scene.add(boden0);
+box(6.7, 0.34, 5.6, F.sockel, -0.05, -0.17, 0.03, 0.04);
+box(6.2, 0.02, 5.1, F.boden, 0, 0.0, 0.05, 0);                       // Erdgeschossboden
+box(6.6, 5.9, 0.2, F.wand, -0.05, 2.95, -2.6, 0.03);                 // Rückwand
+box(0.2, 5.9, 5.4, F.wand2, -3.2, 2.95, 0.0, 0.03);                  // linke Wand
+box(6.2, 0.2, 5.1, F.boden2, 0, 2.9, 0.05, 0.02);                    // Decke/Obergeschossboden
+box(0.14, 2.8, 3.4, F.wand2, 0, 1.4, -0.8, 0.02);                    // Trennwand unten
+box(0.14, 2.9, 2.7, F.wand2, 0, 4.45, -1.15, 0.02);                  // Trennwand oben (kürzer, damit beide Zimmer zu sehen sind)
+// Fenster (Rückwand und linke Wand)
+function fenster(x, y, z, ry = 0) {
+  const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; scene.add(g);
+  const glas = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.8), new THREE.MeshStandardMaterial({ color: F.glas, roughness: 0.3, emissive: '#dfeaee', emissiveIntensity: 0.35 }));
+  glas.position.z = 0.012; g.add(glas);
+  box(1.12, 0.06, 0.05, F.weiss, 0, 0.43, 0.02, 0.01, g); box(1.12, 0.06, 0.05, F.weiss, 0, -0.43, 0.02, 0.01, g);
+  box(0.06, 0.86, 0.05, F.weiss, -0.53, 0, 0.02, 0.01, g); box(0.06, 0.86, 0.05, F.weiss, 0.53, 0, 0.02, 0.01, g);
+  box(0.04, 0.8, 0.04, F.weiss, 0, 0, 0.02, 0.01, g);
+  box(1.2, 0.05, 0.14, F.weiss, 0, -0.47, 0.07, 0.01, g);
+}
+fenster(-1.55, 1.75, -2.5); fenster(2.0, 4.55, -2.5); fenster(-2.2, 4.6, -2.5); fenster(-3.1, 1.6, 0.9, Math.PI / 2);
+
+// Erdgeschoss links: Wohnzimmer mit Router
+zyl(1.15, 1.15, 0.02, '#E6D7BC', -1.45, 0.012, 0.55, 48);
+box(0.85, 0.42, 1.9, F.terra, -2.62, 0.21, 0.55, 0.06);
+box(0.24, 0.9, 1.9, F.terra, -2.98, 0.45, 0.55, 0.06);
+box(0.85, 0.6, 0.2, F.terra, -2.62, 0.3, -0.5, 0.06); box(0.85, 0.6, 0.2, F.terra, -2.62, 0.3, 1.6, 0.06);
+box(0.5, 0.36, 0.5, F.eiche, -1.35, 0.18, 0.55, 0.05);
+box(1.5, 0.7, 0.42, '#B98F62', -1.55, 0.35, -2.27, 0.03);
+box(0.3, 0.06, 0.2, F.dunkel, -1.55, 0.73, -2.25, 0.015);
+for (const dx of [-0.11, 0.11]) { const a = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.16, 4, 10), mat(F.dunkel)); a.position.set(-1.55 + dx, 0.86, -2.33); a.castShadow = true; scene.add(a); }
+const routerLed = new THREE.Mesh(new THREE.SphereGeometry(0.008, 10, 8), new THREE.MeshBasicMaterial({ color: '#E9CD8C' })); routerLed.position.set(-1.47, 0.74, -2.148); scene.add(routerLed);
+zyl(0.18, 0.14, 0.36, '#C98F6A', -0.45, 0.18, -2.15);
+{ const l = new THREE.Mesh(new THREE.IcosahedronGeometry(0.34, 0), new THREE.MeshStandardMaterial({ color: F.gruen, roughness: 0.85, flatShading: true })); l.position.set(-0.45, 0.62, -2.15); l.castShadow = true; scene.add(l); }
+zyl(0.02, 0.02, 1.5, F.dunkel, -2.75, 0.75, -1.65, 8); zyl(0.12, 0.24, 0.26, F.weiss, -2.75, 1.55, -1.65);
+// Erdgeschoss rechts: Küche
+box(2.0, 0.86, 0.6, F.weiss, 2.0, 0.43, -2.18, 0.02); box(2.06, 0.05, 0.64, F.eiche, 2.0, 0.885, -2.18, 0.01);
+box(2.0, 0.62, 0.36, F.weiss, 2.0, 2.05, -2.3, 0.02);
+box(0.72, 1.9, 0.64, '#E7E2D8', 0.5, 0.95, -2.16, 0.04);
+zyl(0.55, 0.55, 0.05, F.eiche, 1.75, 0.74, 0.75, 40); zyl(0.06, 0.12, 0.72, F.eiche, 1.75, 0.36, 0.75, 16);
+for (const [cx, sgn] of [[1.05, 1], [2.45, -1]]) { box(0.42, 0.06, 0.42, F.salbei, cx, 0.46, 0.75, 0.02); box(0.06, 0.5, 0.42, F.salbei, cx - sgn * 0.19, 0.72, 0.75, 0.02); zyl(0.03, 0.03, 0.44, F.dunkel, cx, 0.22, 0.75, 8); }
+zyl(0.14, 0.11, 0.22, '#C98F6A', 2.75, 1.0, -2.18); { const l = new THREE.Mesh(new THREE.IcosahedronGeometry(0.18, 0), new THREE.MeshStandardMaterial({ color: F.gruen, roughness: 0.85, flatShading: true })); l.position.set(2.75, 1.25, -2.18); l.castShadow = true; scene.add(l); }
+// Obergeschoss links: Schlafzimmer mit Steckdose
+zyl(0.95, 0.95, 0.02, '#E9DDCB', -1.6, 3.012, 0.6, 48);
+box(1.7, 0.3, 2.2, F.eiche, -2.2, 3.15, 0.15, 0.04);
+box(1.62, 0.2, 2.1, F.weiss, -2.2, 3.4, 0.18, 0.06);
+box(1.66, 0.09, 1.35, F.salbei, -2.2, 3.52, 0.62, 0.04);
+box(0.58, 0.14, 0.36, '#FBF9F5', -2.6, 3.57, -0.62, 0.06); box(0.58, 0.14, 0.36, '#FBF9F5', -1.8, 3.57, -0.62, 0.06);
+box(1.7, 0.9, 0.1, F.eiche, -2.2, 3.45, -0.98, 0.04);
+box(0.44, 0.46, 0.4, F.eiche, -2.78, 3.23, -1.55, 0.03); zyl(0.07, 0.1, 0.06, F.weiss, -2.78, 3.49, -1.55); zyl(0.1, 0.16, 0.18, '#F3E6C8', -2.78, 3.66, -1.55);
+// Steckdose
+const steckdose = box(0.08, 0.08, 0.014, '#FFFFFF', -0.9, 3.3, -2.493, 0.006, scene, 0.5);
+for (const dx of [-0.012, 0.012]) { const lo = new THREE.Mesh(new THREE.CircleGeometry(0.0045, 16), mat('#6b665f')); lo.position.set(-0.9 + dx, 3.3, -2.4855); scene.add(lo); }
+// Obergeschoss rechts: Homeoffice mit Laptop
+box(1.5, 0.05, 0.7, F.eiche, 1.55, 3.75, -2.05, 0.01);
+for (const [lx, lz] of [[0.82, -2.36], [2.28, -2.36], [0.82, -1.74], [2.28, -1.74]]) box(0.05, 0.725, 0.05, F.dunkel, lx, 3.3625, lz, 0.01);
+box(0.5, 0.08, 0.5, F.dunkel, 1.55, 3.48, -1.32, 0.03); box(0.5, 0.55, 0.07, F.dunkel, 1.55, 3.82, -1.08, 0.03); zyl(0.03, 0.03, 0.42, '#55504a', 1.55, 3.23, -1.32, 8);
+box(1.0, 0.04, 0.25, F.eiche, 1.6, 4.55, -2.37, 0.01);
+[['#C97A5A', 0.06, 0.26], ['#9DB29A', 0.05, 0.22], ['#2B2724', 0.07, 0.28], ['#D8B56C', 0.05, 0.2]].forEach(([c, w, h], i) => box(w, h, 0.18, c, 1.2 + i * 0.085, 4.57 + h / 2, -2.37, 0.005));
+zyl(0.11, 0.09, 0.18, '#C98F6A', 2.75, 3.09, -2.15); { const l = new THREE.Mesh(new THREE.IcosahedronGeometry(0.22, 0), new THREE.MeshStandardMaterial({ color: F.gruen, roughness: 0.85, flatShading: true })); l.position.set(2.75, 3.38, -2.15); l.castShadow = true; scene.add(l); }
+// Laptop: Unterteil + Bildschirm mit gezeichnetem Inhalt
+box(0.34, 0.016, 0.24, '#B9B6B0', 1.55, 3.783, -1.98, 0.006, scene, 0.5);
+const scharnier = new THREE.Group(); scharnier.position.set(1.55, 3.79, -2.1); scharnier.rotation.x = rad(-14); scene.add(scharnier);
+box(0.34, 0.225, 0.012, '#B9B6B0', 0, 0.1125, 0, 0.006, scharnier, 0.5);
+const bc = document.createElement('canvas'); bc.width = 640; bc.height = 420;
+const btex = new THREE.CanvasTexture(bc); btex.colorSpace = THREE.SRGBColorSpace; btex.anisotropy = 4;
+const bild = new THREE.Mesh(new THREE.PlaneGeometry(0.318, 0.205), new THREE.MeshBasicMaterial({ map: btex, toneMapped: false }));
+bild.position.set(0, 0.1125, 0.0068); scharnier.add(bild);
+
+// ---------------------------------------------------------------- WLAN-Zeichen (Kreis mit Bögen)
+function wlanZeichen(ctx, cx, cy, s, n, aktiv, inaktiv) {
+  ctx.lineCap = 'round';
+  for (let i = 1; i <= 3; i++) { ctx.beginPath(); ctx.strokeStyle = i <= n ? aktiv : inaktiv; ctx.lineWidth = s * 0.15;
+    ctx.arc(cx, cy, s * (0.25 + i * 0.25), rad(-135), rad(-45)); ctx.stroke(); }
+  ctx.beginPath(); ctx.fillStyle = n >= 0 ? aktiv : inaktiv; ctx.arc(cx, cy, s * 0.11, 0, Math.PI * 2); ctx.fill();
+}
+const ZEICHEN = {};
+for (const [k, n, c] of [['w1', 1, '#C96A4E'], ['w2', 2, '#C29544'], ['w3', 3, '#C29544']]) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256; const x = cv.getContext('2d');
+  x.fillStyle = 'rgba(60,40,10,.18)'; x.beginPath(); x.arc(128, 134, 112, 0, Math.PI * 2); x.fill();
+  x.fillStyle = '#FFFFFF'; x.beginPath(); x.arc(128, 126, 112, 0, Math.PI * 2); x.fill();
+  wlanZeichen(x, 128, 170, 86, n, c, '#E4DDD0');
+  const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; ZEICHEN[k] = tx;
+}
+function plakette(x, y, z, k) {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: ZEICHEN[k], transparent: true, depthWrite: false }));
+  s.position.set(x, y, z); s.scale.setScalar(0.72); s.renderOrder = 10; scene.add(s); s.userData.basis = new THREE.Vector3(x, y, z); return s;
+}
+const PL = { eu: plakette(-1.5, 2.3, 0.4, 'w3'), er: plakette(1.6, 2.3, 0.4, 'w3'), ol: plakette(-1.7, 5.3, -0.9, 'w2'), or: plakette(1.55, 5.3, -0.9, 'w1') };
+
+// ---------------------------------------------------------------- Funkwellen (Ringe, auf den Innenraum beschnitten)
+const KAPPE = [new THREE.Plane(new THREE.Vector3(-1, 0, 0), 3.1), new THREE.Plane(new THREE.Vector3(1, 0, 0), 3.1),
+  new THREE.Plane(new THREE.Vector3(0, 0, -1), 2.6), new THREE.Plane(new THREE.Vector3(0, 0, 1), 2.5)];
+function sender(x, y, z, farbe, rMax, periode, n, start) {
+  const ringe = [];
+  for (let k = 0; k < n; k++) {
+    const m = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 128), new THREE.MeshBasicMaterial({ color: farbe, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, clippingPlanes: KAPPE }));
+    m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.renderOrder = 5; scene.add(m); ringe.push(m);
+  }
+  return { ringe, rMax, periode, n, start, spitze: 0.68,
+    set(t, staerke = 1) {
+      ringe.forEach((m, k) => {
+        const p = (t - this.start) / this.periode - k / this.n;
+        if (p < 0 || staerke <= 0) { m.visible = false; return; }
+        const f = p - Math.floor(p); m.visible = true;
+        m.scale.setScalar(0.12 + f * this.rMax);
+        m.material.opacity = this.spitze * staerke * Math.pow(Math.sin(Math.PI * f), 0.8) * (1 - 0.35 * f);
+      });
+    } };
+}
+const wRouter = sender(-1.55, 0.95, -2.25, '#C9A24E', 4.2, 1.6, 3, -2);
+const wRep = sender(-0.9, 3.32, -2.44, '#C9A24E', 4.4, 1.35, 3, T_WELLE);
+const puls = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 96), new THREE.MeshBasicMaterial({ color: '#D8B56C', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
+puls.position.set(-0.9, 3.3, -2.47); puls.renderOrder = 6; scene.add(puls);   // Ring an der Wand beim Einstecken
+
+// ---------------------------------------------------------------- Der Repeater (echte Maße aus dem Shopfoto, Vorderseite = Shopfoto)
+const [cx0, cy0, cx1, cy1] = CFG.fotoAusschnitt;
+const foto = await new Promise((res, rej) => new THREE.TextureLoader().load(encodeURI(CFG.foto), res, undefined, () => rej(new Error('Foto fehlt: ' + CFG.foto))));
+foto.colorSpace = THREE.SRGBColorSpace; foto.anisotropy = 8;
+const FW = foto.image.width, FH = foto.image.height;
+foto.repeat.set((cx1 - cx0) / FW, (cy1 - cy0) / FH); foto.offset.set(cx0 / FW, 1 - cy1 / FH);
+const BW = 0.061, BH = 0.089, BD = 0.036;                     // Gehäuse 6,1 × 8,9 cm (Maßstab aus der 8,8-cm-Linie im Foto), Tiefe angenommen
+const rep = new THREE.Group(); scene.add(rep);
+const weissMat = new THREE.MeshStandardMaterial({ color: '#F3F3F0', roughness: 0.42 });
+const R_KANTE = 0.004, PW = BW - 2 * R_KANTE, PH = BH - 2 * R_KANTE;   // Fotofläche nur auf der ebenen Vorderseite (sonst wirkt die Seite wie ein zweiter Block)
+const koerper = new THREE.Mesh(new RoundedBoxGeometry(BW, BH, BD, 4, R_KANTE), weissMat); koerper.castShadow = koerper.receiveShadow = true; rep.add(koerper);
+const front = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), new THREE.MeshStandardMaterial({ map: foto, roughness: 0.5, emissive: '#ffffff', emissiveMap: foto, emissiveIntensity: 0.32 }));
+front.position.z = BD / 2 + 0.0004; front.receiveShadow = true; rep.add(front);
+function antenne(x, yFuss, laenge, kipp) {
+  const g = new THREE.Group(); g.position.set(x, yFuss, -0.003); g.rotation.z = kipp; rep.add(g);
+  const huelse = new THREE.Mesh(new THREE.CylinderGeometry(0.0052, 0.0058, 0.016, 16), weissMat); huelse.position.y = 0.008; huelse.castShadow = true; g.add(huelse);
+  const stab = new THREE.Mesh(new THREE.CapsuleGeometry(0.0039, laenge - 0.02, 6, 16), weissMat); stab.position.y = 0.014 + (laenge - 0.02) / 2 + 0.002; stab.castShadow = true; g.add(stab);
+  return g;
+}
+antenne(-0.0104, BH / 2, 0.096, 0); antenne(0.0104, BH / 2, 0.096, 0);
+for (const s of [-1, 1]) {                                     // seitliche Antennen mit Gelenk, 2,4 cm unter der Oberkante
+  const gel = new THREE.Mesh(new THREE.CylinderGeometry(0.0055, 0.0055, 0.008, 16), weissMat); gel.rotation.z = Math.PI / 2; gel.position.set(s * (BW / 2 + 0.003), BH / 2 - 0.024, -0.003); rep.add(gel);
+  antenne(s * (BW / 2 + 0.0055), BH / 2 - 0.028, 0.086, -s * rad(5.8));
+}
+const LED_V = [0.396, 0.502, 0.593, 0.690], LED_U = 0.259;   // Lage der LEDs im Fotoausschnitt
+const leds = LED_V.map(v => {
+  const m = new THREE.Mesh(new THREE.CircleGeometry(0.0017, 20), new THREE.MeshBasicMaterial({ color: '#EAF7FF', transparent: true, opacity: 0, toneMapped: false }));
+  m.position.set((LED_U - 0.5) * PW, (0.5 - v) * PH, BD / 2 + 0.0009); rep.add(m);
+  const h = new THREE.Mesh(new THREE.CircleGeometry(0.0034, 24), new THREE.MeshBasicMaterial({ color: '#BFE6FF', transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
+  h.position.copy(m.position); h.position.z -= 0.0002; rep.add(h); return [m, h];
+});
+const P_BODEN = new THREE.Vector3(-0.9, 3.0 + BH / 2 + 0.001, -2.2);
+const P_DOSE = new THREE.Vector3(-0.9, 3.3, -2.486 + BD / 2 + 0.011);
+function repZustand(t) {
+  const u = eio(seg(t, T_HOCH0, T_HOCH1));
+  rep.position.lerpVectors(P_BODEN, P_DOSE, u);
+  rep.position.y += Math.sin(Math.PI * u) * 0.05;               // kleiner Bogen beim Hochheben
+  rep.rotation.y = lerp(rad(-10), 0, u); rep.rotation.x = Math.sin(Math.PI * u) * rad(-6);
+  const an = seg(t, T_LED, T_LED + 0.08);
+  leds.forEach(([m, h], i) => { const a = an * seg(t, T_LED + i * 0.05, T_LED + i * 0.05 + 0.06); m.material.opacity = a; h.material.opacity = a * 0.3; });
+  // Ring an der Wand: erst ein Puls beim Einstecken, danach alle 0,9 s als Markierung (in der Totalen sonst kaum zu finden)
+  const sh = (SH.find(x => t < x.t1) || SH[SH.length - 1]).id;
+  const rMax = (sh === 'wirkung' || sh === 'ende') ? 0.5 : 0.07;
+  const p = t < T_LED - 0.02 ? -1 : ((t - T_LED + 0.02) / 0.9) % 1;
+  puls.visible = p >= 0; puls.scale.setScalar(0.03 + eout(Math.max(p, 0)) * rMax); puls.material.opacity = 0.75 * (1 - Math.max(p, 0)) * (sh === 'daten' ? 0.3 : 1);
+}
+
+// ---------------------------------------------------------------- Laptop-Bildschirm
+function bildschirm(t) {
+  const x = bc.getContext('2d'), w = bc.width, h = bc.height;
+  const ok = t >= T_OK;
+  x.fillStyle = '#F7F5F1'; x.fillRect(0, 0, w, h);
+  x.fillStyle = '#E4DED3'; x.fillRect(0, 0, w, 46);
+  for (let i = 0; i < 3; i++) { x.fillStyle = ['#D9A28C', '#E2C98E', '#AFC3A9'][i]; x.beginPath(); x.arc(26 + i * 24, 23, 7, 0, 7); x.fill(); }
+  x.fillStyle = '#FFFFFF'; roundRect(x, 110, 11, 400, 24, 12); x.fill();
+  // WLAN-Zeichen oben rechts im Bildschirm
+  const n = t < T_B2 ? 1 : t < T_B3 ? 2 : 3;
+  const blink = n === 1 ? (0.55 + 0.45 * Math.round((Math.sin(t * 9) + 1) / 2)) : 1;
+  x.globalAlpha = blink; wlanZeichen(x, 596, 36, 26, n, n === 1 ? '#C96A4E' : '#C29544', '#CFC7B9'); x.globalAlpha = 1;
+  if (!ok) {
+    x.fillStyle = '#E9E4DB'; [[60, 90, 300], [60, 120, 420], [60, 150, 360]].forEach(([a, b, c]) => { roundRect(x, a, b, c, 14, 7); x.fill(); });
+    const a0 = t * 7.5; x.lineCap = 'round'; x.lineWidth = 16;
+    x.strokeStyle = '#E2DCD2'; x.beginPath(); x.arc(w / 2, 268, 50, 0, Math.PI * 2); x.stroke();
+    x.strokeStyle = '#C96A4E'; x.beginPath(); x.arc(w / 2, 268, 50, a0, a0 + 1.7); x.stroke();
+  } else {
+    const k = seg(t, T_OK, T_OK + 0.35);
+    x.globalAlpha = k;
+    x.fillStyle = '#D9C39A'; roundRect(x, 40, 70, 300, 200, 14); x.fill();
+    x.fillStyle = '#E8DCC4'; x.beginPath(); x.moveTo(60, 250); x.lineTo(150, 150); x.lineTo(220, 215); x.lineTo(260, 180); x.lineTo(320, 250); x.closePath(); x.fill();
+    x.fillStyle = '#2B2724'; roundRect(x, 370, 80, 220, 20, 10); x.fill();
+    x.fillStyle = '#CFC7B9'; [[370, 116, 230], [370, 146, 190], [370, 176, 220], [370, 206, 150]].forEach(([a, b, c]) => { roundRect(x, a, b, c, 14, 7); x.fill(); });
+    x.fillStyle = '#C9A24E'; roundRect(x, 370, 240, 140, 34, 17); x.fill();
+    x.fillStyle = '#E9E4DB'; [[40, 300, 560], [40, 330, 480], [40, 360, 520]].forEach(([a, b, c]) => { roundRect(x, a, b, c, 14, 7); x.fill(); });
+    x.globalAlpha = 1;
+    const s = eback(seg(t, T_OK, T_OK + 0.3)) * (1 - 0.0 * k);   // Haken-Kreis
+    if (t < T_OK + 1.1) {
+      const f = 1 - seg(t, T_OK + 0.8, T_OK + 1.1);
+      x.globalAlpha = f; x.fillStyle = '#C9A24E'; x.beginPath(); x.arc(w / 2, 220, 70 * s, 0, 7); x.fill();
+      x.strokeStyle = '#FFFFFF'; x.lineWidth = 16; x.lineCap = 'round'; x.lineJoin = 'round'; x.beginPath();
+      x.moveTo(w / 2 - 30 * s, 222); x.lineTo(w / 2 - 6 * s, 246 * (s > 0.2 ? 1 : 0.9)); x.lineTo(w / 2 + 34 * s, 196); x.stroke(); x.globalAlpha = 1;
+    }
+  }
+  btex.needsUpdate = true;
+}
+function roundRect(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
+
+// ---------------------------------------------------------------- Kamera je Einstellung
+const ZIEL = new THREE.Vector3(), TMP = new THREE.Vector3();
+function kameraUm(ziel, az, el, d, rollen = 0) {
+  const a = rad(az), e = rad(el);
+  camera.position.set(ziel.x + Math.sin(a) * Math.cos(e) * d, ziel.y + Math.sin(e) * d, ziel.z + Math.cos(a) * Math.cos(e) * d);
+  camera.up.set(Math.sin(rad(rollen)), Math.cos(rad(rollen)), 0); camera.lookAt(ziel);
+}
+const HAUS = new THREE.Vector3(0, 2.75, 0.05);
+function kamera(t) {
+  const s = SH.find(x => t < x.t1) || SH[SH.length - 1];
+  const u = seg(t, s.t0, s.t1);
+  nah.intensity = 0;
+  if (s.id === 'hook') {
+    // Großaufnahme des Repeaters, dann Rückfahrt durch die offene Vorderseite und hoch aufs ganze Haus
+    const p = eioq(seg(t, 0.32, 2.38));
+    const d = Math.exp(lerp(Math.log(0.66), Math.log(25), p));
+    const q = eio(seg(d, 4.5, 25));                     // erst raus aus dem Zimmer, dann schwenken
+    const start = new THREE.Vector3(P_BODEN.x, P_BODEN.y + 0.04, P_BODEN.z);
+    ZIEL.lerpVectors(start, HAUS, q);
+    kameraUm(ZIEL, lerp(6, 40, q) + (1 - p) * 4 * Math.sin(t * 1.2), lerp(6, 28, q), d);
+    nah.intensity = 7 * (1 - seg(p, 0, 0.25));
+  } else if (s.id === 'buero') {
+    ZIEL.set(1.55, 3.9, -2.02);
+    kameraUm(ZIEL, lerp(30, 22, eio(u)), lerp(13, 11, u), lerp(1.75, 1.45, eio(u)));
+  } else if (s.id === 'stecken') {
+    // Steckdose von Anfang an im Bild, der Repeater kommt von unten und wird eingesteckt
+    ZIEL.set(P_DOSE.x, 3.28, P_DOSE.z - 0.02);
+    kameraUm(ZIEL, lerp(12, 18, eio(u)), lerp(5, 7, u), lerp(1.18, 1.06, eio(u)));
+    nah.intensity = 7;
+  } else if (s.id === 'wirkung') {
+    // von vorn auf die Rückwand des Obergeschosses: Repeater links, Büro rechts, Wellen laufen rüber
+    ZIEL.set(0.35, 3.75, -1.2);
+    kameraUm(ZIEL, lerp(3, 8, eio(u)), lerp(22, 25, u), lerp(17.5, 16.3, eio(u)));
+  } else if (s.id === 'daten') {
+    ZIEL.set(P_DOSE.x, P_DOSE.y + 0.045, P_DOSE.z);
+    kameraUm(ZIEL, lerp(-32, 34, eio(u)), lerp(5, 9, u), 0.66);
+    nah.intensity = 7;
+  } else {
+    // Ende: ganzes Haus oben im Bild, Karte unten
+    ZIEL.set(0, 0.75, 0.05);
+    kameraUm(ZIEL, lerp(40, 48, eout(u)), lerp(27, 30, u), lerp(31, 29.5, eout(u)));
+  }
+  camera.updateMatrixWorld();
+}
+
+// ---------------------------------------------------------------- Plaketten (Empfang je Zimmer)
+function plaketten(t) {
+  for (const [k, s] of Object.entries(PL)) {
+    const b = s.userData.basis; s.position.set(b.x, b.y + Math.sin(t * 2.2 + b.x) * 0.04, b.z);
+    let skal = 0.72;
+    if (k === 'or') {
+      const n = t < T_B2 ? 'w1' : t < T_B3 ? 'w2' : 'w3';
+      if (s.material.map !== ZEICHEN[n]) { s.material.map = ZEICHEN[n]; s.material.needsUpdate = true; }
+      const pop = Math.max(0, 1 - Math.abs(t - T_B3) / 0.18) + Math.max(0, 1 - Math.abs(t - T_B2) / 0.18) * 0.6;
+      skal *= 1 + 0.22 * pop;
+      s.material.opacity = t < T_B2 ? 0.55 + 0.45 * Math.round((Math.sin(t * 9) + 1) / 2) : 1;
+    }
+    if (k === 'ol') { const n = t < T_WELLE + 0.2 ? 'w2' : 'w3'; if (s.material.map !== ZEICHEN[n]) { s.material.map = ZEICHEN[n]; s.material.needsUpdate = true; } }
+    s.scale.setScalar(skal);
+    // in den Großaufnahmen ausblenden (wären zu groß und lenken ab)
+  }
+}
+
+// ---------------------------------------------------------------- Text-Ebene
+const ober = document.getElementById('oben');
+document.getElementById('pp').textContent = CFG.produktwort;
+const pw = document.getElementById('pw'), pp = document.getElementById('pp');
+const EV = []; const ev = (t, typ, st = 1) => EV.push({ t: +t.toFixed(3), typ, staerke: st });
+const ZEILEN = [];
+function zeile(text, t0, t1) {
+  const box = document.createElement('div'); box.className = 'box';
+  const woerter = text.split(' ');
+  box.innerHTML = woerter.map((w, i) => `<span class="w">${w}${i < woerter.length - 1 ? ' ' : ''}</span>`).join('');
+  ober.appendChild(box);
+  const z = { box, ws: [...box.querySelectorAll('.w')], t0, t1 };
+  z.ws.forEach((_, i) => ev(t0 + i * 0.09, 'tipp', 0.55));
+  ZEILEN.push(z);
+}
+zeile(TX.hook, 0.04, SH[0].t1);
+zeile(TX.buero, SH[1].t0 + 0.30, SH[1].t1);
+zeile(TX.stecken, SH[2].t0 + 0.30, SH[2].t1);
+zeile(TX.wirkung, SH[3].t0 + 0.30, SH[3].t1);
+zeile(TX.daten, SH[4].t0 + 0.30, SH[4].t1);
+for (const z of ZEILEN) { z.box.style.position = 'absolute'; z.box.style.left = '50%'; }
+const karte = document.getElementById('karte');
+document.getElementById('kname').textContent = CFG.ende.name;
+document.getElementById('kpreis').textContent = CFG.ende.preis;
+document.getElementById('kvers').textContent = CFG.ende.versand;
+document.getElementById('kcta').textContent = CFG.ende.cta;
+const T_KARTE = SH[5].t0 + 0.30;
+{ // echtes Shopfoto auf der Endkarte (Ausschnitt ohne Maßlinien)
+  const [k0, k1, k2, k3] = CFG.kartenFoto, el = document.getElementById('kfoto'), s = 240 / (k3 - k1);
+  const im = new Image(); im.src = encodeURI(CFG.foto); await im.decode();
+  el.style.width = Math.round((k2 - k0) * s) + 'px';
+  el.style.backgroundImage = `url("${encodeURI(CFG.foto)}")`;
+  el.style.backgroundSize = `${im.naturalWidth * s}px auto`;
+  el.style.backgroundPosition = `${-k0 * s}px ${-k1 * s}px`;
+}
+// Klang-Ereignisse
+for (let i = 1; i < SH.length; i++) ev(SH[i].t0, 'whoosh', 0.5);
+ev(T_HOCH1 - 0.02, 'klick', 1); ev(T_LED, 'pop', 0.7);
+ev(T_B2, 'pop', 0.6); ev(T_B3, 'pop', 0.8); ev(T_OK + 0.02, 'ting', 0.8);
+ev(T_KARTE, 'pop', 0.8); ev(T_KARTE + 0.15, 'klick', 0.9); ev(T_KARTE + 0.9, 'ting', 0.9);
+
+function textEbene(t) {
+  for (const z of ZEILEN) {
+    const an = t >= z.t0 && t < z.t1;
+    z.box.style.display = an ? 'inline-block' : 'none'; if (!an) continue;
+    const k = eback(seg(t, z.t0, z.t0 + 0.22));
+    z.box.style.transform = `translateX(-50%) scale(${lerp(0.86, 1, k)})`;
+    z.box.style.opacity = seg(t, z.t0, z.t0 + 0.06);
+    z.ws.forEach((w, i) => { const a = seg(t, z.t0 + i * 0.09, z.t0 + i * 0.09 + 0.1);
+      w.style.opacity = a; w.style.transform = `translateY(${(1 - eout(a)) * 14}px)`; });
+  }
+  pw.style.opacity = pp.style.opacity = 1;   // Werbung + Produktwort ab Bild 0
+  pp.style.left = (50 + pw.offsetWidth + 14) + 'px';
+  const kk = seg(t, T_KARTE, T_KARTE + 0.35);
+  karte.style.display = kk > 0 ? 'flex' : 'none';
+  karte.style.opacity = Math.min(1, kk * 2.5);
+  karte.style.transform = `translateY(${(1 - eout(kk)) * 60}px) scale(${lerp(0.9, 1, eback(kk))})`;
+  const preis = document.getElementById('kpreis'); const pk2 = seg(t, T_KARTE + 0.1, T_KARTE + 0.35);
+  preis.style.opacity = pk2; preis.style.transform = `scale(${lerp(0.8, 1, eback(pk2))})`;
+}
+
+// ---------------------------------------------------------------- Bild für Sekunde t
+function frame(t) {
+  t = clamp(t, 0, DAUER - 1e-4);
+  repZustand(t);
+  wRouter.set(t, 1);
+  { const id = (SH.find(x => t < x.t1) || SH[SH.length - 1]).id;   // in den Nahaufnahmen läge der Ring als Linie quer über dem Produkt
+    wRep.set(t, (id === 'stecken' || id === 'daten') ? 0 : 1); }
+  plaketten(t);
+  bildschirm(t);
+  kamera(t);
+  if (CFG.drift !== false) {   // Kamera-Drift (26.11.): leichtes Pendeln um das Ziel (±0,8°) und Atmen (±1 %), damit kein Halt ganz still steht
+    const off = TMP.subVectors(camera.position, ZIEL);
+    off.applyAxisAngle(new THREE.Vector3(0, 1, 0), rad(0.8 * Math.sin(2 * Math.PI * t / 6.4)));
+    off.multiplyScalar(1 - 0.01 * Math.sin(2 * Math.PI * t / 4.9 + 1));
+    camera.position.copy(ZIEL).add(off); camera.lookAt(ZIEL);
+  }
+  // Plaketten nur in den weiten Einstellungen
+  const s = SH.find(x => t < x.t1) || SH[SH.length - 1];
+  const weit = s.id === 'hook' ? seg(t, 1.7, 2.2) : (s.id === 'wirkung' || s.id === 'ende') ? 1 : 0;
+  for (const p of Object.values(PL)) { p.visible = weit > 0; if (p !== PL.or || t >= T_B2) p.material.opacity = weit; else p.material.opacity *= weit; }
+  textEbene(t);
+  renderer.render(scene, camera);
+}
+
+await document.fonts.ready;
+await Promise.all(['800 48px Manrope', '400 150px Marcellus'].map(f => document.fonts.load(f)));
+renderer.compile(scene, camera);
+frame(0); frame(DAUER * 0.5); frame(0);
+window.__dauer = DAUER;
+window.__events = EV.sort((a, b) => a.t - b.t);
+window.__frame = t => new Promise(res => { frame(t); requestAnimationFrame(() => requestAnimationFrame(() => res(true))); });
+window.__ready = true;
+} catch (e) { window.__fehler = 'haus3d: ' + (e && e.stack || e); console.error(e); }
+</script>
+</body></html>

@@ -1,0 +1,91 @@
+{
+ "_hinweis": "Edel-Spot (Vorlage edel.html, Stil 'luxury-product' aus MotionForge, Maios-Fassung). Alle Angaben aus products.json, Produkt 85: features + description. Freisteller: py Marketing/cgi/spot/freistellen.py <diese Datei>. TESTFASSUNG 25.11.2026, noch nicht von Nevio abgenommen.",
+ "produkt": 85,
+ "produktwort": "Öl-Sprühflasche",
+ "assets": "/Marketing/cgi/spot/assets/85/",
+ "schlag": 0.625,
+ "musik": {
+  "stueck": "cinematic_soft_96bpm.mp3",
+  "ab": 40.708,
+  "musik_db": -7,
+  "sfx_db": 6
+ },
+ "texte": {
+  "hook": "Eine Flasche, zwei Jobs.",
+  "zeile": "Was kann sie?"
+ },
+ "freisteller": {
+  "kante": 200,
+  "schwelle": 246,
+  "geraet": {
+   "foto": "produkt bilder/Öl-Sprühflasche aus Glas 470 ml.jpg",
+   "box": [
+    380,
+    235,
+    745,
+    1005
+   ],
+   "saat": [
+    560,
+    750
+   ],
+   "glas": {
+    "rest": 0.32
+   }
+  },
+  "ausschnitte": [
+   {
+    "name": "spruehen",
+    "foto": "produkt bilder/Öl-Sprühflasche aus Glas 470 ml bilder/Öl-Sprühflasche aus Glas 470 ml 02.jpg",
+    "box": [
+     42,
+     242,
+     380,
+     580
+    ],
+    "form": "kreis"
+   },
+   {
+    "name": "giessen",
+    "foto": "produkt bilder/Öl-Sprühflasche aus Glas 470 ml bilder/Öl-Sprühflasche aus Glas 470 ml 02.jpg",
+    "box": [
+     432,
+     617,
+     770,
+     955
+    ],
+    "form": "kreis"
+   }
+  ]
+ },
+ "einstellungen": [
+  {
+   "art": "makro",
+   "bild": "spruehen.png",
+   "nr": "01",
+   "name": "Sprühen",
+   "sub": "2-in-1 aus Glas",
+   "schlaege": 3
+  },
+  {
+   "art": "makro",
+   "bild": "giessen.png",
+   "nr": "02",
+   "name": "Oder gießen",
+   "sub": "dieselbe Flasche",
+   "schlaege": 3
+  },
+  {
+   "art": "platte",
+   "titel": "470 ml, aus Glas",
+   "sub": "weite Öffnung zum Befüllen",
+   "schlaege": 3
+  }
+ ],
+ "ende": {
+  "name": "Öl-Sprühflasche aus Glas 470 ml",
+  "preis": "20,99 €",
+  "versand": "Versandkostenfrei in Deutschland",
+  "cta": "Link im Profil"
+ }
+}

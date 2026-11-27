@@ -1,0 +1,53 @@
+{
+ "_hinweis": "Zerlegt-Spot (Vorlage zerlegt.html, Skill maios-zerlegt). Alle Angaben aus products.json, Produkt 58: features + description. Freisteller: py Marketing/cgi/spot/freistellen.py <diese Datei>. Von Nevio abgenommen 24.11.2026.",
+ "produkt": 58,
+ "produktwort": "Mini-Massagepistole",
+ "assets": "/Marketing/cgi/spot/assets/58/",
+ "schlag": 0.6269,
+ "musik": { "stueck": "cinematic_soft_96bpm.mp3", "ab": 40.708, "musik_db": -7, "sfx_db": 6 },
+ "texte": {
+  "titel": "Massagepistole, zerlegt.",
+  "z1": "Was steckt drin?",
+  "z2": "4 Aufsätze dabei",
+  "z3": "Im und am Gerät",
+  "z4": "Klein genug für jede Sporttasche."
+ },
+ "freisteller": {
+  "kante": 230,
+  "geraet": {
+   "foto": "produkt bilder/Mini-Massagepistole bilder/Mini-Massagepistole 02.jpg",
+   "box": [8, 118, 712, 678], "saat": [520, 420],
+   "teil": { "achse": "x", "seite": "anfang", "bereich": [120, 320], "rund": true }
+  },
+  "teile": [
+   { "name": "kugel_schaft", "foto": "produkt bilder/Mini-Massagepistole.jpg", "box": [343, 588, 484, 800], "saat": [412, 660], "skal": 1.6 },
+   { "name": "flach", "foto": "produkt bilder/Mini-Massagepistole.jpg", "box": [104, 645, 202, 800], "saat": [152, 720], "skal": 1.6 },
+   { "name": "gabel", "foto": "produkt bilder/Mini-Massagepistole.jpg", "box": [190, 585, 348, 800], "saat": [268, 720], "skal": 1.6 },
+   { "name": "spitze", "foto": "produkt bilder/Mini-Massagepistole.jpg", "box": [40, 630, 108, 800], "saat": [74, 720], "skal": 1.6 }
+  ],
+  "ausschnitte": [
+   { "name": "anzeige", "foto": "produkt bilder/Mini-Massagepistole.jpg", "box": [268, 315, 512, 565], "form": "kreis" }
+  ]
+ },
+ "geraet": { "stellung1": [540, 900, 1.1], "stellung2": [560, 770, 0.82], "stellung_ende": [540, 700, 0.72] },
+ "aufsaetze": [
+  { "bild": "kugel_schaft.png", "name": "Kugel", "teil_mitte": [99, 99] },
+  { "bild": "flach.png", "name": "Flach" },
+  { "bild": "gabel.png", "name": "Gabel" },
+  { "bild": "spitze.png", "name": "Spitze" }
+ ],
+ "reihe": { "y": 1368, "x": [192, 388, 592, 800], "massstab": 1.05 },
+ "nah": { "cx": 610, "cy": 806, "s": 1.36 },
+ "etiketten": [
+  { "nr": "05", "name": "Anzeige", "sub": "digital am Gerät", "einstellung": "nah", "bild": "anzeige.png", "mitte": [310, 1336] },
+  { "nr": "06", "name": "Motor", "sub": "bürstenlos,\nleise im Betrieb", "einstellung": "nah", "anker": [345, 196], "linie": "senkrecht", "y": 1036, "seite": "links" },
+  { "nr": "07", "name": "Akku", "sub": "kabellos", "einstellung": "klein", "anker": [495, 430], "linie": "waagerecht", "x": 474, "seite": "links" }
+ ],
+ "masse": { "laenge": "ca. 17,5 cm", "hoehe": "ca. 14 cm" },
+ "ende": {
+  "name": "Mini-Massagepistole",
+  "preis": "24,99 €",
+  "versand": "Versandkostenfrei in Deutschland",
+  "cta": "Link im Profil"
+ }
+}

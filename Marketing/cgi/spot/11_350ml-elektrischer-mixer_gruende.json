@@ -1,0 +1,46 @@
+{
+  "_hinweis": "Form \"gruende\" (Karte → „3 Gründe“ → Haken → Preis). Gerüst aus products.json (2026-11-22). Beschreibung: Kompakter elektrischer Mixer und Entsafter. Perfekt für Smoothies und frische Säfte unterwegs. – Texte NUR daraus, nichts erfinden. Hook-Ideen: Behauptung, die neugierig macht („Das hier ersetzt X.“) / Alltagsproblem („Nachts nie mehr …“) / Wette/Spiel („Du darfst nur einen behalten.“) / Detail-Frage als Aussage („Niemand sieht, wofür das ist.“). | Texte: KI-Entwurf (Ollama qwen2.5vl:3b), vor dem Rendern lesen.",
+  "form": "gruende",
+  "wort": "Entsafter",
+  "oben": "Schnelle Frischzauber für unterwegs!",
+  "farbe": "#3F8F6B",
+  "hintergrund": [
+    "#EFF5F1",
+    "#D8E8DE"
+  ],
+  "stimmung": "lebhaft",
+  "szenen": [
+    {
+      "typ": "karte",
+      "dauer": 3.2,
+      "sofort": true,
+      "foto": "produkt bilder/350ml Elektrischer Mixer Entsafter bilder/350ml Elektrischer Mixer Entsafter Weiß.jpg",
+      "name": "350ml Elektrischer Mixer Entsafter",
+      "nutzen": "HIER_kurzer Satz aus der Beschreibung",
+      "tap": 1.6
+    },
+    {
+      "typ": "zahl",
+      "dauer": 1.6,
+      "wert": 3,
+      "label": "Gründe",
+      "zaehl": 0.7
+    },
+    {
+      "typ": "nutzen",
+      "dauer": 2.2,
+      "takt": 0.38,
+      "zeilen": [
+        "Kompakt für unterwegs",
+        "350ml Volumen.",
+        "Langlebig und zuverlässig."
+      ]
+    },
+    {
+      "typ": "ende",
+      "dauer": 2.6,
+      "wort": "350ml Elektrischer Mixer Entsafter",
+      "preis": "47,99 €"
+    }
+  ]
+}
