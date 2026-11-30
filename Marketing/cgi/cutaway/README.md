@@ -60,7 +60,7 @@ teile[]         { name, bild, pos, tiefe, form?:"kugel", weg:[x,y,z] (wohin es s
 zubehoer[]      { bild, nr, name, hoehe (Weltpixel), tiefe, ziel:[x,y,z], start?:[x,y,z], dreh?, form? }
 etiketten[]     { nr, name, sub, anker:[x,y] (in ganz.png), seite, x, y (Textposition auf dem Bildschirm) } – in der Nahaufnahme
 takte           { tipp: 1.5, explosion: 6, nah: 11, zusammen: 15 } (in Schlägen, Standard)
-effekte         { staub, funken, glanz, fluss, markiere } – alle Standard aus. staub = Goldstaub, funken = beim Einrasten,
+effekte         { staub, funken, glanz, fluss, markiere } – Standard: funken + glanz an, staub + fluss aus (Nevio 27.11.: „mach“). staub = Goldstaub, funken = beim Einrasten,
                 glanz = Lichtband über dem Preis, fluss = Goldfluss-Hintergrund, markiere = Nr. des Hook-Worts für den Unterstrich
 masse           { laenge: "ca. 17,5 cm", hoehe: "ca. 14 cm" } – nur Werte aus products.json, sonst weglassen
 kamera          { held, fokus, explosion, nah } – je { ziel:[x,y,z], az, el, d } überschreibt die Standardwerte

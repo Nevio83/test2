@@ -162,3 +162,27 @@ Link von Nevio (vm.tiktok.com/ZGdXcpD5t), geöffnet in Nevios Chrome, nur gelese
 - Offen (bräuchten Installation, nur mit Nevios Ja): **Remotion** selbst (React + Pakete, doppelt zu unseren HTML-Vorlagen)
   und **Blender MCP** (Blender auf dem PC; baut Produkte nach statt echte Fotos zu nehmen).
 - Das Video nennt nur 7 der 15 Repos; die übrigen 8 sind nicht bekannt.
+
+## Runde 12, 27.11.2026: „Claude Motion Graphics Skill“ (@skill.stack.store)
+- Werbung für einen bezahlten Skill (Link im Profil), kein Repo. Das Beispiel darin: große App-Knöpfe, die angeklickt werden,
+  Schrift Wort für Wort mit farbigem Schlüsselwort – können wir schon (HyperFrames, Motion-Spot). Kaufen lohnt nicht.
+- Übernommen nur die Hook-Idee „ein Knopf, den jeder schon gedrückt hat“ → neues Format **Knopf** (`spot/knopf.html`) mit dem
+  echten Warenkorb-Knopf von maiosshop.com (`spot/seitenfoto.mjs`).
+
+## Runde 13, 27.11.2026: „6 Animations-Stile aus einem Satz“ (@aiagentgeorg)
+- Claude Code + Remotion, je Stil ein Slash-Befehl: Karten-Route, Schlagzeile, Tusche, Zerlegt, Schreibtisch, Zahlen-Chart.
+  Die Prompts liegen auf aiagentgeorg.de (für Abrufe gesperrt) – nicht gelesen, nicht übernommen.
+- Gebaut: **Route** (`spot/route.html`) – abstrakte Stadt statt echter Karte, damit kein Ort behauptet wird, den wir nicht kennen.
+- Brauchbarer Gedanke aus der Beschreibung: ein guter Prompt sagt, wie es aussehen soll **und was nie passieren darf** –
+  so sind unsere `_pruefliste`-Felder schon gebaut.
+- Nicht gebaut: Zerlegt (gibt es), Zahlen-Chart (🟡 „Zahlen-Moment“ in `motionforge/stile.md`, nur mit echten Zahlen),
+  Schlagzeile (erfundene Zeitungsseite = Fake-Presse), Tusche, Schreibtisch (passen nicht zu Editorial Dark).
+
+## Runde 14, 27.11.2026: „20 KI-Schnitt-Effekte“ (@taki.gpt)
+- Werbung für eine kostenpflichtige Anleitung („Kommentiere edit“). Gezeigt an einem Talking-Head-Video: Orbit, Chat-Übernahme,
+  Frame Escape, Snap Zoom, Checkliste, Pop-Headline, Zoom-Portal, Wachstumskurve, Studio-Reveal, B-Roll-Overlay, Papier-Ausschnitt,
+  Dolly Zoom, Magazin-Cover, Liquid Glass, Zoom-Through, Greenscreen, Frame Break, Digital Zoom, Handy-Mockup.
+- Gebaut: **Ausbruch** (`spot/ausbruch.html`) aus Frame Escape/Frame Break + Snap Zoom + Papier-Ausschnitt, mit Freisteller statt Person.
+- Schon vorhanden: Checkliste (Motion-Spot), Pop-Headline (HyperFrames), Handy-Mockup (Knopf).
+- Nicht übernommen: Chat-Übernahme (erfundene Nachrichten), Wachstumskurve (keine echten Zahlen), Magazin-Cover (Presse-Optik),
+  Liquid Glass (Glow verworfen), Greenscreen/Orbit/Studio-Reveal (brauchen eine Person vor der Kamera).

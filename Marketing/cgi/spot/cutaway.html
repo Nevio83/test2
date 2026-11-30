@@ -395,8 +395,9 @@ function hintergrund(px, py, staerke, t = 0) {
   k.putImageData(im, 0, 0); if (MESS) $('korn').style.display = 'none'; }
 
 // ---------------------------------------------------------------- Effekte (lib/effekte.js), abschaltbar über "effekte" in der Konfiguration
-// Standard aus: Leucht-Effekte nur, wenn die Konfiguration sie einschaltet (Glow-Look ist verworfen, sparsam bleiben)
-const FXC = { staub: false, funken: false, glanz: false, fluss: false, markiere: null, ...(CFG.effekte || {}) };
+// Standard (27.11.): Funken beim Einrasten + Glanz über dem Preis an; Goldstaub und Goldfluss aus (zu nah am verworfenen
+// Glow-Look bzw. am Muster-Hintergrund). Unterstrich nur mit "markiere" (Nr. des Hook-Worts) in der Konfiguration.
+const FXC = { staub: false, funken: true, glanz: true, fluss: false, markiere: null, ...(CFG.effekte || {}) };
 const STAUB = FXC.staub && !MESS ? FX.goldStaub(THREE, scene, { anzahl: 60, bereich: [R0 * 1.3, R0 * 1.9, R0 * 0.8], groesse: R0 * 0.05, deckkraft: 0.42 }) : null;
 const FUNKEN = FXC.funken && FOKUS && !MESS ? FX.funken(THREE, welt, FOKUS.ruhe.clone().add(new THREE.Vector3(FOKUS.IW * 0.42, 0, 40)), T.zus + 0.52,
   { anzahl: 30, tempo: R0 * 0.9, schwere: R0 * 1.5, groesse: R0 * 0.11, dauer: 0.6 }) : null;

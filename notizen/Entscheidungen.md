@@ -6,6 +6,27 @@ tags: [maios, entscheidungen]
 Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in der es umgesetzt ist.
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
+## 2026-11-27
+- **Neues Format „Ausbruch“** (TikTok @taki.gpt, 20 Schnitt-Effekte, Anleitung kostenpflichtig – nur die Effekt-Namen genutzt).
+  [[Marketing/cgi/spot/ausbruch.html]]: Produkt im Papierrahmen, Ruck-Zoom, bricht nach vorn heraus, Papier-Aufkleber mit Wortlaut aus
+  products.json. Test 58, 11 s, Prüfungen 0 Fehler. Nicht übernommen: Chat-Übernahme (gefälschte Nachrichten), Wachstumskurve
+  (keine echten Zahlen), Magazin-Cover (wirkt wie echte Presse), Liquid Glass (Glow), Greenscreen/Talking-Head-Effekte (keine Person).
+- **„Everything Claude Code“ nicht genommen** (TikTok @benkimball.ai): Werkzeugsammlung für allgemeines Programmieren, kein Video-Bezug,
+  Hooks/Regeln würden die eigenen Abläufe überlagern. Vermerkt in [[SKILLS-MAIOS.md]] unter „Geprüft und bewusst nicht genommen“.
+- **Neues Format „Route“** (Nevio schickt TikTok von @aiagentgeorg mit 6 Animations-Stilen). Die Prompts liegen auf dessen Seite,
+  die sich nicht abrufen lässt (robots.txt) – genutzt wurde nur die Beschreibung im Video. Gebaut: [[Marketing/cgi/spot/route.html]]
+  (abstrakte 3D-Stadt, Route vom „Lager in Deutschland“ zum echten Produktfoto, Lieferzeit aus products.json). Test 58, 11,9 s,
+  Prüfungen 0 Fehler. Von den 6 Stilen nicht gebaut: Zerlegt (haben wir), Zahlen-Chart (Kandidat, nur ohne erfundene Kurve),
+  Schlagzeile (Zeitungs-Optik wirkt wie echte Presse – irreführend), Tusche und Schreibtisch (passen nicht zu Editorial Dark).
+- **Neues Format „Knopf“** (Nevio zum TikTok von @skill.stack.store: „wenn es hilft bau es“). Das Video selbst ist Werbung für
+  einen bezahlten Skill, brauchbar war nur die Hook-Idee „ein Knopf, den jeder kennt“. Gebaut: [[Marketing/cgi/spot/seitenfoto.mjs]]
+  (echtes Handy-Foto der eigenen Produktseite, nur maiosshop.com) und [[Marketing/cgi/spot/knopf.html]] (Warenkorb-Knopf im Spot →
+  Tipp → Handy → Seite scrollt zum Produkt → Endkarte). Test 58, 9,3 s, Prüfungen 0 Fehler, noch nicht abgenommen.
+  Nebenbei gesehen: die Live-Seite zeigt den Preis als „€24.99“ statt „24,99 €“ (Lieferzeit 5–8 Werktage stimmt mit products.json).
+- **Cutaway-Effekte festgelegt** (Nevio: „mach“, Auswahl Claude): Standard an = Funken beim Einrasten, Glanz über dem Preis;
+  Unterstrich je Video über `effekte.markiere`; aus = Goldstaub und Goldfluss (zu nah an Glow bzw. Muster-Hintergrund).
+  Test 58 v5 in [[Marketing/cgi/spot/cutaway.html]].
+
 ## 2026-11-26
 - **Rest der „15 Repos“ eingebaut** (Nevio: „und warum hast du die anderen nicht eingebaut“ → „ja“). Ohne neue Pakete:
   Bewegungsregeln aus den Remotion Skills in [[Marketing/cgi/motionforge/handwerk.md]] (Zoom im Logarithmus, Stoß-Kurve,

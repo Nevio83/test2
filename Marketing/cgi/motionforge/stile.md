@@ -111,7 +111,7 @@ Streichpreis, „+X € weniger“. Gut für Sets: 52 (7 Aufsätze), 58 (4 Aufs�
 Aufkleber mit Namen knallt (1,6 → 1, −12° → −3°, 0,22 s). Bei Maios: Teile = Freisteller wie bei Zerlegt, Aufkleber Gold
 statt Pink, **keine gerenderte Schachtel** (die echte Verpackung kennen wir nicht).
 
-**Produktseite (`screencast-zoom`).** Echter Screenshot von maiosshop.com im Handyrahmen, Fenster steigt (160 px, 12° → 0,
+**Produktseite (`screencast-zoom`) – seit 27.11. gebaut als Vorlage „Knopf“ (`spot/knopf.html`, Seitenfoto `seitenfoto.mjs`).** Echter Screenshot von maiosshop.com im Handyrahmen, Fenster steigt (160 px, 12° → 0,
 0,7 s), Zoom 1,4–2,2× auf Preis oder Warenkorb-Knopf (0,8–1,0 s), Halt ≥ 1,5 s, Lichtkegel + Tipp-Welle. Ersetzt das blasse
 „Link im Profil“ durch die echte Seite. Screenshot nur von der eigenen Seite.
 
@@ -228,7 +228,7 @@ Stile, die erfundene Innenteile bräuchten (Röntgen, aufgeschnittene Mechanik),
 
 | Stil | Urteil | Für Maios |
 |---|---|---|
-| `screencast-zoom` | 🟡 Kandidat | **Produktseite**: echter Screenshot von maiosshop.com im Handyrahmen, Zoom auf Preis/„In den Warenkorb“. Nur eigene Seite (Screenshot von Nevio oder per Browser, ohne Login). |
+| `screencast-zoom` | ✅ seit 27.11. als **Knopf** (`spot/knopf.html`) | **Produktseite**: echter Screenshot von maiosshop.com im Handyrahmen, Zoom auf Preis/„In den Warenkorb“. Nur eigene Seite (Screenshot von Nevio oder per Browser, ohne Login). |
 | `terminal-crt` | ❌ raus | Entwickler-Terminal. |
 | `keynote-dark` | 💡 Idee/Baustein | Produktbühne mit einem leuchtenden Objekt – Edel deckt das ab; **Verlaufswort** nicht (kein Glow). |
 | `saas-launch-glass` | ❌ raus | Glaseffekte, Software. |

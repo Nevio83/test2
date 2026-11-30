@@ -144,10 +144,6 @@
   "hoehe": "ca. 14 cm"
  },
  "effekte": {
-  "staub": true,
-  "funken": true,
-  "glanz": true,
-  "fluss": true,
   "markiere": 3
  }
 }

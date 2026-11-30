@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<!--
+  Maios „Knopf“-Spot (1080x1920, deterministisch, kein three.js).
+  Idee: Hook auf einen Knopf, den jeder kennt (Vorbild: Werbevideo von @skill.stack.store, 27.11.2026 – nur die Idee
+  „ein Knopf als Einstieg“, nichts übernommen) + MotionForge-Stil `screencast-zoom` (stile.md, Kandidat „Produktseite“).
+  Bild 0: der ECHTE „In den Warenkorb“-Knopf von maiosshop.com, groß. Tipp → Kamera zieht auf das ganze Handy auf →
+  die Seite scrollt hoch und zeigt, was dahinter steckt (Produkt, Name, Preis) → Endkarte. Alles aus einem echten
+  Seitenfoto (seitenfoto.mjs), nichts nachgebaut. Nur die eigene Seite.
+  Schnittstelle für render_spot.mjs: window.__ready, window.__dauer, window.__frame(t), window.__events
+  Aufruf: node Marketing/cgi/spot/render_spot.mjs Marketing/cgi/spot/58_mini-massagepistole_knopf.json --seite Marketing/cgi/spot/knopf.html --out x.mp4
+-->
+<style>
+@font-face{font-family:'Inter';src:url(/schriften/inter-latin.woff2) format('woff2');font-weight:400 800;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Inter';src:url(/schriften/inter-latin-ext.woff2) format('woff2');font-weight:400 800;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Marcellus';src:url(/schriften/marcellus-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+FEFF,U+FFFD}
+:root{--ink:#F5F0E6;--gold:#D8B56C;--gold-hell:#E4C077;--grau:#B9AFA2}
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#0D0C0B}
+#bg,#korn,#linien{position:absolute;left:0;top:0;width:1080px;height:1920px}
+#korn{opacity:.06;mix-blend-mode:overlay;z-index:8;pointer-events:none}
+#linien{z-index:6;pointer-events:none}
+#tel{position:absolute;left:0;top:0;transform-origin:0 0;z-index:2;border-radius:150px;background:#1A1816;
+  box-shadow:0 0 0 3px #2E2A25, 0 60px 160px rgba(0,0,0,.65), inset 0 0 0 2px rgba(245,240,230,.08)}
+#fenster{position:absolute;overflow:hidden;border-radius:110px;background:#000}
+#seite{position:absolute;left:0;top:0;display:block}
+#licht{position:absolute;pointer-events:none}
+#druck{position:absolute;background-repeat:no-repeat;transform-origin:50% 50%}
+#ov{position:absolute;inset:0;z-index:5;pointer-events:none;font-family:Inter,sans-serif;-webkit-font-smoothing:antialiased;color:var(--ink)}
+.pill{position:absolute;top:200px;height:60px;border-radius:30px;padding:0 24px;font-size:30px;font-weight:700;display:flex;align-items:center;white-space:nowrap;box-sizing:border-box}
+.pw{left:50px;background:var(--ink);color:#151311}
+.pp{background:rgba(20,18,16,.6);color:var(--ink);border:2px solid rgba(245,240,230,.75)}
+#hook{position:absolute;left:56px;top:298px;font-size:72px;font-weight:800;letter-spacing:-.025em;line-height:1.08;text-shadow:0 4px 24px rgba(0,0,0,.6)}
+#hook .z{display:block;white-space:nowrap}
+#hook .w{display:inline-block;white-space:pre}
+#zeile{position:absolute;left:58px;font-size:44px;font-weight:600;color:var(--gold-hell);white-space:nowrap;text-shadow:0 4px 24px rgba(0,0,0,.6)}
+#ring{position:absolute;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;border:5px solid var(--gold-hell);box-sizing:border-box;z-index:6}
+#ende{position:absolute;left:0;right:0;top:1150px;text-align:center}
+#ende .ename{font-size:48px;font-weight:800;letter-spacing:-.02em;max-width:820px;margin:0 auto;line-height:1.15}
+#ende .epreis{font-family:Marcellus,serif;font-size:140px;line-height:1.05;color:var(--gold-hell);margin-top:6px}
+#ende .evers{font-size:30px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#CFC4B0;margin-top:12px}
+#ende .ecta{display:inline-block;margin-top:24px;font-size:36px;font-weight:800;padding:18px 46px;border-radius:50px;background:var(--gold);color:#13100B}
+</style>
+</head>
+<body>
+<canvas id="bg" width="1080" height="1920"></canvas>
+<div id="tel"><div id="fenster"><img id="seite" alt=""><div id="licht"></div><div id="druck"></div></div></div>
+<svg id="linien" viewBox="0 0 1080 1920"></svg>
+<div id="ov">
+  <div class="pill pw" id="pw">Werbung</div><div class="pill pp" id="pp"></div>
+  <div id="hook"></div><div id="zeile"></div>
+  <div id="ring"></div>
+  <div id="ende"><div class="ename" id="ename"></div><div class="epreis" id="epreis"></div><div class="evers" id="evers"></div><div class="ecta" id="ecta"></div></div>
+</div>
+<canvas id="korn" width="540" height="960"></canvas>
+<script type="module">
+import * as FX from './lib/effekte.js';
+try {
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, x) => a + (b - a) * x;
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const eio = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const eout = x => 1 - Math.pow(1 - x, 3);
+const $ = id => document.getElementById(id);
+const zeige = (el, a) => { el.style.opacity = a; el.style.visibility = a > 0.001 ? 'visible' : 'hidden'; };
+const W = 1080, H = 1920;
+
+const CFG = await (await fetch(new URLSearchParams(location.search).get('cfg'))).json();
+// Name und Preis gegen products.json
+{
+  const P = (await (await fetch('/products.json')).json()).find(p => Number(p.id) === Number(CFG.produkt));
+  if (!P) throw new Error('Produkt fehlt in products.json');
+  if (P.inStock === false) throw new Error('Produkt ist nicht lieferbar (inStock false)');
+  const soll = P.price.toFixed(2).replace('.', ',') + ' €';
+  if (CFG.ende.preis !== soll) throw new Error(`Preis ${CFG.ende.preis} passt nicht zu products.json (${soll})`);
+  if (CFG.ende.name !== P.name) throw new Error(`Name ${CFG.ende.name} passt nicht zu products.json (${P.name})`);
+}
+// Seitenfoto + Maße (seitenfoto.mjs)
+const S = await (await fetch(CFG.seite + '.json')).json();
+if (S.preisText && !S.preisText.replace(/\s/g, '').includes(CFG.ende.preis.replace(/\s|€/g, '').replace(',', '.')) &&
+    !S.preisText.replace(/\s/g, '').includes(CFG.ende.preis.replace(/\s|€/g, '')))
+  throw new Error(`Seitenfoto zeigt ${S.preisText}, products.json ${CFG.ende.preis} – Seitenfoto neu machen`);
+const img = $('seite'); img.src = CFG.seite + '.jpg'; await img.decode();
+
+// ---------------------------------------------------------------- Handy: Fenster = sichtbarer Bildschirm (844 CSS-px hoch)
+const FB = S.breite, FH = Math.round(844 * S.dpr), RAND = 54;
+const tel = $('tel'), fen = $('fenster');
+tel.style.width = (FB + 2 * RAND) + 'px'; tel.style.height = (FH + 2 * RAND) + 'px';
+fen.style.left = fen.style.top = RAND + 'px'; fen.style.width = FB + 'px'; fen.style.height = FH + 'px';
+img.style.width = FB + 'px';
+const K = S.knopf, KM = [K.x + K.w / 2, K.y + K.h / 2];
+const SCROLL0 = clamp(KM[1] - FH * 0.72, 0, S.hoehe - FH);               // Knopf im unteren Teil des Bildschirms
+const SCROLL1 = clamp(CFG.scroll_ende ?? Math.round(S.dpr * 150), 0, S.hoehe - FH);   // oben: Foto, Name, Preis
+const dr = $('druck');
+Object.assign(dr.style, { left: K.x + 'px', width: K.w + 'px', height: K.h + 'px', borderRadius: (K.h / 2) + 'px',
+  backgroundImage: `url(${CFG.seite}.jpg)`, backgroundSize: `${FB}px auto`, backgroundPosition: `${-K.x}px ${-K.y}px` });
+// Spot auf den Knopf: alles andere auf der Seite liegt im Dunkeln, bis die Kamera aufzieht (sonst verrät die Seite das Produkt zu früh)
+const li = $('licht');
+Object.assign(li.style, { left: (K.x - 30) + 'px', width: (K.w + 60) + 'px', height: (K.h + 60) + 'px', borderRadius: (K.h / 2 + 30) + 'px' });
+
+// ---------------------------------------------------------------- Zeitplan (Sekunden)
+const T = { tipp: CFG.zeiten?.tipp ?? 2.5 };
+T.auf0 = T.tipp + 0.25; T.auf1 = T.auf0 + 1.0;                 // Kamera zieht aufs Handy auf
+T.hoch0 = T.auf1 - 0.15; T.hoch1 = T.hoch0 + 1.1;              // Seite scrollt hoch → Produkt
+T.mark = T.hoch1 + 0.35;                                         // Unterstrich unter dem Namen
+T.ende = T.hoch1 + (CFG.zeiten?.halt ?? 1.5);
+const DAUER = T.ende + (CFG.ende.dauer || 3.1);   // Versandzeile braucht ~2,7 s Lesezeit
+
+// Kamera: Punkt (cx, cy) im Handy landet bei (540, Y) im Bild, Maßstab s. Handy-Koordinaten = Fenster + RAND.
+const BS = (CFG.knopf_breite ?? 860) / K.w;
+const NAH = { cx: RAND + KM[0], cy: RAND + KM[1] - SCROLL0, s: BS, y: 1010 };
+const TEL = { cx: RAND + FB / 2, cy: RAND + FH / 2, s: CFG.handy_massstab ?? 0.5, y: 990 };
+const ENDE = { cx: TEL.cx, cy: TEL.cy, s: 0.32, y: 700 };
+function kamera(t) {
+  let a = NAH, b = TEL, u = 0;
+  if (t >= T.ende) { a = TEL; b = ENDE; u = eio(seg(t, T.ende, T.ende + 0.7)); }
+  else u = eio(seg(t, T.auf0, T.auf1));
+  const s = FX.skala(a.s, b.s, u);                                                     // Zoom im Logarithmus
+  const k = a.s === b.s ? u : (1 / s - 1 / a.s) / (1 / b.s - 1 / a.s);                // Mitte so, dass der Zoom ruhig wirkt
+  const drift = 1 + 0.012 * Math.sin(2 * Math.PI * t / 4.9) + 0.07 * seg(t, 0, T.tipp);   // nie ganz still; vorm Tipp spürbar hinein (sonst steht Bild 0–2 s fast)
+  return { cx: lerp(a.cx, b.cx, k) + 3 * Math.sin(2 * Math.PI * t / 6.1), cy: lerp(a.cy, b.cy, k), s: s * drift, y: lerp(a.y, b.y, u) };
+}
+const aufsBild = (C, x, y) => [540 + (x - C.cx) * C.s, C.y + (y - C.cy) * C.s];      // Handy-Punkt → Bildpunkt
+
+// ---------------------------------------------------------------- Texte
+$('pp').textContent = CFG.produktwort;
+const HOOKW = [];
+CFG.texte.hook.split('|').forEach(z => { const d = document.createElement('span'); d.className = 'z'; $('hook').appendChild(d);
+  z.trim().split(' ').forEach((w, i, arr) => { const s = document.createElement('span'); s.className = 'w'; s.textContent = w + (i < arr.length - 1 ? ' ' : ''); d.appendChild(s); HOOKW.push(s); }); });
+$('zeile').textContent = CFG.texte.zeile || '';
+$('ename').textContent = CFG.ende.name; $('epreis').textContent = CFG.ende.preis; $('evers').textContent = CFG.ende.versand; $('ecta').textContent = CFG.ende.cta;
+const MARK = S.name ? FX.markierung($('linien'), 'strich', 9) : null;
+
+// ---------------------------------------------------------------- Hintergrund + statisches Korn
+const bg = $('bg').getContext('2d');
+function hintergrund(staerke) {
+  bg.fillStyle = '#0D0C0B'; bg.fillRect(0, 0, W, H);
+  const g = bg.createRadialGradient(540, 980, 0, 540, 980, 950);
+  g.addColorStop(0, `rgba(78,60,36,${0.85 * staerke})`); g.addColorStop(0.55, `rgba(40,31,20,${0.6 * staerke})`); g.addColorStop(1, 'rgba(13,12,11,0)');
+  bg.fillStyle = g; bg.fillRect(0, 0, W, H);
+}
+{ const k = $('korn').getContext('2d'), im = k.createImageData(540, 960); let x = 1442695040;
+  for (let i = 0; i < im.data.length; i += 4) { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; const v = (x >>> 0) % 256; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; }
+  k.putImageData(im, 0, 0); }
+
+// ---------------------------------------------------------------- Klang-Ereignisse
+const EV = []; const ev = (t, typ, st = 1) => EV.push({ t: +t.toFixed(3), typ, staerke: st });
+HOOKW.forEach((w, i) => ev(0.05 + i * 0.06, 'tipp', 0.6));
+ev(T.tipp, 'klick', 1);
+ev(T.auf0 - 0.2, 'whoosh', 0.7);
+ev(T.hoch0 - 0.15, 'whoosh', 0.5); ev(T.hoch1 - 0.1, 'pop', 0.9); ev(T.hoch1 - 0.05, 'tipp', 0.6);
+ev(T.mark, 'tipp', 0.5);
+ev(T.ende + 0.25, 'ting', 1); ev(T.ende + 0.8, 'klick', 0.7);
+
+// ---------------------------------------------------------------- Bild
+function frame(t) {
+  hintergrund(lerp(0.6, 1, eout(seg(t, 0, 0.8))));
+  const C = kamera(t);
+  tel.style.transform = `translate(${540 - C.cx * C.s}px, ${C.y - C.cy * C.s}px) scale(${C.s})`;
+  // Seite: steht beim Knopf, scrollt dann hoch zum Produkt
+  const sc = lerp(SCROLL0, SCROLL1, FX.STOSS(seg(t, T.hoch0, T.hoch1)));
+  img.style.transform = `translateY(${-sc}px)`;
+  // Knopf drücken: 0,08 s hinein, 0,22 s zurück
+  const dp = t < T.tipp ? 0 : t < T.tipp + 0.08 ? (t - T.tipp) / 0.08 : 1 - eout(seg(t, T.tipp + 0.08, T.tipp + 0.3));
+  dr.style.top = (K.y - sc) + 'px';
+  li.style.top = (K.y - sc - 30) + 'px';
+  li.style.boxShadow = `0 0 60px 30px rgba(13,12,11,${0.95 * (1 - eio(seg(t, T.auf0, T.auf0 + 0.6)))}) , 0 0 0 6000px rgba(13,12,11,${0.95 * (1 - eio(seg(t, T.auf0, T.auf0 + 0.6)))})`;
+  dr.style.transform = `scale(${1 - 0.045 * dp})`; dr.style.filter = `brightness(${1 - 0.18 * dp})`;
+  dr.style.boxShadow = `0 0 0 ${Math.round(6 * dp)}px rgba(228,192,119,${0.0 + 0.6 * dp})`;
+  // Tipp-Ring
+  { const k = seg(t, T.tipp - 0.04, T.tipp + 0.5), el = $('ring'); zeige(el, k > 0 && k < 1 ? 1 - k : 0);
+    const [x, y] = aufsBild(C, RAND + KM[0], RAND + KM[1] - sc); el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.transform = `scale(${lerp(0.5, 1.9, eout(k))})`; }
+  // Pillen, Hook, Zeile
+  $('pp').style.left = (50 + $('pw').offsetWidth + 14) + 'px';
+  const hookAus = 1 - seg(t, T.auf0 + 0.1, T.auf0 + 0.4);
+  HOOKW.forEach((w, i) => { const k = eout(seg(t, -0.12 + i * 0.05, 0.12 + i * 0.05)); w.style.opacity = lerp(0.55, 1, k) * hookAus; w.style.transform = `translateY(${(1 - k) * 14}px)`; });
+  $('zeile').style.top = ($('hook').offsetTop + $('hook').offsetHeight + 12) + 'px';
+  zeige($('zeile'), eout(seg(t, 0.9, 1.15)) * hookAus);
+  // Unterstrich unter dem Produktnamen auf der Seite (echter Name von der Seite)
+  if (MARK) {
+    const [x0, y0] = aufsBild(C, RAND + S.name.x, RAND + S.name.y - sc), [x1, y1] = aufsBild(C, RAND + S.name.x + S.name.w * 0.62, RAND + S.name.y + S.name.h - sc);
+    MARK.update({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, FX.STOSS(seg(t, T.mark, T.mark + 0.5)));
+    MARK.el.style.opacity = MARK.el.style.opacity * (1 - seg(t, T.ende, T.ende + 0.25));
+  }
+  // Endkarte
+  { const k = seg(t, T.ende + 0.15, T.ende + 0.5), e = $('ende'); zeige(e, Math.min(1, k * 2.5)); e.style.transform = `translateY(${(1 - eout(k)) * 36}px)`;
+    const ck = seg(t, T.ende + 0.6, T.ende + 0.9); $('ecta').style.opacity = ck; $('ecta').style.transform = `scale(${lerp(0.9, 1, eout(ck))})`;
+    FX.glanz($('epreis'), seg(t, T.ende + 0.35, T.ende + 1.25), '#E4C077'); }
+}
+
+await document.fonts.ready;
+await Promise.all(['800 72px Inter', '600 44px Inter', '400 140px Marcellus'].map(f => document.fonts.load(f)));
+for (let fs = 72; fs >= 58 && $('hook').getBoundingClientRect().right > 924; fs -= 2) $('hook').style.fontSize = fs + 'px';
+if ($('hook').getBoundingClientRect().right > 924) throw new Error('Hook zu breit (rechte Sperrzone) – mit | umbrechen oder kürzen');
+frame(0); frame(DAUER * 0.5); frame(0);
+window.__dauer = DAUER;
+window.__events = EV.sort((a, b) => a.t - b.t);
+window.__frame = frame;
+window.__ready = true;
+} catch (e) { window.__fehler = String(e && e.message || e); console.error(e); }
+</script>
+</body></html>

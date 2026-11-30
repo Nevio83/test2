@@ -1,0 +1,30 @@
+{
+ "bild": "seite.jpg",
+ "adresse": "https://maiosshop.com/produkte/mini-massagepistole.html",
+ "zeit": "2026-11-27T19:24:08.950Z",
+ "breite": 1170,
+ "hoehe": 3900,
+ "dpr": 3,
+ "ausgeblendet": 5,
+ "knopf": {
+  "x": 120,
+  "y": 2827,
+  "w": 738,
+  "h": 162
+ },
+ "knopfText": "In den Warenkorb",
+ "name": {
+  "x": 120,
+  "y": 1989,
+  "w": 930,
+  "h": 83
+ },
+ "nameText": "Mini-Massagepistole",
+ "preis": {
+  "x": 183,
+  "y": 2189,
+  "w": 275,
+  "h": 86
+ },
+ "preisText": "€24.99"
+}

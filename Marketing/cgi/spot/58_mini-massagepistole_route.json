@@ -1,0 +1,29 @@
+{
+ "_hinweis": "Route-Spot (Vorlage route.html). Abstrakte Stadt, kein echter Ort. Behauptet nur: Lager in Deutschland (products.json lager DE), Lieferzeit = products.json shippingTime (58: 5-8 Werktage), versandkostenfrei. Produktfoto = Freisteller assets/58/ganz.png. TESTFASSUNG 27.11.2026, noch nicht von Nevio abgenommen.",
+ "_pruefliste": [
+  "1. Bild 0: Stadt in 3D, Linie startet sichtbar, Hook ganz lesbar.",
+  "2. 'Lager in Deutschland' erst nach 3 s.",
+  "3. Kein echter Ortsname, keine Adresse, keine Karte eines echten Orts.",
+  "4. Lieferzeit genau wie products.json shippingTime.",
+  "5. Am Ziel das echte Produktfoto, keine Schachtel."
+ ],
+ "produkt": 58,
+ "produktwort": "Mini-Massagepistole",
+ "foto": "/Marketing/cgi/spot/assets/58/ganz.png",
+ "musik": {
+  "stueck": "cinematic_soft_96bpm.mp3",
+  "ab": 40.708,
+  "musik_db": -6,
+  "sfx_db": 2
+ },
+ "texte": {
+  "hook": "Dein Paket nimmt|die kurze Strecke.",
+  "zeile": "Rate, wo's losgeht."
+ },
+ "ende": {
+  "name": "Mini-Massagepistole",
+  "preis": "24,99 €",
+  "versand": "Versandkostenfrei in Deutschland",
+  "cta": "Link im Profil"
+ }
+}

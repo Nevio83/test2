@@ -1,0 +1,29 @@
+{
+ "_hinweis": "Knopf-Spot (Vorlage knopf.html). Seitenfoto der echten Produktseite: node Marketing/cgi/spot/seitenfoto.mjs https://maiosshop.com/produkte/mini-massagepistole.html --aus Marketing/cgi/spot/assets/58/seite (27.11.2026). Angaben nur aus products.json 58: Name, Preis 24,99 €, 'Klein: ca. 17,5 × 14 cm' (deshalb 'was Kleines'). Keine Gesundheitsaussagen. TESTFASSUNG 27.11.2026, noch nicht von Nevio abgenommen.",
+ "_pruefliste": [
+  "1. Bild 0: der echte Warenkorb-Knopf groß, Hook ganz lesbar, Bild bewegt sich leicht.",
+  "2. Auflösung (Produkt) frühestens nach 3 s: erst nach dem Hochscrollen der Seite.",
+  "3. Seitenfoto aktuell: Preis auf der Seite = products.json (die Vorlage bricht sonst ab).",
+  "4. Nur die eigene Seite, Cookie-Banner mit 'Nur notwendige' weg, keine schwebenden Knöpfe im Foto.",
+  "5. Endkarte: Name, Preis, versandkostenfrei, CTA – innerhalb der Sperrzonen."
+ ],
+ "produkt": 58,
+ "produktwort": "Mini-Massagepistole",
+ "seite": "/Marketing/cgi/spot/assets/58/seite",
+ "musik": {
+  "stueck": "cinematic_soft_96bpm.mp3",
+  "ab": 40.708,
+  "musik_db": -6,
+  "sfx_db": 2
+ },
+ "texte": {
+  "hook": "Hinter diesem Knopf|steckt was Kleines.",
+  "zeile": "Rate mal."
+ },
+ "ende": {
+  "name": "Mini-Massagepistole",
+  "preis": "24,99 €",
+  "versand": "Versandkostenfrei in Deutschland",
+  "cta": "Link im Profil"
+ }
+}

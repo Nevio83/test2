@@ -1,0 +1,54 @@
+{
+ "_hinweis": "Ausbruch-Spot (Vorlage ausbruch.html). Freisteller assets/58/ganz.png. Aufkleber nur mit Wortlaut aus products.json 58 features (Vorlage prüft das). Keine Gesundheitsaussagen. TESTFASSUNG 27.11.2026, noch nicht von Nevio abgenommen.",
+ "_pruefliste": [
+  "1. Bild 0: Produkt im Papierrahmen, Hook ganz lesbar, Bild bewegt sich.",
+  "2. Ausbruch erst nach dem Hook (≥ 3 s Lesezeit).",
+  "3. Aufkleber nur Wortlaut aus products.json, nie in der rechten Sperrzone.",
+  "4. Produkt = echter Freisteller, nichts nachgemalt.",
+  "5. Endkarte in den Sperrzonen."
+ ],
+ "produkt": 58,
+ "produktwort": "Mini-Massagepistole",
+ "foto": "/Marketing/cgi/spot/assets/58/ganz.png",
+ "musik": {
+  "stueck": "cinematic_soft_96bpm.mp3",
+  "ab": 40.708,
+  "musik_db": -6,
+  "sfx_db": 2
+ },
+ "texte": {
+  "hook": "Die bleibt nicht lange|im Rahmen."
+ },
+ "kleber": [
+  {
+   "text": "4 Aufsätze",
+   "x": 90,
+   "y": 1000,
+   "dreh": -6
+  },
+  {
+   "text": "leise im Betrieb",
+   "x": 110,
+   "y": 1120,
+   "dreh": 4
+  },
+  {
+   "text": "Kabellos, mit Akku",
+   "x": 80,
+   "y": 1240,
+   "dreh": -3
+  },
+  {
+   "text": "ca. 17,5 × 14 cm",
+   "x": 470,
+   "y": 1390,
+   "dreh": 5
+  }
+ ],
+ "ende": {
+  "name": "Mini-Massagepistole",
+  "preis": "24,99 €",
+  "versand": "Versandkostenfrei in Deutschland",
+  "cta": "Link im Profil"
+ }
+}
