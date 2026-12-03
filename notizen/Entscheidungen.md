@@ -6,6 +6,23 @@ tags: [maios, entscheidungen]
 Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in der es umgesetzt ist.
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
+## 2026-12-03
+- **Rebrand: Ziel sind jetzt fünf Designs zum Testen, zuerst nur die Startseite** (Nevio: „ich will am Ende 5 Websites mit
+  komplett unterschiedlichen Designs zum testen“, dann „bau erstmal nur 5 mal den home screen“). Vorher hatte er aus den
+  Entwürfen der Phase 2 (lokal in `design-entwuerfe/`, gitignored) „Schaufenster“ gewählt; das bleibt der Standard.
+  Umgesetzt im Branch `rebrand` (nicht gepusht): ein neutrales Markup in [[index.html]] und [[home.js]], das Aussehen kommt
+  aus [[design-schaufenster.css]], [[design-feed.css]], [[design-kariert.css]], [[design-datenblatt.css]] oder
+  [[design-katalog.css]], gewählt über `/?design=…` ([[design-wahl.js]]); die gemeinsame Mechanik steht in
+  [[design-basis.css]]. Texte ohne Beleg ersetzt: „Gratis Versand“ → „Versandkostenfrei nach DE, FR, IT, ES, IE“,
+  „Käuferschutz“ → „Karte oder Klarna“, „handverlesen“ → „aus dem deutschen Lager“; Countdown bis Mitternacht entfernt,
+  Kennzahlen zählen nicht mehr hoch. Geprüft je Design bei 300, 360, 375, 390 und 1440 px: Überbreite, Tippflächen,
+  Kontrast (mit Cookie-Banner und Newsletter-Fenster), Konsole, Abrufe, Tab-Fokus und ein Funktionstest mit 28 Schritten.
+- **Produktfotos nie mit `mix-blend-mode: multiply` einfärben**: das gleicht die Produktfarbe an den Untergrund an
+  (in Kariert deutlich, in Schaufenster um 4 %). Stattdessen weiße Fotoflächen in farbigen Rahmen.
+- **Offen:** neue Schriften (Besley, Libre Franklin, Gabarito, Figtree, Chivo, Chivo Mono), bis dahin Ersatzschriften;
+  auf kleinen Handys (375×667, 360×640) liegt der Kaufknopf im Karussell unter dem ersten Bildschirm; Produkt-, Warenkorb-
+  und Infoseiten haben noch den alten Look.
+
 ## 2026-11-27
 - **Neues Format „Ausbruch“** (TikTok @taki.gpt, 20 Schnitt-Effekte, Anleitung kostenpflichtig – nur die Effekt-Namen genutzt).
   [[Marketing/cgi/spot/ausbruch.html]]: Produkt im Papierrahmen, Ruck-Zoom, bricht nach vorn heraus, Papier-Aufkleber mit Wortlaut aus
