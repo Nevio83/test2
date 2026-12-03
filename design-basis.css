@@ -1,0 +1,232 @@
+/* design-basis.css — gemeinsame Mechanik für alle fünf Designs der Startseite.
+ *
+ * Hier steht nur, was in jedem Design gleich funktionieren muss: Ebenen von
+ * Schublade, Schnellansicht und Menü, Toast, Such-Liste, Sprunglink, Fokus als
+ * Rückfall, reduzierte Bewegung und die Umschalt-Leiste der Testansicht.
+ * Farben, Schriften, Formen und Raster liefert design-<name>.css.
+ */
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; }
+img { max-width: 100%; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; }
+[hidden] { display: none !important; }
+a, button { -webkit-tap-highlight-color: transparent; }
+ul.flach, .flach { list-style: none; margin: 0; padding: 0; }
+
+/* Lange deutsche Wörter (Akku-Schlagbohrschrauber) sprengen sonst schmale Karten. „anywhere“ statt
+   „break-word“, weil nur das auch die Mindestbreite senkt: sonst wird ein Name in einer Flex-Spalte
+   so breit wie sein längstes Wort (Katalog bei 300 px: 44 px Überbreite). */
+.pname, .reel-name, .deal-name, .qv h2, .recent-card .name, .d-item .name, .mini-row .name, .cat-tile .label {
+  overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto;
+}
+
+/* Produktname als Link ist einzeilig nur ~26 px hoch. Innenabstand oben und unten
+   an einem Inline-Element vergrößert die Trefferfläche auf 44 px, ohne die Zeile zu verschieben. */
+.reel-name a, .deal-name a { padding-block: 9px; }
+
+/* Fokus als Rückfall – die Designs setzen ihre eigene Farbe */
+:focus-visible { outline: 2px solid var(--m-fokus, currentColor); outline-offset: 2px; }
+
+/* Nur für Vorleseprogramme */
+.vh {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+
+/* Sprunglink: erst sichtbar, wenn er den Fokus bekommt */
+.sprung {
+  position: fixed; left: 12px; top: 12px; z-index: 2000;
+  transform: translateY(-160%); padding: 12px 18px; min-height: 44px;
+  background: #111; color: #fff; font-weight: 600; text-decoration: none; border-radius: 8px;
+}
+.sprung:focus { transform: none; }
+
+/* ── Kopfleiste ───────────────────────────────────────────── */
+.nav { position: sticky; top: 0; z-index: 50; }
+.nav.nav-hidden { transform: translateY(-100%); }
+.nav-search { position: relative; }
+.search-drop {
+  position: absolute; z-index: 60; top: calc(100% + 8px); right: 0;
+  width: min(400px, calc(100vw - 24px)); max-height: min(70vh, 520px); overflow-y: auto;
+}
+.search-hit {
+  display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  width: 100%; min-height: 60px; padding: 6px 12px; text-align: left; border: 0; background: none;
+}
+.search-hit .thumb img { width: 48px; height: 48px; object-fit: contain; display: block; }
+.search-hit .meta { min-width: 0; }
+.search-hit .cat, .search-hit .name { display: block; }
+.search-hit .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cart-wrap { position: relative; }
+/* Scroll-Leisten: unsichtbare Vorlesetexte (.vh) bleiben drin, sonst wird die Seite breiter */
+.chips, .sort-pills, .recent-strip { position: relative; }
+/* Sortierung bricht auf schmalen Handys um statt die Seite zu verbreitern */
+.sort-group { display: flex; flex-wrap: wrap; align-items: center; min-width: 0; }
+.sort-pills { display: flex; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.sort-pills::-webkit-scrollbar { display: none; }
+.mini-cart { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; width: 320px; }
+.mini-row { display: flex; align-items: center; gap: 12px; }
+.mini-row .thumb img { width: 44px; height: 44px; object-fit: contain; display: block; }
+.mini-row .txt { flex: 1; min-width: 0; }
+.mini-row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── Menü am Handy ────────────────────────────────────────── */
+#mobileWrap .overlay { position: fixed; inset: 0; z-index: 90; }
+.mobile-menu {
+  position: fixed; top: 0; bottom: 0; left: 0; z-index: 91; width: min(360px, 88vw);
+  overflow-y: auto; display: flex; flex-direction: column;
+}
+.mobile-menu .m-results .search-hit { padding-inline: 0; }
+
+/* ── Warenkorb-Schublade ──────────────────────────────────── */
+.drawer-overlay { position: fixed; inset: 0; z-index: 90; }
+.drawer {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 91; width: min(420px, 100vw);
+  display: flex; flex-direction: column;
+}
+.drawer .items { flex: 1; overflow-y: auto; }
+.d-item { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.d-item .thumb img { width: 64px; height: 64px; object-fit: contain; display: block; }
+.stepper { display: inline-flex; align-items: center; }
+.stepper button { min-width: 44px; min-height: 44px; border: 0; background: none; }
+.stepper span { min-width: 28px; text-align: center; }
+
+/* ── Schnellansicht ───────────────────────────────────────── */
+.qv-overlay {
+  position: fixed; inset: 0; z-index: 95; overflow-y: auto;
+  display: flex; align-items: flex-start; justify-content: center; padding: 24px 12px;
+}
+@media (min-height: 720px) { .qv-overlay { align-items: center; } }
+.qv { position: relative; width: min(940px, 100%); display: grid; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 760px) { .qv { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.qv .close { position: absolute; top: 10px; right: 10px; z-index: 2; min-width: 44px; min-height: 44px; }
+.qv .stage img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.qv .swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.qv .swatch, .qv .motif { min-width: 44px; min-height: 44px; padding: 0; }
+.qv .motif img { width: 44px; height: 44px; object-fit: cover; display: block; }
+/* „In den Warenkorb · 40,99 €“ passt am Handy nicht neben die Menge: dann eine eigene Zeile statt drei Textzeilen im Knopf */
+.qv .buyrow { flex-wrap: wrap; }
+.qv .buyrow .addbtn { flex: 1 1 13.5em; }
+
+/* ── Toast ────────────────────────────────────────────────── */
+.toast {
+  position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); z-index: 100;
+  width: max-content; max-width: calc(100vw - 32px);
+  transform: translate(-50%, 24px); opacity: 0; pointer-events: none;
+  transition: opacity .2s ease, transform .3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ── Leiste unten am Handy ────────────────────────────────── */
+.mobile-sticky { display: none; }
+@media (max-width: 860px) {
+  body { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+  .mobile-sticky {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: flex;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .toast { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* ── Platzhalter beim Laden ───────────────────────────────── */
+.skel .img { aspect-ratio: 1 / 1; background: color-mix(in srgb, currentColor 7%, transparent); }
+.skel .lines > div { height: 10px; margin-top: 10px; border-radius: 4px; background: color-mix(in srgb, currentColor 7%, transparent); }
+.skel .l1 { width: 40%; } .skel .l2 { width: 85%; } .skel .l3 { width: 60%; } .skel .l4 { width: 30%; }
+
+.load-error { padding: 32px 0; }
+/* Fußleiste: auch kurze Links wie „AGB“ bekommen 44 px Tippfläche */
+.footer li a { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; }
+
+/* ── Mitgeladene Bausteine im Design der Startseite ──────────
+   Cookie-Banner, Newsletter-Fenster, Kontakt- und Widerrufsknopf bringen
+   eigene Farben mit und behalten sie auf allen anderen Seiten. Hier nehmen
+   sie die Farben des gewählten Designs an (--m-*, je Design gesetzt).
+   html[data-design] macht die Regeln stärker als die der Bausteine; die
+   beiden Knöpfe setzen ihre Farben inline, deshalb dort !important. */
+html[data-design] .maios-cc-banner {
+  background: var(--m-flaeche); color: var(--m-text); border: 1px solid var(--m-rand);
+  border-radius: var(--m-radius); box-shadow: var(--m-schatten); font-family: var(--m-schrift);
+}
+html[data-design] .maios-cc-icon { display: none; }
+html[data-design] .maios-cc-title { color: var(--m-text); font-family: var(--m-titel-schrift); }
+html[data-design] .maios-cc-desc { color: var(--m-text2); }
+html[data-design] .maios-cc-desc a { color: var(--m-link); }
+html[data-design] .maios-cc-btn { min-height: 44px; border-radius: var(--m-knopf-radius); }
+html[data-design] .maios-cc-btn-accept,
+html[data-design] .maios-cc-btn-accept:hover { background: var(--m-akzent); color: var(--m-akzent-text); box-shadow: none; }
+html[data-design] .maios-cc-btn-accept:hover { background: var(--m-akzent-hover); }
+html[data-design] .maios-cc-btn-essential { background: var(--m-flaeche2); color: var(--m-text); box-shadow: inset 0 0 0 1px var(--m-rand); }
+html[data-design] .maios-cc-btn-essential:hover { background: var(--m-flaeche3); }
+html[data-design] .maios-cc-reopen { background: var(--m-flaeche); color: var(--m-text); border-color: var(--m-rand); }
+html[data-design] .mn-modal {
+  background: var(--m-flaeche); color: var(--m-text); border: 1px solid var(--m-rand);
+  border-radius: var(--m-radius); box-shadow: var(--m-schatten); font-family: var(--m-schrift);
+}
+html[data-design] .mn-title { font-family: var(--m-titel-schrift); }
+html[data-design] .mn-badge { color: var(--m-text); background: var(--m-flaeche2); }
+html[data-design] .mn-sub, html[data-design] .mn-consent { color: var(--m-text2); }
+html[data-design] .mn-check { display: none; }
+html[data-design] .mn-input { background: var(--m-feld); color: var(--m-text); border-color: var(--m-rand-stark); min-height: 48px; }
+html[data-design] .mn-input::placeholder { color: var(--m-text2); opacity: 1; }
+html[data-design] .mn-input:focus { border-color: var(--m-fokus); }
+html[data-design] .mn-consent input { accent-color: var(--m-akzent); }
+html[data-design] .mn-consent a { color: var(--m-link); }
+html[data-design] .mn-btn { background: var(--m-akzent); color: var(--m-akzent-text); border-radius: var(--m-knopf-radius); min-height: 48px; }
+html[data-design] .mn-btn:hover { background: var(--m-akzent-hover); }
+html[data-design] .mn-msg.mn-ok { color: var(--m-ok); }
+html[data-design] .mn-msg.mn-err { color: var(--m-fehler); }
+html[data-design] .mn-close { width: 44px; height: 44px; background: var(--m-flaeche2); color: var(--m-text); }
+html[data-design] .mn-close:hover { background: var(--m-flaeche3); color: var(--m-text); }
+html[data-design] #maios-kontakt-knopf {
+  background: var(--m-text) !important; color: var(--m-flaeche) !important;
+  border-radius: var(--m-knopf-radius) !important; box-shadow: var(--m-schatten) !important;
+  font-family: var(--m-schrift); display: flex; align-items: center; min-height: 44px;
+}
+html[data-design] #eu-widerruf-link {
+  background: transparent !important; color: inherit !important; box-shadow: inset 0 0 0 2px currentColor !important;
+  border-radius: var(--m-knopf-radius) !important; font-family: var(--m-schrift);
+  display: inline-flex !important; align-items: center; min-height: 48px;
+}
+/* Am Handy liegt unten die Leiste mit Warenkorb: beide Knöpfe darüber */
+@media (max-width: 860px) {
+  html[data-design] #maios-kontakt-knopf { bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important; }
+  html[data-design] .maios-cc-reopen { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* ── Bewegung nur, wenn erwünscht ─────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important; scroll-behavior: auto !important;
+  }
+}
+
+/* ── Umschalt-Leiste der Testansicht (eigene Farben, in jedem Design gleich) ── */
+.design-wahl {
+  position: fixed; left: 12px; bottom: calc(72px + env(safe-area-inset-bottom, 0px)); z-index: 2147482500; /* unter dem Cookie-Banner */
+  font: 600 14px/1.2 system-ui, -apple-system, 'Segoe UI', sans-serif; color: #fff;
+}
+/* über dem Knopf für die Cookie-Einstellungen (unten links) und am Handy über der Leiste */
+@media (max-width: 860px) { .design-wahl { bottom: calc(144px + env(safe-area-inset-bottom, 0px)); } }
+.design-wahl summary {
+  list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 44px; padding: 0 16px; border-radius: 999px; background: #111; border: 1px solid #fff;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .25);
+}
+.design-wahl summary::-webkit-details-marker { display: none; }
+.design-wahl summary::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: #34d399; }
+.design-wahl ul {
+  list-style: none; margin: 0 0 8px; padding: 6px; position: absolute; bottom: 100%; left: 0;
+  min-width: 200px; background: #111; border: 1px solid #fff; border-radius: 14px;
+}
+.design-wahl a {
+  display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px;
+  color: #fff; text-decoration: none;
+}
+.design-wahl a:hover { background: #2a2a2a; }
+.design-wahl a[aria-current] { background: #fff; color: #111; }
+.design-wahl :focus-visible { outline: 2px solid #34d399; outline-offset: 2px; }

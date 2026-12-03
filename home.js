@@ -1,5 +1,6 @@
 /**
- * home.js — Logik der Startseite (Design „Editorial Dark & Gold").
+ * home.js — Logik der Startseite. Das Aussehen kommt aus design-<name>.css
+ * (Auswahl in design-wahl.js); hier steht nur neutrales Markup.
  *
  * Eigenständig (kein app.js auf dieser Seite). Integration mit dem Bestand:
  *  - Warenkorb:  localStorage 'cart' im app.js-/cart.js-Format
@@ -33,50 +34,19 @@
 
   var COLOR_WORDS = ['schwarz','weiß','weiss','white','black','blau','blue','navy','marine','hellblau','dunkelblau','grün','gruen','green','mint','oliv','rot','red','gelb','yellow','lila','violett','violet','purple','grau','gray','grey','anthrazit','braun','brown','orange','beige','sand','khaki','gold','golden','silber','silver','rosa','pink','türkis','tuerkis','turquoise','cyan','magenta','creme','cream','champagner','champagne','bronze','kupfer','copper','natur','transparent','klar','clear','elfenbein','ivory','roségold','rosegold'];
 
-  // ── Tipp des Tages: Banner ────────────────────────────────
+  // ── Tipp des Tages: Auswahl ───────────────────────────────
   // Ein Produkt pro Kalendertag (Ortszeit des Besuchers), Wechsel um
   // Mitternacht. Kein Countdown und kein "Deal": der Preis ist der normale
   // Verkaufspreis, ein Ablauf-Zaehler wuerde Dringlichkeit vortaeuschen.
   var PROMO = {
-    title: 'Tipp des Tages', kicker: 'Jeden Tag neu',
-    sub: 'Jeden Tag stellen wir ein anderes Produkt vor – um Mitternacht kommt das nächste.',
-    cta: 'Zum Tipp', icon: 'bi-lightning-charge-fill'
+    title: 'Tipp des Tages',
+    sub: 'Jeden Tag stellen wir ein anderes Produkt vor. Um Mitternacht kommt das nächste.'
   };
   // Tage seit 1970 nach Ortszeit (Date.now() allein zählt UTC-Tage und
   // würde in Deutschland erst um 1 bzw. 2 Uhr nachts wechseln).
   function dealDay() {
     var now = new Date();
     return Math.floor((now.getTime() - now.getTimezoneOffset() * 60000) / 86400000);
-  }
-  // Restzeit bis Mitternacht
-  function windowRemaining() {
-    var now = new Date();
-    var end = new Date(now);
-    end.setHours(24, 0, 0, 0);
-    var d = Math.max(0, end - now);
-    var h = Math.floor(d / 3600000); d -= h * 3600000;
-    var m = Math.floor(d / 60000); d -= m * 60000;
-    var s = Math.floor(d / 1000);
-    var pad = function (n) { return String(n).padStart(2, '0'); };
-    return { h: pad(h), m: pad(m), s: pad(s), str: pad(h) + ':' + pad(m) + ':' + pad(s) };
-  }
-  function renderPromo() {
-    var banner = el('promoBanner');
-    if (!banner) return;
-    var m = PROMO;
-    banner.innerHTML =
-      '<span class="shine"></span><span class="glow-a"></span><span class="glow-b"></span>' +
-      '<span class="left">' +
-        '<span class="icon-circle"><i class="bi ' + m.icon + '"></i></span>' +
-        '<span style="min-width:0;">' +
-          '<span class="meta">' +
-            '<span class="kicker">' + esc(m.kicker) + '</span>' +
-          '</span>' +
-          '<h2 class="title">' + esc(m.title) + '</h2>' +
-          '<p class="sub">' + esc(m.sub) + '</p>' +
-        '</span>' +
-      '</span>' +
-      '<span class="cta">' + esc(m.cta) + ' <i class="bi bi-arrow-right"></i></span>';
   }
 
   // ── State ─────────────────────────────────────────────────
@@ -129,7 +99,16 @@
   var scene = 0;
   var reelTimer = null;
   var qvState = null;     // { product, qty, colorIdx }
-  var statsStarted = false;
+  // Schaufenster: steht still bei reduzierter Bewegung, bei Zeiger oder Fokus
+  // darin und nach Klick auf "Anhalten" (WCAG 2.2.2).
+  var reelPaused = ruhig();
+  var reelHover = false;
+  var reelFokus = false;
+  var reelRest = REEL_SECS * 1000; // Restzeit der laufenden Szene
+  var reelStart = 0;
+  // Wer ein Fenster geöffnet hat, bekommt beim Schließen den Fokus zurück.
+  var qvVon = null;
+  var drawerVon = null;
 
   // ── Helpers ───────────────────────────────────────────────
   function esc(s) {
@@ -145,7 +124,26 @@
     return (isLocalStatic ? 'http://localhost:3000' : '') + path;
   }
   function el(id) { return document.getElementById(id); }
+  function ruhig() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+  // Fokus zurückgeben, wenn das Element noch da und sichtbar ist
+  function fokusZurueck(x) {
+    if (x && x.focus && document.contains(x) && x.getClientRects().length) x.focus();
+  }
+  // Tab bleibt im offenen Fenster (Schnellansicht, Warenkorb, Menü)
+  function fokusFalle(box, e) {
+    var f = Array.prototype.filter.call(
+      box.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'),
+      function (x) { return x.getClientRects().length > 0; });
+    if (!f.length) return;
+    var erst = f[0];
+    var letzt = f[f.length - 1];
+    if (!box.contains(document.activeElement)) { e.preventDefault(); erst.focus(); }
+    else if (e.shiftKey && document.activeElement === erst) { e.preventDefault(); letzt.focus(); }
+    else if (!e.shiftKey && document.activeElement === letzt) { e.preventDefault(); erst.focus(); }
+  }
   function acFor(cat) { return CAT_META[cat] || FALLBACK_AC; }
+  // Kurzname der Kategorie als Haken fuer die Designs (data-kat="technik" …)
+  function katSlug(cat) { return String(acFor(cat).short).toLowerCase(); }
   function imgUrl(p) { return encodeURI('/' + String(p).replace(/^\//, '')); }
 
   // ── Bilder in Anzeigegroesse ausliefern ──────────────────────────────
@@ -338,6 +336,7 @@
       var id = Number(btn.getAttribute('data-id'));
       var on = isWished(id);
       btn.classList.toggle('active', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
       var ic = btn.querySelector('i');
       if (ic) ic.className = 'bi ' + (on ? 'bi-heart-fill' : 'bi-heart');
     });
@@ -363,36 +362,33 @@
     var href = productHref(p);
     var wished = isWished(p.id);
     var weg = soldOut(p);
-    return '<div class="pcard-wrap" style="animation-delay:' + ((rank != null ? rank : 0) % 12) * 50 + 'ms;">' +
-      '<div class="pcard' + (weg ? ' soldout' : '') + '" style="--ac:' + ac.accent + ';--ac-rgb:' + ac.rgb + ';">' +
-        '<span class="rail"></span>' +
+    return '<article class="pcard' + (weg ? ' soldout' : '') + '" data-kat="' + katSlug(p.category) + '">' +
         '<div class="stagewrap">' +
-          '<a class="stage" href="' + href + '" aria-label="' + esc(p.name) + '">' +
-            '<img class="main" ' + imgAttrs(p.image) + ' alt="' + esc(p.name) + '" loading="lazy">' +
-            (sec ? '<img class="second" ' + imgAttrs(sec) + ' alt="" aria-hidden="true" loading="lazy">' : '') +
-            (weg ? '<span class="soldout-band">Ausverkauft</span>' : '') +
+          '<a class="stage" href="' + href + '" tabindex="-1" aria-hidden="true">' +
+            '<img class="main" ' + imgAttrs(p.image) + ' alt="" loading="lazy">' +
+            (sec ? '<img class="second" ' + imgAttrs(sec) + ' alt="" loading="lazy">' : '') +
+            (weg ? '<span class="soldout-band">Zurzeit nicht lieferbar</span>' : '') +
           '</a>' +
-          '<button class="wish' + (wished ? ' active' : '') + '" data-id="' + p.id + '" data-action="wish" aria-label="Merken"><i class="bi ' + (wished ? 'bi-heart-fill' : 'bi-heart') + '"></i></button>' +
-          // Quick-Add nur, wenn auch wirklich kaufbar.
-          (weg ? '' : '<button class="quickadd" data-id="' + p.id + '" data-action="add" aria-label="Schnell in den Warenkorb"><i class="bi bi-lightning-charge-fill"></i> Quick-Add</button>') +
+          '<button class="wish' + (wished ? ' active' : '') + '" type="button" data-id="' + p.id + '" data-action="wish" aria-pressed="' + wished + '" aria-label="' + esc(p.name) + ' merken"><i class="bi ' + (wished ? 'bi-heart-fill' : 'bi-heart') + '" aria-hidden="true"></i></button>' +
         '</div>' +
         '<div class="body">' +
           '<div class="toprow">' +
             (ranked === true && rank != null ? '<span class="rank">' + String(rank + 1).padStart(2, '0') + '</span>' : '') +
-            '<div class="cattag"><i class="bi ' + ac.icon + '"></i><span>' + esc(ac.short) + '</span></div>' +
+            '<span class="cattag"><i class="bi ' + ac.icon + '" aria-hidden="true"></i> ' + esc(ac.short) + '</span>' +
           '</div>' +
-          '<h3><a href="' + href + '">' + esc(p.name) + '</a></h3>' +
-          '<div class="priceline"><span class="price">' + eur(p.price) + '</span></div>' +
-          (weg ? '<div class="soldout-hint">Zurzeit nicht lieferbar — Benachrichtigung auf der Produktseite</div>' : '') +
+          '<h3 class="pname"><a href="' + href + '">' + esc(p.name) + '</a></h3>' +
+          '<p class="pdesc">' + esc(p.description || '') + '</p>' +
+          '<p class="pmeta"><span class="lz">Lieferzeit ' + esc(p.shippingTime || '') + '</span></p>' +
+          '<p class="priceline"><span class="price">' + eur(p.price) + '</span></p>' +
+          (weg ? '<p class="soldout-hint">Zurzeit nicht lieferbar. Auf der Produktseite kannst du dich benachrichtigen lassen.</p>' : '') +
           '<div class="ctas">' +
             (weg
               ? '<a class="addbtn addbtn-soldout" href="' + href + '">Benachrichtigen lassen</a>'
-              : '<button class="addbtn" data-id="' + p.id + '" data-action="add">In den Warenkorb</button>') +
-            '<button class="eyebtn" data-id="' + p.id + '" data-action="qv" aria-label="Schnellansicht" title="Schnellansicht"><i class="bi bi-eye"></i></button>' +
+              : '<button class="addbtn" type="button" data-id="' + p.id + '" data-action="add">In den Warenkorb</button>') +
+            '<button class="eyebtn" type="button" data-id="' + p.id + '" data-action="qv" aria-label="Schnellansicht: ' + esc(p.name) + '"><i class="bi bi-eye" aria-hidden="true"></i></button>' +
           '</div>' +
         '</div>' +
-      '</div>' +
-    '</div>';
+      '</article>';
   }
 
   // Klick-Delegation für Karten-Buttons (add / qv / wish)
@@ -413,55 +409,102 @@
     });
   }
 
-  // ── Showreel ──────────────────────────────────────────────
+  // ── Schaufenster (Karussell) ──────────────────────────────
+  // Zurück, Anhalten und Weiter stehen fest im HTML, die Vorschaubilder
+  // werden einmal gebaut: So verliert beim Blättern niemand den Fokus.
+  // Steht still bei Zeiger oder Fokus darin, nach "Anhalten" und bei
+  // reduzierter Bewegung. Die Restzeit einer Szene bleibt dabei erhalten,
+  // damit Fortschrittsbalken (CSS) und Wechsel zusammenpassen.
+  function reelIds() { return REEL_IDS.filter(function (id) { return byId(id); }); }
+  function renderReelThumbs() {
+    var box = el('reelThumbs');
+    box.innerHTML = reelIds().map(function (id, i) {
+      var tp = byId(id);
+      return '<button class="reel-thumb" type="button" data-scene="' + i + '" aria-label="' + esc(tp.name) + '">' +
+        '<img src="' + thumbUrl(tp.image) + '" alt="" loading="lazy"><span class="bar" aria-hidden="true"></span></button>';
+    }).join('');
+    box.querySelectorAll('[data-scene]').forEach(function (b) {
+      b.addEventListener('click', function () { goScene(Number(b.getAttribute('data-scene'))); });
+    });
+  }
   function renderReel() {
-    var ids = REEL_IDS.filter(function (id) { return byId(id); });
+    var ids = reelIds();
     if (!ids.length) return;
     var idx = scene % ids.length;
     var p = byId(ids[idx]);
     var ac = acFor(p.category);
-    var alt = idx % 2 === 0;
+    var href = productHref(p);
+    var weg = soldOut(p);
     el('reelCounter').textContent = String(idx + 1).padStart(2, '0') + ' / ' + String(ids.length).padStart(2, '0');
     el('reelBody').innerHTML =
-      '<div class="reel-stage">' +
-        '<img class="product ' + (alt ? 'anim-a' : 'anim-b') + '" src="' + imgUrl(p.image) + '" alt="' + esc(p.name) + '" style="animation-duration:' + (REEL_SECS + 1) + 's;">' +
-        '<button class="reel-prev" id="reelPrev" aria-label="Vorheriges Produkt"><i class="bi bi-arrow-left"></i></button>' +
-        '<button class="reel-next" id="reelNext" aria-label="Nächstes Produkt"><i class="bi bi-arrow-right"></i></button>' +
-      '</div>' +
-      '<div class="reel-text">' +
-        '<div class="reel-tagline">' + esc(ac.short) + ' — handverlesen für dich</div>' +
-        '<h1 class="reel-name"><a href="' + productHref(p) + '">' + esc(p.name) + '</a></h1>' +
-        '<p class="reel-desc">' + esc(p.description || '') + '</p>' +
-        '<div class="reel-priceline">' +
-          '<span class="reel-price">' + eur(p.price) + '</span>' +
-        '</div>' +
-        '<div class="reel-ctas">' +
-          '<button class="cta-gold" id="reelAdd"><i class="bi bi-bag-plus"></i> In den Warenkorb</button>' +
-          '<a class="cta-line" href="' + productHref(p) + '">Details</a>' +
+      '<div class="reel-slide" role="group" aria-roledescription="Folie" aria-label="' + (idx + 1) + ' von ' + ids.length + '" data-kat="' + katSlug(p.category) + '">' +
+        '<div class="reel-stage"><img class="product" src="' + imgUrl(p.image) + '" alt="' + esc(p.name) + '"></div>' +
+        '<div class="reel-text">' +
+          '<p class="reel-tagline">' + esc(ac.label) + '</p>' +
+          '<h2 class="reel-name"><a href="' + href + '">' + esc(p.name) + '</a></h2>' +
+          '<p class="reel-desc">' + esc(p.description || '') + '</p>' +
+          '<p class="reel-priceline"><span class="reel-price">' + eur(p.price) + '</span> <span class="reel-lz">Lieferzeit ' + esc(p.shippingTime || '') + '</span></p>' +
+          '<div class="reel-ctas">' +
+            (weg
+              ? '<a class="cta-btn" href="' + href + '">Benachrichtigen lassen</a>'
+              : '<button class="cta-btn" id="reelAdd" type="button"><i class="bi bi-bag-plus" aria-hidden="true"></i> In den Warenkorb</button>') +
+            '<a class="cta-line" href="' + href + '" aria-label="Details zu ' + esc(p.name) + '">Details</a>' +
+          '</div>' +
         '</div>' +
       '</div>';
-    el('reelThumbs').innerHTML = ids.map(function (id, i) {
-      var tp = byId(id);
-      var cls = 'reel-thumb' + (i === idx ? ' active' : i < idx ? ' done' : '');
-      return '<button class="' + cls + '" data-scene="' + i + '" title="' + esc(tp.name) + '" aria-label="' + esc(tp.name) + '">' +
-        '<img src="' + thumbUrl(tp.image) + '" alt="" loading="lazy">' + '<span class="bar"></span></button>';
-    }).join('');
-    el('reelAdd').addEventListener('click', function () { quickAdd(p, 1); });
-    el('reelPrev').addEventListener('click', function () { goScene(idx - 1); });
-    el('reelNext').addEventListener('click', function () { goScene(idx + 1); });
-    el('reelThumbs').querySelectorAll('[data-scene]').forEach(function (b) {
-      b.addEventListener('click', function () { goScene(Number(b.getAttribute('data-scene'))); });
+    var add = el('reelAdd');
+    if (add) add.addEventListener('click', function () { quickAdd(p, 1); });
+    var thumbs = el('reelThumbs').querySelectorAll('[data-scene]');
+    thumbs.forEach(function (b) { b.classList.remove('active'); });
+    void el('reelThumbs').offsetWidth; // Fortschrittsbalken neu starten
+    thumbs.forEach(function (b, i) {
+      b.classList.toggle('active', i === idx);
+      b.classList.toggle('done', i < idx);
+      if (i === idx) b.setAttribute('aria-current', 'true');
+      else b.removeAttribute('aria-current');
     });
   }
   function goScene(i) {
-    var n = REEL_IDS.filter(function (id) { return byId(id); }).length || 1;
+    var n = reelIds().length;
+    if (!n) return;
     scene = ((i % n) + n) % n;
+    reelStop();
+    reelRest = REEL_SECS * 1000;
     renderReel();
-    setupReelTimer();
+    reelStatus();
   }
-  function setupReelTimer() {
-    clearInterval(reelTimer);
-    reelTimer = setInterval(function () { scene++; renderReel(); }, REEL_SECS * 1000);
+  function reelStop() {
+    if (!reelTimer) return;
+    clearTimeout(reelTimer);
+    reelTimer = null;
+    reelRest = Math.max(0, reelRest - (Date.now() - reelStart));
+  }
+  function reelStatus() {
+    var steht = reelPaused || reelHover || reelFokus;
+    el('reel').classList.toggle('paused', steht);
+    el('reelPause').textContent = reelPaused ? 'Abspielen' : 'Anhalten';
+    // Vorleseprogramme melden den Wechsel nur, wenn er nicht von selbst kommt
+    el('reelBody').setAttribute('aria-live', steht ? 'polite' : 'off');
+    if (steht) { reelStop(); return; }
+    if (reelTimer || !reelIds().length) return;
+    reelStart = Date.now();
+    reelTimer = setTimeout(function () { reelTimer = null; goScene(scene + 1); }, reelRest);
+  }
+  function bindReel() {
+    var r = el('reel');
+    r.style.setProperty('--reel-secs', REEL_SECS + 's');
+    el('reelPrev').addEventListener('click', function () { goScene(scene - 1); });
+    el('reelNext').addEventListener('click', function () { goScene(scene + 1); });
+    el('reelPause').addEventListener('click', function () { reelPaused = !reelPaused; reelStatus(); });
+    r.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') { reelHover = true; reelStatus(); } });
+    r.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') { reelHover = false; reelStatus(); } });
+    // Fokus auf "Anhalten" selbst hält nicht an: Sonst wirkte "Abspielen"
+    // erst, wenn der Fokus das Karussell verlässt.
+    r.addEventListener('focusin', function (e) { reelFokus = e.target !== el('reelPause'); reelStatus(); });
+    r.addEventListener('focusout', function (e) {
+      if (!r.contains(e.relatedTarget)) { reelFokus = false; reelStatus(); }
+    });
+    reelStatus();
   }
 
   // ── Kategorie-Kacheln ─────────────────────────────────────
@@ -470,70 +513,64 @@
       var m = CAT_META[key];
       var items = products.filter(function (p) { return p.category === key; });
       var rep = items.find(function (p) { return p.image; }) || items[0];
-      return '<button class="cat-tile" data-cat="' + esc(key) + '" style="--ac:' + m.accent + ';--ac-rgb:' + m.rgb + ';">' +
-        '<span class="rail"></span>' +
-        '<span class="icon-badge"><i class="bi ' + m.icon + '"></i></span>' +
-        '<div class="img-wrap">' + (rep ? '<img src="' + imgUrl(rep.image) + '" alt="' + esc(m.label) + '" loading="lazy">' : '') + '</div>' +
-        '<div class="shade"></div>' +
-        '<div class="info">' +
-          '<div class="tag">' + esc(m.tag) + '</div>' +
-          '<div class="row"><div class="label">' + esc(m.label) + '</div><span class="arrow"><i class="bi bi-arrow-up-right"></i></span></div>' +
-          '<div class="count">' + items.length + ' Produkte</div>' +
-        '</div>' +
+      return '<button class="cat-tile" type="button" data-cat="' + esc(key) + '" data-kat="' + katSlug(key) + '">' +
+        '<span class="img-wrap">' + (rep ? '<img ' + imgAttrs(rep.image) + ' alt="" loading="lazy">' : '') + '</span>' +
+        '<span class="info">' +
+          '<span class="icon" aria-hidden="true"><i class="bi ' + m.icon + '"></i></span>' +
+          '<span class="label">' + esc(m.label) + '</span>' +
+          '<span class="tag">' + esc(m.tag) + '</span>' +
+          '<span class="count">' + items.length + ' Produkte</span>' +
+        '</span>' +
+        '<span class="arrow" aria-hidden="true"><i class="bi bi-arrow-right"></i></span>' +
       '</button>';
     }).join('');
     el('catGrid').querySelectorAll('.cat-tile').forEach(function (t) {
       t.addEventListener('click', function () {
         currentCat = t.getAttribute('data-cat');
-        renderChips();
+        markiereFilter();
         renderAllGrid();
         var s = el('sortiment');
-        window.scrollTo({ top: s.getBoundingClientRect().top + window.pageYOffset - 20, behavior: 'smooth' });
+        window.scrollTo({ top: s.getBoundingClientRect().top + window.pageYOffset - 20, behavior: ruhig() ? 'auto' : 'smooth' });
+        // Tastatur: weiter im gefilterten Sortiment statt oben bei den Kacheln
+        var chip = el('catChips').querySelector('.chip.active');
+        if (chip) chip.focus({ preventScroll: true });
       });
     });
   }
 
   // ── Tipp des Tages ────────────────────────────────────────
+  var lastDay = null;
   function renderDeal() {
     var pool = DEAL_POOL.filter(function (id) { return byId(id); });
     if (!pool.length) return;
-    var p = byId(pool[dealDay() % pool.length]);
-    el('dealPanel').innerHTML =
-      '<div class="deal-stage">' +
-        '<img src="' + imgUrl(p.image) + '" alt="' + esc(p.name) + '">' +
-      '</div>' +
+    lastDay = dealDay();
+    var p = byId(pool[lastDay % pool.length]);
+    var href = productHref(p);
+    var weg = soldOut(p);
+    var panel = el('dealPanel');
+    panel.setAttribute('data-kat', katSlug(p.category));
+    panel.innerHTML =
+      '<div class="deal-stage"><img src="' + imgUrl(p.image) + '" alt="' + esc(p.name) + '" loading="lazy"></div>' +
       '<div class="deal-info">' +
-        '<div class="deal-live"><span class="pulse-dot"></span> ' + esc(PROMO.title) + '</div>' +
-        '<h2 class="deal-name"><a href="' + productHref(p) + '">' + esc(p.name) + '</a></h2>' +
+        '<p class="deal-live">' + esc(PROMO.title) + '</p>' +
+        '<h2 class="deal-name"><a href="' + href + '">' + esc(p.name) + '</a></h2>' +
         '<p class="deal-desc">' + esc(p.description || '') + '</p>' +
-        '<div class="deal-priceline">' +
-          '<span class="deal-price">' + eur(p.price) + '</span>' +
-        '</div>' +
+        '<p class="deal-priceline"><span class="deal-price">' + eur(p.price) + '</span> <span class="deal-lz">Lieferzeit ' + esc(p.shippingTime || '') + '</span></p>' +
         '<div class="deal-ctas">' +
-          '<button class="deal-add" id="dealAdd">In den Warenkorb — ' + eur(p.price) + '</button>' +
-          '<button class="deal-eye" id="dealQv" aria-label="Details ansehen"><i class="bi bi-eye"></i></button>' +
+          (weg
+            ? '<a class="deal-add" href="' + href + '">Benachrichtigen lassen</a>'
+            : '<button class="deal-add" id="dealAdd" type="button">In den Warenkorb</button>') +
+          '<button class="deal-eye" id="dealQv" type="button" aria-label="Schnellansicht: ' + esc(p.name) + '"><i class="bi bi-eye" aria-hidden="true"></i></button>' +
         '</div>' +
+        '<p class="deal-note">' + esc(PROMO.sub) + '</p>' +
       '</div>';
-    el('dealAdd').addEventListener('click', function () { quickAdd(p, 1); });
+    var add = el('dealAdd');
+    if (add) add.addEventListener('click', function () { quickAdd(p, 1); });
     el('dealQv').addEventListener('click', function () { openQv(p.id); });
-    tickCountdown();
   }
-  // Sekunden-Tick: Deal-Countdown + Banner-Timer zählen beide bis Mitternacht.
-  // Springt der Tag um, kommt ohne Reload das nächste Produkt.
-  var lastDay = null;
-  function tickCountdown() {
-    var day = dealDay();
-    if (lastDay === null) {
-      lastDay = day;
-    } else if (day !== lastDay) {
-      lastDay = day;
-      renderDeal();
-    }
-    var c = windowRemaining();
-    document.querySelectorAll('[data-cd="h"]').forEach(function (x) { x.textContent = c.h; });
-    document.querySelectorAll('[data-cd="m"]').forEach(function (x) { x.textContent = c.m; });
-    document.querySelectorAll('[data-cd="s"]').forEach(function (x) { x.textContent = c.s; });
-    document.querySelectorAll('[data-clock]').forEach(function (x) { x.textContent = c.str; });
+  // Springt der Tag um, kommt ohne Neuladen das nächste Produkt.
+  function pruefeTag() {
+    if (lastDay !== null && dealDay() !== lastDay) renderDeal();
   }
 
   // ── Bestseller + Sortiment ────────────────────────────────
@@ -548,35 +585,49 @@
     // aus products.json. Vorher "Beliebt" — sortiert nach einer erfundenen
     // Bewertungszahl, die es nicht gibt.
     { key: 'empfohlen', label: 'Empfohlen', fn: function (a, b) { return auswahlPlatz(a) - auswahlPlatz(b); } },
-    { key: 'preis-auf', label: 'Preis ↑', fn: function (a, b) { return a.price - b.price; } },
-    { key: 'preis-ab', label: 'Preis ↓', fn: function (a, b) { return b.price - a.price; } }
+    { key: 'preis-auf', label: 'Preis <span aria-hidden="true">↑</span><span class="vh">aufsteigend</span>', fn: function (a, b) { return a.price - b.price; } },
+    { key: 'preis-ab', label: 'Preis <span aria-hidden="true">↓</span><span class="vh">absteigend</span>', fn: function (a, b) { return b.price - a.price; } }
   ];
   function auswahlPlatz(p) { var i = BEST_ORDER.indexOf(Number(p.id)); return i < 0 ? BEST_ORDER.length : i; }
 
   function renderChips() {
-    var cats = [{ key: 'alle', label: 'Alle', ac: { accent: '#D8B56C', rgb: '216,181,108', icon: 'bi-grid' } }]
-      .concat(Object.keys(CAT_META).map(function (k) { return { key: k, label: CAT_META[k].label, ac: CAT_META[k] }; }));
+    var cats = [{ key: 'alle', label: 'Alle', icon: 'bi-grid', kat: 'alle' }]
+      .concat(Object.keys(CAT_META).map(function (k) { return { key: k, label: CAT_META[k].label, icon: CAT_META[k].icon, kat: katSlug(k) }; }));
     el('catChips').innerHTML = cats.map(function (c) {
       var count = c.key === 'alle' ? products.length : products.filter(function (p) { return p.category === c.key; }).length;
-      return '<button class="chip' + (currentCat === c.key ? ' active' : '') + '" data-cat="' + esc(c.key) + '" style="--ac:' + c.ac.accent + ';--ac-rgb:' + c.ac.rgb + ';">' +
-        '<i class="bi ' + c.ac.icon + '"></i> ' + esc(c.label) + ' <span class="n">' + count + '</span></button>';
+      return '<button class="chip" type="button" data-cat="' + esc(c.key) + '" data-kat="' + c.kat + '" aria-pressed="false">' +
+        '<i class="bi ' + c.icon + '" aria-hidden="true"></i> ' + esc(c.label) + ' <span class="n">' + count + '<span class="vh"> Produkte</span></span></button>';
+    }).join('');
+    el('sortPills').innerHTML = SORTS.map(function (o) {
+      return '<button class="sort-pill" type="button" data-sort="' + o.key + '" aria-pressed="false">' + o.label + '</button>';
     }).join('');
     el('catChips').querySelectorAll('.chip').forEach(function (c) {
       c.addEventListener('click', function () {
         currentCat = c.getAttribute('data-cat');
-        renderChips();
+        markiereFilter();
         renderAllGrid();
       });
     });
-    el('sortPills').innerHTML = SORTS.map(function (o) {
-      return '<button class="sort-pill' + (currentSort === o.key ? ' active' : '') + '" data-sort="' + o.key + '">' + o.label + '</button>';
-    }).join('');
     el('sortPills').querySelectorAll('.sort-pill').forEach(function (b) {
       b.addEventListener('click', function () {
         currentSort = b.getAttribute('data-sort');
-        renderChips();
+        markiereFilter();
         renderAllGrid();
       });
+    });
+    markiereFilter();
+  }
+  // Nur den Zustand umschalten statt neu zeichnen: So bleibt der Fokus stehen.
+  function markiereFilter() {
+    el('catChips').querySelectorAll('.chip').forEach(function (c) {
+      var an = c.getAttribute('data-cat') === currentCat;
+      c.classList.toggle('active', an);
+      c.setAttribute('aria-pressed', an ? 'true' : 'false');
+    });
+    el('sortPills').querySelectorAll('.sort-pill').forEach(function (b) {
+      var an = b.getAttribute('data-sort') === currentSort;
+      b.classList.toggle('active', an);
+      b.setAttribute('aria-pressed', an ? 'true' : 'false');
     });
   }
 
@@ -600,9 +651,9 @@
   }
   function searchHitHTML(p) {
     var ac = acFor(p.category);
-    return '<button class="search-hit" data-id="' + p.id + '">' +
-      '<div class="thumb"><img src="' + thumbUrl(p.image) + '" alt="" loading="lazy"></div>' +
-      '<div class="meta"><div class="cat">' + esc(ac.short) + '</div><div class="name">' + esc(p.name) + '</div></div>' +
+    return '<button class="search-hit" type="button" data-id="' + p.id + '">' +
+      '<span class="thumb"><img src="' + thumbUrl(p.image) + '" alt="" loading="lazy"></span>' +
+      '<span class="meta"><span class="cat">' + esc(ac.short) + '</span><span class="name">' + esc(p.name) + '</span></span>' +
       '<span class="price">' + eur(p.price) + '</span></button>';
   }
   function bindSearch(inputId, dropEl, clearBtn) {
@@ -631,33 +682,50 @@
   }
 
   // ── Warenkorb-Drawer + Mini-Cart ──────────────────────────
-  function openDrawer() { el('drawerWrap').style.display = 'block'; renderDrawerItems(); }
-  function closeDrawer() { el('drawerWrap').style.display = 'none'; }
+  function openDrawer() {
+    drawerVon = document.activeElement;
+    el('drawerWrap').style.display = 'block';
+    renderDrawerItems();
+    el('drawerClose').focus();
+  }
+  function closeDrawer() {
+    if (el('drawerWrap').style.display === 'none') return;
+    el('drawerWrap').style.display = 'none';
+    fokusZurueck(drawerVon);
+    drawerVon = null;
+  }
   function renderDrawerItems() {
     var box = el('drawerItems');
     if (!box) return;
+    // Fokus merken: das Neuzeichnen ersetzt die Knöpfe (Menge, Entfernen)
+    var aktiv = document.activeElement;
+    var merke = aktiv && box.contains(aktiv) && aktiv.hasAttribute('data-op')
+      ? '[data-idx="' + aktiv.getAttribute('data-idx') + '"][data-op="' + aktiv.getAttribute('data-op') + '"]'
+      : '';
     var cart = getCart();
     el('drawerSubtotal').textContent = eur(cartSubtotal());
     if (!cart.length) {
-      box.innerHTML = '<div class="empty"><i class="bi bi-bag"></i><div>Dein Warenkorb ist noch leer.</div></div>';
+      box.innerHTML = '<div class="empty"><i class="bi bi-bag" aria-hidden="true"></i><div>Dein Warenkorb ist noch leer.</div></div>';
+      if (merke) el('drawerClose').focus();
       renderMiniCart();
       return;
     }
     box.innerHTML = cart.map(function (c, i) {
+      var name = esc(c.name);
       return '<div class="d-item">' +
-        '<div class="thumb"><img src="' + thumbUrl(c.image || '') + '" alt="' + esc(c.name) + '" loading="lazy"></div>' +
+        '<div class="thumb"><img src="' + thumbUrl(c.image || '') + '" alt="" loading="lazy"></div>' +
         '<div class="mid">' +
-          '<div class="name">' + esc(c.name) + '</div>' +
+          '<div class="name">' + name + '</div>' +
           '<div class="qtyrow">' +
             '<div class="stepper">' +
-              '<button data-idx="' + i + '" data-op="dec" aria-label="Weniger">−</button>' +
+              '<button type="button" data-idx="' + i + '" data-op="dec" aria-label="Weniger: ' + name + '">−</button>' +
               '<span>' + (Number(c.quantity) || 1) + '</span>' +
-              '<button data-idx="' + i + '" data-op="inc" aria-label="Mehr">+</button>' +
+              '<button type="button" data-idx="' + i + '" data-op="inc" aria-label="Mehr: ' + name + '">+</button>' +
             '</div>' +
             '<span class="line">' + eur((Number(c.price) || 0) * (Number(c.quantity) || 1)) + '</span>' +
           '</div>' +
         '</div>' +
-        '<button class="rm" data-idx="' + i + '" data-op="rm" aria-label="Entfernen"><i class="bi bi-trash3"></i></button>' +
+        '<button class="rm" type="button" data-idx="' + i + '" data-op="rm" aria-label="Entfernen: ' + name + '"><i class="bi bi-trash3" aria-hidden="true"></i></button>' +
       '</div>';
     }).join('');
     box.querySelectorAll('button[data-op]').forEach(function (b) {
@@ -676,6 +744,7 @@
         saveCart(cart2);
       });
     });
+    if (merke) (box.querySelector(merke) || el('drawerClose')).focus();
     renderMiniCart();
   }
   function renderMiniCart() {
@@ -683,38 +752,51 @@
     if (!box) return;
     var cart = getCart();
     if (!cart.length) {
-      box.innerHTML = '<div class="empty"><i class="bi bi-bag"></i>Noch nichts im Warenkorb.</div>';
+      box.innerHTML = '<div class="empty"><i class="bi bi-bag" aria-hidden="true"></i> Noch nichts im Warenkorb.</div>';
       return;
     }
     var rows = cart.slice(0, 3).map(function (c) {
       return '<div class="mini-row">' +
         '<div class="thumb"><img src="' + thumbUrl(c.image || '') + '" alt="" loading="lazy"></div>' +
-        '<div style="flex:1;min-width:0;"><div class="name">' + esc(c.name) + '</div>' +
+        '<div class="txt"><div class="name">' + esc(c.name) + '</div>' +
         '<div class="sub">' + (Number(c.quantity) || 1) + '× · ' + eur((Number(c.price) || 0) * (Number(c.quantity) || 1)) + '</div></div>' +
       '</div>';
     }).join('');
     var more = cart.length > 3 ? '<div class="mini-more">+' + (cart.length - 3) + ' weitere Artikel</div>' : '';
     box.innerHTML = rows + more +
       '<div class="mini-total"><span class="lbl">Zwischensumme</span><span class="val">' + eur(cartSubtotal()) + '</span></div>' +
-      '<a class="gold-btn" href="/cart.html">Warenkorb ansehen</a>';
+      '<a class="cta-btn" href="/cart.html">Warenkorb ansehen</a>';
   }
 
-  // ── Quick-View ────────────────────────────────────────────
+  // ── Schnellansicht ────────────────────────────────────────
   function openQv(id) {
     var p = byId(id);
     if (!p) return;
     recordRecent(Number(id));
+    if (!qvState) qvVon = document.activeElement;
     qvState = { product: p, qty: 1, colorIdx: 0 };
-    renderQv();
     el('qvWrap').style.display = 'block';
+    renderQv();
+    el('qvClose').focus();
   }
   function closeQv() {
+    if (!qvState) return;
     el('qvWrap').style.display = 'none';
     el('qvWrap').innerHTML = '';
     qvState = null;
+    fokusZurueck(qvVon);
+    qvVon = null;
   }
   function renderQv() {
     if (!qvState) return;
+    var wrap = el('qvWrap');
+    // Fokus merken: das Neuzeichnen (Menge, Variante) ersetzt die Knöpfe
+    var aktiv = document.activeElement;
+    var merke = '';
+    if (aktiv && wrap.contains(aktiv)) {
+      if (aktiv.id) merke = '#' + aktiv.id;
+      else if (aktiv.hasAttribute('data-cidx')) merke = '[data-cidx="' + aktiv.getAttribute('data-cidx') + '"]';
+    }
     var p = qvState.product;
     var ac = acFor(p.category);
     var colors = p.colors || [];
@@ -725,48 +807,49 @@
     var varLabel = allMotif ? 'Motiv' : anyMotif ? 'Variante' : 'Farbe';
     var name = sel && sel.name ? p.name + ' — ' + sel.name : p.name;
     var img = sel && sel.image ? sel.image : p.image;
+    var weg = soldOut(p);
     // Einheitliche Darstellung pro Produkt: haben ALLE Varianten ein Bild,
     // werden alle als Bild-Thumbnails gezeigt — sonst alle als Farbkreise.
     // (Nie gemischt, unabhängig davon, ob der Name ein Farbwort ist.)
     var allHaveImg = colors.length > 0 && colors.every(function (c) { return !!c.image; });
     var swatches = colors.map(function (c, i) {
       var isSel = i === qvState.colorIdx;
+      var auswahl = ' type="button" data-cidx="' + i + '" aria-pressed="' + isSel + '" title="' + esc(c.name) + '" aria-label="' + esc(c.name) + '"';
       if (allHaveImg) {
-        return '<button class="motif' + (isSel ? ' sel' : '') + '" data-cidx="' + i + '" title="' + esc(c.name) + '" aria-label="' + esc(c.name) + '"><img src="' + thumbUrl(c.image) + '" alt="' + esc(c.name) + '" loading="lazy"></button>';
+        return '<button class="motif' + (isSel ? ' sel' : '') + '"' + auswahl + '><img src="' + thumbUrl(c.image) + '" alt="" loading="lazy"></button>';
       }
-      return '<button class="swatch' + (isSel ? ' sel' : '') + '" data-cidx="' + i + '" title="' + esc(c.name) + '" aria-label="' + esc(c.name) + '" style="background:' + esc(c.code || '#444') + ';"></button>';
+      return '<button class="swatch' + (isSel ? ' sel' : '') + '"' + auswahl + ' style="background:' + esc(c.code || '#444') + ';"></button>';
     }).join('');
-    el('qvWrap').innerHTML =
+    wrap.innerHTML =
       '<div class="qv-overlay" id="qvOverlay">' +
-        '<div class="qv" style="--ac:' + ac.accent + ';--ac-rgb:' + ac.rgb + ';">' +
-          '<button class="close" id="qvClose" aria-label="Schließen"><i class="bi bi-x-lg"></i></button>' +
+        '<div class="qv" role="dialog" aria-modal="true" aria-labelledby="qvTitel" data-kat="' + katSlug(p.category) + '">' +
+          '<button class="close" id="qvClose" type="button" aria-label="Schließen"><i class="bi bi-x-lg" aria-hidden="true"></i></button>' +
           '<div class="stage"><img src="' + imgUrl(img) + '" alt="' + esc(name) + '"></div>' +
           '<div class="info">' +
-            '<div class="cattag"><i class="bi ' + ac.icon + '"></i><span>' + esc(ac.short) + '</span></div>' +
-            '<h3>' + esc(name) + '</h3>' +
-            '<div class="priceline">' +
-              '<span class="price">' + eur(vPrice) + '</span>' +
-            '</div>' +
+            '<p class="cattag"><i class="bi ' + ac.icon + '" aria-hidden="true"></i> ' + esc(ac.short) + '</p>' +
+            '<h2 id="qvTitel">' + esc(name) + '</h2>' +
+            '<p class="priceline"><span class="price">' + eur(vPrice) + '</span></p>' +
             '<p class="desc">' + esc(p.description || '') + '</p>' +
-            (colors.length ? '<div><div class="var-lbl">' + varLabel + ': <span>' + esc(sel ? sel.name : '') + '</span></div><div class="swatches">' + swatches + '</div></div>' : '') +
-            '<div class="shiprow">' +
-              '<span><i class="bi bi-truck"></i> Lieferung: ' + esc(p.shippingTime || '3–8 Werktage') + '</span>' +
-              (soldOut(p) ? '<span class="low">Zurzeit nicht lieferbar</span>' : '') +
-            '</div>' +
+            (colors.length
+              ? '<div class="var"><p class="var-lbl" id="qvVarLbl">' + varLabel + ': <span>' + esc(sel ? sel.name : '') + '</span></p>' +
+                '<div class="swatches" role="group" aria-labelledby="qvVarLbl">' + swatches + '</div></div>'
+              : '') +
+            '<p class="shiprow"><span><i class="bi bi-truck" aria-hidden="true"></i> Lieferzeit ' + esc(p.shippingTime || '') + '</span>' +
+              (weg ? ' <span class="low">Zurzeit nicht lieferbar</span>' : '') + '</p>' +
             '<div class="buyrow">' +
-              '<div class="stepper">' +
-                '<button id="qvDec" aria-label="Weniger">−</button><span id="qvQty">' + qvState.qty + '</span><button id="qvInc" aria-label="Mehr">+</button>' +
+              '<div class="stepper" role="group" aria-label="Menge">' +
+                '<button id="qvDec" type="button" aria-label="Weniger">−</button><span id="qvQty">' + qvState.qty + '</span><button id="qvInc" type="button" aria-label="Mehr">+</button>' +
               '</div>' +
-              (soldOut(p)
+              (weg
                 ? '<a class="addbtn addbtn-soldout" href="' + productHref(p) + '">Benachrichtigen lassen</a>'
-                : '<button class="addbtn" id="qvAdd">In den Warenkorb — ' + eur(vPrice * qvState.qty) + '</button>') +
+                : '<button class="addbtn" id="qvAdd" type="button">In den Warenkorb · ' + eur(vPrice * qvState.qty) + '</button>') +
             '</div>' +
-            '<a class="detail-link" href="' + productHref(p) + '">Zur Produktseite mit allen Details →</a>' +
-            '<div class="trust">' +
-              '<span><i class="bi bi-shield-check"></i> Käuferschutz</span>' +
-              '<span><i class="bi bi-arrow-repeat"></i> 30 Tage Rückgabe</span>' +
-              '<span><i class="bi bi-lock"></i> Sichere Zahlung</span>' +
-            '</div>' +
+            '<a class="detail-link" href="' + productHref(p) + '">Zur Produktseite mit allen Details</a>' +
+            '<ul class="trust flach">' +
+              '<li><i class="bi bi-truck" aria-hidden="true"></i> Versandkostenfrei</li>' +
+              '<li><i class="bi bi-arrow-repeat" aria-hidden="true"></i> 30 Tage Rückgabe</li>' +
+              '<li><i class="bi bi-credit-card" aria-hidden="true"></i> Karte oder Klarna</li>' +
+            '</ul>' +
           '</div>' +
         '</div>' +
       '</div>';
@@ -782,9 +865,13 @@
         closeQv();
       });
     }
-    el('qvWrap').querySelectorAll('[data-cidx]').forEach(function (b) {
+    wrap.querySelectorAll('[data-cidx]').forEach(function (b) {
       b.addEventListener('click', function () { qvState.colorIdx = Number(b.getAttribute('data-cidx')); renderQv(); });
     });
+    if (merke) {
+      var ziel = wrap.querySelector(merke);
+      if (ziel) ziel.focus();
+    }
   }
 
   // ── Kürzlich angesehen ────────────────────────────────────
@@ -795,13 +882,13 @@
     sec.style.display = 'block';
     el('recentStrip').innerHTML = items.map(function (p) {
       var ac = acFor(p.category);
-      return '<button class="recent-card" data-id="' + p.id + '" style="--ac:' + ac.accent + ';" aria-label="' + esc(p.name) + '">' +
-        '<div class="stage"><img src="' + imgUrl(p.image) + '" alt="' + esc(p.name) + '" loading="lazy"></div>' +
-        '<div class="body">' +
-          '<div class="cattag"><i class="bi ' + ac.icon + '"></i><span>' + esc(ac.short) + '</span></div>' +
-          '<div class="name">' + esc(p.name) + '</div>' +
-          '<div class="price">' + eur(p.price) + '</div>' +
-        '</div>' +
+      return '<button class="recent-card" type="button" data-id="' + p.id + '" data-kat="' + katSlug(p.category) + '">' +
+        '<span class="stage"><img src="' + imgUrl(p.image) + '?w=320" alt="" loading="lazy"></span>' +
+        '<span class="body">' +
+          '<span class="cattag">' + esc(ac.short) + '</span>' +
+          '<span class="name">' + esc(p.name) + '</span>' +
+          '<span class="price">' + eur(p.price) + '</span>' +
+        '</span>' +
       '</button>';
     }).join('');
     el('recentStrip').querySelectorAll('.recent-card').forEach(function (c) {
@@ -849,7 +936,7 @@
     });
   }
 
-  // ── Header / Scroll / Reveals / Stats ─────────────────────
+  // ── Kopfleiste / Fakten ───────────────────────────────────
   function bindHeader() {
     var nav = el('mainNav');
     var lastY = window.pageYOffset || 0;
@@ -859,69 +946,72 @@
       if (y < 120) hidden = false;
       else if (y > lastY && y - lastY > 4) hidden = true;
       else if (y < lastY && lastY - y > 4) hidden = false;
+      // Mit Fokus in der Leiste (z. B. beim Suchen) bleibt sie sichtbar
+      if (nav.contains(document.activeElement)) hidden = false;
       nav.classList.toggle('nav-hidden', hidden);
       lastY = y;
     }, { passive: true });
   }
-  function bindSpotlight() {
-    var spot = el('spotlight');
-    var pend = false;
-    window.addEventListener('pointermove', function (e) {
-      if (pend) return;
-      pend = true;
-      var x = e.clientX, y = e.clientY;
-      requestAnimationFrame(function () {
-        pend = false;
-        spot.style.background = 'radial-gradient(600px circle at ' + x + 'px ' + y + 'px, rgba(216,181,108,.10), transparent 62%)';
-      });
-    }, { passive: true });
+  // Lieferzeit-Spanne über alle Produkte aus products.json, z. B. "3–8"
+  function lieferSpanne() {
+    var von = Infinity;
+    var bis = 0;
+    products.forEach(function (p) {
+      var m = /(\d+)\s*[-–]\s*(\d+)/.exec(p.shippingTime || '');
+      if (m) { von = Math.min(von, Number(m[1])); bis = Math.max(bis, Number(m[2])); }
+    });
+    return bis ? von + '–' + bis : '';
   }
-  function bindReveals() {
-    var obs = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (en.isIntersecting) {
-          en.target.classList.add('on');
-          if (en.target.id === 'statsSec') startStats();
-          obs.unobserve(en.target);
-        }
-      });
-    }, { threshold: 0.12 });
-    document.querySelectorAll('[data-reveal]').forEach(function (s) { obs.observe(s); });
-    // Fallback: nach 9s alles einblenden
-    setTimeout(function () {
-      document.querySelectorAll('[data-reveal]').forEach(function (s) { s.classList.add('on'); });
-      startStats();
-    }, 9000);
-  }
+  // Feste Werte statt Hochzählen: Die Zahl stimmt vom ersten Bild an.
   function startStats() {
-    if (statsStarted) return;
-    statsStarted = true;
-    var t0 = performance.now();
-    var dur = 1500;
-    function tick(t) {
-      var p = Math.min(1, (t - t0) / dur);
-      var e = 1 - Math.pow(1 - p, 3);
-      document.querySelector('[data-stat="products"]').textContent = Math.round((products.length || 40) * e);
-      document.querySelector('[data-stat="days"]').textContent = Math.round(STAT_RETURN_DAYS * e);
-      if (p < 1) requestAnimationFrame(tick);
-    }
-    requestAnimationFrame(tick);
+    var n = document.querySelector('[data-stat="products"]');
+    if (n) n.textContent = products.length;
+    var d = document.querySelector('[data-stat="days"]');
+    if (d) d.textContent = STAT_RETURN_DAYS;
+    var lz = lieferSpanne();
+    if (lz) document.querySelectorAll('[data-stat="lieferzeit"]').forEach(function (x) { x.textContent = lz; });
   }
 
-  // ── Mobile-Menü / Drawer-Bindings ─────────────────────────
-  function closeMobileMenu() { el('mobileWrap').style.display = 'none'; }
+  // ── Menü am Handy / Tastatur ──────────────────────────────
+  function openMobileMenu() {
+    el('mobileWrap').style.display = 'block';
+    el('hambBtn').setAttribute('aria-expanded', 'true');
+    el('mobileClose').focus();
+  }
+  // zurueck === true: Fokus wieder auf den Menü-Knopf (nicht nach Sprunglinks)
+  function closeMobileMenu(zurueck) {
+    if (el('mobileWrap').style.display === 'none') return;
+    el('mobileWrap').style.display = 'none';
+    el('hambBtn').setAttribute('aria-expanded', 'false');
+    if (zurueck === true) el('hambBtn').focus();
+  }
   function bindChrome() {
-    el('hambBtn').addEventListener('click', function () { el('mobileWrap').style.display = 'block'; });
-    el('mobileOverlay').addEventListener('click', closeMobileMenu);
-    el('mobileClose').addEventListener('click', closeMobileMenu);
-    el('mobileWrap').querySelectorAll('nav a').forEach(function (a) { a.addEventListener('click', closeMobileMenu); });
+    el('hambBtn').addEventListener('click', openMobileMenu);
+    el('mobileOverlay').addEventListener('click', function () { closeMobileMenu(true); });
+    el('mobileClose').addEventListener('click', function () { closeMobileMenu(true); });
+    el('mobileWrap').querySelectorAll('nav a').forEach(function (a) {
+      a.addEventListener('click', function () { closeMobileMenu(); });
+    });
     el('cartBtn').addEventListener('click', openDrawer);
     el('stickyCartBtn').addEventListener('click', openDrawer);
     el('drawerOverlay').addEventListener('click', closeDrawer);
     el('drawerClose').addEventListener('click', closeDrawer);
     el('drawerContinue').addEventListener('click', closeDrawer);
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') { closeDrawer(); closeQv(); closeMobileMenu(); }
+      var drawerAuf = el('drawerWrap').style.display !== 'none';
+      var menuAuf = el('mobileWrap').style.display !== 'none';
+      if (e.key === 'Escape') {
+        if (qvState) closeQv();
+        else if (drawerAuf) closeDrawer();
+        else if (menuAuf) closeMobileMenu(true);
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      var box = qvState ? el('qvWrap').querySelector('.qv')
+        : drawerAuf ? el('drawerWrap').querySelector('.drawer')
+        : menuAuf ? el('mobileWrap').querySelector('.mobile-menu')
+        : null;
+      if (box) fokusFalle(box, e);
     });
     // Mini-Cart bei Hover (nur Desktop sinnvoll)
     var wrap = el('cartWrap');
@@ -947,28 +1037,21 @@
       el('searchInputDesk').value = '';
       el('searchDrop').style.display = 'none';
       clearBtn.style.display = 'none';
+      el('searchInputDesk').focus();
     });
   }
 
   // ── Init ──────────────────────────────────────────────────
   function init() {
-    document.querySelector('.reel').style.setProperty('--reel-secs', REEL_SECS + 's');
     bindHeader();
-    bindSpotlight();
-    bindReveals();
+    bindReel();
     bindChrome();
     bindNewsletter();
     updateCartUI();
     updateWishUI();
     attachGridActions(el('bestGrid'));
     attachGridActions(el('allGrid'));
-    // Banner zum Tipp des Tages (unabhängig von den Produktdaten)
-    renderPromo();
-    el('promoBanner').addEventListener('click', function () {
-      var s = el('deal');
-      if (s) window.scrollTo({ top: s.getBoundingClientRect().top + window.pageYOffset - 80, behavior: 'smooth' });
-    });
-    setInterval(tickCountdown, 1000);
+    setInterval(pruefeTag, 60000);
 
     // Ohne ?v=<Zeit> (Punkt 60): Das haengte jeden Besuch an einen vollen
     // Download, obwohl die Route per ETag ein 304 liefern kann. cache:'no-cache'
@@ -980,19 +1063,20 @@
         try { localStorage.setItem('allProducts', JSON.stringify(all)); } catch (e) { /* voll */ }
         // ALI-Produkte auf der Startseite ausblenden (wie app.js)
         products = all.filter(function (p) { return !p.sku || String(p.sku).indexOf('ALI') !== 0; });
-        renderReel();
-        setupReelTimer();
+        renderReelThumbs();
+        goScene(0);
         renderCatTiles();
         renderDeal();
         renderBestsellers();
         renderChips();
         renderAllGrid();
         renderRecent();
+        startStats();
         springeZurSprungmarke();
       })
       .catch(function (e) {
         console.error('❌ products.json laden fehlgeschlagen:', e);
-        el('bestGrid').innerHTML = '<div style="color:#A79E8B;padding:30px;">Produkte konnten nicht geladen werden. Bitte Seite neu laden.</div>';
+        el('bestGrid').innerHTML = '<p class="load-error">Produkte konnten nicht geladen werden. Bitte lade die Seite neu.</p>';
         el('allGrid').innerHTML = '';
       });
 
