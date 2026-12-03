@@ -19,9 +19,14 @@ Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAU
   Kontrast (mit Cookie-Banner und Newsletter-Fenster), Konsole, Abrufe, Tab-Fokus und ein Funktionstest mit 28 Schritten.
 - **Produktfotos nie mit `mix-blend-mode: multiply` einfärben**: das gleicht die Produktfarbe an den Untergrund an
   (in Kariert deutlich, in Schaufenster um 4 %). Stattdessen weiße Fotoflächen in farbigen Rahmen.
+- **Kontakt- und Cookie-Knopf sitzen am Handy in der Leiste unten** (links vor „Tipp des Tages“, Kontakt nur als
+  Sprechblase), nicht mehr darüber: dort verdeckten sie in allen fünf Designs den Kaufknopf im Karussell und ganz unten
+  dauerhaft den Link „Vertrag widerrufen“. Beide liegen jetzt auch unter Warenkorb, Schnellansicht und Menü. Die
+  Design-Auswahl der Testansicht steht am Handy im Menü. Umgesetzt in [[design-basis.css]] und [[design-wahl.js]].
 - **Offen:** neue Schriften (Besley, Libre Franklin, Gabarito, Figtree, Chivo, Chivo Mono), bis dahin Ersatzschriften;
-  auf kleinen Handys (375×667, 360×640) liegt der Kaufknopf im Karussell unter dem ersten Bildschirm; Produkt-, Warenkorb-
-  und Infoseiten haben noch den alten Look.
+  auf kleinen Handys (375×667, 360×640) liegt der Kaufknopf im Karussell unter dem ersten Bildschirm; am Rechner liegt der
+  Kontakt-Knopf bei 1280×720 und 1366×768 in Kariert und Datenblatt beim ersten Bild über dem Karussell, bis man scrollt;
+  Produkt-, Warenkorb- und Infoseiten haben noch den alten Look.
 
 ## 2026-11-27
 - **Neues Format „Ausbruch“** (TikTok @taki.gpt, 20 Schnitt-Effekte, Anleitung kostenpflichtig – nur die Effekt-Namen genutzt).

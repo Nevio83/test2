@@ -62,8 +62,9 @@ Sprache im Repo: Deutsch (Code-Kommentare, UI, Logs). Antworten und Commits auf 
   und `home.js`, das Aussehen kommt aus `design-<name>.css`, die gemeinsame Mechanik (Ebenen, Fokus, Tippflächen, Farben
   von Cookie-Banner, Newsletter, Kontakt- und Widerruf-Knopf über `--m-*`) aus `design-basis.css`, die Wahl trifft
   `design-wahl.js`. Produktfotos nie mit `mix-blend-mode: multiply` einfärben (verfälscht die Produktfarbe), sondern auf
-  weiße Flächen stellen. Produkt-, Warenkorb- und Infoseiten tragen noch den alten Look; die Entwürfe der Phase 2 liegen
-  nur lokal in `design-entwuerfe/` (gitignored).
+  weiße Flächen stellen. Am Handy sitzen Kontakt- und Cookie-Knopf in der Leiste unten (darüber verdeckten sie den
+  Kaufknopf und den Widerruf-Link), die Design-Auswahl steht dort im Menü. Produkt-, Warenkorb- und Infoseiten tragen noch
+  den alten Look; die Entwürfe der Phase 2 liegen nur lokal in `design-entwuerfe/` (gitignored).
 
 - **Live:** **https://maiosshop.com** (Custom-Domain auf Render, `www` leitet auf Apex) +
   Fallback `https://maios-shop.onrender.com`. Free-Plan (schläft nach 15 Min → erster Aufruf

@@ -68,6 +68,21 @@
     auf.appendChild(liste);
     nav.appendChild(auf);
     document.body.appendChild(nav);
+
+    // Am Handy steht dieselbe Auswahl im Menü, die schwebende Leiste ist dort ausgeblendet.
+    // Ein div mit Rolle statt <nav>, damit die Menü-Regeln der Designs (.mobile-menu nav a) nicht greifen.
+    var menue = document.querySelector('#mobileWrap .mobile-menu');
+    if (menue) {
+      var imMenue = document.createElement('div');
+      imMenue.className = 'design-wahl-menue';
+      imMenue.setAttribute('role', 'navigation');
+      imMenue.setAttribute('aria-label', 'Design wählen (Testansicht)');
+      var hinweis = document.createElement('p');
+      hinweis.textContent = 'Design (Testansicht)';
+      imMenue.appendChild(hinweis);
+      imMenue.appendChild(liste.cloneNode(true));
+      menue.insertBefore(imMenue, menue.querySelector('.foot'));
+    }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', leiste);

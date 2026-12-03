@@ -43,6 +43,7 @@
   --m-fehler: #b3261e;
   --m-radius: 4px;
   --m-knopf-radius: 3px;
+  --m-leiste-unten: 8px; /* Kontakt- und Cookie-Knopf mittig in der Leiste unten (8 px Rand) */
   --m-schrift: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --m-titel-schrift: Chivo, Inter, system-ui, sans-serif;
   --m-schatten: 0 12px 32px rgba(16, 35, 63, 0.18);

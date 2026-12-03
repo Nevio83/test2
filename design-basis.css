@@ -191,10 +191,38 @@ html[data-design] #eu-widerruf-link {
   border-radius: var(--m-knopf-radius) !important; font-family: var(--m-schrift);
   display: inline-flex !important; align-items: center; min-height: 48px;
 }
-/* Am Handy liegt unten die Leiste mit Warenkorb: beide Knöpfe darüber */
+/* Kontakt- und Cookie-Knopf liegen unter Schublade, Schnellansicht und Menü (Ebene 90 und höher).
+   Mit ihren eigenen Ebenen (9997 und über zwei Milliarden) schwebten sie über dem offenen Warenkorb. */
+html[data-design] #maios-kontakt-knopf { z-index: 41 !important; }
+html[data-design] .maios-cc-reopen { z-index: 41; }
+
+/* Am Handy sitzen beide IN der Leiste unten, links vor „Tipp des Tages“. Über der Leiste verdeckten sie
+   oben den Karussell-Knopf und ganz unten dauerhaft den Link „Vertrag widerrufen“. Der Kontakt-Knopf
+   zeigt dort nur eine Sprechblase; Vorleseprogramme lesen weiter sein aria-label vor.
+   Die Leiste macht links Platz, je nachdem welche der beiden Knöpfe gerade da sind. */
 @media (max-width: 860px) {
-  html[data-design] #maios-kontakt-knopf { bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important; }
-  html[data-design] .maios-cc-reopen { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+  html[data-design] body:has(#maios-kontakt-knopf) .mobile-sticky,
+  html[data-design] body:has(.maios-cc-reopen.maios-cc-visible) .mobile-sticky { padding-left: calc(var(--rand) + 58px); }
+  html[data-design] body:has(#maios-kontakt-knopf):has(.maios-cc-reopen.maios-cc-visible) .mobile-sticky { padding-left: calc(var(--rand) + 116px); }
+  html[data-design] #maios-kontakt-knopf, html[data-design] .maios-cc-reopen {
+    bottom: calc(var(--m-leiste-unten, 10px) + env(safe-area-inset-bottom, 0px)) !important;
+    width: 48px; height: 48px; min-height: 48px; padding: 0 !important; justify-content: center;
+    background: var(--m-flaeche2) !important; color: var(--m-text) !important;
+    border: 1px solid var(--m-rand-stark) !important; border-radius: var(--m-knopf-radius) !important; box-shadow: none !important;
+  }
+  html[data-design] .maios-cc-reopen { left: var(--rand); }
+  html[data-design] #maios-kontakt-knopf { left: var(--rand) !important; right: auto !important; font-size: 0 !important; }
+  html[data-design] body:has(.maios-cc-reopen.maios-cc-visible) #maios-kontakt-knopf { left: calc(var(--rand) + 58px) !important; }
+  html[data-design] #maios-kontakt-knopf::before { content: "\f24a"; font: 400 20px/1 bootstrap-icons; }
+}
+/* Mit den beiden Knöpfen bleibt für „Tipp des Tages“ wenig Platz: ohne Sternchen passt es ab 360 px
+   in eine Zeile, darunter in zwei (Schaufenster bei 300 px vorher vier Zeilen, Leiste 96 statt 69 px hoch). */
+@media (max-width: 479.98px) {
+  html[data-design] .mobile-sticky .deal-cta { text-align: center; }
+  html[data-design] .mobile-sticky .deal-cta i { display: none; }
+}
+@media (max-width: 359.98px) {
+  html[data-design] .mobile-sticky .deal-cta { font-size: 14px; line-height: 1.15; }
 }
 
 /* ── Bewegung nur, wenn erwünscht ─────────────────────────── */
@@ -210,8 +238,8 @@ html[data-design] #eu-widerruf-link {
   position: fixed; left: 12px; bottom: calc(72px + env(safe-area-inset-bottom, 0px)); z-index: 2147482500; /* unter dem Cookie-Banner */
   font: 600 14px/1.2 system-ui, -apple-system, 'Segoe UI', sans-serif; color: #fff;
 }
-/* über dem Knopf für die Cookie-Einstellungen (unten links) und am Handy über der Leiste */
-@media (max-width: 860px) { .design-wahl { bottom: calc(144px + env(safe-area-inset-bottom, 0px)); } }
+/* Am Handy schwebt sie nicht (sie läge über dem Karussell-Knopf), dort steht die Auswahl im Menü */
+@media (max-width: 860px) { .design-wahl { display: none; } }
 .design-wahl summary {
   list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
   min-height: 44px; padding: 0 16px; border-radius: 999px; background: #111; border: 1px solid #fff;
@@ -230,3 +258,16 @@ html[data-design] #eu-widerruf-link {
 .design-wahl a:hover { background: #2a2a2a; }
 .design-wahl a[aria-current] { background: #fff; color: #111; }
 .design-wahl :focus-visible { outline: 2px solid #34d399; outline-offset: 2px; }
+/* dieselbe Auswahl im Menü am Handy; die ID-Regeln stechen die Menü-Links der Designs aus */
+#mobileWrap .design-wahl-menue {
+  padding: 8px; border-radius: 14px; background: #111; color: #fff;
+  font: 600 15px/1.2 system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+#mobileWrap .design-wahl-menue p { margin: 4px 12px 8px; color: #d4d4d4; font-size: 13px; }
+#mobileWrap .design-wahl-menue ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+#mobileWrap .design-wahl-menue a {
+  display: flex; align-items: center; min-height: 44px; padding: 0 12px; border: 0; border-radius: 8px;
+  background: transparent; color: #fff; font: inherit; letter-spacing: normal; text-decoration: none;
+}
+#mobileWrap .design-wahl-menue a[aria-current] { background: #fff; color: #111; }
+#mobileWrap .design-wahl-menue :focus-visible { outline: 2px solid #34d399; outline-offset: 2px; }
