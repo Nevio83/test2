@@ -6,6 +6,22 @@ tags: [maios, entscheidungen]
 Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in der es umgesetzt ist.
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
+## 2026-12-04
+- **Neue Schriften für drei Startseiten-Designs eingebaut** (Nevio: „Ja, Schriften rein“): Katalog Besley (auch kursiv) +
+  Libre Franklin, Datenblatt Chivo + Chivo Mono, Kariert Gabarito + Figtree. 14 Dateien, 345 KB, selbst ausgeliefert aus
+  [[schriften/README.md|schriften/]], Lizenz SIL OFL 1.1, Lizenztext und Copyright-Zeilen in `schriften/OFL.txt` (in den
+  Schriftdateien steht nur der Verweis). [[test/schriften-selbst.test.js]] erwartet jetzt 22 Schriftdateien und prüft je
+  Familie **und Stil** latin + latin-ext (vorher nur je Familie, ein fehlender Kursivschnitt wäre durchgerutscht).
+- Nachgezogen, weil die echten Schriften breiter laufen als der Rückfall: Katalog-Kopfleiste bleibt bei 1000–1240 px
+  einzeilig (Suchfeld gibt nach), Kariert stellt die Überschrift am Rechner links neben das Karussell (vorher rutschte sie
+  durch die automatische Platzierung in die falsche Spalte), Datenblatt setzt die Anzahl unter 360 px unter die Kategorie
+  („Beleuchtung“ brach in fünf Zeilen). Gemessen mit Schrift-Vergleich (jede Seite einmal mit gesperrten, einmal mit echten
+  Schriften, 10 Breiten): nirgends Überbreite; in Katalog brechen Produktnamen öfter in eine dritte Zeile, das bleibt so.
+- **Offen:** am Rechner liegt der Kontakt-Knopf (176 × 44 px unten rechts) bei 1024 × 768 in vier Designs über dem Link
+  „Details“ im Karussell, bei 1440 × 900 in Kariert ebenso; der Kaufknopf im Karussell liegt auf kleinen Handys
+  (375 × 667, 360 × 640, 300 × 640) weiter unter der Leiste. `.claude/design-ideen/` (Design-Systeme großer Seiten) fehlt
+  lokal, gelesen wurde online.
+
 ## 2026-12-03
 - **Rebrand: Ziel sind jetzt fünf Designs zum Testen, zuerst nur die Startseite** (Nevio: „ich will am Ende 5 Websites mit
   komplett unterschiedlichen Designs zum testen“, dann „bau erstmal nur 5 mal den home screen“). Vorher hatte er aus den

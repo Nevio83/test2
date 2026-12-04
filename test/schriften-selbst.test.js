@@ -72,23 +72,28 @@ test('jede Schriftdatei, auf die ein Stylesheet zeigt, gibt es — und sie ist W
       gezaehlt += 1;
     }
   }
-  assert.strictEqual(gezaehlt, 10, '8 Schriften + 2 Icon-Dateien');
+  assert.strictEqual(gezaehlt, 24, '22 Schriften + 2 Icon-Dateien');
 });
 
-test('jede Familie hat latin und latin-ext — sonst fehlen Umlaute oder Sonderzeichen', () => {
+test('jede Familie hat je Stil latin und latin-ext — sonst fehlen Umlaute oder Sonderzeichen', () => {
   const css = fs.readFileSync(path.join(WURZEL, 'schriften', 'schriften.css'), 'utf8');
   const regeln = [...css.matchAll(/@font-face\s*\{([^}]*)\}/g)].map((m) => m[1]);
   const je = new Map();
   for (const r of regeln) {
     const familie = /font-family:\s*'([^']+)'/.exec(r)[1];
+    const schnitt = `${familie} ${/font-style:\s*(\w+)/.exec(r)[1]}`;
     const datei = /url\(([^)]+)\)/.exec(r)[1];
-    if (!je.has(familie)) je.set(familie, []);
-    je.get(familie).push(datei);
+    if (!je.has(schnitt)) je.set(schnitt, []);
+    je.get(schnitt).push(datei);
     // ä ö ü ß liegen in U+0000-00FF — die latin-Regel muss sie abdecken.
-    if (datei.endsWith('-latin.woff2')) assert.match(r, /U\+0000-00FF/, `${familie}: latin ohne Umlaute`);
+    if (datei.endsWith('-latin.woff2')) assert.match(r, /U\+0000-00FF/, `${schnitt}: latin ohne Umlaute`);
   }
-  assert.deepStrictEqual([...je.keys()].sort(), ['Inter', 'Manrope', 'Marcellus', 'Outfit']);
-  for (const [familie, dateien] of je) assert.strictEqual(dateien.length, 2, familie);
+  assert.deepStrictEqual([...je.keys()].sort(), [
+    'Besley italic', 'Besley normal', 'Chivo Mono normal', 'Chivo normal', 'Figtree normal',
+    'Gabarito normal', 'Inter normal', 'Libre Franklin normal', 'Manrope normal',
+    'Marcellus normal', 'Outfit normal',
+  ]);
+  for (const [schnitt, dateien] of je) assert.strictEqual(dateien.length, 2, schnitt);
 });
 
 // createStaticGuard meldet beim Bauen einmal in die Konsole — im Test still.
@@ -111,6 +116,7 @@ const NOETIG = [
   '/schriften/schriften.css',
   '/schriften/inter-latin.woff2',
   '/schriften/outfit-latin-ext.woff2',
+  '/schriften/besley-italic-latin.woff2',
   '/schriften/bootstrap-icons/bootstrap-icons.min.css',
   '/schriften/bootstrap-icons/fonts/bootstrap-icons.woff2',
 ];

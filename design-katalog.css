@@ -4,11 +4,11 @@
  * Doppellinien, weiße Tafeln mit feinem Rahmen, farbige Register je
  * Kategorie (Küche Gold, Körper Rosé, Technik Blau, Licht Grün) und
  * Katalognummern an den Highlights. Rot nur für Preise und die Hauptaktion.
- * Schrift: Besley/Libre Franklin sind vorgesehen, liegen aber noch nicht in
- * /schriften/ — bis dahin Georgia bzw. die Serifenschrift des Systems und
- * Inter. Zahlen (Preise, Kennzahlen, Zähler) stehen immer in der Grotesk:
- * Georgia hat nur Mediävalziffern, dort liest sich „0 €“ wie „o €“. Kontraste: Tinte 11:1 auf Papier, Nebentext 6,0:1, Rot 4,9:1
- * (auf Papier), Weiß auf Rot 5,6:1.
+ * Schrift: Besley (Überschriften und alles Kursive) und Libre Franklin
+ * (Text), beide aus /schriften/. Zahlen (Preise, Kennzahlen, Zähler) stehen
+ * immer in der Grotesk: im Rückfall auf Georgia gäbe es nur Mediävalziffern,
+ * dort liest sich „0 €“ wie „o €“. Kontraste: Tinte 11:1 auf Papier,
+ * Nebentext 6,0:1, Rot 4,9:1 (auf Papier), Weiß auf Rot 5,6:1.
  */
 
 :root {
@@ -115,7 +115,7 @@ a { color: inherit; }
 }
 .nav-search-box:focus-within, .search-box:focus-within { outline: 2px solid var(--rot); outline-offset: 2px; }
 .nav-search-box input, .search-box input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: var(--tinte); font-size: 15px; }
-.nav-search-box input::placeholder, .search-box input::placeholder { color: var(--text2); font-style: italic; opacity: 1; }
+.nav-search-box input::placeholder, .search-box input::placeholder { color: var(--text2); font-family: var(--titel); font-style: italic; opacity: 1; }
 .nav-search-box input:focus-visible, .search-box input:focus-visible { outline: 0; }
 .clear-btn { width: 42px; height: 42px; border: 0; background: none; color: var(--text2); align-items: center; justify-content: center; }
 .mini-badge {
@@ -135,8 +135,10 @@ a { color: inherit; }
 @media (min-width: 1000px) {
   .nav-hamb { display: none; }
   .nav-links { display: flex; gap: 2px; margin-left: 18px; }
-  .nav-links a { display: flex; align-items: center; min-height: 44px; padding: 0 12px; font: italic 500 18px/1 var(--titel); text-decoration: none; }
+  .nav-links a { display: flex; align-items: center; min-height: 44px; padding: 0 12px; font: italic 500 18px/1 var(--titel); text-decoration: none; white-space: nowrap; }
   .nav-links a:hover { color: var(--rot); text-decoration: underline; text-underline-offset: 6px; }
+  /* Besley läuft breiter als Georgia: bis 1240 px gibt das Suchfeld nach, sonst bräche „Tipp des Tages“ um. */
+  .nav-search-box { width: clamp(200px, 21vw, 260px); }
 }
 
 .search-drop, .mini-cart { padding: 6px; border: 1px solid var(--tinte); border-radius: 3px; background: var(--tafel); box-shadow: var(--m-schatten); }
@@ -146,7 +148,7 @@ a { color: inherit; }
 .search-hit .cat { color: var(--text2); font: italic 400 13px/1.3 var(--titel); }
 .search-hit .name { font: 700 15px/1.3 var(--titel); }
 .search-hit .price { color: var(--rot); font: 800 15px/1 var(--text); font-variant-numeric: tabular-nums; }
-.search-empty { padding: 14px; color: var(--text2); font-style: italic; }
+.search-empty { padding: 14px; color: var(--text2); font-family: var(--titel); font-style: italic; }
 .mini-cart { padding: 14px; }
 .mini-row { padding: 6px 0; border-bottom: 1px solid var(--linie); }
 .mini-row .name { font: 700 14px/1.3 var(--titel); }
@@ -154,7 +156,7 @@ a { color: inherit; }
 .mini-total { display: flex; justify-content: space-between; margin: 8px 0 12px; font: 700 16px/1.4 var(--titel); }
 .mini-total .val { font: 800 16px/1.4 var(--text); font-variant-numeric: tabular-nums; }
 .mini-cart .cta-btn { width: 100%; }
-.mini-cart .empty { display: flex; gap: 8px; align-items: center; padding: 6px; color: var(--text2); font-size: 14px; font-style: italic; }
+.mini-cart .empty { display: flex; gap: 8px; align-items: center; padding: 6px; color: var(--text2); font-family: var(--titel); font-size: 14px; font-style: italic; }
 
 /* ── Menü am Handy ─────────────────────────────────────────── */
 #mobileWrap .overlay { background: rgba(18, 56, 42, 0.45); }
@@ -334,7 +336,7 @@ a { color: inherit; }
 @media (max-width: 400px) { .pcard .pdesc { display: none; } }
 
 .skel { padding: 10px; border: 1px solid var(--linie); background: var(--tafel); color: var(--tinte); }
-.load-error { color: var(--text2); font-style: italic; }
+.load-error { color: var(--text2); font-family: var(--titel); font-style: italic; }
 
 /* Fakten: wie eine Zeitungsspalte */
 .sec-fakten .sec-title { margin-bottom: 18px; text-align: center; }
@@ -384,7 +386,7 @@ a { color: inherit; }
 .nl-form { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: 100%; max-width: 520px; margin-top: 6px; }
 .nl-label { flex-basis: 100%; font: italic 600 16px/1.3 var(--titel); }
 .nl-form input { flex: 1 1 220px; min-width: 0; height: 50px; padding: 0 14px; border: 0; border-bottom: 2px solid var(--tinte); border-radius: 0; background: var(--papier); color: var(--tinte); font-size: 16px; }
-.nl-form input::placeholder { color: var(--text2); font-style: italic; opacity: 1; }
+.nl-form input::placeholder { color: var(--text2); font-family: var(--titel); font-style: italic; opacity: 1; }
 .nl-form input:focus-visible { outline: 2px solid var(--rot); outline-offset: 2px; }
 .nl-form button:disabled { opacity: 0.6; }
 .nl-msg { min-height: 24px; font-size: 15px; }
@@ -430,7 +432,7 @@ a { color: inherit; }
 .drawer .ship { display: flex; align-items: center; gap: 8px; padding: 10px var(--rand); border-bottom: 1px solid var(--linie); color: var(--text2); font: italic 400 15px/1.3 var(--titel); }
 .drawer .ship i { color: var(--rot); font-style: normal; }
 .drawer .items { padding: 0 var(--rand); }
-.drawer .empty { padding: 56px 0; color: var(--text2); font-style: italic; text-align: center; }
+.drawer .empty { padding: 56px 0; color: var(--text2); font-family: var(--titel); font-style: italic; text-align: center; }
 .drawer .empty i { display: block; margin-bottom: 8px; font-size: 30px; font-style: normal; }
 .d-item { padding: 14px 0; border-bottom: 1px solid var(--linie); }
 .d-item .thumb { border: 1px solid var(--linie); background: var(--tafel); }

@@ -4,8 +4,8 @@
  * Wellness Koralle, Technik Blau, Licht Grün), dazu schwarze 2-px-Ränder,
  * harte Schatten und ein Karomuster als Erkennungszeichen. Text steht auf
  * den Farbflächen immer in Tinte (mindestens 9:1), Nebentext nur auf Weiß.
- * Schrift: Gabarito/Figtree sind vorgesehen, liegen aber noch nicht in
- * /schriften/ — bis dahin Manrope (Überschriften) und Inter.
+ * Schrift: Gabarito (Überschriften) und Figtree (Text) aus /schriften/,
+ * im Rückfall Manrope und Inter.
  */
 
 :root {
@@ -258,8 +258,8 @@ a { color: inherit; }
 @media (min-width: 900px) {
   .hero { padding: 40px 0 64px; }
   .hero-inner { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; gap: 24px 40px; }
-  .hero-head { grid-row: 1 / span 2; padding-top: 12px; }
-  .reel { grid-column: 2; }
+  .hero-head { grid-column: 1; grid-row: 1; padding-top: 12px; }
+  .reel { grid-column: 2; grid-row: 1 / span 2; }
   .trust-row { grid-column: 1; grid-row: 2; flex-direction: column; align-items: flex-start; align-self: end; }
   .reel-slide { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 24px; }
   .reel-stage { aspect-ratio: 1; max-height: min(420px, 48vh); }
