@@ -57,8 +57,11 @@ Sprache im Repo: Deutsch (Code-Kommentare, UI, Logs). Antworten und Commits auf 
   (`dateiGesperrteIds` in `server.js`), zusätzlich zum CJ-Abgleich aus der Datenbank.
 - **Offene Punkte:** Registrierungen für Elektrogeräte und Batterien (ElektroG/stiftung ear, BattDG) und
   Verpackung (LUCID) prüfen, bevor die neuen Elektro-Produkte in größerer Zahl verkauft werden.
-- **Rebrand (Branch `rebrand`, seit 03.12.2026, nicht auf `main`):** Die Startseite gibt es in fünf Designs zum
-  Testen: `/?design=schaufenster|feed|kariert|datenblatt|katalog` (ohne Angabe Schaufenster). Ein Markup in `index.html`
+- **Rebrand (Branch `rebrand`, seit 03.12.2026, nicht auf `main`):** Die Startseite gibt es in sechs Designs zum
+  Testen: `/?design=schaufenster|feed|kariert|datenblatt|katalog|buehne` (ohne Angabe Schaufenster). „Bühne“ (seit
+  04.12.) mischt Schaufenster und Feed nach den Prinzipien von Apple und anderen großen Seiten: schwarze und helle
+  Bänder im Wechsel, Produkt auf weißer Platte, Karussell als Story mit Balken, Kategorien als Bento-Raster, Grün auf
+  Hell und Limette auf Dunkel. Ein Markup in `index.html`
   und `home.js`, das Aussehen kommt aus `design-<name>.css`, die gemeinsame Mechanik (Ebenen, Fokus, Tippflächen, Farben
   von Cookie-Banner, Newsletter, Kontakt- und Widerruf-Knopf über `--m-*`) aus `design-basis.css`, die Wahl trifft
   `design-wahl.js`. Produktfotos nie mit `mix-blend-mode: multiply` einfärben (verfälscht die Produktfarbe), sondern auf
@@ -354,7 +357,7 @@ Antworten auf Kommentare: `npm run marketing:antworten -- --produkt 12 --beitrag
 ### Frontend (statisch)
 | Datei | Zweck |
 |---|---|
-| `index.html` + `home.js` | Startseite. Seit dem Rebrand (Branch `rebrand`) neutrales Markup ohne Gestaltung; das Aussehen kommt aus `design-<name>.css` (fünf Designs, Wahl über `?design=` in `design-wahl.js`), die gemeinsame Mechanik aus `design-basis.css`. |
+| `index.html` + `home.js` | Startseite. Seit dem Rebrand (Branch `rebrand`) neutrales Markup ohne Gestaltung; das Aussehen kommt aus `design-<name>.css` (sechs Designs, Wahl über `?design=` in `design-wahl.js`), die gemeinsame Mechanik aus `design-basis.css`. |
 | `app.js` (56 KB) | Frontend-Logik der **Produktseiten**: Produkte laden, in den Warenkorb legen, Merkzettel, Bildplatzhalter. Helper `productHref(id)` baut Slug-URLs. **Seit 2026-08-06 nur noch 1.798 statt 4.430 Zeilen** — die Kategorie-, Bestseller-, Such-, Sortier- und Scrollleisten-Maschinerie ist raus. Sie sprach **sieben Raster** an (`technikGrid`, `bestsellerGrid`, `productGrid` …), die in **keiner** Seite mehr vorkommen: die Startseite läuft seit ihrem Umbau auf `home.js` und lädt `app.js` nicht einmal, ein Suchfeld gibt es nur in `404.html` — die `app.js` ebenfalls nicht einbindet. **Nicht anfassen:** `addProductToCart` (die Produktseiten rufen sie über `window.addProductToCart([], id)` auf) und der `loadProducts()`-Aufruf beim Start — daraus zieht sie ihre Produktdaten. |
 | `cart.html` / `cart.js` (101 KB) | Warenkorb-Seite + Logik. Nutzt **Bootstrap**; die Styles stehen seit dem „Editorial Dark"-Umbau in einem `<style>`-Block in `cart.html` (die frühere `cart.css` war dadurch tot und ist entfernt). Helper `cartProductHref(id)` für Slug-URLs. |
 | `products.json` | **Single Source of Truth** für Produkte: id, name, **slug**, Preis, SKU, Farben, Bilder, Bundles. Produkte aus einem EU-Lager tragen zusätzlich `lager` (z. B. `"DE"`) und `cjPid`. Bei nur einer Variante ist `sku` die Varianten-SKU, bei mehreren `"CJ"+pid` und die Varianten-SKUs stehen in `colors[].sku`. |

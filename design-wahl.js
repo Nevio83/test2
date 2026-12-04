@@ -1,8 +1,8 @@
 /**
- * design-wahl.js — Testansicht für die fünf Design-Richtungen (Rebrand 12/2026)
+ * design-wahl.js — Testansicht für die sechs Design-Richtungen (Rebrand 12/2026)
  *
  * Wählt das Stylesheet, bevor die Seite zum ersten Mal gezeichnet wird:
- *   ?design=schaufenster | feed | kariert | datenblatt | katalog
+ *   ?design=schaufenster | feed | kariert | datenblatt | katalog | buehne
  * Die Wahl gilt für diesen Tab (sessionStorage). So lassen sich die Designs in
  * mehreren Tabs nebeneinander vergleichen. Ohne Wahl gilt Schaufenster.
  *
@@ -21,7 +21,8 @@
     { key: 'feed', name: 'Feed', datei: 'design-feed.css', farbe: '#0e0f12' },
     { key: 'kariert', name: 'Kariert', datei: 'design-kariert.css', farbe: '#ffffff' },
     { key: 'datenblatt', name: 'Datenblatt', datei: 'design-datenblatt.css', farbe: '#e9eef3' },
-    { key: 'katalog', name: 'Katalog', datei: 'design-katalog.css', farbe: '#eaf1e2' }
+    { key: 'katalog', name: 'Katalog', datei: 'design-katalog.css', farbe: '#eaf1e2' },
+    { key: 'buehne', name: 'Bühne', datei: 'design-buehne.css', farbe: '#000000' }
   ];
   var SPEICHER = 'maios-design';
 

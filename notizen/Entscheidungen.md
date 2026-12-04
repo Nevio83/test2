@@ -7,6 +7,23 @@ Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in d
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
 ## 2026-12-04
+- **Sechstes Design „Bühne“** (Nevio: „bau eine mischung aus schaufenster und feed … orientier dich an apple usw und an
+  den großen seiten in dem repo“): [[design-buehne.css]], in [[design-wahl.js]] als `buehne` eingetragen. Schwarze und
+  helle Bänder im Wechsel statt Trennlinien, Produkt auf weißer Platte mit leisem Lichtkegel, Karussell als Story mit
+  Balken (aus Feed) und einer Kapsel für Zähler und Knöpfe, zweifarbige Überschriften, Kategorien als Bento-Raster,
+  Highlights als Regal zum Wischen, Fakten als große Zahlen, Glas nur für Kopf- und Fußleiste. Eine Aktionsfarbe in zwei
+  Stufen: Grün auf Hell (5,4:1), Limette auf Dunkel (15:1). Auftritt beim Scrollen nur per CSS
+  (`animation-timeline: view()`) und nur, wenn Bewegung erwünscht ist. Prinzipien aus VoltAgent/awesome-design-md (Apple,
+  Meta, DJI, Pinterest), online gelesen; keine Marke nachgebaut, keine neue Schrift (Inter).
+- Neue Bausteine nur in Bühne: Pfeil der Kategorie-Kachel steht in der Zeile mit der Anzahl (der Name hat die ganze
+  Breite, „Beleuchtung“ brach sonst mitten im Wort). Sortieren ist am Handy ein durchgehender Umschalter, die Filterreihe
+  läuft bis an den Rand, und der Fuß reicht hinter die Leiste. Kaufknopf und „Details“ stehen am Handy in einer Zeile,
+  unter 360 px ist „Details“ ein Pfeil im Kreis (vorgelesen aus `aria-label`). Bei „Bewegung reduzieren“ steht der
+  Balken des aktiven Produkts voll statt leer.
+- Geprüft in 15 Breiten von 280 bis 1920 px: keine Überbreite, alle Tippflächen ab 44 px, kein Text unter 4,5:1,
+  Funktionstest 28 von 28, Tab-Fokus überall sichtbar, Kontakt- und Cookie-Knopf verdecken nichts. In Bühne liegt der
+  Kaufknopf auch bei 375 × 667, 360 × 640 und 300 × 640 über der Leiste; der Offen-Punkt unten gilt für die anderen fünf
+  Designs weiter.
 - **Neue Schriften für drei Startseiten-Designs eingebaut** (Nevio: „Ja, Schriften rein“): Katalog Besley (auch kursiv) +
   Libre Franklin, Datenblatt Chivo + Chivo Mono, Kariert Gabarito + Figtree. 14 Dateien, 345 KB, selbst ausgeliefert aus
   [[schriften/README.md|schriften/]], Lizenz SIL OFL 1.1, Lizenztext und Copyright-Zeilen in `schriften/OFL.txt` (in den
