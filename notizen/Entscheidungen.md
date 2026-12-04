@@ -7,6 +7,22 @@ Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in d
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
 ## 2026-12-04
+- **Handy-Knopfzeile aus Bühne in die anderen fünf Designs übertragen** (Nevio: „Ja, übertragen“):
+  [[design-schaufenster.css]], [[design-feed.css]], [[design-kariert.css]], [[design-datenblatt.css]],
+  [[design-katalog.css]]. Kaufknopf und „Details“ stehen am Handy in einer Zeile, der Knopf nimmt den Rest der Breite.
+  Unter 360 px wird „Details“ ein Knopf mit Pfeil in der Form der Karussell-Knöpfe des jeweiligen Designs (rund, Kachel,
+  Feld; vorgelesen wird weiter „Details zu …“ aus `aria-label`), und der Zähler „01 / 05“ entfällt: Er brach dort in zwei
+  bis drei Zeilen um und lag im Feed über dem Foto; die Folie nennt „1 von 5“. Auf kurzen Handys (bis 760 px Höhe)
+  entfallen die Unterzeile der Überschrift und die Kategorie über dem Namen, das Foto wird kleiner, der Name hat höchstens
+  zwei Zeilen. Unter 360 px wird das Foto noch etwas kleiner, weil Preis und Lieferzeit dort umbrechen.
+- Gemessen über alle fünf Produkte des Karussells: Der Kaufknopf liegt jetzt in allen sechs Designs von 280 × 640 bis
+  430 × 932 über der Leiste (vorher in den fünf je nach Größe 54 bis 251 px darunter). Katalog bei 360 × 640 war der
+  knappste Fall: Bei 115,99 € bricht dort die Preiszeile um, deshalb ist das Foto in Katalog etwas kleiner als in den
+  anderen. Funktionstest 28 von 28, kein Text unter 4,5:1, Tab-Fokus sichtbar, Kontakt- und Cookie-Knopf verdecken nichts.
+- **Offen (unverändert, nicht durch diese Änderung):** bei 600 × 844 (Schaufenster, Feed, Kariert, Katalog) und
+  768 × 1024 (Kariert, Katalog) liegt der Kaufknopf unter der Leiste; Bühne löst das mit zwei Spalten ab 600 px. Bei
+  280 px sind die Vorschaubilder im Karussell 40–42 px breit (Schaufenster, Feed, Katalog), und die Katalog-Kopfleiste ist
+  9 px zu breit. In Datenblatt ist bei 600–820 px ein Produktlink 43 statt 44 px hoch.
 - **Sechstes Design „Bühne“** (Nevio: „bau eine mischung aus schaufenster und feed … orientier dich an apple usw und an
   den großen seiten in dem repo“): [[design-buehne.css]], in [[design-wahl.js]] als `buehne` eingetragen. Schwarze und
   helle Bänder im Wechsel statt Trennlinien, Produkt auf weißer Platte mit leisem Lichtkegel, Karussell als Story mit
@@ -22,8 +38,8 @@ Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAU
   Balken des aktiven Produkts voll statt leer.
 - Geprüft in 15 Breiten von 280 bis 1920 px: keine Überbreite, alle Tippflächen ab 44 px, kein Text unter 4,5:1,
   Funktionstest 28 von 28, Tab-Fokus überall sichtbar, Kontakt- und Cookie-Knopf verdecken nichts. In Bühne liegt der
-  Kaufknopf auch bei 375 × 667, 360 × 640 und 300 × 640 über der Leiste; der Offen-Punkt unten gilt für die anderen fünf
-  Designs weiter.
+  Kaufknopf auch bei 375 × 667, 360 × 640 und 300 × 640 über der Leiste (später am Tag in die anderen fünf übertragen,
+  siehe oben).
 - **Neue Schriften für drei Startseiten-Designs eingebaut** (Nevio: „Ja, Schriften rein“): Katalog Besley (auch kursiv) +
   Libre Franklin, Datenblatt Chivo + Chivo Mono, Kariert Gabarito + Figtree. 14 Dateien, 345 KB, selbst ausgeliefert aus
   [[schriften/README.md|schriften/]], Lizenz SIL OFL 1.1, Lizenztext und Copyright-Zeilen in `schriften/OFL.txt` (in den
@@ -35,9 +51,8 @@ Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAU
   („Beleuchtung“ brach in fünf Zeilen). Gemessen mit Schrift-Vergleich (jede Seite einmal mit gesperrten, einmal mit echten
   Schriften, 10 Breiten): nirgends Überbreite; in Katalog brechen Produktnamen öfter in eine dritte Zeile, das bleibt so.
 - **Offen:** am Rechner liegt der Kontakt-Knopf (176 × 44 px unten rechts) bei 1024 × 768 in vier Designs über dem Link
-  „Details“ im Karussell, bei 1440 × 900 in Kariert ebenso; der Kaufknopf im Karussell liegt auf kleinen Handys
-  (375 × 667, 360 × 640, 300 × 640) weiter unter der Leiste. `.claude/design-ideen/` (Design-Systeme großer Seiten) fehlt
-  lokal, gelesen wurde online.
+  „Details“ im Karussell, bei 1440 × 900 in Kariert ebenso. (Der Kaufknopf auf kleinen Handys ist seit der Übertragung
+  oben erledigt.) `.claude/design-ideen/` (Design-Systeme großer Seiten) fehlt lokal, gelesen wurde online.
 
 ## 2026-12-03
 - **Rebrand: Ziel sind jetzt fünf Designs zum Testen, zuerst nur die Startseite** (Nevio: „ich will am Ende 5 Websites mit
