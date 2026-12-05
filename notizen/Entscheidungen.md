@@ -7,6 +7,11 @@ Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in d
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
 ## 2026-12-05
+- **Unbenutzte Variable `window.CJ_DROPSHIPPING_KEY` aus der Startseite entfernt** (Nevio: „Ja, entfernen“). Sie stand
+  seit dem ersten Upload (09/2025) in [[index.html]], kein Skript hat sie je gelesen. Das Meta-Tag `cjdropshipping-key`
+  mit demselben Wert bleibt vorerst: Der Wert stand nie im Server-Code, vermutlich ist es ein Bestätigungs-Tag von CJ
+  und kein API-Schlüssel. Ob er dem API-Schlüssel gleicht, prüft Nevio im CJ-Konto (offener Punkt in
+  [[CLAUDE-CODE.md]] §2).
 - **Versprechen, „So liefern wir“ und Fragen jetzt in allen drei Designs, „Gut zu wissen“ überall weg** (Nevio: „Ja,
   einbauen“). Jedes Design zeigt die drei Teile in seiner eigenen Sprache:
   - Galerie ([[design-galerie.css]]): die Leiste als weiße Kachel, ab 1024 px vier Spalten mit blauen Zeichen; der

@@ -59,6 +59,11 @@ auf Apex) + Fallback `https://maios-shop.onrender.com` · Repo `Nevio83/test2` (
 - ⚠️ `CJ_EMAIL` + `CJ_PASSWORD` fehlen in `.env` → im Render-Dashboard nachtragen (für
   Token-Refresh via E-Mail/Passwort notwendig, aktuelle `CJ_API_KEY`/`CJ_ACCESS_TOKEN` reichen
   aber für den normalen Bestellbetrieb).
+- 🟡 **Meta-Tag `cjdropshipping-key` in `index.html` klären** (seit dem ersten Upload 09/2025 öffentlich auf der
+  Startseite). Der Wert stand nie im Server-Code, kein Skript hat ihn je gelesen → vermutlich ein Bestätigungs-Tag
+  von CJ, kein API-Schlüssel. Nevio vergleicht ihn im CJ-Konto mit dem API-Schlüssel: Gleicht er ihm, dort einen
+  neuen Schlüssel erzeugen und das Tag entfernen; sonst bleibt es. Die Kopie als `window.CJ_DROPSHIPPING_KEY` ist
+  seit 05.12.2026 raus (Branch `rebrand`).
 
 ### Preis-Analyse: 20 % Gewinn inkl. CJ-Versandkosten
 
