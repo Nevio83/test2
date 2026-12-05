@@ -7,6 +7,13 @@ Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in d
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
 ## 2026-12-05
+- **Kaufknopf auch auf sehr kurzen Handys über der Leiste.** Unter 620 px Höhe (iPhone SE der 1. Generation, Browser in
+  TikTok oder Instagram mit eigenen Leisten) entfällt im Handy-Aufbau der Rabatt-Hinweis ganz oben; der
+  Newsletter-Abschnitt weiter unten nennt denselben Rabatt ([[design-basis.css]]). Bei 320 × 568 steht der Knopf jetzt
+  für alle fünf Produkte frei (Mischung 21 px, Galerie 81 px, Pinnwand 39 px zur Leiste), knapp über der Schwelle
+  (375 × 620, Hinweis sichtbar) mit 5 bzw. 7 px. Die Schwelle liegt bei 620 statt 600 px, weil die Mischung bei
+  360 × 610 nur noch 2 px Luft hatte. In der Galerie darf der Name im Karussell auf kurzen Handys drei Zeilen haben,
+  vorher stand dort „Hochdruckreiniger …“ ([[design-galerie.css]]).
 - **Schwebende Knöpfe verdecken den Tipp des Tages nicht mehr.** Mit dem neuen Produkt des Tages (Name in zwei Zeilen)
   lagen in der Mischung bei 1280 × 720 und 1366 × 768 „In den Warenkorb“ und die Schnellansicht unter Kontakt- und
   Cookie-Knopf. In der geteilten Seite steht das Foto jetzt rechts, wo diese Knöpfe sitzen, Text und Knöpfe links –
@@ -55,10 +62,8 @@ Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAU
   daneben, gekappte Namen (Pinnwand, Karussell am kurzen Handy) mit `text-wrap: pretty` statt `balance` – beides
   zusammen mit der Zeilenkappung stellte in Chrome „Solar-“ allein in die erste Zeile. Prüfwerkzeug lokal:
   `.claude/rebrand-werkzeug/woerter.mjs`.
-- Offen: Auf sehr kleinen Handys (320 × 568, iPhone SE der 1. Generation) liegt der Kaufknopf im Karussell in allen
-  drei Designs unter der Leiste (Mischung 34 px, Galerie 6 px, Pinnwand 1 px), man muss ein Stück scrollen. Im
-  Pinnwand-Sortiment bei 280 px (Galaxy Fold außen) passt „Nackenmassagegerät“ nur in 11-px-Schrift, dort trennt das
-  Handy das Wort.
+- Offen: Im Pinnwand-Sortiment bei 280 px (Galaxy Fold außen) passt „Nackenmassagegerät“ nur in 11-px-Schrift, dort
+  trennt das Handy das Wort. (Der Kaufknopf bei 320 × 568, hier zuerst als offen notiert, ist seit 05.12. frei.)
 - **Handy-Knopfzeile aus Bühne in die anderen fünf Designs übertragen** (Nevio: „Ja, übertragen“):
   [[design-schaufenster.css]], [[design-feed.css]], [[design-kariert.css]], [[design-datenblatt.css]],
   [[design-katalog.css]]. Kaufknopf und „Details“ stehen am Handy in einer Zeile, der Knopf nimmt den Rest der Breite.

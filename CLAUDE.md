@@ -68,7 +68,8 @@ Sprache im Repo: Deutsch (Code-Kommentare, UI, Logs). Antworten und Commits auf 
   Kontakt- und Widerruf-Knopf über `--m-*`) aus `design-basis.css`, die Wahl trifft `design-wahl.js`. Produktfotos nie
   mit `mix-blend-mode: multiply` einfärben (verfälscht die Produktfarbe), sondern auf weiße Flächen stellen. Am Handy
   sitzen Kontakt- und Cookie-Knopf in der Leiste unten (darüber verdeckten sie den Kaufknopf und den Widerruf-Link), die
-  Design-Auswahl steht dort im Menü. Schriften aus `/schriften/`: Mischung Gabarito + Manrope + Chivo Mono, Galerie
+  Design-Auswahl steht dort im Menü; unter 620 px Höhe entfällt der Rabatt-Hinweis ganz oben, damit der Kaufknopf im
+  Karussell über der Leiste bleibt. Schriften aus `/schriften/`: Mischung Gabarito + Manrope + Chivo Mono, Galerie
   Inter, Pinnwand Figtree (SIL OFL, Lizenztext in `schriften/OFL.txt`). Die sechs früheren Designs vom 03./04.12.
   (`design-schaufenster|feed|kariert|datenblatt|katalog|buehne.css`) sind nirgends mehr eingebunden, liegen aber noch
   im Ordner. Produkt-, Warenkorb- und Infoseiten tragen noch den alten Look; die Entwürfe der Phase 2 liegen nur lokal
