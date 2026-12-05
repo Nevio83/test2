@@ -7,6 +7,11 @@ Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in d
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
 ## 2026-12-05
+- **Meta-Tag `cjdropshipping-key` aus der Startseite entfernt, der CJ-API-Schlüssel muss neu** (Nevio: Der Wert gleicht
+  dem API-Schlüssel). Die Vermutung „Bestätigungs-Tag“ im Eintrag darunter war damit falsch: Der echte Schlüssel stand
+  seit 09/2025 öffentlich in [[index.html]] und bleibt in der Git-Geschichte. Im Branch `rebrand` sind beide Stellen
+  raus, auf `main` bis zum Merge nicht. Wirksam wird das erst mit dem neuen Schlüssel bei CJ; die Schritte stehen in
+  [[CLAUDE-CODE.md]] §2.
 - **Unbenutzte Variable `window.CJ_DROPSHIPPING_KEY` aus der Startseite entfernt** (Nevio: „Ja, entfernen“). Sie stand
   seit dem ersten Upload (09/2025) in [[index.html]], kein Skript hat sie je gelesen. Das Meta-Tag `cjdropshipping-key`
   mit demselben Wert bleibt vorerst: Der Wert stand nie im Server-Code, vermutlich ist es ein Bestätigungs-Tag von CJ

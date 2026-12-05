@@ -59,11 +59,13 @@ auf Apex) + Fallback `https://maios-shop.onrender.com` · Repo `Nevio83/test2` (
 - ⚠️ `CJ_EMAIL` + `CJ_PASSWORD` fehlen in `.env` → im Render-Dashboard nachtragen (für
   Token-Refresh via E-Mail/Passwort notwendig, aktuelle `CJ_API_KEY`/`CJ_ACCESS_TOKEN` reichen
   aber für den normalen Bestellbetrieb).
-- 🟡 **Meta-Tag `cjdropshipping-key` in `index.html` klären** (seit dem ersten Upload 09/2025 öffentlich auf der
-  Startseite). Der Wert stand nie im Server-Code, kein Skript hat ihn je gelesen → vermutlich ein Bestätigungs-Tag
-  von CJ, kein API-Schlüssel. Nevio vergleicht ihn im CJ-Konto mit dem API-Schlüssel: Gleicht er ihm, dort einen
-  neuen Schlüssel erzeugen und das Tag entfernen; sonst bleibt es. Die Kopie als `window.CJ_DROPSHIPPING_KEY` ist
-  seit 05.12.2026 raus (Branch `rebrand`).
+- 🔴 **CJ-API-Schlüssel neu erzeugen.** Nevio hat am 05.12.2026 bestätigt: Das Meta-Tag `cjdropshipping-key` in
+  `index.html` trug den echten API-Schlüssel. Er stand seit dem ersten Upload (09/2025) öffentlich auf der Startseite
+  und bleibt in der Git-Geschichte des öffentlichen Repos, gilt also als bekannt. Im Branch `rebrand` sind Tag und
+  Variable `window.CJ_DROPSHIPPING_KEY` raus, auf `main` (live) steht das Tag bis zum Merge. Erledigt erst mit dem
+  neuen Schlüssel: bei CJ neu erzeugen (`https://cjdropshipping.com/my.html#/apikey`), in `.env` und Render →
+  Environment bei `CJ_API_KEY` eintragen (auch bei `CJ_PASSWORD`, falls dort derselbe Wert steht), neu ausrollen,
+  dann muss `/api/cj/test` `ok: true` melden. Im CJ-Konto Bestellungen und Wallet seit 09/2025 auf Fremdes prüfen.
 
 ### Preis-Analyse: 20 % Gewinn inkl. CJ-Versandkosten
 
