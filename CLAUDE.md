@@ -60,10 +60,11 @@ Sprache im Repo: Deutsch (Code-Kommentare, UI, Logs). Antworten und Commits auf 
 - **Rebrand (Branch `rebrand`, seit 03.12.2026, nicht auf `main`):** Die Startseite gibt es seit 04.12. in drei Designs
   zum Testen, jedes mit eigenem Aufbau: `/?design=mischung|galerie|pinnwand` (ohne Angabe Mischung). **Mischung** =
   Schaufenster trifft Feed (am Handy Story-Karte, Story-Kreise und Feed; am Rechner ab 1024 px die Bühne über die ganze
-  Breite, links Überschrift mit zwei Wegen, rechts die Story-Karte, Highlights als Raster 4 × 2; seit 05.12. nur hier
-  die Leiste mit dem Versprechen unter der Bühne, „So liefern wir“ und „Häufige Fragen“, Klasse `.nur-mischung`),
-  **Galerie** = nach Apple (zentriert, helle Kacheln, schwarze Bänder, Karussell bis an den
-  Rand), **Pinnwand** = nach Pinterest (versetztes Raster, große Suche, Kategorie-Collagen, Merken-Knopf). Prinzipien aus
+  Breite, links Überschrift mit zwei Wegen, rechts die Story-Karte, Highlights als Raster 4 × 2; nur hier die zwei Wege,
+  Klasse `.nur-mischung`), **Galerie** = nach Apple (zentriert, helle Kacheln, schwarze Bänder, Karussell bis an den
+  Rand), **Pinnwand** = nach Pinterest (versetztes Raster, große Suche, Kategorie-Collagen, Merken-Knopf). Seit 05.12.
+  haben alle drei unter dem Schaufenster die Leiste mit dem Versprechen, dazu „So liefern wir“ und „Häufige Fragen“, je im
+  eigenen Look (Pinnwand: Zettel mit Reißzwecke); „Gut zu wissen“ ist überall entfallen. Prinzipien aus
   VoltAgent/awesome-design-md, keine Marke nachgebaut. Ein Markup in `index.html` und `home.js` (bis zu drei Bilder je
   Kategorie, Text „Schnellansicht“ im Augen-Knopf, Masonry-Messung nur in der Pinnwand), das Aussehen kommt aus
   `design-<name>.css`, die gemeinsame Mechanik (Ebenen, Fokus, Tippflächen, Farben von Cookie-Banner, Newsletter,

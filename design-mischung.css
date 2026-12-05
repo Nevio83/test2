@@ -392,7 +392,8 @@ a { color: inherit; }
 }
 .usp-liste p { color: var(--text2); font-size: 13px; line-height: 1.35; }
 .usp-liste strong { display: block; color: var(--tinte); font: 700 14px/1.25 var(--schrift); }
-@media (max-width: 359.98px) {
+/* Unter 420 px hat „Versandkostenfrei“ in zwei Spalten keinen Platz (braucht ~124 px, bei 375 px blieben 115) */
+@media (max-width: 419.98px) {
   .usp .usp-liste { grid-template-columns: minmax(0, 1fr); }
   .usp-liste li + li { border-top: 1px solid var(--haar); }
 }
@@ -588,9 +589,6 @@ a { color: inherit; }
 .skel { padding: 8px; border-radius: 24px; background: var(--weiss); color: var(--tinte); }
 .skel .img { border-radius: 18px; }
 .load-error { color: var(--text2); }
-
-/* „Gut zu wissen“ entfällt: dieselben Zahlen stehen in der Leiste unter der Bühne und in „So liefern wir“ */
-.sec-fakten { display: none; }
 
 /* So liefern wir: vier Schritte, am Rechner als Weg mit gestrichelter Linie */
 .sec-ablauf { padding-top: 48px; }
@@ -927,7 +925,7 @@ body:has(.nav.nav-hidden) .filter-row { top: 0; }
 /* ── Auftritt beim Scrollen ────────────────────────────────── */
 @media screen and (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-    .sec-head, .deal-panel, .stat-card, #allGrid > .pcard, .newsletter .inner {
+    .sec-head, .deal-panel, #allGrid > .pcard, .newsletter .inner {
       animation: mi-auftritt linear both;
       animation-timeline: view();
       animation-range: entry 0% entry 36%;

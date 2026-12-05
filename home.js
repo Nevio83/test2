@@ -20,10 +20,6 @@
   var DEAL_POOL = [83, 100, 82, 109, 93, 61, 56, 91, 92, 114];
   // 7 s je Produkt: Name, Beschreibung und Preis wollen gelesen werden (Baymard: langsam drehen, 5–7 s).
   var REEL_SECS = 7;
-  // Kennzahlen der Stats-Sektion. Nur, was nachpruefbar stimmt: keine
-  // Kundenzahl und keine Durchschnittsbewertung — die standen hier frei
-  // erfunden (2.400+ Kunden, 4,8 Sterne), bevor es die erste Bestellung gab.
-  var STAT_RETURN_DAYS = 30; // deckt sich mit infos/retouren.html
 
   var CAT_META = {
     'Technik/Gadgets':       { short: 'Technik',  label: 'Technik & Gadgets', tag: 'Smarte Helfer',    accent: '#7FA8C9', rgb: '127,168,201', icon: 'bi-cpu' },
@@ -991,12 +987,8 @@
     });
     return bis ? von + '–' + bis : '';
   }
-  // Feste Werte statt Hochzählen: Die Zahl stimmt vom ersten Bild an.
+  // Die Lieferzeit aus products.json an jede Stelle, die sie nennt (Schaufenster, Leiste, Ablauf, Fragen)
   function startStats() {
-    var n = document.querySelector('[data-stat="products"]');
-    if (n) n.textContent = products.length;
-    var d = document.querySelector('[data-stat="days"]');
-    if (d) d.textContent = STAT_RETURN_DAYS;
     var lz = lieferSpanne();
     if (lz) document.querySelectorAll('[data-stat="lieferzeit"]').forEach(function (x) { x.textContent = lz; });
   }

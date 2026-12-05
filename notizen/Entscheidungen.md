@@ -7,6 +7,30 @@ Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in d
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
 ## 2026-12-05
+- **Versprechen, „So liefern wir“ und Fragen jetzt in allen drei Designs, „Gut zu wissen“ überall weg** (Nevio: „Ja,
+  einbauen“). Jedes Design zeigt die drei Teile in seiner eigenen Sprache:
+  - Galerie ([[design-galerie.css]]): die Leiste als weiße Kachel, ab 1024 px vier Spalten mit blauen Zeichen; der
+    Ablauf als vier hellgraue Kacheln mit großen grauen Nummern; die Fragen als weiße Liste, deren „+“ sich beim
+    Öffnen zum „×“ dreht.
+  - Pinnwand ([[design-pinnwand.css]]): die Leiste als graue Karten, das Zeichen im weißen Kreis; der Ablauf als vier
+    Zettel in Pastell mit roter Reißzwecke (die Zettel von „Gut zu wissen“ ziehen hierher um); die Fragen als graue
+    Karten, die geöffnete hebt sich weiß ab.
+  - „Gut zu wissen“ entfällt jetzt in allen Designs, samt `STAT_RETURN_DAYS` in [[home.js]]: Versand, Lieferzeit und
+    Rückgabe stünden sonst dreimal auf einer Seite. Die Lieferzeit aus `products.json` füllt weiter jede Stelle, die sie
+    nennt (Schaufenster, Leiste, Ablauf, Fragen).
+  - Die kleine Vertrauenszeile unter dem Karussell ist in Galerie und Pinnwand ausgeblendet, wie schon in der Mischung:
+    die Leiste direkt darunter sagt dasselbe ausführlicher. Nur die zwei Wege im Schaufenster bleiben `.nur-mischung`
+    ([[design-basis.css]]).
+  - Fehler vom selben Tag behoben: In der Mischung stand die Leiste schon ab 360 px zweispaltig, „Versandkostenfrei“
+    ragte bei 360 px 16 px und bei 375 px rund 8 px aus der Spalte. Jetzt einspaltig bis 420 px
+    ([[design-mischung.css]]). Die Prüfung über alle Größen sah das nicht, weil sie nur die Seitenbreite misst; ein
+    neues lokales Werkzeug (`.claude/rebrand-werkzeug/ueberlauf.mjs`) prüft jede Textzeile gegen ihren Kasten.
+
+  Geprüft: kein Text läuft aus seinem Kasten (29 Breiten × 3 Designs), 19 Größen × 3 Designs ohne Befund,
+  Funktionstest je Design 28/28, schwebende Knöpfe verdecken nichts, Tab-Fokus auf der ganzen Seite sichtbar (Galerie,
+  Pinnwand), die Navigation fasst die vier Links auch bei 1100 px, Lint, 682 Tests (676 grün, 6 ohne Datenbank
+  übersprungen), Strukturdaten 80 aktuell. Weiter offen wie notiert: „Nackenmassagegerät“ im Pinnwand-Sortiment bei
+  280 px.
 - **Mischung: am Rechner keine feste Bühne mehr, dazu Versprechen, „So liefern wir“ und Fragen** (Nevio: „mach das
   anders … das das highlight nicht fest an der seite ist … lass dir neue sachen einfallen … wie eine professionelle
   website mit USP“). Ab 1024 px läuft die Seite normal: oben die dunkle Bühne über die ganze Breite, links die

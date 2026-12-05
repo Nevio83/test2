@@ -33,8 +33,8 @@ ul.flach, .flach { list-style: none; margin: 0; padding: 0; }
    lädt der Browser sie deshalb gar nicht. */
 .eyebtn .eye-txt, .deal-eye .eye-txt { display: none; }
 .cat-tile .img-wrap img + img { display: none; }
-/* Abschnitte, die es bisher nur in der Mischung gibt (Versprechen unter dem Schaufenster, „So liefern wir“,
-   Fragen), samt den Links dorthin. Galerie und Pinnwand haben dafür keine Stile, dort weichen sie ganz.
+/* Nur in der Mischung: die zwei Wege unter der Überschrift im Schaufenster (Sortiment, So liefern wir).
+   Galerie und Pinnwand haben dafür keine Stile, dort weichen sie ganz.
    Ohne JavaScript gilt die Mischung, deshalb hängt das an den beiden anderen Namen. */
 html[data-design="galerie"] .nur-mischung, html[data-design="pinnwand"] .nur-mischung { display: none !important; }
 

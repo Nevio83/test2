@@ -4,7 +4,8 @@
  * wie ihre Pins es sind (die Höhe misst home.js, siehe pinnwand()). Oben die große Suche als Mitte der
  * Kopfleiste, darunter das Schaufenster als geöffneter Pin: Foto groß, daneben Name, Preis und Knöpfe,
  * darunter die anderen vier als kleine Vorschaubilder („Mehr davon“). Kategorien sind Pinnwände mit einer
- * Collage aus drei Fotos, der Tipp des Tages hängt als Foto mit Reißzwecke an der Wand, die Fakten als Zettel.
+ * Collage aus drei Fotos, der Tipp des Tages hängt als Foto mit Reißzwecke an der Wand, „So liefern wir“ als vier
+ * Zettel. Unter dem Schaufenster steht das Versprechen auf grauen Karten, die Fragen klappen als graue Karten auf.
  * Übernommen sind nur Prinzipien (Mauerwerk, Merken direkt am Pin, Collagen, kräftige Grundfarbe für den
  * Hauptschritt, runde Formen), kein Logo und kein Text einer fremden Marke.
  *
@@ -284,8 +285,8 @@ a { color: inherit; }
 }
 @keyframes pw-bild { from { opacity: 0; transform: scale(0.97); } }
 @keyframes pw-text { from { opacity: 0; transform: translateY(8px); } }
-.hero .trust-row { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 4px; font-size: 13px; font-weight: 600; }
-.trust-row li { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: var(--grau3); }
+/* Versand, Rückgabe und Zahlung nennt die Leiste direkt unter dem Schaufenster (.usp), ausführlicher */
+.hero .trust-row { display: none; }
 
 /* Handy: die Unterzeile weicht dem Foto, damit der Knopf über der Leiste unten steht */
 @media (max-width: 639.98px) {
@@ -339,6 +340,20 @@ a { color: inherit; }
   .reel-thumbs { grid-column: 1; grid-row: 1; align-self: start; z-index: 2; padding: 22px 28px 0; }
   .reel-thumb { width: 60px; height: 60px; }
 }
+
+/* Das Versprechen unter dem Schaufenster: graue Karten, das Zeichen in einem weißen Kreis.
+   Rand und Innenabstand mit zwei Klassen, sonst gewinnt ul.flach aus design-basis.css */
+.usp { padding-top: 22px; }
+.usp .usp-liste { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; max-width: 1180px; margin: 0 auto; padding: 0 var(--rand); }
+.usp-liste li { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 12px 18px 12px 12px; border-radius: 20px; background: var(--grau3); }
+.usp-liste i {
+  flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+  background: var(--weiss); color: var(--text); font-size: 18px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+.usp-liste p { min-width: 0; color: var(--text2); font-size: 14px; line-height: 1.35; }
+.usp-liste strong { display: block; color: var(--text); font-size: 16px; font-weight: 800; letter-spacing: -0.01em; }
+@media (min-width: 560px) { .usp .usp-liste { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+@media (min-width: 1100px) { .usp .usp-liste { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; } }
 
 /* ── Abschnitte ────────────────────────────────────────────── */
 .sec { padding: 40px 0; }
@@ -501,25 +516,48 @@ a { color: inherit; }
 .skel .img { border-radius: 18px; }
 .load-error { color: var(--text2); }
 
-/* Gut zu wissen: Zettel an der Wand */
-.sec-fakten { padding-top: 48px; }
-.sec-fakten .sec-title { margin-bottom: 26px; }
-.sec-fakten .stats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 14px; }
-@media (min-width: 760px) { .sec-fakten .stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; } }
-.stat-card {
-  position: relative; display: flex; flex-direction: column; gap: 8px; padding: 26px 18px 20px;
+/* So liefern wir: vier Zettel an der Wand, je mit Reißzwecke */
+.sec-ablauf { padding-top: 48px; }
+.sec-ablauf .sec-head { margin-bottom: 28px; }
+.ablauf { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px 16px; }
+@media (min-width: 560px) { .ablauf { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .ablauf { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; } }
+.ablauf li {
+  position: relative; display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 26px 20px 22px;
   border-radius: 6px 6px 22px 6px; background: var(--gelb); box-shadow: 0 10px 22px rgba(0, 0, 0, 0.08);
-  transform: rotate(-1.6deg);
+  transform: rotate(-1.4deg);
 }
-.stat-card:nth-child(2) { background: var(--minze); transform: rotate(1.2deg); }
-.stat-card:nth-child(3) { background: var(--himmel); transform: rotate(-0.8deg); }
-.stat-card:nth-child(4) { background: var(--rosa); transform: rotate(1.6deg); }
-.stat-card::before {
+.ablauf li:nth-child(2) { background: var(--minze); transform: rotate(1.1deg); }
+.ablauf li:nth-child(3) { background: var(--himmel); transform: rotate(-0.8deg); }
+.ablauf li:nth-child(4) { background: var(--rosa); transform: rotate(1.5deg); }
+.ablauf li::before {
   content: ''; position: absolute; top: -7px; left: calc(50% - 7px); width: 14px; height: 14px; border-radius: 50%;
   background: var(--rot); box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
 }
-.stat-num { font-size: clamp(36px, 7vw, 56px); font-weight: 800; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
-.stat-lbl { color: var(--text3); font-size: 15px; line-height: 1.35; }
+.ablauf-nr { font-size: 40px; font-weight: 800; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.ablauf h3 { font-size: 19px; font-weight: 800; line-height: 1.2; letter-spacing: -0.01em; }
+.ablauf p { color: var(--text3); font-size: 15px; line-height: 1.4; }
+.ablauf-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 26px; }
+
+/* Häufige Fragen: graue Karten, die geöffnete hebt sich weiß ab */
+.sec-fragen .sec-sub a { color: var(--text); font-weight: 700; text-underline-offset: 3px; }
+.faq { display: grid; gap: 8px; max-width: 860px; }
+.faq details { border-radius: 20px; background: var(--grau3); }
+.faq details[open] { background: var(--weiss); box-shadow: 0 2px 20px rgba(0, 0, 0, 0.1); }
+.faq summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px;
+  padding: 10px 12px 10px 20px; border-radius: 20px; font-size: 17px; font-weight: 700; line-height: 1.3;
+  list-style: none; cursor: pointer;
+}
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after {
+  content: '\F282'; flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+  background: var(--weiss); font: 400 16px/1 'bootstrap-icons'; transition: transform 200ms var(--weich);
+}
+.faq summary:hover::after { background: var(--grau2); }
+.faq details[open] summary::after { background: var(--grau); transform: rotate(180deg); }
+.faq details p { max-width: 64ch; padding: 0 20px 20px; color: var(--text3); font-size: 16px; line-height: 1.55; }
+.faq details a { color: var(--text); font-weight: 700; text-underline-offset: 3px; }
 
 /* Sortiment: Filter als bunte Pillen, je Kategorie eine Farbe */
 .filter-row { display: flex; flex-direction: column; gap: 12px; margin-bottom: 22px; }
@@ -706,7 +744,7 @@ a { color: inherit; }
 /* ── Auftritt beim Scrollen ────────────────────────────────── */
 @media screen and (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-    .sec-head, .cat-tile, .stat-card, .newsletter {
+    .sec-head, .cat-tile, .ablauf li, .newsletter {
       animation: pw-auftritt linear both;
       animation-timeline: view();
       animation-range: entry 0% entry 36%;
@@ -718,12 +756,12 @@ a { color: inherit; }
 @keyframes pw-auftritt { from { opacity: 0; transform: translateY(20px); } }
 @keyframes pw-einblenden { from { opacity: 0; } }
 /* Die Zettel behalten ihre Schräge, auch während sie auftauchen */
-.stat-card { animation-composition: add; }
+.ablauf li { animation-composition: add; }
 
 @media (prefers-contrast: more) {
   .pcard .stage::after, .recent-card .stage, .d-item .thumb { box-shadow: inset 0 0 0 1px var(--text); }
-  .reel, .newsletter { box-shadow: 0 0 0 2px var(--text); }
-  .chip, .sort-pill, .addbtn, .cta-line { box-shadow: inset 0 0 0 1px var(--text); }
+  .reel, .newsletter, .ablauf li { box-shadow: 0 0 0 2px var(--text); }
+  .chip, .sort-pill, .addbtn, .cta-line, .usp-liste li, .faq details, .faq details[open] { box-shadow: inset 0 0 0 1px var(--text); }
 }
 @media (prefers-reduced-motion: reduce) {
   .cta-btn:active, .addbtn:active, .deal-add:active, .drawer .checkout:active, .nl-form button:active, .cta-line:active,
