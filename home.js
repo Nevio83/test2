@@ -385,7 +385,7 @@
             (weg
               ? '<a class="addbtn addbtn-soldout" href="' + href + '">Benachrichtigen lassen</a>'
               : '<button class="addbtn" type="button" data-id="' + p.id + '" data-action="add">In den Warenkorb</button>') +
-            '<button class="eyebtn" type="button" data-id="' + p.id + '" data-action="qv" aria-label="Schnellansicht: ' + esc(p.name) + '"><i class="bi bi-eye" aria-hidden="true"></i></button>' +
+            '<button class="eyebtn" type="button" data-id="' + p.id + '" data-action="qv" aria-label="Schnellansicht: ' + esc(p.name) + '"><i class="bi bi-eye" aria-hidden="true"></i><span class="eye-txt">Schnellansicht</span></button>' +
           '</div>' +
         '</div>' +
       '</article>';
@@ -512,9 +512,10 @@
     el('catGrid').innerHTML = Object.keys(CAT_META).map(function (key) {
       var m = CAT_META[key];
       var items = products.filter(function (p) { return p.category === key; });
-      var rep = items.find(function (p) { return p.image; }) || items[0];
+      // Bis zu drei Bilder: Die Pinnwand zeigt eine Collage, die anderen Designs nur das erste.
+      var bilder = items.filter(function (p) { return p.image; }).slice(0, 3);
       return '<button class="cat-tile" type="button" data-cat="' + esc(key) + '" data-kat="' + katSlug(key) + '">' +
-        '<span class="img-wrap">' + (rep ? '<img ' + imgAttrs(rep.image) + ' alt="" loading="lazy">' : '') + '</span>' +
+        '<span class="img-wrap">' + bilder.map(function (p) { return '<img ' + imgAttrs(p.image) + ' alt="" loading="lazy">'; }).join('') + '</span>' +
         '<span class="info">' +
           '<span class="icon" aria-hidden="true"><i class="bi ' + m.icon + '"></i></span>' +
           '<span class="label">' + esc(m.label) + '</span>' +
@@ -560,7 +561,7 @@
           (weg
             ? '<a class="deal-add" href="' + href + '">Benachrichtigen lassen</a>'
             : '<button class="deal-add" id="dealAdd" type="button">In den Warenkorb</button>') +
-          '<button class="deal-eye" id="dealQv" type="button" aria-label="Schnellansicht: ' + esc(p.name) + '"><i class="bi bi-eye" aria-hidden="true"></i></button>' +
+          '<button class="deal-eye" id="dealQv" type="button" aria-label="Schnellansicht: ' + esc(p.name) + '"><i class="bi bi-eye" aria-hidden="true"></i><span class="eye-txt">Schnellansicht</span></button>' +
         '</div>' +
         '<p class="deal-note">' + esc(PROMO.sub) + '</p>' +
       '</div>';
@@ -573,11 +574,31 @@
     if (lastDay !== null && dealDay() !== lastDay) renderDeal();
   }
 
+  // ── Pinnwand: versetzte Kacheln (Masonry) ─────────────────
+  // Nur im Design „Pinnwand“. Dessen Raster hat 4 px hohe Zeilen
+  // (design-pinnwand.css), jede Karte belegt so viele, wie sie hoch ist, plus
+  // 16 px Abstand. Die Reihenfolge im Quelltext bleibt die der Sortierung,
+  // Tab und Vorleseprogramm gehen sie Zeile für Zeile durch. Ohne
+  // ResizeObserver bleibt es ein gleichmäßiges Raster.
+  var pinnBeobachter = document.documentElement.getAttribute('data-design') === 'pinnwand' && 'ResizeObserver' in window
+    ? new ResizeObserver(function (eintraege) {
+      eintraege.forEach(function (e) { e.target.style.gridRowEnd = 'span ' + Math.ceil((e.target.offsetHeight + 16) / 4); });
+    })
+    : null;
+  function pinnwand() {
+    if (!pinnBeobachter) return;
+    pinnBeobachter.disconnect(); // neu gezeichnete Raster: die alten Karten nicht weiter beobachten
+    ['bestGrid', 'allGrid'].forEach(function (id) {
+      Array.prototype.forEach.call(el(id).children, function (k) { pinnBeobachter.observe(k); });
+    });
+  }
+
   // ── Bestseller + Sortiment ────────────────────────────────
   function renderBestsellers() {
     var list = BEST_ORDER.map(byId).filter(Boolean);
     el('bestGrid').innerHTML = list.map(function (p, i) { return cardHTML(p, i, true); }).join('');
     updateWishUI();
+    pinnwand();
   }
 
   var SORTS = [
@@ -641,6 +662,7 @@
     el('gridCount').textContent = list.length + (list.length === 1 ? ' Produkt' : ' Produkte');
     el('allGrid').innerHTML = list.map(function (p, i) { return cardHTML(p, i); }).join('');
     updateWishUI();
+    pinnwand();
   }
 
   // ── Suche ─────────────────────────────────────────────────

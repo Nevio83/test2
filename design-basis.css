@@ -28,6 +28,12 @@ ul.flach, .flach { list-style: none; margin: 0; padding: 0; }
    an einem Inline-Element vergrößert die Trefferfläche auf 44 px, ohne die Zeile zu verschieben. */
 .reel-name a, .deal-name a { padding-block: 9px; }
 
+/* Was nur einzelne Designs zeigen: den Text „Schnellansicht“ im Augen-Knopf (Galerie) und das zweite
+   und dritte Bild einer Kategorie (Collage der Pinnwand). Die Bilder tragen loading="lazy", versteckt
+   lädt der Browser sie deshalb gar nicht. */
+.eyebtn .eye-txt, .deal-eye .eye-txt { display: none; }
+.cat-tile .img-wrap img + img { display: none; }
+
 /* Fokus als Rückfall – die Designs setzen ihre eigene Farbe */
 :focus-visible { outline: 2px solid var(--m-fokus, currentColor); outline-offset: 2px; }
 

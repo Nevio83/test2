@@ -1,10 +1,12 @@
 /**
- * design-wahl.js — Testansicht für die sechs Design-Richtungen (Rebrand 12/2026)
+ * design-wahl.js — Testansicht für die drei Design-Richtungen (Rebrand 12/2026)
  *
  * Wählt das Stylesheet, bevor die Seite zum ersten Mal gezeichnet wird:
- *   ?design=schaufenster | feed | kariert | datenblatt | katalog | buehne
- * Die Wahl gilt für diesen Tab (sessionStorage). So lassen sich die Designs in
- * mehreren Tabs nebeneinander vergleichen. Ohne Wahl gilt Schaufenster.
+ *   ?design=mischung | galerie | pinnwand
+ * Mischung: Schaufenster und Feed als geteilte Seite. Galerie: nach Apple.
+ * Pinnwand: nach Pinterest. Die Wahl gilt für diesen Tab (sessionStorage).
+ * So lassen sich die Designs in mehreren Tabs nebeneinander vergleichen.
+ * Ohne Wahl gilt Mischung.
  *
  * Warum document.write: Ein so geschriebenes <link> hält das Zeichnen an wie
  * ein <link> im HTML. Die Seite blitzt also nicht kurz im falschen Design auf.
@@ -17,12 +19,9 @@
   'use strict';
 
   var DESIGNS = [
-    { key: 'schaufenster', name: 'Schaufenster', datei: 'design-schaufenster.css', farbe: '#ffffff' },
-    { key: 'feed', name: 'Feed', datei: 'design-feed.css', farbe: '#0e0f12' },
-    { key: 'kariert', name: 'Kariert', datei: 'design-kariert.css', farbe: '#ffffff' },
-    { key: 'datenblatt', name: 'Datenblatt', datei: 'design-datenblatt.css', farbe: '#e9eef3' },
-    { key: 'katalog', name: 'Katalog', datei: 'design-katalog.css', farbe: '#eaf1e2' },
-    { key: 'buehne', name: 'Bühne', datei: 'design-buehne.css', farbe: '#000000' }
+    { key: 'mischung', name: 'Mischung', datei: 'design-mischung.css', farbe: '#0c0d10' },
+    { key: 'galerie', name: 'Galerie (nach Apple)', datei: 'design-galerie.css', farbe: '#f5f5f7' },
+    { key: 'pinnwand', name: 'Pinnwand (nach Pinterest)', datei: 'design-pinnwand.css', farbe: '#ffffff' }
   ];
   var SPEICHER = 'maios-design';
 
@@ -54,7 +53,9 @@
     nav.setAttribute('aria-label', 'Design wählen (Testansicht)');
     var auf = document.createElement('details');
     var titel = document.createElement('summary');
-    titel.textContent = 'Design: ' + wahl.name;
+    // Im Knopf nur der Name, die Herkunft steht in der Liste. Mit „(nach Pinterest)“ war er 269 px breit und lag
+    // bei 1920 px über der ersten Kategorie-Kachel.
+    titel.textContent = 'Design: ' + wahl.name.split(' (')[0];
     auf.appendChild(titel);
     var liste = document.createElement('ul');
     DESIGNS.forEach(function (d) {

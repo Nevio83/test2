@@ -6,7 +6,59 @@ tags: [maios, entscheidungen]
 Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in der es umgesetzt ist.
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
+## 2026-12-05
+- **Schwebende Knöpfe verdecken den Tipp des Tages nicht mehr.** Mit dem neuen Produkt des Tages (Name in zwei Zeilen)
+  lagen in der Mischung bei 1280 × 720 und 1366 × 768 „In den Warenkorb“ und die Schnellansicht unter Kontakt- und
+  Cookie-Knopf. In der geteilten Seite steht das Foto jetzt rechts, wo diese Knöpfe sitzen, Text und Knöpfe links –
+  egal wie lang der Name ist ([[design-mischung.css]]). Der Design-Knopf zeigt nur noch den kurzen Namen
+  („Design: Pinnwand“, 165 statt 269 px, [[design-wahl.js]]); mit „(nach Pinterest)“ lag er bei 1920 × 1080 über der
+  ersten Kategorie-Kachel. Die vollen Namen stehen weiter in der Liste.
+
 ## 2026-12-04
+- **Startseite neu in drei Designs statt sechs** (Nevio: „mach alles nochmal weg … mach 3 aussehen 1 ist die mischung
+  und 2 ist apple design 3 irgendein design aus dem repo … komplett unterschiedlich auch von den anordnungen“):
+  [[design-wahl.js]] kennt nur noch `mischung` (Standard), `galerie` und `pinnwand`. Die sechs Designs von gestern und
+  heute früh (Schaufenster, Feed, Kariert, Datenblatt, Katalog, Bühne) sind aus der Auswahl; ihre CSS-Dateien liegen noch
+  im Ordner, gelöscht wird erst nach Nevios Ja.
+  - **Mischung** ([[design-mischung.css]]): Schaufenster trifft Feed. Am Handy eine Story-Karte mit Balken, Kategorien als
+    Story-Kreise, der Tipp des Tages als angehefteter Beitrag, Highlights als dunkles Regal zum Wischen. Am Rechner ab
+    1280 × 700 eine geteilte Seite: links bleibt die Bühne stehen (43 %), rechts läuft der Feed. Schwarz, Papier und
+    Zitronengelb als einzige Akzentfarbe; Gabarito, Manrope, Chivo Mono.
+  - **Galerie** ([[design-galerie.css]], Prinzipien von Apple): hellgrau und zentriert, weiße Kacheln mit großem Radius,
+    Text über dem Bild, Punkte statt Balken, Kategorien als Reihe weißer Quadrate, Tipp des Tages und Newsletter als
+    schwarze Bänder, Highlights als Karussell bis an den Rand, Fakten als große Zahlen, Glas nur in der Kopfleiste. Blau
+    für Links, Inter.
+  - **Pinnwand** ([[design-pinnwand.css]], Prinzipien von Pinterest): weiß, große Suche in der Kopfleiste, das Karussell
+    als Nahaufnahme-Karte mit Vorschaubildern, Kategorien als Collage aus drei Fotos, der Tipp des Tages schief
+    angeheftet, das Sortiment als versetztes Raster (Masonry), „Merken“ als Knopf auf jedem Foto, Fakten als Notizzettel.
+    Rot als Akzent, Figtree.
+  - Gemeinsam: ein Markup. [[home.js]] liefert bis zu drei Bilder je Kategorie und den Text „Schnellansicht“ im
+    Augen-Knopf, [[design-basis.css]] blendet beides aus, wo ein Design es nicht zeigt (die Bilder laden dann gar nicht,
+    sie tragen `loading="lazy"`). Die Höhe der Pinnwand-Karten misst `home.js` nur in der Pinnwand (ResizeObserver,
+    Raster aus 4 px hohen Zeilen); Tab und Vorleseprogramm folgen weiter der Sortierung. Keine Marke nachgebaut, keine
+    neue Schrift, kein neues Paket. Besley, Libre Franklin und Chivo nutzt seitdem kein Design mehr.
+- Geprüft in 13 Größen (280 × 640, 360 × 640, 375 × 667, 390 × 844, 430 × 932, 600 × 844, 768 × 1024, 820 × 1180,
+  1024 × 768, 1280 × 720, 1366 × 768, 1440 × 900, 1920 × 1080): keine Überbreite, alle Tippflächen ab 44 px, kein Text
+  unter 4,5:1, Funktionstest 28 von 28 je Design; Kontakt-, Cookie-Knopf und Design-Auswahl verdecken nichts. Der
+  Kaufknopf im Karussell ist für **alle fünf** Produkte gemessen, nicht nur für das erste (Namen und Kurztexte sind
+  verschieden lang): am Handy überall über der Leiste, am Rechner frei von den schwebenden Knöpfen. Dafür entfallen am
+  Handy Unterzeile bzw. Kurztext, Platte und Foto passen sich der Bildschirmhöhe an, und in der Pinnwand stehen die
+  Vorschaubilder ab 900 px oben links auf dem Foto. Lint, `npm test` (676 grün, 6 übersprungen) und
+  `seo-strukturdaten.js --pruefen` (80 aktuell) grün. Die eine 404 in der Konsole der unsichtbaren Prüf-Chromes kommt
+  nicht von den Designs: Im echten Browser lädt die Seite samt aller 100 Bilder ohne Fehler.
+- **Kein Produktname bricht mehr mitten im Wort um** (vorher z. B. „Fensterputzrobo|ter“, „Nackenmassageger|ät“,
+  „Bewegungsmeld|er“, ohne Strich). Chrome unter Windows trennt Deutsch nicht (`hyphens: auto` wirkt dort nicht), dann
+  zerlegt `overflow-wrap: anywhere` das Wort; Handys setzen einen Trennstrich. Die Namensgrößen in Sortiment,
+  Highlights, Karussell und Tipp des Tages sind jetzt so gewählt, dass das breiteste Wort **aller 61 Namen**
+  („Nackenmassagegerät“) in jede Fläche passt, denn der Tipp des Tages wechselt täglich. Wo es schon passte, blieb die
+  Größe. Dazu: Mischung unter 360 px einspaltig wie ein Feed, Galerie-Highlights mit dem Namen unter dem Herz statt
+  daneben, gekappte Namen (Pinnwand, Karussell am kurzen Handy) mit `text-wrap: pretty` statt `balance` – beides
+  zusammen mit der Zeilenkappung stellte in Chrome „Solar-“ allein in die erste Zeile. Prüfwerkzeug lokal:
+  `.claude/rebrand-werkzeug/woerter.mjs`.
+- Offen: Auf sehr kleinen Handys (320 × 568, iPhone SE der 1. Generation) liegt der Kaufknopf im Karussell in allen
+  drei Designs unter der Leiste (Mischung 34 px, Galerie 6 px, Pinnwand 1 px), man muss ein Stück scrollen. Im
+  Pinnwand-Sortiment bei 280 px (Galaxy Fold außen) passt „Nackenmassagegerät“ nur in 11-px-Schrift, dort trennt das
+  Handy das Wort.
 - **Handy-Knopfzeile aus Bühne in die anderen fünf Designs übertragen** (Nevio: „Ja, übertragen“):
   [[design-schaufenster.css]], [[design-feed.css]], [[design-kariert.css]], [[design-datenblatt.css]],
   [[design-katalog.css]]. Kaufknopf und „Details“ stehen am Handy in einer Zeile, der Knopf nimmt den Rest der Breite.
