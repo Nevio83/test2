@@ -18,7 +18,8 @@
   var REEL_IDS = [83, 100, 82, 109, 93];
   var BEST_ORDER = [83, 100, 82, 61, 56, 110, 92, 87];
   var DEAL_POOL = [83, 100, 82, 109, 93, 61, 56, 91, 92, 114];
-  var REEL_SECS = 5;
+  // 7 s je Produkt: Name, Beschreibung und Preis wollen gelesen werden (Baymard: langsam drehen, 5–7 s).
+  var REEL_SECS = 7;
   // Kennzahlen der Stats-Sektion. Nur, was nachpruefbar stimmt: keine
   // Kundenzahl und keine Durchschnittsbewertung — die standen hier frei
   // erfunden (2.400+ Kunden, 4,8 Sterne), bevor es die erste Bestellung gab.
@@ -424,7 +425,7 @@
         '<img src="' + thumbUrl(tp.image) + '" alt="" loading="lazy"><span class="bar" aria-hidden="true"></span></button>';
     }).join('');
     box.querySelectorAll('[data-scene]').forEach(function (b) {
-      b.addEventListener('click', function () { goScene(Number(b.getAttribute('data-scene'))); });
+      b.addEventListener('click', function () { selbstGeblaettert(Number(b.getAttribute('data-scene'))); });
     });
   }
   function renderReel() {
@@ -473,6 +474,12 @@
     renderReel();
     reelStatus();
   }
+  // Wer selbst blättert, behält die Kontrolle: Danach dreht das Karussell nicht mehr von selbst weiter
+  // (Baymard: Auto-Rotation nach jedem Eingriff dauerhaft beenden). „Abspielen“ startet es wieder.
+  function selbstGeblaettert(i) {
+    reelPaused = true;
+    goScene(i);
+  }
   function reelStop() {
     if (!reelTimer) return;
     clearTimeout(reelTimer);
@@ -493,8 +500,8 @@
   function bindReel() {
     var r = el('reel');
     r.style.setProperty('--reel-secs', REEL_SECS + 's');
-    el('reelPrev').addEventListener('click', function () { goScene(scene - 1); });
-    el('reelNext').addEventListener('click', function () { goScene(scene + 1); });
+    el('reelPrev').addEventListener('click', function () { selbstGeblaettert(scene - 1); });
+    el('reelNext').addEventListener('click', function () { selbstGeblaettert(scene + 1); });
     el('reelPause').addEventListener('click', function () { reelPaused = !reelPaused; reelStatus(); });
     r.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') { reelHover = true; reelStatus(); } });
     r.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') { reelHover = false; reelStatus(); } });

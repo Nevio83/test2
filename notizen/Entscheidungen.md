@@ -7,6 +7,29 @@ Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in d
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
 ## 2026-12-05
+- **Mischung: am Rechner keine feste Bühne mehr, dazu Versprechen, „So liefern wir“ und Fragen** (Nevio: „mach das
+  anders … das das highlight nicht fest an der seite ist … lass dir neue sachen einfallen … wie eine professionelle
+  website mit USP“). Ab 1024 px läuft die Seite normal: oben die dunkle Bühne über die ganze Breite, links die
+  Überschrift mit zwei Wegen („Sortiment ansehen“, „So liefern wir“), rechts die Story-Karte. Die geteilte Seite mit
+  stehender Bühne links ist weg und mit ihr das Foto rechts im Tipp des Tages (Eintrag weiter unten). Die Highlights
+  stehen am Rechner als Raster 4 × 2 auf einem dunklen Band statt als Reihe, die am Rand abreißt
+  ([[design-mischung.css]]). Neu und nur in der Mischung (Klasse `.nur-mischung`, in Galerie und Pinnwand ausgeblendet
+  über [[design-basis.css]], Markup in [[index.html]]):
+  - eine Leiste mit dem Versprechen direkt unter der Bühne: Versand aus Deutschland in 3–8 Werktagen, versandkostenfrei
+    nach DE, FR, IT, ES und IE, 30 Tage Rückgabe, Karte oder Klarna,
+  - „So liefern wir“ in vier Schritten (Bestellen, verschickt aus Deutschland, in 3–8 Werktagen da, 30 Tage Rückgabe),
+    Angaben aus [[infos/versand.html]] und [[infos/retouren.html]],
+  - „Häufige Fragen“ mit sechs Antworten zum Aufklappen (`<details>`, ohne Skript): Lieferzeit, Versandkosten, Zahlung,
+    Rückgabe, Sendungsverfolgung, „Endpreis, keine MwSt.“,
+  - „Gut zu wissen“ entfällt in der Mischung, dieselben Angaben stehen jetzt in Leiste und Ablauf.
+
+  Bewusst nicht als Versprechen: „keine versteckten Kosten“ und gesetzliche Rechte (Werbung mit
+  Selbstverständlichkeiten). In allen drei Designs ([[home.js]]) dreht das Karussell 7 statt 5 s je Produkt und bleibt
+  stehen, sobald jemand selbst blättert; „Abspielen“ startet es wieder. Die Story-Karte ist bei jedem Produkt gleich
+  hoch, die Seite darunter springt beim Weiterdrehen nicht. Grundlage: Baymard (Startseite, Karussell), die Fallstudie
+  von Conversion Rate Experts zu Green Building Supply und die Prinzipien aus den DESIGN.md von Shopify, Meta und Ramp
+  (VoltAgent/awesome-design-md). Geprüft: 19 Größen ohne Befund, Funktionstest 28/28, schwebende Knöpfe verdecken
+  nichts, 682 Tests (676 grün, 6 ohne Datenbank übersprungen).
 - **Kaufknopf auch auf sehr kurzen Handys über der Leiste.** Unter 620 px Höhe (iPhone SE der 1. Generation, Browser in
   TikTok oder Instagram mit eigenen Leisten) entfällt im Handy-Aufbau der Rabatt-Hinweis ganz oben; der
   Newsletter-Abschnitt weiter unten nennt denselben Rabatt ([[design-basis.css]]). Bei 320 × 568 steht der Knopf jetzt

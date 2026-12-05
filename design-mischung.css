@@ -1,13 +1,14 @@
 /* design-mischung.css — Startseite im Design „Mischung“ (Rebrand 12/2026).
  *
  * Schaufenster trifft Feed, diesmal im Aufbau und nicht nur in der Farbe.
- * Am Rechner ist die Seite geteilt: Links steht das Schaufenster als dunkle
- * Bühne still, das Produkt auf einer weißen Platte, darüber Story-Balken.
- * Rechts läuft der Feed: Kategorien als Story-Kreise, der Tipp des Tages als
- * angehefteter Beitrag, die Highlights als Reihe dunkler Reels zum Wischen,
- * das Sortiment als Entdecken-Raster mit mitlaufender Filterleiste und der
- * Newsletter als Karte. Am Handy steht alles untereinander, das Schaufenster
- * als Story-Karte mit den Knöpfen auf dem Foto.
+ * Oben das Schaufenster als dunkle Bühne: am Rechner links das Versprechen
+ * mit zwei Wegen, rechts die Story-Karte (Produkt auf weißer Platte, darüber
+ * Story-Balken), am Handy die Story-Karte mit den Knöpfen auf dem Foto.
+ * Darunter die Leiste mit Versand, Rückgabe und Zahlung, dann der Feed:
+ * Kategorien als Story-Kreise, der Tipp des Tages als angehefteter Beitrag,
+ * die Highlights auf einem dunklen Band, „So liefern wir“ in vier Schritten,
+ * das Sortiment als Entdecken-Raster, häufige Fragen zum Aufklappen und der
+ * Newsletter als Karte.
  *
  * Farbe: Nacht und Papier, dazu eine Signalfarbe (Zitrone). Regel: Die Pille
  * ist das Gegenteil ihrer Fläche. Auf Dunkel Zitrone mit schwarzer Schrift,
@@ -310,9 +311,11 @@ a { color: inherit; }
 }
 @keyframes mi-platte { from { opacity: 0; transform: scale(0.96); } }
 @keyframes mi-text { from { opacity: 0; transform: translateY(10px); } }
-.hero .trust-row { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--hell2); font-size: 13px; }
-.trust-row li { display: flex; align-items: center; gap: 8px; }
-.trust-row i { color: var(--zitrone); }
+/* Versand, Rückgabe und Zahlung nennt die Leiste direkt unter der Bühne (.usp), ausführlicher und auf Weiß */
+.hero .trust-row { display: none; }
+/* Die zwei Wege (Sortiment, So liefern wir) erst am Rechner: am Handy und Tablet bliebe sonst der
+   Kaufknopf im Karussell nicht über der Leiste unten */
+.hero-ctas { display: none; }
 
 /* Handy: Beschreibung und Unterzeile weichen, damit Platte, Name, Preis und Knopf bei allen fünf Produkten auf den
    ersten Bildschirm passen. „Versand aus Deutschland“ steht darüber, die Lieferzeit am Produkt. */
@@ -371,6 +374,27 @@ a { color: inherit; }
    Kontakt- und Cookie-Knopf rutschen. Die Platte wird dort breiter als hoch, das Foto bleibt ganz zu sehen. */
 @media (min-width: 640px) and (max-height: 900px) {
   .reel-stage { max-height: 44vh; }
+}
+
+/* ── Versprechen: die Leiste direkt unter der Bühne ────────── */
+.usp { background: var(--weiss); box-shadow: 0 1px 0 var(--haar); }
+/* „.usp“ davor, weil ul.flach (design-basis.css) Rand und Innenabstand sonst auf 0 setzt */
+.usp .usp-liste {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px;
+  max-width: 1120px; margin: 0 auto; padding: 4px var(--rand);
+}
+.usp-liste li { display: flex; align-items: flex-start; gap: 10px; min-width: 0; padding: 12px 0; }
+.usp-liste li:nth-child(n+3) { border-top: 1px solid var(--haar); }
+/* Pille auf Hell: Schwarz mit Zitrone */
+.usp-liste i {
+  flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
+  background: var(--tinte); color: var(--zitrone); font-size: 16px;
+}
+.usp-liste p { color: var(--text2); font-size: 13px; line-height: 1.35; }
+.usp-liste strong { display: block; color: var(--tinte); font: 700 14px/1.25 var(--schrift); }
+@media (max-width: 359.98px) {
+  .usp .usp-liste { grid-template-columns: minmax(0, 1fr); }
+  .usp-liste li + li { border-top: 1px solid var(--haar); }
 }
 
 /* ── Abschnitte des Feeds ──────────────────────────────────── */
@@ -468,8 +492,10 @@ a { color: inherit; }
   .deal-note { align-self: end; }
 }
 
-/* Highlights: Reihe dunkler Reels zum Wischen */
-.sec-best { position: relative; isolation: isolate; color: var(--tinte); }
+/* Highlights: Reihe dunkler Reels zum Wischen, auf einem dunklen Band (Wechsel Hell und Dunkel wie die Bühne) */
+.sec-best { position: relative; isolation: isolate; padding: 48px 0 40px; background: var(--nacht); color: var(--hell); color-scheme: dark; }
+.sec-best .sec-eyebrow, .sec-best .sec-sub { color: var(--hell2); }
+.sec-best .pcard { box-shadow: 0 0 0 1px var(--haar-hell); }
 #bestGrid {
   display: grid; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(232px, 74%); gap: 12px;
   overflow-x: auto; margin: -6px calc(var(--rand) * -1); padding: 6px var(--rand) 14px; scroll-padding: 0 var(--rand);
@@ -563,17 +589,42 @@ a { color: inherit; }
 .skel .img { border-radius: 18px; }
 .load-error { color: var(--text2); }
 
-/* Fakten: eine Statuszeile */
-.sec-fakten .sec-title { font-size: 20px; letter-spacing: -0.015em; }
-.sec-fakten .stats-grid {
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; margin-top: 14px; overflow: hidden;
-  border-radius: 24px; background: var(--haar); box-shadow: 0 0 0 1px var(--haar);
+/* „Gut zu wissen“ entfällt: dieselben Zahlen stehen in der Leiste unter der Bühne und in „So liefern wir“ */
+.sec-fakten { display: none; }
+
+/* So liefern wir: vier Schritte, am Rechner als Weg mit gestrichelter Linie */
+.sec-ablauf { padding-top: 48px; }
+.ablauf { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.ablauf li {
+  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'nr titel' 'nr text';
+  align-content: start; gap: 4px 14px; padding: 18px; border-radius: 24px; background: var(--weiss);
 }
-.stat-card { display: flex; flex-direction: column; gap: 6px; padding: 18px; background: var(--weiss); }
-.stat-num { font: 800 clamp(32px, 6vw, 46px)/1 var(--anzeige); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
-.stat-num::after { content: ''; display: block; width: 26px; height: 5px; margin-top: 10px; border-radius: 3px; background: var(--zitrone); box-shadow: inset 0 0 0 1px rgba(17, 18, 20, 0.2); }
-.stat-lbl { color: var(--text2); font-size: 14px; line-height: 1.35; }
-@media (min-width: 760px) { .sec-fakten .stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.ablauf-nr {
+  grid-area: nr; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+  background: var(--tinte); color: var(--zitrone); font: 500 13px/1 var(--mono); font-variant-numeric: tabular-nums;
+}
+.ablauf h3 { grid-area: titel; align-self: center; font-size: 20px; line-height: 1.15; letter-spacing: -0.015em; }
+.ablauf p { grid-area: text; color: var(--text2); font-size: 15px; line-height: 1.5; }
+.ablauf-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+@media (min-width: 760px) { .ablauf { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } }
+
+/* Häufige Fragen: aufklappbar, ohne Skript */
+.sec-fragen { padding-bottom: 48px; }
+.sec-fragen .sec-sub a { font-weight: 700; text-underline-offset: 3px; }
+.faq { padding: 2px 18px; border-radius: 24px; background: var(--weiss); }
+.faq details + details { border-top: 1px solid var(--haar); }
+.faq summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; padding: 12px 0;
+  font: 700 17px/1.3 var(--schrift); list-style: none; cursor: pointer;
+}
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after {
+  content: '+'; flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
+  background: var(--papier); font: 500 24px/1 var(--anzeige); transition: transform 220ms var(--kurve);
+}
+.faq details[open] summary::after { transform: rotate(45deg); background: var(--tinte); color: var(--zitrone); }
+.faq details p { max-width: 64ch; padding: 0 0 18px; color: var(--text2); font-size: 15px; line-height: 1.6; }
+.faq details a { color: var(--tinte); font-weight: 700; text-underline-offset: 3px; }
 
 /* Sortiment: Entdecken-Raster mit mitlaufender Filterleiste */
 .filter-row {
@@ -779,73 +830,99 @@ body:has(.nav.nav-hidden) .filter-row { top: 0; }
 }
 .toast i { color: var(--zitrone); }
 
-/* ── Am Rechner: geteilte Seite ──────────────────────────────
-   Erst ab 1280 px Breite und 700 px Höhe: darunter wäre die Platte auf der stillstehenden Bühne kleiner als
-   ein Foto in der Liste. Dann bleibt es beim Aufbau untereinander. */
-@media (min-width: 1280px) and (min-height: 700px) {
+/* ── Am Rechner: das Schaufenster als Bühne über die ganze Breite ──
+   Bis 05.12. stand die Bühne links fest, nur der Feed rechts lief (geteilte Seite). Jetzt läuft die ganze
+   Seite: links das Versprechen mit zwei Wegen (Sortiment, So liefern wir), rechts die Story-Karte, darunter
+   die Leiste mit Versand, Rückgabe und Zahlung. Die Platte wächst mit der Fensterhöhe, so passen bei
+   1280 × 720 Kaufknopf und der Anfang der Leiste auf den ersten Bildschirm. */
+@media (min-width: 1024px) {
   :root { --rand: 32px; --kopf: 64px; }
-  /* Die Kopfleiste bleibt stehen: Bühne und Feed hängen an ihr */
+  /* Die Kopfleiste bleibt stehen: Suche und Warenkorb sind immer erreichbar */
   .nav.nav-hidden { transform: none; }
-  main#inhalt { display: grid; grid-template-columns: minmax(0, 43fr) minmax(0, 57fr); }
-  main#inhalt > * { grid-column: 2; min-width: 0; }
-  main#inhalt > .hero { grid-column: 1; grid-row: 1 / span 8; }
   .hero-inner {
-    /* abzüglich der Ankündigung (45 px): beim ersten Aufruf steht sie noch über der Kopfleiste */
-    position: sticky; top: var(--kopf); height: calc(100vh - var(--kopf) - 45px); height: calc(100dvh - var(--kopf) - 45px);
-    max-width: none; margin: 0; padding: 20px 32px 24px; gap: 14px;
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 480px); align-items: center;
+    column-gap: clamp(40px, 5vw, 80px); padding-top: clamp(24px, 4.5vh, 56px); padding-bottom: clamp(32px, 5.5vh, 64px);
   }
-  /* Versand, Rückgabe und Zahlung nennt der Feed in „Gut zu wissen“, hier bekommt die Platte den Platz */
-  .hero .trust-row { display: none; }
-  .hero-title { font-size: clamp(28px, 2.3vw, 40px); }
-  .hero-title > span { font-size: 15px; }
-  /* Balken, Zähler und Knöpfe in einer Zeile wie über einem Video */
-  .reel {
-    flex: 1 1 auto; min-height: 0; padding: 10px 14px 18px; gap: 4px 12px;
-    grid-template-columns: minmax(0, 1fr) auto auto; grid-template-rows: auto minmax(0, 1fr);
-    grid-template-areas: 'balken zahl knoepfe' 'folie folie folie';
-  }
-  .reel-live { display: none; }
-  /* Die Lücke zwischen den Balken zeichnet der Balken selbst, die Tippfläche reicht bis zum Nachbarn */
+  .hero-head { min-width: 0; }
+  .hero .overline { margin-bottom: 18px; }
+  .hero-title { font-size: clamp(46px, 4.8vw, 72px); line-height: 0.98; letter-spacing: -0.035em; }
+  .hero-title > span { max-width: 30ch; margin-top: 20px; font-size: clamp(18px, 1.5vw, 21px); }
+  .hero-title [data-stat] { color: var(--zitrone); font-weight: 700; }
+  .hero-ctas { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
+  .hero-ctas .cta-btn, .hero-ctas .cta-line { min-height: 52px; padding: 0 26px; }
+
+  /* Story-Karte: Balken und Knöpfe in einer Zeile wie über einem Video, darunter Platte, Name, Preis und Knöpfe.
+     Fünf Balken brauchen je 44 px Tippfläche, deshalb weicht der Zähler; vorgelesen wird „1 von 5“ an der Folie. */
+  .reel { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'balken knoepfe' 'folie folie'; gap: 4px 12px; padding: 10px 14px 18px; }
+  .reel-live, .reel-counter { display: none; }
   .reel-thumbs { gap: 0; padding: 0; }
   .reel-thumb .bar { left: 2px; right: 2px; }
-  .reel-body { min-height: 0; }
-  .reel-slide { height: 100%; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 16px; padding-top: 4px; }
-  .reel-stage { height: 100%; min-height: 0; max-height: none; aspect-ratio: auto; padding: 14px; border-radius: 24px; }
-  /* Lieferzeit oben rechts neben der Kategorie, darunter Name, ganz unten Preis und Knöpfe in einer Zeile */
-  .reel-text { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'tag lz' 'name name' 'desc desc' 'preis knoepfe'; gap: 6px 16px; }
-  .reel-tagline { grid-area: tag; }
-  .reel-name { grid-area: name; font-size: clamp(24px, 2vw, 32px); text-wrap: pretty; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .reel-slide { grid-template-columns: minmax(0, 1fr); gap: 16px; padding-top: 4px; }
+  .reel-stage {
+    height: clamp(250px, 100vh - 430px, 420px); height: clamp(250px, 100svh - 430px, 420px);
+    aspect-ratio: auto; max-height: none; padding: 14px; border-radius: 24px;
+  }
+  .reel-text { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'tag lz' 'name name' 'preis knoepfe'; gap: 6px 16px; }
+  /* Kategorie in einer Zeile und Platz für zwei Zeilen Namen: Die Karte ist bei jedem Produkt gleich hoch, beim
+     Weiterdrehen springt die Seite darunter nicht */
+  .reel-tagline { grid-area: tag; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .reel-lz { grid-area: lz; align-self: center; }
+  .reel-name { grid-area: name; min-height: 2.08em; font-size: clamp(24px, 2vw, 30px); text-wrap: pretty; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .reel-desc { grid-area: desc; display: none; }
-  /* Der Feed ist hier schmaler: bis etwa 1340 px Breite wird der Tipp des Tages etwas kleiner */
-  .deal-name { font-size: min(34px, 2.6vw - 2px); }
   .reel-priceline { display: contents; }
   .reel-price { grid-area: preis; align-self: center; font-size: 28px; }
-  .reel-lz { grid-area: lz; align-self: center; }
   .reel-ctas { grid-area: knoepfe; align-self: center; flex-wrap: nowrap; margin: 0; }
-  .wrap { max-width: 1040px; }
-  .newsletter { margin: 0 var(--rand); }
-  .footer .wrap { max-width: 1440px; }
-  /* Die Bühne links steht still: was dort schwebte, läge dauerhaft über Knopf und Text.
-     Cookie-Knopf und Design-Auswahl rücken über den Kontakt-Knopf rechts, wo der Feed darunter durchläuft. */
-  html[data-design] .maios-cc-reopen { left: auto; right: 16px; bottom: 72px; }
-  .design-wahl { left: auto; right: 16px; bottom: 128px; }
-  .design-wahl ul { left: auto; right: 0; }
-  /* Darum steht im Tipp des Tages das Foto rechts unter diesen Knöpfen, Text und Knöpfe links. Sonst lagen
-     „In den Warenkorb“ und die Schnellansicht bei 1280 × 720 unter dem Kontakt-Knopf, je nach Länge des Namens. */
+
+  /* Versprechen in einer Zeile, durch Haarlinien getrennt */
+  .usp .usp-liste { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 0; padding: 0 var(--rand); }
+  .usp-liste li { align-items: center; gap: 12px; padding: 20px 16px; }
+  .usp-liste li:nth-child(n+3) { border-top: 0; }
+  .usp-liste li + li { border-left: 1px solid var(--haar); }
+  .usp-liste li:first-child { padding-left: 0; }
+  .usp-liste i { width: 40px; height: 40px; font-size: 18px; }
+  .usp-liste strong { font-size: 15px; }
+
+  .sec { padding: 64px 0; }
+  /* Kategorien: Überschrift links, die vier Kreise rechts daneben */
+  .sec-kat { padding: 48px 0 8px; }
+  .sec-kat .wrap { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 40px; }
+  .sec-kat .sec-head { display: block; margin: 0; }
+  .sec-kat .sec-title { font-size: 30px; letter-spacing: -0.025em; }
+  .sec-kat .sec-sub { margin-top: 8px; font-size: 15px; }
+  .cat-grid { grid-auto-columns: 136px; gap: 24px; overflow: visible; margin: 0; padding: 0; }
+  .cat-tile .img-wrap { width: 124px; height: 124px; }
+  .cat-tile .label { font-size: 16px; }
+  .sec-deal { padding-top: 40px; }
+  /* Tipp des Tages: Foto links, höchstens 440 px breit, Text rechts */
   @container (min-width: 600px) {
-    .deal-panel { grid-template-areas: 'live live' 'name stage' 'desc stage' 'price stage' 'ctas stage' 'note stage'; }
+    .deal-panel { grid-template-columns: minmax(0, 440px) minmax(0, 1fr); gap: 0 40px; padding: 22px; }
+    .deal-ctas { max-width: 440px; }
   }
+  /* Highlights: alle acht auf einen Blick statt einer Reihe, die am Rand abreißt */
+  .sec-best { padding: 72px 0 64px; }
+  .sec-best .sec-head { margin-bottom: 28px; }
+  #bestGrid {
+    grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-columns: auto; gap: 16px;
+    overflow: visible; margin: 0; padding: 0; scroll-snap-type: none;
+  }
+  /* So liefern wir: vier Schritte nebeneinander, die gestrichelte Linie ist der Weg des Pakets */
+  .ablauf { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ablauf li { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'nr' 'titel' 'text'; gap: 10px; padding: 24px 22px 26px; }
+  .ablauf h3 { align-self: start; margin-top: 8px; }
+  .ablauf li:not(:last-child)::after {
+    content: ''; position: absolute; top: 45px; left: 76px; right: -15px;
+    border-top: 2px dashed rgba(17, 18, 20, 0.22); pointer-events: none;
+  }
+  /* Fragen: Überschrift links, Antworten rechts */
+  .sec-fragen .wrap { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 56px; align-items: start; }
+  .sec-fragen .sec-head { margin: 0; padding-top: 10px; }
+  .faq { padding: 4px 28px; }
 }
-/* Bis 1439 px reicht die Zeile nicht für Zähler, fünf Balken ab 44 px und die Knöpfe. Welches Produkt dran ist,
-   zeigt der Balken, vorgelesen wird „1 von 5“ an der Folie. */
-@media (min-width: 1280px) and (max-width: 1439.98px) and (min-height: 700px) {
-  .reel { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'balken knoepfe' 'folie folie'; }
-  .reel-counter { display: none; }
+/* Hohe Bildschirme: Platz für zwei Zeilen Beschreibung unter dem Namen */
+@media (min-width: 1024px) and (min-height: 940px) {
+  .reel-text { grid-template-areas: 'tag lz' 'name name' 'desc desc' 'preis knoepfe'; }
+  .reel-desc { display: -webkit-box; min-height: 3em; }
 }
-@media (min-width: 1280px) and (min-height: 700px) and (max-height: 819.98px) {
-  .hero .overline, .hero-title > span { display: none; }
-}
-@media (min-width: 1280px) and (min-height: 940px) { .reel-desc { display: -webkit-box; } }
 
 /* ── Auftritt beim Scrollen ────────────────────────────────── */
 @media screen and (prefers-reduced-motion: no-preference) {
@@ -866,7 +943,7 @@ body:has(.nav.nav-hidden) .filter-row { top: 0; }
 }
 @media (prefers-contrast: more) {
   .nav { background: #000; border-bottom-color: #fff; }
-  .pcard, .deal-panel, .chip, .recent-card { box-shadow: inset 0 0 0 1px var(--tinte); }
+  .pcard, .deal-panel, .chip, .recent-card, .ablauf li, .faq { box-shadow: inset 0 0 0 1px var(--tinte); }
   .sec-best .pcard { box-shadow: inset 0 0 0 1px var(--hell); }
   .reel-thumb .bar { background: rgba(255, 255, 255, 0.5); }
 }

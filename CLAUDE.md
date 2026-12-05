@@ -59,8 +59,10 @@ Sprache im Repo: Deutsch (Code-Kommentare, UI, Logs). Antworten und Commits auf 
   Verpackung (LUCID) prüfen, bevor die neuen Elektro-Produkte in größerer Zahl verkauft werden.
 - **Rebrand (Branch `rebrand`, seit 03.12.2026, nicht auf `main`):** Die Startseite gibt es seit 04.12. in drei Designs
   zum Testen, jedes mit eigenem Aufbau: `/?design=mischung|galerie|pinnwand` (ohne Angabe Mischung). **Mischung** =
-  Schaufenster trifft Feed (am Handy Story-Karte, Story-Kreise und Feed; am Rechner ab 1280 × 700 links die stehende
-  Bühne, rechts der Feed), **Galerie** = nach Apple (zentriert, helle Kacheln, schwarze Bänder, Karussell bis an den
+  Schaufenster trifft Feed (am Handy Story-Karte, Story-Kreise und Feed; am Rechner ab 1024 px die Bühne über die ganze
+  Breite, links Überschrift mit zwei Wegen, rechts die Story-Karte, Highlights als Raster 4 × 2; seit 05.12. nur hier
+  die Leiste mit dem Versprechen unter der Bühne, „So liefern wir“ und „Häufige Fragen“, Klasse `.nur-mischung`),
+  **Galerie** = nach Apple (zentriert, helle Kacheln, schwarze Bänder, Karussell bis an den
   Rand), **Pinnwand** = nach Pinterest (versetztes Raster, große Suche, Kategorie-Collagen, Merken-Knopf). Prinzipien aus
   VoltAgent/awesome-design-md, keine Marke nachgebaut. Ein Markup in `index.html` und `home.js` (bis zu drei Bilder je
   Kategorie, Text „Schnellansicht“ im Augen-Knopf, Masonry-Messung nur in der Pinnwand), das Aussehen kommt aus
@@ -69,7 +71,8 @@ Sprache im Repo: Deutsch (Code-Kommentare, UI, Logs). Antworten und Commits auf 
   mit `mix-blend-mode: multiply` einfärben (verfälscht die Produktfarbe), sondern auf weiße Flächen stellen. Am Handy
   sitzen Kontakt- und Cookie-Knopf in der Leiste unten (darüber verdeckten sie den Kaufknopf und den Widerruf-Link), die
   Design-Auswahl steht dort im Menü; unter 620 px Höhe entfällt der Rabatt-Hinweis ganz oben, damit der Kaufknopf im
-  Karussell über der Leiste bleibt. Schriften aus `/schriften/`: Mischung Gabarito + Manrope + Chivo Mono, Galerie
+  Karussell über der Leiste bleibt. Das Karussell dreht 7 s je Produkt und bleibt stehen, sobald jemand selbst
+  blättert. Schriften aus `/schriften/`: Mischung Gabarito + Manrope + Chivo Mono, Galerie
   Inter, Pinnwand Figtree (SIL OFL, Lizenztext in `schriften/OFL.txt`). Die sechs früheren Designs vom 03./04.12.
   (`design-schaufenster|feed|kariert|datenblatt|katalog|buehne.css`) sind nirgends mehr eingebunden, liegen aber noch
   im Ordner. Produkt-, Warenkorb- und Infoseiten tragen noch den alten Look; die Entwürfe der Phase 2 liegen nur lokal

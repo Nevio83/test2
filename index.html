@@ -100,6 +100,7 @@
             <a href="#deal">Tipp des Tages</a>
             <a href="#bestseller">Highlights</a>
             <a href="#sortiment">Sortiment</a>
+            <a class="nur-mischung" href="#ablauf">So liefern wir</a>
         </div>
         <div class="nav-right">
             <div class="nav-search" role="search">
@@ -143,6 +144,8 @@
                 <a href="#deal">Tipp des Tages</a>
                 <a href="#bestseller">Highlights</a>
                 <a href="#sortiment">Sortiment</a>
+                <a class="nur-mischung" href="#ablauf">So liefern wir</a>
+                <a class="nur-mischung" href="#fragen">Häufige Fragen</a>
                 <a href="/wishlist.html">Wunschliste</a>
             </nav>
             <div class="foot">
@@ -163,6 +166,10 @@
                 <div class="hero-head">
                     <p class="overline">Versand aus Deutschland</p>
                     <h1 class="hero-title" id="heroTitel">Technik, Haushalt, Licht und Wellness. <span>Aus dem deutschen Lager, in <span data-stat="lieferzeit">3–8</span> Werktagen bei dir.</span></h1>
+                    <div class="hero-ctas nur-mischung">
+                        <a class="cta-btn" href="#sortiment">Sortiment ansehen <i class="bi bi-arrow-down" aria-hidden="true"></i></a>
+                        <a class="cta-line" href="#ablauf">So liefern wir</a>
+                    </div>
                 </div>
                 <div class="reel" id="reel" role="region" aria-roledescription="Karussell" aria-label="Produkte im Schaufenster">
                     <div class="reel-head">
@@ -183,6 +190,17 @@
                     <li><i class="bi bi-credit-card" aria-hidden="true"></i> Karte oder Klarna</li>
                 </ul>
             </div>
+        </section>
+
+        <!-- Darum Maios: das Versprechen direkt unter dem Schaufenster -->
+        <section class="usp nur-mischung" aria-labelledby="uspTitel">
+            <h2 class="vh" id="uspTitel">Darum bei Maios bestellen</h2>
+            <ul class="usp-liste flach">
+                <li><i class="bi bi-geo-alt" aria-hidden="true"></i><p><strong>Versand aus Deutschland</strong> in <span data-stat="lieferzeit">3–8</span> Werktagen bei dir</p></li>
+                <li><i class="bi bi-truck" aria-hidden="true"></i><p><strong>Versandkostenfrei</strong> nach DE, FR, IT, ES und IE</p></li>
+                <li><i class="bi bi-arrow-repeat" aria-hidden="true"></i><p><strong>30 Tage Rückgabe</strong> ab Erhalt der Ware</p></li>
+                <li><i class="bi bi-credit-card" aria-hidden="true"></i><p><strong>Karte oder Klarna</strong> Zahlung über Stripe</p></li>
+            </ul>
         </section>
 
         <!-- Kategorien -->
@@ -221,6 +239,43 @@
             </div>
         </section>
 
+        <!-- So liefern wir: der Weg des Pakets, alles aus infos/versand.html und infos/retouren.html -->
+        <section id="ablauf" class="sec sec-ablauf nur-mischung" aria-labelledby="ablaufTitel">
+            <div class="wrap">
+                <div class="sec-head">
+                    <p class="sec-eyebrow">So liefern wir</p>
+                    <h2 class="sec-title" id="ablaufTitel">Bestellt, verschickt, angekommen.</h2>
+                    <p class="sec-sub">Alles im Sortiment wird aus einem Lager in Deutschland verschickt.</p>
+                </div>
+                <ol class="ablauf flach">
+                    <li>
+                        <span class="ablauf-nr" aria-hidden="true">01</span>
+                        <h3>Bestellen</h3>
+                        <p>Mit Karte oder Klarna. Der Preis ist der Endpreis, Versandkosten kommen nicht dazu.</p>
+                    </li>
+                    <li>
+                        <span class="ablauf-nr" aria-hidden="true">02</span>
+                        <h3>Verschickt aus Deutschland</h3>
+                        <p>Sobald dein Paket unterwegs ist, bekommst du eine E-Mail mit dem Link zur Sendungsverfolgung.</p>
+                    </li>
+                    <li>
+                        <span class="ablauf-nr" aria-hidden="true">03</span>
+                        <h3>In <span data-stat="lieferzeit">3–8</span> Werktagen bei dir</h3>
+                        <p>Je nach Artikel. Die genaue Lieferzeit steht an jedem Produkt und im Warenkorb.</p>
+                    </li>
+                    <li>
+                        <span class="ablauf-nr" aria-hidden="true">04</span>
+                        <h3>30 Tage Rückgabe</h3>
+                        <p>Passt etwas nicht, schick es im Originalzustand zurück. Nach der Prüfung bekommst du dein Geld zurück oder tauschst um.</p>
+                    </li>
+                </ol>
+                <p class="ablauf-links">
+                    <a class="cta-line" href="/infos/versand.html">Alles zum Versand</a>
+                    <a class="cta-line" href="/infos/retouren.html">Alles zur Rückgabe</a>
+                </p>
+            </div>
+        </section>
+
         <!-- Fakten -->
         <section id="statsSec" class="sec sec-fakten" aria-labelledby="faktenTitel">
             <div class="wrap">
@@ -256,6 +311,43 @@
                     <div class="skel"><div class="img"></div><div class="lines"><div class="l1"></div><div class="l2"></div><div class="l3"></div><div class="l4"></div></div></div>
                     <div class="skel"><div class="img"></div><div class="lines"><div class="l1"></div><div class="l2"></div><div class="l3"></div><div class="l4"></div></div></div>
                     <div class="skel"><div class="img"></div><div class="lines"><div class="l1"></div><div class="l2"></div><div class="l3"></div><div class="l4"></div></div></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Häufige Fragen: Antworten aus AGB, Versand- und Rückgabeseite -->
+        <section id="fragen" class="sec sec-fragen nur-mischung" aria-labelledby="fragenTitel">
+            <div class="wrap">
+                <div class="sec-head">
+                    <p class="sec-eyebrow">Fragen und Antworten</p>
+                    <h2 class="sec-title" id="fragenTitel">Häufige Fragen</h2>
+                    <p class="sec-sub">Deine Frage ist nicht dabei? <a href="/infos/kontakt.html">Schreib uns</a>, wir antworten in der Regel innerhalb von 24 Stunden.</p>
+                </div>
+                <div class="faq">
+                    <details>
+                        <summary>Wie schnell ist meine Bestellung da?</summary>
+                        <p>Je nach Artikel in <span data-stat="lieferzeit">3–8</span> Werktagen. Alles wird aus einem Lager in Deutschland verschickt, die genaue Lieferzeit steht auf jeder Produktseite und im Warenkorb.</p>
+                    </details>
+                    <details>
+                        <summary>Was kostet der Versand?</summary>
+                        <p>Nichts. Der Versand nach Deutschland, Frankreich, Italien, Spanien und Irland ist kostenlos. In andere Länder liefern wir derzeit nicht.</p>
+                    </details>
+                    <details>
+                        <summary>Wie kann ich bezahlen?</summary>
+                        <p>Mit Kredit- oder Debitkarte (zum Beispiel Visa oder Mastercard), mit Apple Pay oder Google Pay, wenn dein Gerät und dein Browser das unterstützen, oder mit Klarna, wenn Klarna die Zahlung für dein Land anbietet. Die Zahlung läuft über Stripe.</p>
+                    </details>
+                    <details>
+                        <summary>Kann ich etwas zurückschicken?</summary>
+                        <p>Ja, innerhalb von 30 Tagen nach Erhalt, im Originalzustand. Nach der Prüfung bekommst du dein Geld zurück oder tauschst um. Dein gesetzliches Widerrufsrecht von 14 Tagen gilt unabhängig davon. <a href="/infos/retouren.html">Mehr zur Rückgabe</a></p>
+                    </details>
+                    <details>
+                        <summary>Wo sehe ich, wo mein Paket gerade ist?</summary>
+                        <p>Sobald deine Bestellung verschickt ist, bekommst du eine E-Mail mit dem Link zur Sendungsverfolgung. Den Stand findest du auch unter <a href="/tracking.html">Bestellung verfolgen</a>.</p>
+                    </details>
+                    <details>
+                        <summary>Was bedeutet „Endpreis, keine MwSt.“?</summary>
+                        <p>Maios ist Kleinunternehmer nach § 19 UStG und weist deshalb keine Mehrwertsteuer aus. Der angezeigte Preis ist der Endpreis, den du bezahlst.</p>
+                    </details>
                 </div>
             </div>
         </section>
