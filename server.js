@@ -1525,7 +1525,17 @@ app.post('/stripe-webhook', express.raw({type: 'application/json'}), async (req,
       const fullSession = await stripe.checkout.sessions.retrieve(session.id, {
         expand: ['line_items.data.price.product', 'customer']
       });
-      
+
+      // Absicherung gegen gefaelschte Ereignisse: Ab hier zaehlt nur die bei
+      // Stripe nachgeladene Sitzung, aus dem Ereignis kommt nur ihre ID. Karte
+      // und Klarna melden sofort, echte Kaeufe kommen hier also immer als 'paid'
+      // an. Kommt je eine verzoegerte Zahlart dazu (SEPA), braucht es zusaetzlich
+      // checkout.session.async_payment_succeeded.
+      if (fullSession.payment_status !== 'paid') {
+        console.warn(`⚠️ Webhook: Sitzung ${fullSession.id} ist nicht bezahlt (${fullSession.payment_status}) – keine Bestellung angelegt.`);
+        return res.status(200).end();
+      }
+
       // Erstelle Bestelldaten aus Stripe Session
       const orderData = {
         order_id: generateOrderId(),
@@ -1543,8 +1553,8 @@ app.post('/stripe-webhook', express.raw({type: 'application/json'}), async (req,
         tax_amount: (fullSession.total_details?.amount_tax || 0) / 100,
         total_amount: fullSession.amount_total / 100,
         currency: fullSession.currency.toUpperCase(),
-        notes: `Stripe Payment ID: ${session.payment_intent}`,
-        payment_intent_id: session.payment_intent || null,
+        notes: `Stripe Payment ID: ${fullSession.payment_intent}`,
+        payment_intent_id: fullSession.payment_intent || null,
         device: fullSession.metadata?.device || null,
         utm_campaign: fullSession.metadata?.utm_campaign || null,
         items: fullSession.line_items.data.map((item) => {
@@ -1565,7 +1575,7 @@ app.post('/stripe-webhook', express.raw({type: 'application/json'}), async (req,
             total_price: item.amount_total / 100
           };
         }),
-        created_at: new Date(session.created * 1000).toISOString()
+        created_at: new Date(fullSession.created * 1000).toISOString()
       };
       
       // Erstelle Stripe Invoice
@@ -1596,7 +1606,7 @@ app.post('/stripe-webhook', express.raw({type: 'application/json'}), async (req,
           metadata: {
             order_id: orderData.order_id,
             receipt_number: orderData.receipt_number,
-            payment_intent: session.payment_intent,
+            payment_intent: fullSession.payment_intent,
             paid: 'true'
           }
         });
@@ -1745,7 +1755,7 @@ app.post('/stripe-webhook', express.raw({type: 'application/json'}), async (req,
             let vorbereitet = null;
             try {
               vorbereitet = await cjBestellung.bereiteVor(cjAPI, {
-                zahlungsId: session.payment_intent,
+                zahlungsId: fullSession.payment_intent,
                 bestellId: orderData.order_id,
                 adresse: JSON.parse(orderData.shipping_address || '{}'),
                 name: orderData.shipping_name || orderData.customer_name,
@@ -1820,7 +1830,7 @@ app.post('/stripe-webhook', express.raw({type: 'application/json'}), async (req,
                 `<h2>Bezahlte Bestellung konnte nicht bei CJ angelegt werden</h2>` +
                 `<p><b>Grund:</b> ${f(cjError.message)}</p>` +
                 (gruppen.length > 1 ? `<p><b>Achtung, geteilter Warenkorb:</b> Dieser Teil kommt aus dem Lager ${f(gruppe.lager)}. Die übrigen Teile werden getrennt bestellt und gemeldet.</p>` : '') +
-                `<p><b>Stripe-Zahlung:</b> ${f(session.payment_intent)}<br><b>Betrag:</b> ${f(orderData.total_amount)} ${f(orderData.currency)}</p>` +
+                `<p><b>Stripe-Zahlung:</b> ${f(fullSession.payment_intent)}<br><b>Betrag:</b> ${f(orderData.total_amount)} ${f(orderData.currency)}</p>` +
                 `<p><b>Liefern an:</b><br>${f(orderData.shipping_name || orderData.customer_name)}<br>${f(adr.line1)}${adr.line2 ? '<br>' + f(adr.line2) : ''}<br>${f(adr.postal_code)} ${f(adr.city)}<br>${f(adr.country)}<br>${f(orderData.customer_email)}</p>` +
                 `<p><b>Positionen${teil}:</b></p><ul>${zeilen}</ul>`
               );
@@ -1858,6 +1868,7 @@ app.post('/stripe-webhook', express.raw({type: 'application/json'}), async (req,
       console.log(`✅ Payment Intent erfolgreich: ${paymentIntent.id}`);
       console.log(`⚠️ Hinweis: Für Payment Intent Rechnungen muss noch Logik implementiert werden`);
       // TODO: Hier könnte man auch eine Rechnung erstellen, wenn man die Bestelldaten hat
+      // Dann zuerst den PaymentIntent bei Stripe nachladen und status === 'succeeded' pruefen, wie oben bei der Sitzung.
     }
     
     res.status(200).end();

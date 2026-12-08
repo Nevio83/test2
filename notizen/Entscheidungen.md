@@ -6,6 +6,16 @@ tags: [maios, entscheidungen]
 Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in der es umgesetzt ist.
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
+## 2026-12-08
+- **Stripe-Webhook: Bestellung nur bei bezahlter Sitzung** (Absicherung gegen gefälschte Ereignisse). In [[server.js]]
+  (`POST /stripe-webhook`, `checkout.session.completed`) geht es nach dem Nachladen der Sitzung nur weiter, wenn Stripe sie
+  als `paid` führt. Sonst: Warnung im Protokoll ohne Kundendaten, Antwort 200, keine Rechnungsnummer, Rechnung oder
+  CJ-Bestellung. Karte und Klarna melden sofort, echte Käufe sind also nicht betroffen. Die Zahlungs-ID für die
+  CJ-Bestellnummer kommt jetzt aus der nachgeladenen Sitzung statt aus dem Ereignis, damit CJ Wiederholungen weiter als
+  Duplikat abweist. `payment_intent.succeeded` schreibt nur eine Logzeile und bleibt, wie er ist (Hinweis im Code).
+  Test mit Gegenprobe, der den echten Handler mit Stripe-Attrappen ausführt: [[test/stripe-webhook-bezahlt.test.js]].
+  Offen: Stellt Stripe dasselbe Ereignis zweimal zu, entsteht die Beleg-Rechnung zweimal (CJ weist die zweite Bestellung ab).
+
 ## 2026-11-27
 - **Neues Format „Ausbruch“** (TikTok @taki.gpt, 20 Schnitt-Effekte, Anleitung kostenpflichtig – nur die Effekt-Namen genutzt).
   [[Marketing/cgi/spot/ausbruch.html]]: Produkt im Papierrahmen, Ruck-Zoom, bricht nach vorn heraus, Papier-Aufkleber mit Wortlaut aus
