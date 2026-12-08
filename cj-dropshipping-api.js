@@ -29,15 +29,16 @@ class CJDropshippingAPI {
       console.warn('📖 Get your credentials from: https://cjdropshipping.com/my.html#/apikey');
     } else {
       const wege = [];
-      if (this.email && this.password) wege.push('E-Mail+Passwort (Token wird selbst geholt)');
+      if (this.email && this.password) wege.push('E-Mail+Passwort (Rückfall)');
       if (this.accessToken && this.accessToken !== 'your_cj_access_token_here') wege.push('CJ_ACCESS_TOKEN');
-      if (this.apiKey) wege.push('CJ_API_KEY');
+      if (this.apiKey) wege.push('CJ_API_KEY (Token wird selbst geholt)');
       console.log('✅ CJ Dropshipping API bereit — Zugang über:', wege.join(', '));
     }
   }
 
   /**
-   * Besorgt bei Bedarf einen gueltigen Access-Token ueber E-Mail + Passwort.
+   * Besorgt bei Bedarf einen gueltigen Access-Token ueber den API-Key
+   * (Rueckfall: E-Mail + Passwort).
    *
    * Warum das noetig ist: CJ akzeptiert den API-Key nicht als Zugangsschluessel.
    * Man muss sich damit einen zeitlich begrenzten Token holen (CJs Fehlermeldung
@@ -52,7 +53,7 @@ class CJDropshippingAPI {
    * @returns {Promise<string|null>}
    */
   async ensureAccessToken(erzwingen = false) {
-    if (!this.email || !this.password) return null;
+    if (!this.apiKey && !(this.email && this.password)) return null;
 
     const jetzt = Date.now();
     // Eine Minute Sicherheitsabstand vor dem Ablauf.
@@ -128,7 +129,7 @@ class CJDropshippingAPI {
           return this.handleFallback(endpoint, data);
         }
         headers['CJ-Access-Token'] = schluessel;
-        this.zuletztVerwendet = geholt ? 'E-Mail+Passwort (selbst geholter Token)'
+        this.zuletztVerwendet = geholt ? `selbst geholter Token (${this.erfolgreichesGeheimnis})`
           : (hinterlegt ? 'CJ_ACCESS_TOKEN' : 'CJ_API_KEY');
       }
 
@@ -163,7 +164,7 @@ class CJDropshippingAPI {
         // und kein Grund, in den Notbetrieb zu gehen.
         const wirktWieAbgelaufen = response.status === 401 || response.status === 403 ||
           /token|unauthor/i.test(grund);
-        if (wirktWieAbgelaufen && !istWiederholung && !istAuthAufruf && this.email && this.password) {
+        if (wirktWieAbgelaufen && !istWiederholung && !istAuthAufruf && (this.apiKey || (this.email && this.password))) {
           const neu = await this.ensureAccessToken(true);
           // Nur melden, wenn wirklich ein neuer Token kam. Sonst hat die Sperre
           // gegriffen (CJ erlaubt den Abruf nur alle paar Minuten) — dann waere
@@ -248,19 +249,20 @@ class CJDropshippingAPI {
     const url = `${this.baseURL}/api2.0/v1/authentication/getAccessToken`;
     const headers = { 'Content-Type': 'application/json' };
 
-    // CJ erwartet im Feld "password" je nach Konto entweder das Kontopasswort
-    // ODER den API-Key — die Doku ist da uneindeutig, und welches gilt, merkt
-    // man nur am Fehlschlag. Statt zu raten werden beide Moeglichkeiten
-    // durchprobiert; welche funktioniert hat, wird gemerkt und beim naechsten
-    // Mal zuerst genommen (spart Aufrufe gegen CJs strenge Begrenzung).
+    // Laut CJ-Doku (auth.html, 1.1) gehoert der API-Key ins Feld "apiKey" — das
+    // ist der "apiKey mode", den CJs Fehlermeldung empfiehlt. Bis 12/2026 stand
+    // er hier im Feld "password" neben der E-Mail; mit dem am 08.12.2026 neu
+    // erzeugten Schluessel lehnte CJ das ab ("Email or password is wrong"), und
+    // der Shop lief im Notbetrieb. E-Mail + CJ_PASSWORD bleibt als Rueckfall.
+    // Welcher Weg funktioniert hat, wird gemerkt und beim naechsten Mal zuerst
+    // genommen (spart Aufrufe gegen CJs strenge Begrenzung).
     const kandidaten = [];
     const nimm = (wert, name) => {
       if (wert && !kandidaten.some((k) => k.wert === wert)) kandidaten.push({ wert, name });
     };
-    // API-Key zuerst: CJ empfiehlt in seiner eigenen Fehlermeldung ausdruecklich
-    // den "apiKey mode". Das Kontopasswort bleibt als zweite Moeglichkeit.
-    if (this.erfolgreichesGeheimnis === 'CJ_PASSWORD') { nimm(this.password, 'CJ_PASSWORD'); nimm(this.apiKey, 'CJ_API_KEY'); }
-    else { nimm(this.apiKey, 'CJ_API_KEY'); nimm(this.password, 'CJ_PASSWORD'); }
+    const passwort = this.email && this.password; // ohne E-Mail zwecklos
+    if (this.erfolgreichesGeheimnis === 'CJ_PASSWORD') { nimm(passwort, 'CJ_PASSWORD'); nimm(this.apiKey, 'CJ_API_KEY'); }
+    else { nimm(this.apiKey, 'CJ_API_KEY'); nimm(passwort, 'CJ_PASSWORD'); }
 
     if (!kandidaten.length) throw new Error('Weder CJ_PASSWORD noch CJ_API_KEY gesetzt');
 
@@ -271,11 +273,11 @@ class CJDropshippingAPI {
       // Versuch mit "Too Many Requests" abgewiesen — er sah dadurch aus wie ein
       // falsches Geheimnis, obwohl er nie geprueft wurde.
       if (i > 0) await new Promise((r) => setTimeout(r, 1300));
+      const body = JSON.stringify(k.name === 'CJ_API_KEY'
+        ? { apiKey: k.wert }
+        : { email: this.email, password: k.wert });
       try {
-        const response = await fetch(url, {
-          method: 'POST', headers,
-          body: JSON.stringify({ email: this.email, password: k.wert })
-        });
+        const response = await fetch(url, { method: 'POST', headers, body });
         const result = await response.json();
         if (response.ok && result && result.data &&
             (result.data.accessToken || result.data.access_token)) {
@@ -296,10 +298,7 @@ class CJDropshippingAPI {
           // eine knappe Pause nicht. Der Fall ist selten, die Sekunde egal.
           console.log(`🔑 CJ bremst (${letzterFehler}) — ${k.name} wurde nicht geprüft, warte und wiederhole`);
           await new Promise((r) => setTimeout(r, 2500));
-          const zweiter = await fetch(url, {
-            method: 'POST', headers,
-            body: JSON.stringify({ email: this.email, password: k.wert })
-          });
+          const zweiter = await fetch(url, { method: 'POST', headers, body });
           const rr = await zweiter.json();
           if (zweiter.ok && rr && rr.data && (rr.data.accessToken || rr.data.access_token)) {
             this.erfolgreichesGeheimnis = k.name;
