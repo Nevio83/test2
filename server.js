@@ -1536,6 +1536,17 @@ app.post('/stripe-webhook', express.raw({type: 'application/json'}), async (req,
         return res.status(200).end();
       }
 
+      // Schon verarbeitet? Stellt Stripe dasselbe Ereignis erneut zu, entstuenden
+      // sonst eine zweite Beleg-Rechnung mit neuer Rechnungsnummer und die Mail
+      // "bitte von Hand bestellen" (CJ lehnt die Bestellnummer als Duplikat ab).
+      // Die Marke setzt der Lauf erst ganz am Ende: Bricht er vorher ab, holt die
+      // naechste Zustellung alles nach.
+      const zahlung = fullSession.payment_intent && await stripe.paymentIntents.retrieve(fullSession.payment_intent);
+      if (zahlung?.metadata?.maios_beleg) {
+        console.log(`ℹ️ Webhook: Zahlung ${zahlung.id} ist schon verarbeitet (${zahlung.metadata.maios_beleg}) – nichts doppelt angelegt.`);
+        return res.status(200).end();
+      }
+
       // Erstelle Bestelldaten aus Stripe Session
       const orderData = {
         order_id: generateOrderId(),
@@ -1860,8 +1871,16 @@ app.post('/stripe-webhook', express.raw({type: 'application/json'}), async (req,
       } catch (autoOrderError) {
         console.error('❌ Automatische CJ-Bestellung Fehler:', autoOrderError.message);
       }
+
+      // Marke "verarbeitet" an der Zahlung (siehe oben). Fehlt sie, wird nur eine
+      // erneute Zustellung wieder doppelt angelegt – kein Grund zum Abbruch.
+      try {
+        await stripe.paymentIntents.update(fullSession.payment_intent, { metadata: { maios_beleg: orderData.receipt_number } });
+      } catch (e) {
+        console.warn('⚠️ Zahlung nicht als verarbeitet markiert:', e.message);
+      }
     }
-    
+
     // Handle Payment Intent (Direkte Kartenzahlung)
     if (event.type === 'payment_intent.succeeded') {
       const paymentIntent = event.data.object;

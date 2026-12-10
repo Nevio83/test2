@@ -6,6 +6,15 @@ tags: [maios, entscheidungen]
 Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in der es umgesetzt ist.
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
+## 2026-12-10
+- **Stripe-Webhook verarbeitet jede Zahlung nur einmal** (Nevio: „Ja, hier machen“). Stellte Stripe dasselbe Ereignis erneut zu,
+  entstanden bisher eine zweite Beleg-Rechnung mit neuer Rechnungsnummer und die Mail „bitte von Hand bestellen“, weil CJ die
+  Bestellnummer als Duplikat ablehnt. Jetzt setzt [[server.js]] am Ende jedes Laufs eine Marke an der Stripe-Zahlung
+  (Metadaten `maios_beleg` = Rechnungsnummer, im Stripe-Dashboard sichtbar) und überspringt eine schon markierte Zahlung, noch
+  bevor eine Rechnungsnummer vergeben wird. Die Marke kommt erst nach der CJ-Bestellung: Bricht ein Lauf vorher ab, holt die
+  nächste Zustellung alles nach. Bewusst ohne Datenbank, damit der Webhook auch bei einem Datenbank-Ausfall weiterläuft.
+  Zwei gleichzeitige Zustellungen können weiter doppelt durchlaufen (selten). Test: [[test/stripe-webhook-bezahlt.test.js]].
+
 ## 2026-12-08
 - **Stripe-Webhook: Bestellung nur bei bezahlter Sitzung** (Absicherung gegen gefälschte Ereignisse). In [[server.js]]
   (`POST /stripe-webhook`, `checkout.session.completed`) geht es nach dem Nachladen der Sitzung nur weiter, wenn Stripe sie
@@ -14,7 +23,7 @@ Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAU
   CJ-Bestellnummer kommt jetzt aus der nachgeladenen Sitzung statt aus dem Ereignis, damit CJ Wiederholungen weiter als
   Duplikat abweist. `payment_intent.succeeded` schreibt nur eine Logzeile und bleibt, wie er ist (Hinweis im Code).
   Test mit Gegenprobe, der den echten Handler mit Stripe-Attrappen ausführt: [[test/stripe-webhook-bezahlt.test.js]].
-  Offen: Stellt Stripe dasselbe Ereignis zweimal zu, entsteht die Beleg-Rechnung zweimal (CJ weist die zweite Bestellung ab).
+  Doppelte Zustellung desselben Ereignisses: am 10.12. abgefangen (siehe oben).
 
 ## 2026-11-27
 - **Neues Format „Ausbruch“** (TikTok @taki.gpt, 20 Schnitt-Effekte, Anleitung kostenpflichtig – nur die Effekt-Namen genutzt).

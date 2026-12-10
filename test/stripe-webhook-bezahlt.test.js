@@ -1,5 +1,6 @@
 /**
- * Stripe-Webhook: Nur eine bezahlte Sitzung wird zur Bestellung.
+ * Stripe-Webhook: Nur eine bezahlte Sitzung wird zur Bestellung, und jede nur
+ * einmal.
  *
  * Absicherung gegen gefaelschte Ereignisse. Bei checkout.session.completed
  * laedt der Handler die Sitzung bei Stripe nach. Bis zum 08.12.2026 pruefte er
@@ -7,6 +8,13 @@
  * Mail) und CJ-Bestellung, auch eine unbezahlte. Ausserdem kam die Zahlungs-ID,
  * an der die CJ-Bestellnummer haengt, aus dem Ereignis statt aus der
  * nachgeladenen Sitzung. Mit einer anderen ID erkennt CJ kein Duplikat.
+ *
+ * Seit dem 10.12.2026 wird jede Zahlung nur einmal verarbeitet. Stripe stellt
+ * dasselbe Ereignis mitunter mehrfach zu. Dann entstanden eine zweite
+ * Beleg-Rechnung mit neuer Rechnungsnummer und die Mail "bitte von Hand
+ * bestellen", weil CJ die Bestellnummer als Duplikat ablehnt. Die Marke
+ * "verarbeitet" (Metadaten `maios_beleg` an der Zahlung) setzt erst das Ende
+ * des Laufs.
  *
  * Geprueft wird der ECHTE Handler: Er wird aus server.js ausgeschnitten und mit
  * Attrappen fuer Stripe, CJ und Datenbank ausgefuehrt. Stripe wird nie
@@ -50,23 +58,34 @@ function sitzungBeiStripe(zahlstatus) {
   };
 }
 
+/** Die Zahlung (PaymentIntent) bei Stripe; in `metadata` steht die Marke "verarbeitet". */
+const zahlungBeiStripe = (metadata = {}) => ({ id: 'pi_echt', metadata });
+
 /**
  * Fuehrt den Handler von POST /stripe-webhook aus `quelle` mit Attrappen aus.
  * Jede Attrappe mit Wirkung nach aussen vermerkt sich in `namen`.
  */
-async function rufeWebhook(quelle, ev, sitzung) {
+async function rufeWebhook(quelle, ev, sitzung, zahlung = zahlungBeiStripe()) {
   const start = quelle.indexOf('async (req, res) => {', quelle.indexOf("app.post('/stripe-webhook'"));
   const ende = quelle.indexOf('\n});', start);
   assert.ok(start > 0 && ende > start, 'Webhook-Handler in server.js nicht gefunden');
 
   const aufrufe = [];
   const zeilen = [];
-  const merke = (name, antwort) => (...args) => { aufrufe.push({ name, args }); return antwort; };
+  const merke = (name, antwort) => (...args) => {
+    aufrufe.push({ name, args });
+    return typeof antwort === 'function' ? antwort(...args) : antwort;
+  };
   const schreibe = (...a) => { zeilen.push(a.join(' ')); };
   const abhaengig = {
     stripe: {
       webhooks: { constructEvent: () => ev },
       checkout: { sessions: { retrieve: merke('sessions.retrieve', sitzung) } },
+      // Nur unter ihrer echten ID findet man die Zahlung samt Marke.
+      paymentIntents: {
+        retrieve: merke('paymentIntents.retrieve', (id) => (id === zahlung.id ? zahlung : { id, metadata: {} })),
+        update: merke('paymentIntents.update', {}),
+      },
       customers: { create: merke('customers.create', { id: 'cus_1' }), retrieve: merke('customers.retrieve', { id: 'cus_1' }) },
       invoices: {
         create: merke('invoices.create', { id: 'in_1' }),
@@ -109,12 +128,13 @@ async function rufeWebhook(quelle, ev, sitzung) {
     code: antwort.code,
     namen,
     zahlungsIdFuerCj: aufrufe.find((a) => a.name === 'cj.bereiteVor')?.args[1].zahlungsId,
+    marke: aufrufe.find((a) => a.name === 'paymentIntents.update')?.args,
     log: zeilen.join('\n'),
     bericht: `Aufrufe: ${namen.join(', ') || 'keine'}\n${zeilen.join('\n')}`,
   };
 }
 
-test('bezahlte Sitzung: Rechnung und CJ-Bestellung wie bisher', async () => {
+test('bezahlte Sitzung: Rechnung und CJ-Bestellung wie bisher, danach die Marke', async () => {
   const r = await rufeWebhook(QUELLE, behauptet('pi_echt'), sitzungBeiStripe('paid'));
   assert.equal(r.code, 200, r.bericht);
   // Ohne diese Probe koennte "nichts angelegt" unten auch daher kommen, dass
@@ -122,6 +142,10 @@ test('bezahlte Sitzung: Rechnung und CJ-Bestellung wie bisher', async () => {
   for (const n of ['nextReceiptNumber', 'invoices.create', 'invoices.pay', 'cj.bestelle']) {
     assert.ok(r.namen.includes(n), `${n} fehlt. ${r.bericht}`);
   }
+  // Die Marke kommt ganz zum Schluss: Bricht der Lauf vorher ab, holt die
+  // naechste Zustellung alles nach.
+  assert.equal(r.namen[r.namen.length - 1], 'paymentIntents.update', `Die Marke muss der letzte Schritt sein. ${r.bericht}`);
+  assert.deepEqual(r.marke, ['pi_echt', { metadata: { maios_beleg: 'RE-000001' } }], r.bericht);
 });
 
 for (const zahlstatus of ['unpaid', 'no_payment_required']) {
@@ -134,6 +158,15 @@ for (const zahlstatus of ['unpaid', 'no_payment_required']) {
     assert.ok(!r.log.includes(KUNDIN.email) && !r.log.includes(KUNDIN.name), 'Keine Kundendaten im Protokoll.');
   });
 }
+
+test('schon verarbeitete Zahlung: nichts doppelt, auch bei frei gewaehlter ID im Ereignis', async () => {
+  const r = await rufeWebhook(QUELLE, behauptet('pi_ausgedacht'), sitzungBeiStripe('paid'),
+    zahlungBeiStripe({ maios_beleg: 'RE-000001' }));
+  assert.deepEqual(r.namen, ['sessions.retrieve', 'paymentIntents.retrieve'],
+    `Nach dem Nachschlagen der Zahlung darf nichts mehr passieren: keine Rechnungsnummer, Rechnung, Mail oder CJ-Bestellung. ${r.bericht}`);
+  assert.equal(r.code, 200, `Mit 200 antworten, sonst stellt Stripe weiter zu. ${r.bericht}`);
+  assert.match(r.log, /schon verarbeitet/, 'Das Ueberspringen muss im Protokoll stehen.');
+});
 
 test('die CJ-Bestellnummer haengt an der Zahlungs-ID von Stripe, nicht an der aus dem Ereignis', async () => {
   // CJ weist eine schon benutzte Bestellnummer ab (bestellnummerFuer in
@@ -153,24 +186,41 @@ test('payment_intent.succeeded legt nichts an', async () => {
   assert.deepEqual(r.namen, [], r.bericht);
 });
 
-/** Der Stand vor dem 08.12.2026: ohne Statuspruefung, Zahlungs-ID aus dem Ereignis. */
-function alteFassung() {
-  const ohnePruefung = QUELLE.replace(
-    /\n[ \t]*if \(fullSession\.payment_status !== 'paid'\) \{[\s\S]*?return res\.status\(200\)\.end\(\);\s*\}/, '');
-  assert.notEqual(ohnePruefung, QUELLE, 'Gegenprobe wertlos: die Statuspruefung steht nicht mehr so in server.js');
-  const alt = ohnePruefung.replace(/fullSession\.payment_intent/g, 'session.payment_intent');
-  assert.notEqual(alt, ohnePruefung, 'Gegenprobe wertlos: die Zahlungs-ID kommt nicht mehr aus fullSession');
+const BEZAHLT = "fullSession.payment_status !== 'paid'";
+const SCHON_VERARBEITET = 'zahlung?.metadata?.maios_beleg';
+
+/** Nimmt eine der beiden Pruefungen (`if (…) { … return res.status(200).end(); }`) heraus. */
+function ohnePruefung(quelle, bedingung) {
+  const anfang = quelle.indexOf(`if (${bedingung}) {`);
+  const ende = quelle.indexOf('}', quelle.indexOf('return res.status(200).end();', anfang)) + 1;
+  assert.ok(anfang > 0 && ende > anfang, `Gegenprobe wertlos: "if (${bedingung})" steht nicht mehr so in server.js`);
+  return quelle.slice(0, anfang) + quelle.slice(ende);
+}
+
+/** Der Stand vor dem 08.12.2026: keine der beiden Pruefungen, Zahlungs-ID aus dem Ereignis. */
+function vorDemAchtenDezember() {
+  const ohne = ohnePruefung(ohnePruefung(QUELLE, BEZAHLT), SCHON_VERARBEITET);
+  const alt = ohne.replace(/fullSession\.payment_intent/g, 'session.payment_intent');
+  assert.notEqual(alt, ohne, 'Gegenprobe wertlos: die Zahlungs-ID kommt nicht mehr aus fullSession');
   return alt;
 }
 
 test('GEGENPROBE: die alte Fassung haette die unbezahlte Sitzung bestellt', async () => {
-  const r = await rufeWebhook(alteFassung(), behauptet('pi_echt'), sitzungBeiStripe('unpaid'));
+  const r = await rufeWebhook(vorDemAchtenDezember(), behauptet('pi_echt'), sitzungBeiStripe('unpaid'));
   for (const n of ['nextReceiptNumber', 'invoices.create', 'cj.bestelle']) {
     assert.ok(r.namen.includes(n), `Gegenprobe wertlos: ${n} haette passieren muessen. ${r.bericht}`);
   }
 });
 
 test('GEGENPROBE: die alte Fassung haette die Zahlungs-ID aus dem Ereignis genommen', async () => {
-  const r = await rufeWebhook(alteFassung(), behauptet('pi_ausgedacht'), sitzungBeiStripe('paid'));
+  const r = await rufeWebhook(vorDemAchtenDezember(), behauptet('pi_ausgedacht'), sitzungBeiStripe('paid'));
   assert.equal(r.zahlungsIdFuerCj, 'pi_ausgedacht', `Gegenprobe wertlos. ${r.bericht}`);
+});
+
+test('GEGENPROBE: ohne die Marken-Pruefung haette eine zweite Zustellung alles doppelt angelegt', async () => {
+  const r = await rufeWebhook(ohnePruefung(QUELLE, SCHON_VERARBEITET), behauptet('pi_echt'), sitzungBeiStripe('paid'),
+    zahlungBeiStripe({ maios_beleg: 'RE-000001' }));
+  for (const n of ['nextReceiptNumber', 'invoices.create', 'cj.bestelle']) {
+    assert.ok(r.namen.includes(n), `Gegenprobe wertlos: ${n} haette passieren muessen. ${r.bericht}`);
+  }
 });
