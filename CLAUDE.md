@@ -51,7 +51,8 @@ Sprache im Repo: Deutsch (Code-Kommentare, UI, Logs). Antworten und Commits auf 
   (`window.productDetailData`), Bilder direkt vom CJ-CDN, gebaut mit einem Generator auf Basis von
   `produkte/kabelloses-ladepad.html`.
 - **CJ-API nur vom eigenen PC:** Die Zugangsdaten liegen in der lokalen `.env`; Skripte, die CJ
-  fragen, laufen im VS-Code-Terminal.
+  fragen, laufen im VS-Code-Terminal. Seit 08.12.2026 holt der Shop den CJ-Token über den API-Schlüssel
+  (`{"apiKey": …}`), E-Mail + Passwort nur als Rückfall.
 - **Nicht lieferbar (18.11.):** 57 Schallzahnbürste (bei CJ ausgelistet) und 66 Monitorständer (kein Bestand, kein
   Versand nach DE) stehen in `products.json` auf `inStock: false` – das sperrt seit 18.11. auch die Kasse
   (`dateiGesperrteIds` in `server.js`), zusätzlich zum CJ-Abgleich aus der Datenbank.
@@ -481,7 +482,7 @@ in `database.js` hängen (laufen bei jedem Start). (Frühere SQLite-Dateien `*.d
 
 Alle Secrets in `.env` (Backend) und `Marketing/.env` (Marketing). Kategorien:
 Stripe (`STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET`),
-CJ (`CJ_API_KEY`, `CJ_ACCESS_TOKEN`, `CJ_EMAIL`, `CJ_PASSWORD`, Warehouses,
+CJ (`CJ_API_KEY`, `CJ_ACCESS_TOKEN`, `CJ_EMAIL`/`CJ_PASSWORD` (nur Rückfall), Warehouses,
 `CJ_IOSS_TYPE`/`CJ_IOSS_NUMBER`, `CJ_WALLET_WARNUNG`), Resend (`RESEND_API_KEY`, `RESEND_FROM_EMAIL`),
 `EXCHANGE_RATE_API_KEY`, **`DATABASE_URL`** (Neon-Postgres), `ADMIN_USER`/`ADMIN_PASSWORD`
 (Admin-Login), sowie `SESSION_SECRET`/`JWT_SECRET`/`ENCRYPTION_KEY`, Versand-/Shop-Defaults

@@ -56,16 +56,15 @@ auf Apex) + Fallback `https://maios-shop.onrender.com` · Repo `Nevio83/test2` (
 `node test-cj-api.js` ergab **100 % Erfolg (29/29 Tests)**:
 - API-Verbindung, alle 45 Methoden (Auth/Produkte/Bestellungen/Logistik/Lager) verfügbar.
 - Alle Endpoints strukturell valide.
-- ⚠️ `CJ_EMAIL` + `CJ_PASSWORD` fehlen in `.env` → im Render-Dashboard nachtragen (für
-  Token-Refresh via E-Mail/Passwort notwendig, aktuelle `CJ_API_KEY`/`CJ_ACCESS_TOKEN` reichen
-  aber für den normalen Bestellbetrieb).
-- 🔴 **CJ-API-Schlüssel neu erzeugen.** Nevio hat am 05.12.2026 bestätigt: Das Meta-Tag `cjdropshipping-key` in
-  `index.html` trug den echten API-Schlüssel. Er stand seit dem ersten Upload (09/2025) öffentlich auf der Startseite
-  und bleibt in der Git-Geschichte des öffentlichen Repos, gilt also als bekannt. Im Branch `rebrand` sind Tag und
-  Variable `window.CJ_DROPSHIPPING_KEY` raus, auf `main` (live) steht das Tag bis zum Merge. Erledigt erst mit dem
-  neuen Schlüssel: bei CJ neu erzeugen (`https://cjdropshipping.com/my.html#/apikey`), in `.env` und Render →
-  Environment bei `CJ_API_KEY` eintragen (auch bei `CJ_PASSWORD`, falls dort derselbe Wert steht), neu ausrollen,
-  dann muss `/api/cj/test` `ok: true` melden. Im CJ-Konto Bestellungen und Wallet seit 09/2025 auf Fremdes prüfen.
+- **Anmeldung seit 08.12.2026 über den API-Schlüssel:** `cj-dropshipping-api.js` schickt `{"apiKey": …}` an
+  `authentication/getAccessToken` (Token gilt laut CJ 180 Tage). `CJ_EMAIL` + `CJ_PASSWORD` sind nur noch Rückfall,
+  CJ lehnt sie für den neuen Schlüssel ab. Prüfen: `/api/cj/test` muss `ok: true` und `tokenSelbstGeholt: ja` melden.
+- ✅ **CJ-API-Schlüssel am 08.12.2026 neu erzeugt** (`https://cjdropshipping.com/my.html#/apikey`), in `.env` und
+  Render eingetragen, seit 08.12. live. Berichtigung zum 05.12.: Das Meta-Tag `cjdropshipping-key` trug nur einen
+  alten 32-stelligen Wert, nicht den aktiven Schlüssel (auf `rebrand` entfernt, auf `main` bis zum Merge, harmlos).
+  Im CJ-Konto am 05.12. nichts Fremdes: keine fremden Bestellungen, das Wallet war nie aufgeladen.
+- Render liest neben den Variablen die geheime Datei `.env` (Environment → Secret Files). Ein Wert dort gilt nur,
+  wenn dieselbe Variable nicht in der Liste darüber steht. `CJ_PASSWORD` steht seit 08.12. nur noch dort.
 
 ### Preis-Analyse: 20 % Gewinn inkl. CJ-Versandkosten
 

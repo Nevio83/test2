@@ -6,8 +6,26 @@ tags: [maios, entscheidungen]
 Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in der es umgesetzt ist.
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
+## 2026-12-10
+- **Stripe: zweites Webhook-Ziel „Automatische Rechnungen“ deaktiviert** (Nevio: „mach alles selber ohne zu fragen bis
+  es fertig ist“). Es schickte `checkout.session.completed` an dieselbe Adresse wie „playful-legacy“, der Server prüft
+  aber nur ein Geheimnis (`STRIPE_WEBHOOK_SECRET` in [[server.js]]). Jede Zustellung darüber wäre mit 400 gescheitert.
+  In Render steht das Geheimnis von „playful-legacy“ (per Prüfsumme verglichen, ohne den Wert anzuzeigen). Das alte
+  Ziel ist nur deaktiviert, nicht gelöscht. Die lokale `.env` trägt noch sein Geheimnis, für den Shop egal.
+- **Berichtigung zum 05.12.:** Das Meta-Tag `cjdropshipping-key` trug nur einen alten 32-stelligen Wert, nicht den
+  aktiven API-Schlüssel. Neu ist der Schlüssel trotzdem (seit 08.12.). Stand in [[CLAUDE-CODE.md]] §2.
+
+## 2026-12-08
+- **CJ-Anmeldung auf das apiKey-Verfahren umgestellt** (Nevio: „mach jetzt alles zu Ende“). Mit dem am 08.12. bei CJ
+  neu erzeugten Schlüssel lief der Shop im Notbetrieb: CJ lehnte die alte Anmeldung (E-Mail + Schlüssel im Feld
+  „password“) ab, mit dem Hinweis „switching to the apiKey mode“. [[cj-dropshipping-api.js]] schickt den Schlüssel
+  jetzt als `{"apiKey": …}`, wie es CJs Doku (Authentication 1.1) beschreibt; E-Mail + `CJ_PASSWORD` bleibt nur als
+  Rückfall. Der Token gilt laut CJ 180 Tage. Commit `25bcb5f` auf `rebrand`, als `a278310` auf `main` übernommen
+  (Nevio: „mach selber“), Prüflauf grün, seit 08.12. live.
+
 ## 2026-12-05
-- **Meta-Tag `cjdropshipping-key` aus der Startseite entfernt, der CJ-API-Schlüssel muss neu** (Nevio: Der Wert gleicht
+- **Meta-Tag `cjdropshipping-key` aus der Startseite entfernt, der CJ-API-Schlüssel muss neu** (berichtigt am 10.12.,
+  siehe oben) (Nevio: Der Wert gleicht
   dem API-Schlüssel). Die Vermutung „Bestätigungs-Tag“ im Eintrag darunter war damit falsch: Der echte Schlüssel stand
   seit 09/2025 öffentlich in [[index.html]] und bleibt in der Git-Geschichte. Im Branch `rebrand` sind beide Stellen
   raus, auf `main` bis zum Merge nicht. Wirksam wird das erst mit dem neuen Schlüssel bei CJ; die Schritte stehen in
