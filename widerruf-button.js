@@ -19,26 +19,23 @@
     var a = document.createElement('a');
     a.id = 'eu-widerruf-link';
     a.href = '/infos/widerruf.html';
-    a.textContent = '↩ Vertrag widerrufen';
     a.setAttribute('aria-label', 'Vertrag widerrufen (gesetzliches Widerrufsrecht)');
+    var symbol = document.createElement('i');
+    symbol.className = 'bi bi-arrow-counterclockwise';
+    symbol.setAttribute('aria-hidden', 'true');
+    a.appendChild(symbol);
+    a.appendChild(document.createTextNode('Vertrag widerrufen'));
 
-    // Prominenter Button-Stil (Marken-Akzent, sichtbar auf hell & dunkel)
-    var btn =
-      'display:inline-block;background:#E91E63;color:#fff;font-weight:700;' +
-      'font-size:15px;line-height:1;padding:12px 24px;border-radius:999px;' +
-      'text-decoration:none;box-shadow:0 4px 14px rgba(233,30,99,.4);' +
-      'letter-spacing:.2px;';
-
+    // Das Aussehen steht in marke.css (#eu-widerruf-link).
     var footer = document.querySelector('footer');
     if (footer) {
-      a.style.cssText = btn;
-      var wrap = document.createElement('div');
-      wrap.style.cssText = 'width:100%;text-align:center;margin-top:18px;';
-      wrap.appendChild(a);
-      footer.appendChild(wrap);
+      var zeile = document.createElement('div');
+      zeile.className = 'm-widerruf-zeile';
+      zeile.appendChild(a);
+      footer.appendChild(zeile);
     } else {
-      // Seiten ohne Footer: fixer, prominenter Button unten links
-      a.style.cssText = btn + 'position:fixed;left:14px;bottom:14px;z-index:9998;';
+      // Seiten ohne Footer: fester Knopf unten links
+      a.className = 'm-widerruf-fest';
       document.body.appendChild(a);
     }
   }

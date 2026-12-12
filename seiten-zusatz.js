@@ -1,7 +1,8 @@
 /**
- * seiten-zusatz.js — Brotkrumen (sichtbar + Strukturdaten) und Kontakt-Knopf
+ * seiten-zusatz.js — Brotkrumen (sichtbar + Strukturdaten), Kontakt-Knopf und
+ * die Warenkorb-Zahl im Kopf
  *
- * Wird von allen Kundenseiten außer der Startseite-Kasse eingebunden.
+ * Wird von allen Kundenseiten außer Kasse und 404 eingebunden.
  *  1. Brotkrumen „Start › Seitenname" unter der Kopfleiste, dazu ein
  *     BreadcrumbList-Block für Google. Der Seitenname kommt aus dem <title>
  *     bzw. der Überschrift der Seite — nichts ist eingetippt.
@@ -9,9 +10,10 @@
  *     Er verspricht bewusst KEINEN Live-Support rund um die Uhr, sondern nur,
  *     was stimmt: Das Formular ist jederzeit erreichbar, die Antwort kommt in
  *     der Regel innerhalb von 24 Stunden (steht so auch auf der Kontaktseite).
+ *  3. Die Zahl am Warenkorb im Kopf ([data-korb-zahl]), gerechnet wie auf der
+ *     Startseite: Summe der Mengen aus localStorage 'cart'.
  *
- * Stile laufen über element.style (CSSOM) — ein <style>-Block bräuchte unter
- * der CSP einen Hash (siehe csp-inline.js).
+ * Das Aussehen steht in marke.css (#maios-brotkrumen, #maios-kontakt-knopf).
  */
 (function () {
   'use strict';
@@ -60,13 +62,10 @@
     var nav = document.createElement('nav');
     nav.id = 'maios-brotkrumen';
     nav.setAttribute('aria-label', 'Brotkrumen');
-    nav.style.cssText = 'max-width:1200px;margin:0 auto;padding:10px 16px;' +
-      'font-size:13px;line-height:1.4;opacity:.8;';
 
     var start = document.createElement('a');
     start.href = '/';
     start.textContent = 'Start';
-    start.style.cssText = 'color:inherit;text-decoration:underline;';
 
     var trenner = document.createElement('span');
     trenner.textContent = ' › ';
@@ -112,17 +111,24 @@
     a.textContent = 'Fragen? Schreib uns';
     a.title = 'Kontaktformular – Antwort in der Regel innerhalb von 24 Stunden';
     a.setAttribute('aria-label', 'Fragen? Zum Kontaktformular – Antwort in der Regel innerhalb von 24 Stunden');
-    // Produktseiten haben unten eine Kaufleiste (#pp-sticky, ca. 80 px hoch,
-    // blendet sich beim Scrollen ein) — der Knopf sitzt dann darüber.
-    var unten = document.getElementById('pp-sticky') ? 100 : 16;
-    a.style.cssText = 'position:fixed;right:16px;bottom:' + unten + 'px;z-index:9997;' +
-      'background:#D8B56C;color:#13100B;font-weight:700;font-size:14px;line-height:1;' +
-      'padding:12px 18px;border-radius:999px;text-decoration:none;' +
-      'box-shadow:0 4px 14px rgba(0,0,0,.35);';
+    // Produktseiten haben unten eine Kaufleiste (#pp-sticky, blendet sich beim
+    // Scrollen ein) — der Knopf sitzt dann darüber.
+    if (document.getElementById('pp-sticky')) a.className = 'm-ueber-leiste';
     document.body.appendChild(a);
   }
 
-  function los() { brotkrumen(); kontaktKnopf(); }
+  function korbZahl() {
+    var ziel = document.querySelector('[data-korb-zahl]');
+    if (!ziel) return;
+    var n = 0;
+    try {
+      JSON.parse(localStorage.getItem('cart') || '[]').forEach(function (i) { n += Number(i.quantity) || 1; });
+    } catch (e) { /* leerer oder kaputter Warenkorb: keine Zahl */ }
+    ziel.textContent = n;
+    ziel.hidden = n === 0;
+  }
+
+  function los() { brotkrumen(); kontaktKnopf(); korbZahl(); }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', los);
   } else {

@@ -1,0 +1,241 @@
+/*
+ * marke.css – Marke „Packzettel“ (seit 12/2026), gemeinsam für alle Kundenseiten.
+ * Werte und Regeln: DESIGN.md. Klassen der Marke beginnen mit „m-“.
+ * Die Variablen --m-* nutzen auch Cookie-Banner, Newsletter, Kontakt- und Widerrufsknopf.
+ */
+:root {
+  --m-grund: #F3F1EA;          /* Packpapier: Seitenhintergrund */
+  --m-flaeche: #FFFFFF;        /* Karten, Felder, Produktfotos */
+  --m-flaeche2: #E8E5DB;       /* Überfahren, ruhige Bänder */
+  --m-flaeche3: #DDD9CC;
+  --m-text: #17191C;           /* Tinte: Text, starke Rahmen, Fokus – 15,58:1 auf Packpapier */
+  --m-text2: #474B52;          /* 7,75:1 */
+  --m-text3: #5F636A;          /* 5,34:1, Beschriftungen */
+  --m-rand: rgba(23, 25, 28, .14);
+  --m-feld: #FFFFFF;
+  --m-feld-rand: #5F636A;      /* 6,04:1 auf Weiß */
+  --m-akzent: #B83A0B;         /* Signalorange: nur der Kaufknopf, Weiß darauf 5,76:1 */
+  --m-akzent-hover: #9C3109;
+  --m-akzent-text: #FFFFFF;
+  --m-link: #17191C;
+  --m-fokus: #17191C;
+  --m-ok: #1E6B45;
+  --m-fehler: #B42318;
+  --m-fuss: #17191C;
+  --m-fuss-text: #F3F1EA;
+  --m-fuss-text2: #C9C6BD;     /* 10,31:1 auf dem Fuß */
+  --m-radius: 4px;
+  --m-radius-klein: 2px;
+  --m-knopf-radius: 4px;
+  --m-schrift: 'Chivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --m-titel-schrift: 'Chivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --m-mono: 'Chivo Mono', ui-monospace, 'Cascadia Mono', monospace;
+  --m-t-schnell: 160ms;
+  --m-t-mittel: 320ms;
+  --m-kurve: cubic-bezier(.25, 1, .5, 1);
+  --m-breite: 1280px;
+  --m-rand-seite: 16px;
+  --m-z-leiste: 200;
+  --m-z-dialog: 300;
+}
+@media (min-width: 900px) { :root { --m-rand-seite: 24px; } }
+
+/* ── Grundlagen ─────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; background: var(--m-grund); color: var(--m-text); font: 400 16px/1.5 var(--m-schrift); }
+[hidden] { display: none !important; }
+img { max-width: 100%; height: auto; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a, button { -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 2px solid var(--m-fokus); outline-offset: 3px; }
+.m-nur-vorlesen { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.m-sprung { position: absolute; left: 8px; top: -64px; z-index: 1000; padding: 12px 16px; background: var(--m-text); color: var(--m-grund); font-weight: 500; text-decoration: none; }
+.m-sprung:focus { top: 8px; }
+.m-zeitraum { white-space: nowrap; }
+.m-liste { margin: 0; padding: 0; list-style: none; }
+.m-mono, .m-meta { font-family: var(--m-mono); }
+.m-meta { font-size: 13px; line-height: 1.4; color: var(--m-text3); }
+.m-preis { font-weight: 500; font-variant-numeric: tabular-nums; }
+/* Produktfotos: ganz zeigen, auf Weiß. Der schmale Beschnitt nimmt die graue Randlinie mancher Lieferantenfotos weg. */
+.m-foto, .m-karte-foto img { display: block; width: 100%; object-fit: contain; clip-path: inset(.8%); }
+.m-foto { height: 100%; }
+.m-seite { max-width: var(--m-breite); margin: 0 auto; padding: 0 var(--m-rand-seite); }
+.m-titel { margin: 0; font: 500 clamp(24px, 3vw, 32px)/1.2 var(--m-titel-schrift); letter-spacing: -.01em; text-wrap: balance; }
+.m-abschnitt { padding: 48px 0; border-top: 1px dashed var(--m-text); }
+.m-abschnitt-kopf { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; margin-bottom: 24px; }
+
+/* ── Hinweisband und Kopf ───────────────────────────────── */
+.m-hinweis { margin: 0; padding: 8px var(--m-rand-seite); border-bottom: 1px dashed var(--m-text); font: 400 13px/1.4 var(--m-mono); color: var(--m-text2); text-align: center; }
+.m-kopf { display: flex; align-items: center; gap: 16px; max-width: var(--m-breite); min-height: 64px; margin: 0 auto; padding: 8px var(--m-rand-seite); }
+.m-marke { display: inline-flex; align-items: center; min-height: 44px; color: var(--m-text); }
+.m-marke svg { display: block; width: auto; height: 30px; }
+.m-nav { display: none; gap: 28px; margin-left: 32px; }
+.m-nav a { padding: 12px 0; color: var(--m-text2); font-size: 15px; text-decoration: none; }
+.m-nav a[aria-current="page"] { color: var(--m-text); text-decoration: underline; text-underline-offset: 6px; }
+.m-kopf-knoepfe { display: flex; gap: 4px; margin: 0 -12px 0 auto; }
+@media (min-width: 900px) { .m-nav { display: flex; } }
+/* Unterseiten am Handy: nur „Sortiment“ passt neben Wortmarke, Merkzettel und Warenkorb */
+@media (max-width: 899.98px) { .m-nav-kurz { display: flex; margin-left: 0; } .m-nav-kurz a:not(:first-child) { display: none; } }
+
+/* ── Knöpfe: eine Form, Varianten nur über Füllung und Rand ─ */
+.m-knopf { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border: 1.5px solid transparent; border-radius: var(--m-knopf-radius); font: 500 16px/1.2 var(--m-schrift); text-align: center; text-decoration: none; cursor: pointer; transition: transform var(--m-t-schnell) var(--m-kurve), background-color var(--m-t-schnell) var(--m-kurve), border-color var(--m-t-schnell) var(--m-kurve); }
+.m-knopf:active { transform: scale(.98); }
+.m-knopf-kauf { background: var(--m-akzent); color: var(--m-akzent-text); }
+.m-knopf-rand { background: var(--m-flaeche); border-color: var(--m-text); color: var(--m-text); }
+.m-knopf-text { padding: 0 12px; background: none; color: var(--m-text); text-decoration: underline; text-underline-offset: 4px; }
+.m-knopf-breit { flex: 1; width: 100%; }
+.m-knopf:disabled, .m-knopf[aria-disabled="true"] { background: var(--m-flaeche2); border-color: transparent; color: var(--m-text3); cursor: not-allowed; transform: none; }
+.m-knopf[aria-busy="true"] { position: relative; color: transparent; pointer-events: none; }
+.m-knopf[aria-busy="true"]::after { content: ""; position: absolute; inset: 0; width: 18px; height: 18px; margin: auto; border: 2px solid var(--m-akzent-text); border-right-color: transparent; border-radius: 50%; animation: m-drehen .8s linear infinite; }
+@keyframes m-drehen { to { transform: rotate(1turn); } }
+.m-symbol { position: relative; display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--m-radius); background: none; color: var(--m-text); font-size: 20px; text-decoration: none; cursor: pointer; transition: background-color var(--m-t-schnell) var(--m-kurve); }
+.m-zahl { position: absolute; top: 4px; right: 2px; display: flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--m-text); color: var(--m-grund); font: 500 11px/1 var(--m-mono); }
+.m-link { color: var(--m-link); font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
+@media (hover: hover) {
+  .m-knopf-kauf:hover { background: var(--m-akzent-hover); }
+  .m-knopf-rand:hover { background: var(--m-flaeche2); }
+  .m-symbol:hover, .m-menge button:hover { background: rgba(23, 25, 28, .07); }
+  .m-nav a:hover { color: var(--m-text); text-decoration: underline; text-underline-offset: 6px; }
+}
+
+/* ── Felder ─────────────────────────────────────────────── */
+.m-menge { display: inline-flex; align-items: center; border: 1px solid var(--m-feld-rand); border-radius: var(--m-radius); background: var(--m-feld); }
+.m-menge button { width: 44px; height: 44px; padding: 0; border: 0; background: none; font-size: 20px; line-height: 1; transition: background-color var(--m-t-schnell) var(--m-kurve); }
+.m-menge > :not(button) { min-width: 32px; text-align: center; font-variant-numeric: tabular-nums; }
+.m-menge button:active { background: var(--m-flaeche2); }
+.m-label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
+.m-feld { width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid var(--m-feld-rand); border-radius: var(--m-radius); background: var(--m-feld); color: var(--m-text); font: 400 16px/1.4 var(--m-schrift); }
+textarea.m-feld { padding: 12px 14px; }
+.m-feld:focus-visible { outline: none; border-color: var(--m-text); box-shadow: inset 0 0 0 1px var(--m-text); }
+.m-feld[aria-invalid="true"] { border-color: var(--m-fehler); }
+.m-feld-fehler { display: flex; gap: 6px; margin: 6px 0 0; color: var(--m-fehler); font-size: 14px; }
+.m-meldung { display: flex; gap: 10px; padding: 12px 16px; border: 1.5px solid currentColor; border-radius: var(--m-radius); background: var(--m-flaeche); }
+.m-meldung-fehler { color: var(--m-fehler); }
+.m-meldung-ok { color: var(--m-ok); }
+
+/* ── Produktkarte und Raster ────────────────────────────── */
+.m-karten { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+@media (min-width: 900px) { .m-karten { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; } }
+.m-karte { position: relative; display: flex; flex-direction: column; background: var(--m-flaeche); border: 1px solid var(--m-rand); border-radius: var(--m-radius); transition: border-color var(--m-t-schnell) var(--m-kurve); }
+.m-karte-link { display: flex; flex: 1; flex-direction: column; gap: 4px; color: inherit; text-decoration: none; }
+.m-karte-foto { display: block; aspect-ratio: 1; padding: 16px; border-bottom: 1px solid var(--m-rand); }
+.m-karte-foto img { height: 100%; }
+.m-karte-nr { padding: 12px 12px 0; font: 400 12px/1.4 var(--m-mono); color: var(--m-text3); }
+.m-karte-name { display: -webkit-box; padding: 0 12px; overflow: hidden; font-size: 15px; font-weight: 500; line-height: 1.35; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; text-wrap: pretty; }
+.m-karte-fuss { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 8px; padding: 8px 12px 12px; }
+.m-karte-lz { font: 400 12px/1.4 var(--m-mono); color: var(--m-text2); white-space: nowrap; }
+/* Handlungen als Formularzeile unter dem Preis: kein Orange im Raster, das gehört dem Kaufknopf der Ansicht */
+.m-karte-knoepfe { display: flex; border-top: 1px solid var(--m-rand); }
+.m-karte-knoepfe > * { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 6px 8px; border: 0; background: none; color: var(--m-text); font: 500 14px/1.25 var(--m-schrift); text-align: center; text-decoration: none; transition: background-color var(--m-t-schnell) var(--m-kurve); }
+.m-karte-knoepfe > :first-child { flex: 1; }
+.m-karte-knoepfe > .m-karte-schnell { flex: none; width: 44px; padding: 0; border-left: 1px solid var(--m-rand); font-size: 18px; }
+.m-karte-knoepfe > *:active { background: var(--m-flaeche2); }
+.m-karte .m-merken { position: absolute; top: 4px; right: 4px; }
+@media (hover: hover) { .m-karte:hover { border-color: var(--m-text); } .m-karte-knoepfe > *:hover { background: var(--m-flaeche2); } }
+
+/* ── Paketschein (Signatur: genau zwei Orte) ────────────── */
+.m-schein { background: var(--m-flaeche); border: 1.5px solid var(--m-text); border-radius: var(--m-radius); }
+.m-schein-kopf { display: flex; justify-content: space-between; gap: 16px; padding: 10px 16px; border-bottom: 1.5px solid var(--m-text); font: 400 13px/1.4 var(--m-mono); }
+.m-schein-felder { display: grid; grid-template-columns: auto 1fr; margin: 0; }
+.m-schein-felder > div { display: contents; }
+.m-schein-felder dt, .m-schein-felder dd { margin: 0; padding: 10px 14px; border-top: 1px solid var(--m-rand); }
+.m-schein-felder > div:first-child dt, .m-schein-felder > div:first-child dd { border-top: 0; }
+.m-schein-felder dt { padding-top: 12px; border-right: 1px dashed var(--m-text); font: 400 12px/1.3 var(--m-mono); color: var(--m-text3); }
+.m-schein-felder dd { font-size: 15px; }
+.m-perfo { position: relative; margin: 0 14px; border-top: 2px dashed var(--m-text); }
+.m-perfo::before, .m-perfo::after { content: ""; position: absolute; top: -12px; width: 22px; height: 22px; border: 1.5px solid var(--m-text); border-radius: 50%; background: var(--m-grund); }
+.m-perfo::before { left: -27px; clip-path: inset(0 0 0 50%); }
+.m-perfo::after { right: -27px; clip-path: inset(0 50% 0 0); }
+
+/* ── Fragen ─────────────────────────────────────────────── */
+.m-frage { border-bottom: 1px solid var(--m-rand); }
+.m-frage summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px; padding: 12px 0; font-size: 17px; font-weight: 500; list-style: none; cursor: pointer; }
+.m-frage summary::-webkit-details-marker { display: none; }
+.m-frage summary i { flex: none; transition: transform var(--m-t-schnell) var(--m-kurve); }
+.m-frage[open] summary i { transform: rotate(45deg); }
+.m-frage > :not(summary) { max-width: 65ch; margin: 0; padding-bottom: 16px; color: var(--m-text2); }
+
+/* ── Leer- und Statushinweise ───────────────────────────── */
+.m-leer { display: grid; justify-items: start; gap: 16px; padding: 32px 24px; border: 1px dashed var(--m-text); border-radius: var(--m-radius); background: var(--m-flaeche); }
+.m-leer p { margin: 0; font-size: 18px; }
+.m-toast { position: fixed; left: 50%; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: var(--m-z-dialog); display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: var(--m-radius); background: var(--m-text); color: var(--m-grund); font-weight: 500; width: max-content; max-width: calc(100vw - 32px); opacity: 0; pointer-events: none; transform: translate(-50%, 12px); transition: opacity var(--m-t-mittel) var(--m-kurve), transform var(--m-t-mittel) var(--m-kurve); }
+.m-toast.show { opacity: 1; transform: translate(-50%, 0); }
+.m-toast i { flex: none; }
+
+/* ── Fuß ────────────────────────────────────────────────── */
+.m-fuss { margin-top: 64px; padding: 48px var(--m-rand-seite) 32px; background: var(--m-fuss); color: var(--m-fuss-text); }
+.m-fuss :focus-visible { outline-color: var(--m-fuss-text); }
+.m-fuss-innen { display: grid; gap: 32px; max-width: var(--m-breite); margin: 0 auto; }
+.m-fuss-marke { color: var(--m-fuss-text); }
+.m-fuss-marke svg { display: block; width: auto; height: 30px; }
+.m-fuss-marke p { max-width: 40ch; margin: 16px 0 0; color: var(--m-fuss-text2); font-size: 15px; }
+.m-fuss-tiktok { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 8px; color: var(--m-fuss-text); font-size: 15px; text-underline-offset: 4px; }
+.m-fuss-spalten { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.m-fuss-spalten h2 { margin: 0 0 4px; font: 400 13px/1.4 var(--m-mono); color: var(--m-fuss-text2); }
+.m-fuss-spalten ul { margin: 0; padding: 0; list-style: none; }
+.m-fuss-spalten a { display: inline-block; padding: 10px 0; color: var(--m-fuss-text); font-size: 15px; text-decoration: none; }
+.m-fuss-zeile { display: flex; flex-wrap: wrap; gap: 8px 24px; max-width: var(--m-breite); margin: 32px auto 0; padding-top: 16px; border-top: 1px dashed rgba(243, 241, 234, .4); color: var(--m-fuss-text2); font: 400 13px/1.5 var(--m-mono); }
+@media (hover: hover) { .m-fuss-spalten a:hover { text-decoration: underline; text-underline-offset: 4px; } }
+@media (min-width: 900px) { .m-fuss-innen { grid-template-columns: 1fr 2fr; } .m-fuss-spalten { grid-template-columns: repeat(3, 1fr); } }
+
+/* ── Mitgeladene Bausteine ──────────────────────────────── */
+/* Widerrufsknopf (widerruf-button.js): im Fuß hell auf Tinte, ohne Fuß fest unten links */
+#eu-widerruf-link { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px; border: 1.5px solid currentColor; border-radius: var(--m-knopf-radius); color: inherit; font: 500 16px/1.2 var(--m-schrift); text-decoration: none; }
+.m-widerruf-zeile { max-width: var(--m-breite); margin: 24px auto 0; }
+#eu-widerruf-link.m-widerruf-fest { position: fixed; left: 16px; bottom: 16px; z-index: var(--m-z-leiste); background: var(--m-flaeche); color: var(--m-text); }
+@media (hover: hover) { #eu-widerruf-link:hover { background: rgba(243, 241, 234, .12); } #eu-widerruf-link.m-widerruf-fest:hover { background: var(--m-flaeche2); } }
+
+/* Brotkrumen (seiten-zusatz.js): stehen oben in main, der Rand kommt von dort */
+#maios-brotkrumen { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; padding: 4px 0; color: var(--m-text2); font-size: 14px; }
+#maios-brotkrumen a { padding: 10px 0; color: inherit; text-underline-offset: 4px; }
+#maios-brotkrumen [aria-current] { color: var(--m-text); }
+
+/* Kontaktknopf (seiten-zusatz.js): Rand-Knopf unten rechts, am Handy nur das Symbol */
+#maios-kontakt-knopf { position: fixed; right: 16px; bottom: 16px; z-index: 41; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border: 1.5px solid var(--m-text); border-radius: var(--m-knopf-radius); background: var(--m-flaeche); color: var(--m-text); font: 500 15px/1.2 var(--m-schrift); text-decoration: none; }
+#maios-kontakt-knopf.m-ueber-leiste { bottom: 92px; }
+#maios-kontakt-knopf::before { content: "\f24a"; font: 400 18px/1 bootstrap-icons; }
+@media (max-width: 899.98px) {
+  #maios-kontakt-knopf { width: 48px; padding: 0; justify-content: center; font-size: 0; }
+  #maios-kontakt-knopf::before { font-size: 20px; }
+}
+@media (hover: hover) { #maios-kontakt-knopf:hover { background: var(--m-flaeche2); } }
+
+/* Cookie-Banner (cookie-consent.js/.css) – beide Wahlknöpfe gleich stark */
+html .maios-cc-banner { border: 1.5px solid var(--m-text); border-radius: var(--m-radius); background: var(--m-flaeche); color: var(--m-text); box-shadow: none; font-family: var(--m-schrift); }
+html .maios-cc-icon { display: none; }
+html .maios-cc-title { color: var(--m-text); font-family: var(--m-titel-schrift); font-weight: 500; letter-spacing: 0; text-transform: none; }
+html .maios-cc-desc { color: var(--m-text2); }
+html .maios-cc-desc a { color: var(--m-link); }
+html .maios-cc-btn { min-height: 48px; border-radius: var(--m-knopf-radius); font-family: var(--m-schrift); font-weight: 500; letter-spacing: 0; text-transform: none; box-shadow: none; transform: none; }
+html .maios-cc-btn-accept, html .maios-cc-btn-essential { border: 1.5px solid var(--m-text); background: var(--m-flaeche); color: var(--m-text); }
+html .maios-cc-reopen { z-index: 41; border: 1.5px solid var(--m-text); border-radius: var(--m-knopf-radius); background: var(--m-flaeche); color: var(--m-text); box-shadow: none; font-size: 0; }
+html .maios-cc-reopen::before { content: "\f6ee"; font: 400 20px/1 bootstrap-icons; }
+@media (hover: hover) { html .maios-cc-btn-accept:hover, html .maios-cc-btn-essential:hover, html .maios-cc-reopen:hover { background: var(--m-flaeche2); box-shadow: none; transform: none; } }
+
+/* Newsletter-Fenster (newsletter-popup.js/.css) */
+html .mn-overlay { background: rgba(23, 25, 28, .55); -webkit-backdrop-filter: none; backdrop-filter: none; }
+html .mn-head { text-align: left; }
+html .mn-modal { border: 1.5px solid var(--m-text); border-radius: var(--m-radius); background: var(--m-flaeche); color: var(--m-text); box-shadow: none; font-family: var(--m-schrift); }
+html .mn-title { font-family: var(--m-titel-schrift); font-weight: 500; letter-spacing: -.01em; }
+html .mn-badge { background: var(--m-flaeche2); color: var(--m-text); font-family: var(--m-mono); font-weight: 400; letter-spacing: 0; text-transform: none; }
+html .mn-check { display: none; }
+html .mn-sub, html .mn-consent { color: var(--m-text2); }
+html .mn-input { min-height: 48px; border: 1px solid var(--m-feld-rand); border-radius: var(--m-radius); background: var(--m-feld); color: var(--m-text); font-size: 16px; }
+html .mn-input::placeholder { color: var(--m-text3); opacity: 1; }
+html .mn-input:focus { outline: none; border-color: var(--m-text); box-shadow: inset 0 0 0 1px var(--m-text); }
+html .mn-consent { font-size: 14px; }
+html .mn-consent input { width: 20px; height: 20px; margin-top: 0; accent-color: var(--m-text); }
+html .mn-consent a { color: var(--m-link); }
+html .mn-btn { min-height: 48px; border-radius: var(--m-knopf-radius); background: var(--m-akzent); color: var(--m-akzent-text); box-shadow: none; font-weight: 500; letter-spacing: 0; text-transform: none; }
+html .mn-msg { font-size: 14px; text-align: left; }
+html .mn-success { text-align: left; }
+html .mn-msg.mn-ok { color: var(--m-ok); }
+html .mn-msg.mn-err { color: var(--m-fehler); }
+html .mn-close { width: 44px; height: 44px; border-radius: var(--m-radius); background: var(--m-flaeche2); color: var(--m-text); }
+@media (hover: hover) { html .mn-btn:hover { background: var(--m-akzent-hover); } html .mn-close:hover { background: var(--m-flaeche3); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; scroll-behavior: auto !important; }
+}
