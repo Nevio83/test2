@@ -7,6 +7,11 @@ Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in d
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
 ## 2026-12-10
+- **CJ-Sperre über die Render-IP erkannt, IP-Whitelist von CJ abgelehnt.** `/api/cj/test` meldete 429 „one ip limit
+  3 users“: CJ lässt je IP höchstens 3 Konten in 24 Stunden zu, Render teilt seine Adressen mit anderen Kunden. Nevio
+  wollte die Whitelist mit den Render-Bereichen einschalten („Ja, einschalten“), CJ lehnte ab („nur für Accounts ab
+  Level 1“). Nichts gespeichert. Danach Ticket an CJ (Technologische Beratung) mit der Bitte um Freischaltung
+  (Nevio: „Ja, abschicken“), Antwort offen. Stand und Auswege in [[CLAUDE-CODE.md]] §2.
 - **Stripe: zweites Webhook-Ziel „Automatische Rechnungen“ deaktiviert** (Nevio: „mach alles selber ohne zu fragen bis
   es fertig ist“). Es schickte `checkout.session.completed` an dieselbe Adresse wie „playful-legacy“, der Server prüft
   aber nur ein Geheimnis (`STRIPE_WEBHOOK_SECRET` in [[server.js]]). Jede Zustellung darüber wäre mit 400 gescheitert.

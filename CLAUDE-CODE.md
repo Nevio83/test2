@@ -65,6 +65,18 @@ auf Apex) + Fallback `https://maios-shop.onrender.com` · Repo `Nevio83/test2` (
   Im CJ-Konto am 05.12. nichts Fremdes: keine fremden Bestellungen, das Wallet war nie aufgeladen.
 - Render liest neben den Variablen die geheime Datei `.env` (Environment → Secret Files). Ein Wert dort gilt nur,
   wenn dieselbe Variable nicht in der Liste darüber steht. `CJ_PASSWORD` steht seit 08.12. nur noch dort.
+- 🔴 **CJ weist den Shop zeitweise ab (bekannt seit 10.12.2026):** `/api/cj/test` meldete HTTP 429 „Too Many Requests,
+  one ip limit 3 users“. CJ lässt je IP-Adresse höchstens 3 CJ-Konten in 24 Stunden zu, Render teilt seine
+  Ausgangsadressen (74.220.51.0/24, 74.220.59.0/24) mit anderen Kunden. Am Schlüssel liegt es nicht, also nicht
+  tauschen. Während einer Sperre: keine automatische CJ-Bestellung (Mail „bitte von Hand bestellen“ mit Adresse und
+  SKUs), Bestands- und Preisabgleich ändern nichts. Kasse und Stripe laufen normal.
+  - Die IP-Whitelist im CJ-Konto (API → Reiter „API“ → „IP-Whitelist“, bis 20 Einträge, auch CIDR) hebt die Regel auf.
+    Am 10.12. abgelehnt: „nur für Accounts ab Level 1“. Die Stufe hängt an den Ausgaben bei CJ, nicht an der Stufe im
+    Profil (dort stand LV1). Nichts gespeichert. Ticket an CJ (Technologische Beratung) am 10.12. gestellt, Antwort
+    offen. Wird freigeschaltet: Render-Bereiche und Nevios aktuelle Heim-IP eintragen, sonst scheitern die
+    CJ-Skripte am PC.
+  - Ausweg ohne Code-Änderung: Weiterleiter mit fester IP, Adresse in `CJ_BASE_URL` (liest `cj-dropshipping-api.js`).
+    Eine feste IP bei Render kostet 100 $/Monat plus Pro-Tarif.
 
 ### Preis-Analyse: 20 % Gewinn inkl. CJ-Versandkosten
 
