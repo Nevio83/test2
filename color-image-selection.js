@@ -148,30 +148,7 @@ class ImageColorSelection {
         return fallbackPath;
     }
     
-    getCategoryColor() {
-        // Bestimme die Rahmenfarbe basierend auf der Kategorie
-        const category = this.productData.category;
-        
-        switch(category) {
-            case 'Haushalt und Küche':
-                return '#43e97b'; // Grün
-            case 'Technik/Gadgets':
-                return '#4A90E2'; // Blau
-            case 'Beleuchtung':
-                return '#FFD700'; // Gold
-            case 'Körperpflege/Wellness':
-                return '#E91E63'; // Pink
-            default:
-                return '#007bff'; // Standard Blau
-        }
-    }
-    
     renderColorSelection() {
-        // Prüfe ob es Produkt 21 ist (Modell statt Farbe)
-        const isModelProduct = this.productId === 21;
-        const selectionLabel = isModelProduct ? 'Modell auswählen:' : 'Farbe wählen:';
-        const selectedLabel = isModelProduct ? 'Ausgewähltes Modell:' : 'Ausgewählte Farbe:';
-        
         // Finde oder erstelle Container
         let container = document.getElementById('colorSelection');
         
@@ -184,166 +161,34 @@ class ImageColorSelection {
             return;
         }
         
-        const categoryColor = this.getCategoryColor();
-        
-        // Erstelle HTML für Farbauswahl - Desktop Standard, Mobile Optimiert
         console.log('🎨 Rendere Farbauswahl für:', this.productData.colors.map(c => c.name));
+        // Knöpfe statt Radiofelder: die Pfeiltasten blättern in der Galerie
         const colorOptionsHtml = this.productData.colors.map(color => {
             const imageUrl = this.getColorSpecificImage(color.name);
-            console.log(`🎨 Rendere ${color.name} mit Bild: ${imageUrl}`);
             return `
-                <div class="color-option" data-color="${color.name}" style="
-                    position: relative; 
-                    display: inline-flex; 
-                    flex-direction: column; 
-                    align-items: center; 
-                    margin: 0 8px; 
-                    cursor: pointer; 
-                    transition: all 0.3s ease;
-                    background: transparent;
-                    min-width: 85px;
-                ">
-                    <div class="color-image-container" style="
-                        position: relative;
-                        border: 3px solid #e0e0e0; 
-                        border-radius: 12px; 
-                        padding: 3px;
-                        background: white;
-                        box-shadow: 0 2px 6px rgba(0,0,0,0.08);
-                    ">
-                        <img src="${kachelAdresse(imageUrl)}" alt="${color.name}" class="color-option-image" style="
-                            width: 75px; 
-                            height: 75px; 
-                            object-fit: cover; 
-                            border-radius: 8px; 
-                            display: block;
-                        ">
-                    </div>
-                    <span class="color-name" style="
-                        display: block; 
-                        text-align: center; 
-                        font-size: 14px; 
-                        margin-top: 2px;
-                        margin-bottom: 1px;
-                        color: #333;
-                        font-weight: 500;
-                        line-height: 1.2;
-                        word-break: break-word;
-                    ">${color.name}</span>
-                </div>
+                <button type="button" class="color-option" data-color="${color.name}" aria-pressed="false">
+                    <span class="color-image-container"><img src="${kachelAdresse(imageUrl)}" alt="" class="color-option-image"></span>
+                    <span class="color-name">${color.name}</span>
+                </button>
             `;
         }).join('');
         
         const html = `
             <style>
-                @media (max-width: 768px) {
-                    .color-option {
-                        margin: 0 3px !important;
-                        min-width: 65px !important;
-                        flex-shrink: 0 !important;
-                        height: auto !important;
-                    }
-                    .color-image-container {
-                        border-width: 2px !important;
-                        border-radius: 8px !important;
-                        padding: 2px !important;
-                    }
-                    .color-option-image {
-                        width: 55px !important;
-                        height: 55px !important;
-                        border-radius: 6px !important;
-                    }
-                    .color-name {
-                        display: block !important;
-                        font-size: 11px !important;
-                        margin-top: 3px !important;
-                        margin-bottom: 2px !important;
-                        max-width: 65px !important;
-                        color: #333 !important;
-                        text-align: center !important;
-                        line-height: 1.2 !important;
-                        word-break: break-word !important;
-                        visibility: visible !important;
-                        opacity: 1 !important;
-                    }
-                    .color-options {
-                        flex-wrap: nowrap !important;
-                        overflow-x: auto !important;
-                        overflow-y: visible !important;
-                        -webkit-overflow-scrolling: touch !important;
-                        scrollbar-width: none !important;
-                        -ms-overflow-style: none !important;
-                        padding: 5px 0 15px 0 !important;
-                        margin-left: -5px !important;
-                    }
-                    .color-options::-webkit-scrollbar {
-                        display: none !important;
-                    }
-                }
-                @media (max-width: 480px) {
-                    .color-option {
-                        margin: 0 2px !important;
-                        min-width: 55px !important;
-                        flex-shrink: 0 !important;
-                        height: auto !important;
-                    }
-                    .color-option-image {
-                        width: 50px !important;
-                        height: 50px !important;
-                    }
-                    .color-name {
-                        display: block !important;
-                        font-size: 10px !important;
-                        margin-top: 3px !important;
-                        margin-bottom: 2px !important;
-                        max-width: 55px !important;
-                        color: #333 !important;
-                        text-align: center !important;
-                        visibility: visible !important;
-                        opacity: 1 !important;
-                    }
-                    .color-options {
-                        margin-left: -8px !important;
-                        padding: 5px 0 15px 0 !important;
-                        overflow-y: visible !important;
-                    }
-                }
+                .color-selection-wrapper { margin-bottom: 20px; }
+                .selected-color-text { margin: 0 0 8px; font-weight: 500; }
+                .color-options { display: flex; flex-wrap: wrap; gap: 8px; }
+                .color-option { display: grid; justify-items: center; gap: 4px; min-width: 72px; padding: 0; border: 0; border-radius: var(--m-radius); background: none; font-size: 14px; }
+                .color-image-container { display: block; width: 72px; height: 72px; padding: 4px; border: 1px solid var(--m-rand); border-radius: var(--m-radius); background: var(--m-flaeche); }
+                .color-option-image { display: block; width: 100%; height: 100%; object-fit: contain; }
+                .color-option.selected .color-image-container { border-color: var(--m-text); box-shadow: inset 0 0 0 1px var(--m-text); }
+                @media (hover: hover) { .color-option:hover .color-image-container { border-color: var(--m-text); } }
             </style>
-            <div class="color-selection-wrapper" style="
-                margin: 5px 0 15px 0; 
-                padding: 12px 18px; 
-                background: #ffffff; 
-                border-radius: 12px; 
-                border: 1px solid #e9ecef;
-                box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-            ">
-                <h4 style="
-                    font-size: 16px; 
-                    margin-bottom: 5px; 
-                    color: #333; 
-                    font-weight: 600;
-                    margin-top: 0;
-                ">${selectionLabel}</h4>
-                <div class="color-options" style="
-                    display: flex; 
-                    flex-wrap: wrap; 
-                    gap: 0; 
-                    justify-content: flex-start;
-                    align-items: center;
-                ">
+            <div class="color-selection-wrapper" role="group" aria-labelledby="farbwahl">
+                <p class="selected-color-text" id="farbwahl">${this.auswahlText(this.productData.colors[0])}</p>
+                <div class="color-options">
                     ${colorOptionsHtml}
                 </div>
-                <div class="selected-color-text" style="
-                    margin-top: 10px; 
-                    font-size: 14px; 
-                    color: ${categoryColor}; 
-                    font-weight: 500;
-                    padding: 6px 12px;
-                    background: ${categoryColor}15;
-                    border-radius: 6px;
-                    border-left: 3px solid ${categoryColor};
-                    display: none;
-                "></div>
             </div>
         `;
         
@@ -353,6 +198,22 @@ class ImageColorSelection {
         this.attachColorEventListeners();
         
         console.log('✅ Farbauswahl gerendert');
+    }
+    
+    // Produkt 21 wählt ein Modell statt einer Farbe
+    auswahlText(color) {
+        return `${this.productId === 21 ? 'Modell' : 'Farbe'}: ${color.name}`;
+    }
+    
+    // Zeigt, welche Kachel gewählt ist: Text darüber, Rahmen und aria-pressed
+    markiereAuswahl(color) {
+        const selectedColorText = document.querySelector('.selected-color-text');
+        if (selectedColorText) selectedColorText.textContent = this.auswahlText(color);
+        document.querySelectorAll('.color-option').forEach(opt => {
+            const gewaehlt = opt.getAttribute('data-color') === color.name;
+            opt.classList.toggle('selected', gewaehlt);
+            opt.setAttribute('aria-pressed', String(gewaehlt));
+        });
     }
     
     createColorSelectionContainer() {
@@ -414,58 +275,12 @@ class ImageColorSelection {
     
     markFirstColorAsSelected() {
         // Markiere erste Farbe visuell OHNE Bildwechsel
-        const firstColor = this.productData.colors[0];
-        this.selectedColor = firstColor;
-        const categoryColor = this.getCategoryColor();
-        
-        const firstOption = document.querySelector('.color-option');
-        if (firstOption) {
-            firstOption.classList.add('selected');
-            const imageContainer = firstOption.querySelector('div');
-            if (imageContainer) {
-                imageContainer.style.borderColor = categoryColor;
-                imageContainer.style.boxShadow = `0 4px 12px ${categoryColor}40`;
-            }
-            
-            // KEIN Checkmark - nur kategorie-spezifischer Rahmen
-        }
-        
-        // Zeige ausgewählte Farbe/Modell Text
-        const selectedColorText = document.querySelector('.selected-color-text');
-        if (selectedColorText) {
-            const isModelProduct = this.productId === 21;
-            const label = isModelProduct ? 'Ausgewähltes Modell:' : 'Ausgewählte Farbe:';
-            selectedColorText.textContent = `${label} ${firstColor.name}`;
-            selectedColorText.style.display = 'block';
-        }
+        this.selectedColor = this.productData.colors[0];
+        this.markiereAuswahl(this.selectedColor);
     }
     
     attachColorEventListeners() {
-        const categoryColor = this.getCategoryColor();
-        const colorOptions = document.querySelectorAll('.color-option');
-        colorOptions.forEach(option => {
-            // Hover-Effekte - nur für Bildrahmen mit Kategorie-Farbe
-            option.addEventListener('mouseenter', (e) => {
-                if (!e.currentTarget.classList.contains('selected')) {
-                    const imgContainer = e.currentTarget.querySelector('div');
-                    if (imgContainer) {
-                        imgContainer.style.borderColor = categoryColor;
-                        imgContainer.style.boxShadow = `0 4px 12px ${categoryColor}20`;
-                    }
-                }
-            });
-            
-            option.addEventListener('mouseleave', (e) => {
-                if (!e.currentTarget.classList.contains('selected')) {
-                    const imgContainer = e.currentTarget.querySelector('div');
-                    if (imgContainer) {
-                        imgContainer.style.borderColor = '#e0e0e0';
-                        imgContainer.style.boxShadow = '0 2px 6px rgba(0,0,0,0.08)';
-                    }
-                }
-            });
-            
-            // Klick-Event
+        document.querySelectorAll('.color-option').forEach(option => {
             option.addEventListener('click', (e) => {
                 const colorName = e.currentTarget.getAttribute('data-color');
                 const color = this.productData.colors.find(c => c.name === colorName);
@@ -478,46 +293,13 @@ class ImageColorSelection {
     
     selectColor(color) {
         this.selectedColor = color;
-        const categoryColor = this.getCategoryColor();
-        
-        // Update angezeigter Farb-/Modellname
-        const selectedColorText = document.querySelector('.selected-color-text');
-        if (selectedColorText) {
-            const isModelProduct = this.productId === 21;
-            const label = isModelProduct ? 'Ausgewähltes Modell:' : 'Ausgewählte Farbe:';
-            selectedColorText.textContent = `${label} ${color.name}`;
-            selectedColorText.style.display = 'block';
-        }
+        this.markiereAuswahl(color);
         
         // Update Hauptbild
         this.updateMainImage(color);
         
         // Update Preis
         this.updatePrice(color);
-        
-        // Update ausgewählte Option visuell - NUR RAHMEN UM BILD
-        document.querySelectorAll('.color-option').forEach(opt => {
-            opt.classList.remove('selected');
-            const imgContainer = opt.querySelector('div');
-            if (imgContainer) {
-                imgContainer.style.borderColor = '#e0e0e0';
-                imgContainer.style.boxShadow = '0 2px 6px rgba(0,0,0,0.08)';
-            }
-        });
-        
-        // Markiere ausgewählte Farbe - NUR RAHMEN UM BILD mit Kategorie-Farbe
-        const selectedOption = document.querySelector(`[data-color="${color.name}"]`);
-        if (selectedOption) {
-            selectedOption.classList.add('selected');
-            const imgContainer = selectedOption.querySelector('div');
-            if (imgContainer) {
-                imgContainer.style.borderColor = categoryColor;
-                imgContainer.style.boxShadow = `0 4px 12px ${categoryColor}40`;
-            }
-            
-            // KEIN Checkmark - nur blauer Rahmen um das Bild
-        }
-        
     }
     
     updateMainImage(color) {

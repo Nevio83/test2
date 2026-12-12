@@ -25,35 +25,24 @@
     var s = document.createElement('style');
     s.id = 'pa-styles';
     s.textContent =
-      '.pa-notice{display:flex;align-items:center;gap:10px;margin:14px 0;padding:12px 16px;' +
-      'border-radius:14px;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.35);' +
-      'color:#fca5a5;font-size:14.5px;font-weight:600;line-height:1.4}' +
-      '.pa-notice svg{flex-shrink:0;width:20px;height:20px}' +
-      '.pa-notice small{display:block;font-weight:400;opacity:.85;margin-top:2px}' +
-      '.pa-disabled{opacity:.45!important;cursor:not-allowed!important;filter:grayscale(.6)}' +
+      '.pa-notice,.pa-notify{flex:1 0 100%}' +
+      '.pa-notice{display:flex;gap:10px;margin:0 0 8px}' +
+      '.pa-notice i{flex:none;font-size:18px;line-height:24px}' +
+      '.pa-notice strong{font-weight:500}' +
+      '.pa-notice small{display:block;color:var(--m-text2);font-size:14px}' +
       // Vormerkung
-      '.pa-notify{margin:0 0 16px;padding:14px 16px;border-radius:14px;' +
-      'background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1)}' +
-      '.pa-notify-label{display:block;font-size:14px;font-weight:600;margin-bottom:9px}' +
-      '.pa-notify-row{display:flex;gap:8px;flex-wrap:wrap}' +
-      '.pa-notify input{flex:1;min-width:170px;background:rgba(0,0,0,.3);color:inherit;' +
-      'border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:11px 14px;' +
-      'font-size:14.5px;font-family:inherit;outline:none}' +
-      '.pa-notify input:focus{border-color:rgba(216,181,108,.6)}' +
-      '.pa-notify button{background:#D8B56C;color:#13100B;border:none;border-radius:10px;' +
-      'padding:11px 20px;font-weight:700;font-size:14.5px;font-family:inherit;cursor:pointer}' +
-      '.pa-notify button:hover:not(:disabled){background:#E9CD8C}' +
-      '.pa-notify button:disabled{opacity:.5;cursor:not-allowed}' +
-      '.pa-notify-msg{margin:9px 0 0;font-size:13.5px;line-height:1.45}' +
-      '.pa-notify-msg.ok{color:#86efac}.pa-notify-msg.err{color:#fca5a5}' +
-      '.pa-notify-hint{margin:7px 0 0;font-size:12px;color:#8C8677;line-height:1.4}';
+      '.pa-notify{margin:0 0 16px}' +
+      '.pa-notify-row{display:flex;flex-wrap:wrap;gap:8px}' +
+      '.pa-notify-row .m-feld{flex:1 1 180px;width:auto}' +
+      '.pa-notify-msg{display:flex;gap:6px;margin:8px 0 0;font-size:14px}' +
+      '.pa-notify-msg.ok{color:var(--m-ok)}.pa-notify-msg.err{color:var(--m-fehler)}' +
+      '.pa-notify-hint{margin:8px 0 0;color:var(--m-text2);font-size:14px}';
     document.head.appendChild(s);
   }
 
   /** Sperrt einen Button hart: Klicks kommen gar nicht erst durch. */
   function disableButton(btn) {
     if (!btn) return;
-    btn.classList.add('pa-disabled');
     btn.setAttribute('disabled', 'disabled');
     btn.setAttribute('aria-disabled', 'true');
     // Capture-Phase: die Kauf-Handler von produkt-premium.js haengen am Button
@@ -71,10 +60,8 @@
     notice.className = 'pa-notice';
     notice.setAttribute('role', 'status');
     notice.innerHTML =
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">' +
-      '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/>' +
-      '<line x1="12" y1="16" x2="12.01" y2="16"/></svg>' +
-      '<span>Derzeit nicht lieferbar' +
+      '<i class="bi bi-box-seam" aria-hidden="true"></i>' +
+      '<span><strong>Zurzeit nicht lieferbar</strong>' +
       '<small>Der Artikel ist beim Lieferanten ausverkauft. Schau in ein paar Tagen wieder vorbei.</small></span>';
 
     var vormerkung = buildNotifyForm();
@@ -89,7 +76,9 @@
     }
 
     disableButton(cartBtn);
-    disableButton(document.querySelector('.pp-sticky-btn'));
+    // Die Kaufleiste am Handy hätte nichts mehr anzubieten
+    var leiste = document.getElementById('pp-sticky');
+    if (leiste) leiste.hidden = true;
   }
 
   /**
@@ -101,7 +90,7 @@
     wrap.className = 'pa-notify';
 
     var label = document.createElement('label');
-    label.className = 'pa-notify-label';
+    label.className = 'm-label';
     label.setAttribute('for', 'pa-notify-mail');
     label.textContent = 'Sag mir Bescheid, wenn es wieder da ist';
     wrap.appendChild(label);
@@ -111,13 +100,15 @@
     form.setAttribute('novalidate', '');
 
     var input = document.createElement('input');
+    input.className = 'm-feld';
     input.type = 'email';
     input.id = 'pa-notify-mail';
-    input.placeholder = 'deine@email.de';
     input.autocomplete = 'email';
     input.required = true;
+    input.setAttribute('aria-describedby', 'pa-notify-msg');
 
     var btn = document.createElement('button');
+    btn.className = 'm-knopf m-knopf-kauf';
     btn.type = 'submit';
     btn.textContent = 'Benachrichtigen';
 
@@ -127,6 +118,7 @@
 
     var msg = document.createElement('p');
     msg.className = 'pa-notify-msg';
+    msg.id = 'pa-notify-msg';
     msg.setAttribute('role', 'status');
     msg.hidden = true;
     wrap.appendChild(msg);
@@ -146,10 +138,12 @@
       e.preventDefault();
       var mail = input.value.trim();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) {
+        input.setAttribute('aria-invalid', 'true');
         zeige('Bitte eine gültige E-Mail-Adresse eingeben.', false);
         input.focus();
         return;
       }
+      input.removeAttribute('aria-invalid');
       btn.disabled = true;
       var vorher = btn.textContent;
       btn.textContent = 'Moment …';
@@ -164,7 +158,7 @@
           if (res.ok && res.d.ok) {
             form.hidden = true;
             hint.hidden = true;
-            zeige('✓ Eingetragen. Wir melden uns, sobald der Artikel wieder da ist.', true);
+            zeige('Eingetragen. Wir melden uns, sobald der Artikel wieder da ist.', true);
           } else {
             zeige(res.d.error || 'Das hat gerade nicht geklappt. Bitte später erneut versuchen.', false);
           }

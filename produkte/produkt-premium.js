@@ -1,6 +1,6 @@
 /* ========================================================
    MAIOS PRODUKT PREMIUM — Shared Behaviour
-   Sticky Bar · Toast · Cart ·
+   Kaufleiste · Hinweis · Cart ·
    Wishlist · Bundles · UI initialisierung
 
    WICHTIG: Cart/Wishlist nutzen dieselben localStorage-Keys
@@ -11,14 +11,14 @@
 (function () {
   'use strict';
 
-  /* --- Notification (kurzer Hinweis oben rechts) --- */
+  /* --- Kurzer Hinweis unten (role="status", wird vorgelesen) --- */
   function showNotif(msg) {
     const el = document.getElementById('pp-notif');
     if (!el) return;
     el.textContent = msg;
-    el.classList.add('pp-notif-show');
+    el.classList.add('show');
     clearTimeout(el._t);
-    el._t = setTimeout(() => el.classList.remove('pp-notif-show'), 3200);
+    el._t = setTimeout(() => el.classList.remove('show'), 3200);
   }
   window.showNotif = showNotif;
   window.showNotification = showNotif;
@@ -35,7 +35,7 @@
     const c = cartCount();
     document.querySelectorAll('.pp-cart-badge').forEach(b => {
       b.textContent = c;
-      b.style.display = c > 0 ? 'flex' : 'none';
+      b.hidden = c === 0;
     });
   }
   window.updateCartBadge = updateCartBadge;
@@ -68,7 +68,7 @@
       // sie liest die Farbe selbst via window.getSelectedColor() und schreibt in "cart".
       // (window.addToCart wird von color-cart-bridge.js überschrieben und erwartet ein
       //  Objekt — daher rufen wir die rohe Funktion direkt auf.)
-      // Den blauen Standard-Alert unterdrücken — wir zeigen den eigenen Toast.
+      // Den Standard-Hinweis aus app.js unterdrücken — showNotif() unten meldet es.
       const origAlert = window.showAlert;
       window.showAlert = function () {};
       try {
@@ -94,8 +94,7 @@
     updateCartBadge();
     setTimeout(updateCartBadge, 150);
     setTimeout(updateCartBadge, 500);
-    showNotif('✓ Zum Warenkorb hinzugefügt');
-    showPurchaseToast();
+    showNotif('In den Warenkorb gelegt');
   }
 
   function addToCartAction(qty) {
@@ -110,13 +109,9 @@
     if (!p) return;
     const btn = document.getElementById('wishlistBtn') || document.querySelector('.pp-wish-btn');
     if (!btn) return;
-    if (readWishlist().some(i => Number(i.id) === Number(p.id))) {
-      btn.innerHTML = '<i class="bi bi-heart-fill"></i>';
-      btn.style.color = '#f472b6';
-    } else {
-      btn.innerHTML = '<i class="bi bi-heart"></i>';
-      btn.style.color = '';
-    }
+    const drin = readWishlist().some(i => Number(i.id) === Number(p.id));
+    btn.innerHTML = `<i class="bi ${drin ? 'bi-heart-fill' : 'bi-heart'}" aria-hidden="true"></i>`;
+    btn.setAttribute('aria-pressed', String(drin));
   }
 
   function toggleWishlistAction() {
@@ -124,21 +119,19 @@
     if (!p) return;
     const w = readWishlist();
     const idx = w.findIndex(i => Number(i.id) === Number(p.id));
-    const btn = document.getElementById('wishlistBtn') || document.querySelector('.pp-wish-btn');
     if (idx >= 0) {
       w.splice(idx, 1);
       localStorage.setItem('wishlist', JSON.stringify(w));
-      showNotif('Von Wunschliste entfernt');
-      if (btn) { btn.innerHTML = '<i class="bi bi-heart"></i>'; btn.style.color = ''; }
+      showNotif('Von der Wunschliste entfernt');
     } else {
       w.push({
         id: p.id, name: p.name, price: p.price,
         image: p.image, description: p.description || ''
       });
       localStorage.setItem('wishlist', JSON.stringify(w));
-      showNotif('❤ Zur Wunschliste hinzugefügt');
-      if (btn) { btn.innerHTML = '<i class="bi bi-heart-fill"></i>'; btn.style.color = '#f472b6'; }
+      showNotif('Auf der Wunschliste gespeichert');
     }
+    syncWishlistBtn();
   }
   window.toggleWishlistAction = toggleWishlistAction;
 
@@ -152,10 +145,8 @@
     const p = window.product;
     if (!p) return;
     const q = qty || getQtyValue();
-    const totalPrice = (p.price * q).toFixed(2);
-
-    const elCurrent = document.querySelector('.pp-price-current');
-    if (elCurrent) elCurrent.textContent = '€' + totalPrice;
+    const totalPrice = (p.price * q).toFixed(2).replace('.', ',') + ' €';
+    document.querySelectorAll('.pp-price-current').forEach(el => { el.textContent = totalPrice; });
   }
   window.updatePriceDisplay = updatePriceDisplay;
 
@@ -179,30 +170,20 @@
     if (wishBtn) wishBtn.addEventListener('click', toggleWishlistAction);
   }
 
-  /* --- Sticky Buy Bar --- */
+  /* --- Kaufleiste am Handy: sichtbar, solange der Kaufknopf der Seite es nicht ist --- */
   function initStickyBar() {
     const bar = document.getElementById('pp-sticky');
     if (!bar) return;
-    const anchor = document.querySelector('.pp-buybox') || document.querySelector('.pp-hero');
+    const anchor = document.getElementById('cartBtn');
     const stickyBtn = bar.querySelector('.pp-sticky-btn');
     if (stickyBtn) stickyBtn.addEventListener('click', () => addToCartAction(getQtyValue()));
 
     if (!anchor || !('IntersectionObserver' in window)) return;
     const obs = new IntersectionObserver(entries => {
       entries.forEach(e => bar.classList.toggle('pp-sticky-show', !e.isIntersecting));
-    }, { rootMargin: '0px 0px -80px 0px' });
+    });
     obs.observe(anchor);
   }
-
-  /* --- Kauf-Toast --- */
-  function showPurchaseToast() {
-    const toast = document.getElementById('pp-toast');
-    if (!toast) return;
-    toast.classList.add('pp-toast-show');
-    clearTimeout(toast._t);
-    toast._t = setTimeout(() => toast.classList.remove('pp-toast-show'), 4500);
-  }
-  window.showPurchaseToast = showPurchaseToast;
 
   /* --- Bundles (Fallback, falls bundle-images-final.js nicht greift) --- */
   function renderBundles(bundles) {
@@ -268,8 +249,7 @@
     });
     localStorage.setItem('cart', JSON.stringify(cart));
     updateCartBadge();
-    showNotif('✓ Bundle zum Warenkorb hinzugefügt');
-    showPurchaseToast();
+    showNotif('In den Warenkorb gelegt');
   };
 
   /* --- Init --- */

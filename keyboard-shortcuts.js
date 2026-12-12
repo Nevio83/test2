@@ -98,7 +98,7 @@ class KeyboardShortcuts {
         } else {
             // Alle anderen Tasten öffnen die Suchleiste (außer Modifier-Tasten und spezielle Tasten)
             const isModifierKey = e.key === 'Control' || e.key === 'Alt' || e.key === 'Shift' || e.key === 'Meta';
-            const isSpecialKey = e.key === 'Tab' || e.key === 'Enter' || e.key === 'Backspace' || e.key === 'Delete' || 
+            const isSpecialKey = e.key === ' ' || e.key === 'Tab' || e.key === 'Enter' || e.key === 'Backspace' || e.key === 'Delete' || 
                                  e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight' ||
                                  e.key === 'Home' || e.key === 'End' || e.key === 'PageUp' || e.key === 'PageDown' ||
                                  e.key === 'F1' || e.key === 'F2' || e.key === 'F3' || e.key === 'F4' || e.key === 'F5' || 

@@ -8,7 +8,7 @@ section[id], #deal, #newsletter { scroll-margin-top: 80px; }
 
 /* ── Hinweisband und Kopf ───────────────────────────────── */
 .hinweis-rabatt { display: none; }
-.kopf-band { position: sticky; top: 0; z-index: var(--m-z-leiste); border-bottom: 1px solid var(--m-rand); background: var(--m-grund); transition: transform var(--m-t-mittel) var(--m-kurve); }
+.kopf-band { transition: transform var(--m-t-mittel) var(--m-kurve); }
 .kopf-band.nav-hidden { transform: translateY(-100%); }
 .kopf-band .m-kopf { gap: 4px; }
 .kopf-menue { margin-left: -12px; }
@@ -229,6 +229,7 @@ section[id], #deal, #newsletter { scroll-margin-top: 80px; }
   .m-leiste-text { display: grid; flex: 1; place-items: center; min-height: 44px; color: var(--m-text); font-size: 15px; font-weight: 500; text-underline-offset: 4px; }
   /* Kontakt steht in der Leiste, der Cookie-Knopf gleich daneben: darüber läge er auf Fotos und Knöpfen */
   .m-leiste-text { margin-left: 48px; }
+  .m-fuss { padding-bottom: 32px; }
   #maios-kontakt-knopf { display: none; }
-  html .maios-cc-reopen { left: 56px; bottom: calc(4px + env(safe-area-inset-bottom)); z-index: var(--m-z-leiste); border-color: transparent; }
+  html .maios-cc-reopen { position: fixed; left: 56px; bottom: calc(4px + env(safe-area-inset-bottom)); z-index: var(--m-z-leiste); border-color: transparent; }
 }

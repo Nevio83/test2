@@ -35,8 +35,8 @@ window.renderBundlesWithImages = async function () {
   }
 
   // 2 verwandte Produkte wählen: zuerst gleiche Kategorie, dann anderen
-  // ALI-Produkte ausschließen (werden im Shop gefiltert)
-  const others  = all.filter(p => Number(p.id) !== Number(current.id) && !(p.sku && p.sku.startsWith('ALI')));
+  // ALI-Produkte (werden im Shop gefiltert) und nicht lieferbare Produkte ausschließen
+  const others  = all.filter(p => Number(p.id) !== Number(current.id) && !(p.sku && p.sku.startsWith('ALI')) && p.inStock !== false);
   const sameCat = others.filter(p => p.category === current.category);
   const pool    = sameCat.length >= 2 ? sameCat : others;
   if (pool.length < 1) return;
@@ -47,6 +47,8 @@ window.renderBundlesWithImages = async function () {
   const rel2 = pool[(seed + Math.max(1, Math.floor(pool.length / 3))) % pool.length];
 
   const picks = rel2 && rel2.id !== rel1.id ? [current, rel1, rel2] : [current, rel1];
+  // Ist das Produkt dieser Seite selbst gerade nicht lieferbar, bleibt es aus dem Set
+  if (all.some(p => Number(p.id) === Number(current.id) && p.inStock === false)) picks.shift();
 
   renderFBT(section, picks);
 };
@@ -72,48 +74,36 @@ function imgPath(p) {
   return /^data:|\?w=/.test(pfad) ? pfad : pfad + (pfad.includes('?') ? '&' : '?') + 'w=320';
 }
 
+function eur(n) { return (Number(n) || 0).toFixed(2).replace('.', ',') + ' €'; }
+
 function renderFBT(section, products) {
   const total = products.reduce((s, p) => s + (p.price || 0), 0);
 
   const itemsHtml = products.map((p, i) => `
-    <div class="fbt-item" data-id="${p.id}" data-price="${p.price || 0}">
-      ${i > 0 ? '<div class="fbt-plus">+</div>' : ''}
-      <div class="fbt-card">
-        <label class="fbt-check-wrap">
-          <!-- Das umschliessende <label> enthaelt nur ein Haekchen-Symbol, also
-               keinen vorlesbaren Text. Ohne aria-label hoert man an dieser
-               Stelle nur "Kontrollkaestchen" und weiss nicht, welcher Artikel
-               damit ab- oder zugewaehlt wird. -->
-          <input class="fbt-check" type="checkbox" checked data-id="${p.id}" data-price="${p.price || 0}"
-                 aria-label="${esc(p.name)} mitbestellen">
-          <span class="fbt-checkmark" aria-hidden="true"><i class="bi bi-check"></i></span>
-        </label>
-        <a href="/produkte/${p.slug || ('#')}.html" class="fbt-img-link">
-          <img class="fbt-img" src="${imgPath(p)}" alt="${esc(p.name)}" loading="lazy">
-        </a>
-        <div class="fbt-name">${p.name}</div>
-        <div class="fbt-price">€${(p.price || 0).toFixed(2)}</div>
-      </div>
-    </div>
+    <li class="fbt-card">
+      <label class="fbt-wahl">
+        <input class="fbt-check" type="checkbox" checked data-id="${p.id}" data-price="${p.price || 0}"
+               aria-label="${esc(p.name)} mitbestellen">
+        <span aria-hidden="true">Nr. ${String(p.id).padStart(3, '0')}</span>
+      </label>
+      <a class="fbt-link" href="/produkte/${p.slug || ('#')}.html"${i === 0 ? ' aria-current="page"' : ''}>
+        <img class="fbt-img" src="${imgPath(p)}" alt="" loading="lazy">
+        <span class="fbt-name">${esc(p.name)}</span>
+        <span class="m-preis fbt-price">${eur(p.price)}</span>
+      </a>
+    </li>
   `).join('');
 
   section.innerHTML = `
-    <div class="fbt-wrap">
-      <div class="fbt-header">
-        <h2 class="fbt-title">Passt gut dazu</h2>
-        <p class="fbt-subtitle">Komplettiere dein Setup</p>
-      </div>
-      <div class="fbt-body">
-        <div class="fbt-items">${itemsHtml}</div>
-        <div class="fbt-summary">
-          <div class="fbt-count">${products.length} Artikel ausgewählt</div>
-          <div class="fbt-total-label">Gesamtpreis</div>
-          <div class="fbt-total" id="fbt-total">€${total.toFixed(2)}</div>
-          <button class="fbt-btn" id="fbt-add-all">
-            <i class="bi bi-bag-plus-fill"></i> Alle in den Warenkorb
-          </button>
-          <div class="fbt-hint">Artikel können einzeln abgewählt werden</div>
-        </div>
+    <div class="m-abschnitt-kopf"><h2 class="m-titel">Passt gut dazu</h2></div>
+    <div class="fbt-body">
+      <ul class="m-liste fbt-items">${itemsHtml}</ul>
+      <div class="fbt-summary">
+        <p class="m-meta fbt-count" aria-live="polite">${products.length} Artikel ausgewählt</p>
+        <p class="fbt-summe"><span>Zusammen</span> <span class="m-preis" id="fbt-total">${eur(total)}</span></p>
+        <button class="m-knopf m-knopf-rand" id="fbt-add-all" type="button">
+          <i class="bi bi-bag" aria-hidden="true"></i> Auswahl in den Warenkorb
+        </button>
       </div>
     </div>
   `;
@@ -130,7 +120,7 @@ function bindFBTEvents(section, products) {
     cb.addEventListener('change', () => updateFBTTotal(section));
   });
 
-  // "Alle in den Warenkorb"
+  // "Auswahl in den Warenkorb"
   const btn = section.querySelector('#fbt-add-all');
   if (btn) btn.addEventListener('click', () => addFBTToCart(section, products));
 }
@@ -143,7 +133,7 @@ function updateFBTTotal(section) {
     count++;
   });
   const el = section.querySelector('#fbt-total');
-  if (el) el.textContent = '€' + total.toFixed(2);
+  if (el) el.textContent = eur(total);
   const countEl = section.querySelector('.fbt-count');
   if (countEl) countEl.textContent = count + ' Artikel ausgewählt';
 }
@@ -179,8 +169,7 @@ function addFBTToCart(section, products) {
 
   localStorage.setItem('cart', JSON.stringify(cart));
   if (window.updateCartBadge) window.updateCartBadge();
-  if (window.showNotif) window.showNotif('✓ ' + toAdd.length + ' Artikel zum Warenkorb hinzugefügt');
-  if (window.showPurchaseToast) window.showPurchaseToast();
+  if (window.showNotif) window.showNotif(toAdd.length + ' Artikel in den Warenkorb gelegt');
 }
 
 function injectFBTStyles() {
@@ -188,160 +177,30 @@ function injectFBTStyles() {
   const s = document.createElement('style');
   s.id = 'fbt-styles';
   s.textContent = `
-    /* ── FBT Wrapper ── */
-    .fbt-wrap {
-      background: rgba(255,255,255,.03);
-      border: 1px solid rgba(255,255,255,.08);
-      border-radius: 20px;
-      padding: 32px 28px;
-      margin: 0 auto;
-      max-width: 900px;
-    }
-    .fbt-header { margin-bottom: 24px; }
-    .fbt-title {
-      font-family: 'Outfit', sans-serif;
-      font-size: 1.5rem;
-      font-weight: 700;
-      color: #fff;
-      margin: 0 0 4px;
-    }
-    .fbt-subtitle { color: rgba(255,255,255,.5); font-size: .9rem; margin: 0; }
-
-    /* ── Body ── */
-    .fbt-body {
-      display: flex;
-      align-items: center;
-      gap: 24px;
-      flex-wrap: wrap;
-    }
-
-    /* ── Items row ── */
-    .fbt-items {
-      display: flex;
-      align-items: center;
-      gap: 0;
-      flex: 1 1 auto;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .fbt-item {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .fbt-plus {
-      font-size: 1.4rem;
-      color: rgba(255,255,255,.4);
-      font-weight: 700;
-      padding: 0 4px;
-    }
-
-    /* ── Card ── */
-    .fbt-card {
-      position: relative;
-      background: rgba(255,255,255,.05);
-      border: 1px solid rgba(255,255,255,.1);
-      border-radius: 14px;
-      padding: 12px 10px 10px;
-      width: 150px;
-      text-align: center;
-      transition: border-color .2s;
-    }
-    .fbt-card:hover { border-color: rgba(139,92,246,.5); }
-
-    /* ── Checkbox ── */
-    .fbt-check-wrap {
-      position: absolute;
-      top: 8px;
-      left: 8px;
-      cursor: pointer;
-    }
-    .fbt-check { display: none; }
-    .fbt-checkmark {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 22px;
-      height: 22px;
-      border-radius: 6px;
-      background: #8b5cf6;
-      color: #fff;
-      font-size: .85rem;
-      transition: background .2s, opacity .2s;
-    }
-    .fbt-check:not(:checked) + .fbt-checkmark {
-      background: rgba(255,255,255,.12);
-      color: transparent;
-    }
-
-    /* ── Image ── */
-    .fbt-img-link { display: block; }
-    .fbt-img {
-      width: 100%;
-      aspect-ratio: 1;
-      object-fit: cover;
-      border-radius: 8px;
-      margin-bottom: 8px;
-    }
-    .fbt-name {
-      font-size: .75rem;
-      color: rgba(255,255,255,.8);
-      line-height: 1.3;
-      margin-bottom: 4px;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-    .fbt-price {
-      font-size: .9rem;
-      font-weight: 700;
-      color: #43e97b;
-    }
-
-    /* ── Summary card ── */
-    .fbt-summary {
-      background: rgba(255,255,255,.04);
-      border: 1px solid rgba(139,92,246,.3);
-      border-radius: 16px;
-      padding: 20px 22px;
-      min-width: 180px;
-      flex-shrink: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .fbt-count { font-size: .78rem; color: rgba(255,255,255,.5); }
-    .fbt-total-label { font-size: .8rem; color: rgba(255,255,255,.6); }
-    .fbt-total {
-      font-size: 1.7rem;
-      font-weight: 800;
-      color: #fff;
-      font-family: 'Outfit', sans-serif;
-      line-height: 1;
-    }
-    .fbt-btn {
-      width: 100%;
-      padding: 12px 16px;
-      background: linear-gradient(135deg, #8b5cf6 0%, #22d3ee 100%);
-      color: #fff;
-      border: none;
-      border-radius: 10px;
-      font-size: .9rem;
-      font-weight: 700;
-      cursor: pointer;
-      margin-top: 4px;
-      transition: opacity .2s, transform .15s;
-    }
-    .fbt-btn:hover { opacity: .88; transform: translateY(-1px); }
-    .fbt-hint { font-size: .7rem; color: rgba(255,255,255,.35); text-align: center; }
-
-    @media (max-width: 640px) {
-      .fbt-wrap { padding: 20px 14px; }
-      .fbt-card { width: 110px; }
-      .fbt-body { gap: 16px; }
-      .fbt-summary { min-width: 100%; }
-      .fbt-total { font-size: 1.4rem; }
+    .fbt-body { display: grid; gap: 24px; }
+    .fbt-items { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .fbt-card { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; padding: 8px 12px 8px 4px; border: 1px solid var(--m-rand); border-radius: var(--m-radius); background: var(--m-flaeche); }
+    .fbt-wahl { display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; }
+    .fbt-wahl span { display: none; }
+    .fbt-check { width: 20px; height: 20px; margin: 0; accent-color: var(--m-text); cursor: pointer; }
+    .fbt-link { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-content: center; gap: 4px 12px; color: inherit; text-decoration: none; }
+    .fbt-img { grid-row: span 2; display: block; width: 100%; aspect-ratio: 1; object-fit: contain; clip-path: inset(.8%); }
+    .fbt-name { align-self: end; font-size: clamp(14px, 4.2vw, 15px); font-weight: 500; line-height: 1.35; overflow-wrap: break-word; text-wrap: balance; }
+    .fbt-summary { display: grid; align-content: center; gap: 8px; }
+    .fbt-summary p { margin: 0; }
+    .fbt-summe { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 8px; }
+    .fbt-summe .m-preis { font-size: 24px; }
+    @media (hover: hover) { .fbt-link:hover .fbt-name { text-decoration: underline; text-underline-offset: 4px; } }
+    @media (min-width: 900px) {
+      .fbt-body { grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); gap: 32px; }
+      .fbt-items { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+      .fbt-card { grid-template-columns: minmax(0, 1fr); align-content: start; padding: 0; }
+      .fbt-wahl { display: flex; align-items: center; gap: 10px; width: auto; padding: 0 12px; border-bottom: 1px solid var(--m-rand); font: 400 12px/1.4 var(--m-mono); color: var(--m-text3); }
+      .fbt-wahl span { display: inline; }
+      .fbt-link { grid-template-columns: minmax(0, 1fr); gap: 0; }
+      .fbt-img { grid-row: auto; width: calc(100% - 32px); margin: 16px; }
+      .fbt-name { padding: 12px 12px 0; border-top: 1px solid var(--m-rand); }
+      .fbt-price { padding: 8px 12px 12px; }
     }
   `;
   document.head.appendChild(s);

@@ -780,7 +780,7 @@ class ProductImageGallery {
         // Bildcounter
         const counter = document.createElement('div');
         counter.className = 'gallery-counter';
-        counter.textContent = `1 / ${this.images.length}`;
+        counter.textContent = `Bild 1 von ${this.images.length}`;
         mainImageContainer.appendChild(counter);
         
         // Hauptbild
@@ -800,23 +800,30 @@ class ProductImageGallery {
         this.mainImage.className = 'gallery-image main-product-image fade-in';
         mainImageContainer.appendChild(this.mainImage);
         
-        // Zoom Hinweis
-        const zoomHint = document.createElement('div');
+        // Vollbild-Knopf (tut dasselbe wie ein Klick aufs Bild, aber auch mit der Tastatur)
+        const zoomHint = document.createElement('button');
+        zoomHint.type = 'button';
         zoomHint.className = 'zoom-hint';
-        zoomHint.textContent = '🔍 Klicken für Vollbild';
+        zoomHint.ariaLabel = 'Bild groß anzeigen';
+        zoomHint.innerHTML = '<i class="bi bi-arrows-fullscreen" aria-hidden="true"></i>';
+        zoomHint.onclick = () => this.mainImage.click();
         mainImageContainer.appendChild(zoomHint);
         
         // Navigation Buttons
         if (this.images.length > 1) {
             const prevBtn = document.createElement('button');
+            prevBtn.type = 'button';
             prevBtn.className = 'gallery-nav prev';
-            prevBtn.innerHTML = '‹';
+            prevBtn.ariaLabel = 'Vorheriges Bild';
+            prevBtn.innerHTML = '<i class="bi bi-chevron-left" aria-hidden="true"></i>';
             prevBtn.onclick = () => this.previousImage();
             mainImageContainer.appendChild(prevBtn);
             
             const nextBtn = document.createElement('button');
+            nextBtn.type = 'button';
             nextBtn.className = 'gallery-nav next';
-            nextBtn.innerHTML = '›';
+            nextBtn.ariaLabel = 'Nächstes Bild';
+            nextBtn.innerHTML = '<i class="bi bi-chevron-right" aria-hidden="true"></i>';
             nextBtn.onclick = () => this.nextImage();
             mainImageContainer.appendChild(nextBtn);
         }
@@ -827,10 +834,15 @@ class ProductImageGallery {
         if (this.images.length > 1) {
             this.thumbnailsContainer = document.createElement('div');
             this.thumbnailsContainer.className = 'gallery-thumbnails';
+            // Die Reihe ist am Handy breiter als der Bildschirm: Schieben soll nicht blättern
+            this.thumbnailsContainer.ontouchstart = (e) => e.stopPropagation();
+            this.thumbnailsContainer.ontouchend = (e) => e.stopPropagation();
             
             this.images.forEach((image, index) => {
-                const thumbnail = document.createElement('div');
+                const thumbnail = document.createElement('button');
+                thumbnail.type = 'button';
                 thumbnail.className = 'gallery-thumbnail';
+                thumbnail.ariaCurrent = String(index === 0);
                 if (index === 0) thumbnail.classList.add('active');
                 
                 const thumbImg = document.createElement('img');
@@ -881,14 +893,19 @@ class ProductImageGallery {
         // Update Counter
         const counter = this.galleryContainer.querySelector('.gallery-counter');
         if (counter) {
-            counter.textContent = `${index + 1} / ${this.images.length}`;
+            counter.textContent = `Bild ${index + 1} von ${this.images.length}`;
         }
         
         // Update Thumbnails
         const thumbnails = this.thumbnailsContainer?.querySelectorAll('.gallery-thumbnail');
         thumbnails?.forEach((thumb, i) => {
             thumb.classList.toggle('active', i === index);
+            thumb.ariaCurrent = String(i === index);
         });
+        // Das gewählte Vorschaubild in die Mitte der Reihe holen, ohne die Seite zu bewegen
+        if (thumbnails?.[index]) {
+            this.thumbnailsContainer.scrollLeft = thumbnails[index].offsetLeft - (this.thumbnailsContainer.clientWidth - thumbnails[index].clientWidth) / 2;
+        }
         
         // Update Navigation Buttons
         this.updateNavigationButtons();
@@ -1143,15 +1160,12 @@ class ProductImageFullscreen {
 
         // Create modal HTML
         const modalHTML = `
-            <div id="imageFullscreenModal" class="image-fullscreen-modal">
-                <span class="fullscreen-close">&times;</span>
-                <div class="image-loading" id="imageLoading" style="display: none;">
-                    <div class="spinner"></div>
-                    <p>Lädt...</p>
-                </div>
-                <img class="fullscreen-image-content" id="fullscreenImage">
+            <dialog id="imageFullscreenModal" class="image-fullscreen-modal" aria-label="Produktbild groß">
                 <div class="fullscreen-caption" id="fullscreenCaption"></div>
-            </div>
+                <button type="button" class="fullscreen-close" aria-label="Schließen"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                <p class="image-loading" id="imageLoading" style="display: none;">Bild wird geladen …</p>
+                <img class="fullscreen-image-content" id="fullscreenImage" alt="">
+            </dialog>
         `;
 
         // Add modal to body
@@ -1170,6 +1184,8 @@ class ProductImageFullscreen {
         // Close button
         const closeBtn = this.modal.querySelector('.fullscreen-close');
         closeBtn.onclick = () => this.closeModal();
+        // Läuft bei jedem Schließen, auch über die Zurück-Geste am Handy
+        this.modal.onclose = () => this.aufraeumen();
 
         // Click outside image to close
         this.modal.onclick = (e) => {
@@ -1197,13 +1213,14 @@ class ProductImageFullscreen {
     }
 
     attachKeyboardListeners() {
+        // Capture-Phase: keyboard-shortcuts.js fängt Escape sonst vorher ab
         document.addEventListener('keydown', (e) => {
-            if (this.modal && this.modal.style.display === 'block') {
+            if (this.modal && this.modal.open) {
                 if (e.key === 'Escape') {
                     this.closeModal();
                 }
             }
-        });
+        }, true);
     }
 
     openModal(img) {
@@ -1214,7 +1231,7 @@ class ProductImageFullscreen {
         }
 
         // Show modal
-        this.modal.style.display = 'block';
+        if (!this.modal.open) this.modal.showModal();
         
         // Create new image to load
         const tempImg = new Image();
@@ -1228,7 +1245,8 @@ class ProductImageFullscreen {
             this.modalImg.src = tempImg.src;
             
             // Set caption
-            this.captionText.innerHTML = img.alt || 'Produktbild';
+            // Die Bildnummer steht unten im Zähler
+            this.captionText.textContent = (img.alt || 'Produktbild').replace(/ - Bild \d+$/, '');
             
             // Add animation class
             this.modalImg.classList.add('fullscreen-image-content');
@@ -1304,29 +1322,30 @@ class ProductImageFullscreen {
         
         if (galleryImages.length <= 1) return; // No navigation needed
         
-        // Find current image index
-        let currentIndex = galleryImages.findIndex(img => 
-            img.src === currentImg.src || 
-            currentImg.src.includes(img.src.split('/').pop())
-        );
+        // Find current image index. Verglichen wird der Dateiname: die Galerie führt den Pfad
+        // mit Leerzeichen, der Browser liefert ihn mit %20 — sonst begann das Vollbild immer bei Bild 1.
+        const dateiname = (src) => decodeURIComponent(src.split('/').pop().split('?')[0]);
+        let currentIndex = galleryImages.findIndex(img => dateiname(img.src) === dateiname(currentImg.src));
         
         if (currentIndex === -1) currentIndex = 0;
         
         // Create navigation buttons
         const prevBtn = document.createElement('button');
+        prevBtn.type = 'button';
         prevBtn.className = 'fullscreen-nav-btn fullscreen-nav-prev';
-        prevBtn.innerHTML = '‹';
+        prevBtn.innerHTML = '<i class="bi bi-chevron-left" aria-hidden="true"></i>';
         prevBtn.setAttribute('aria-label', 'Vorheriges Bild');
         
         const nextBtn = document.createElement('button');
+        nextBtn.type = 'button';
         nextBtn.className = 'fullscreen-nav-btn fullscreen-nav-next';
-        nextBtn.innerHTML = '›';
+        nextBtn.innerHTML = '<i class="bi bi-chevron-right" aria-hidden="true"></i>';
         nextBtn.setAttribute('aria-label', 'Nächstes Bild');
         
         // Create counter
         const counter = document.createElement('div');
         counter.className = 'fullscreen-counter';
-        counter.textContent = `${currentIndex + 1} / ${galleryImages.length}`;
+        counter.textContent = `Bild ${currentIndex + 1} von ${galleryImages.length}`;
         
         // Navigation function
         const navigateImage = (direction) => {
@@ -1337,8 +1356,7 @@ class ProductImageFullscreen {
             }
             
             this.modalImg.src = galleryImages[currentIndex].src;
-            this.captionText.innerHTML = galleryImages[currentIndex].alt;
-            counter.textContent = `${currentIndex + 1} / ${galleryImages.length}`;
+            counter.textContent = `Bild ${currentIndex + 1} von ${galleryImages.length}`;
         };
         
         // Add event listeners
@@ -1347,7 +1365,7 @@ class ProductImageFullscreen {
         
         // Add keyboard navigation
         const keyHandler = (e) => {
-            if (this.modal.style.display !== 'block') return;
+            if (!this.modal.open) return;
             if (e.key === 'ArrowLeft') navigateImage('prev');
             if (e.key === 'ArrowRight') navigateImage('next');
         };
@@ -1359,13 +1377,14 @@ class ProductImageFullscreen {
         this.galleryKeyHandler = keyHandler;
         document.addEventListener('keydown', keyHandler);
         
-        // Add elements to body (not modal) with higher z-index
-        document.body.appendChild(prevBtn);
-        document.body.appendChild(nextBtn);
-        document.body.appendChild(counter);
+        this.modal.append(prevBtn, counter, nextBtn);
     }
 
     closeModal() {
+        this.modal.close();
+    }
+
+    aufraeumen() {
         // Entferne alle Navigations-Elemente beim Schließen
         const navElements = document.querySelectorAll('.fullscreen-nav-btn, .fullscreen-counter');
         navElements.forEach(el => el.remove());
@@ -1376,8 +1395,7 @@ class ProductImageFullscreen {
             this.galleryKeyHandler = null;
         }
         
-        this.modal.style.display = 'none';
-        document.body.style.overflow = 'auto';
+        document.body.style.overflow = '';
     }
 }
 

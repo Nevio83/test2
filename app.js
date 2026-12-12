@@ -165,8 +165,9 @@ async function loadProducts(forceReload = false) {
 
     console.log("📋 Products loaded:", products.length);
 
-    // Validiere kritische Produkte (die 6 problematischen)
-    const criticalIds = [10, 11, 19, 20, 24, 25];
+    // Validiere kritische Produkte. Die sechs früheren (10, 11, 19, 20, 24, 25) sind seit 25.11.2026 aus dem
+    // Sortiment und meldeten auf jeder Seite sechs Fehler in der Konsole.
+    const criticalIds = [];
     criticalIds.forEach((id) => {
       const product = products.find((p) => Number(p.id) === id);
       if (product) {
