@@ -183,8 +183,8 @@ Eine Form (48 px hoch, 4 px Radius, 0 20 px Polsterung, Chivo 500 16 px). Varian
 
 ### Karten
 Weiß, 1 px Haarlinie, 4 px Radius. Foto oben (quadratisch, 16 px Innenabstand, Trennlinie darunter), dann Mono-Nummer,
-Name (2 Zeilen, 15 px 500), Fuß mit Preis links und Lieferzeit rechts (Mono 12 px). Merken-Herz oben rechts als
-44-px-Symbolknopf. Überfahren: Rand wird Tinte, sonst bewegt sich nichts.
+Name (ungekürzt, 15 px 500), Fuß mit Preis links und Lieferzeit rechts (Mono 12 px). Merken-Herz als
+44-px-Symbolknopf rechts neben der Nummer, nie auf dem Foto. Überfahren: Rand wird Tinte, sonst bewegt sich nichts.
 Im Sortiment der Startseite folgt unten eine Zeile mit „In den Warenkorb“ (Text, kein Orange) und dem Symbolknopf für
 die Schnellansicht. Nicht lieferbar: „Zurzeit nicht lieferbar“ statt der Lieferzeit, der Knopf wird zu
 „Benachrichtigen lassen“.

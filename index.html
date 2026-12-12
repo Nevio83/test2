@@ -3,18 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Maios | Kuratierte Technik- & Wohn-Essentials</title>
+    <title>Maios | Nützliches für Küche, Körperpflege, Technik und Licht</title>
     <meta name="description" content="Technik, Haushalt, Beleuchtung und Wellness aus dem deutschen Lager, in 3–8 Werktagen bei dir. Versandkostenfrei nach DE, FR, IT, ES und IE.">
     <meta name="keywords" content="maios, gadgets, beleuchtung, haushalt, wellness, premium">
     <link rel="canonical" href="https://maiosshop.com/">
     <meta property="og:site_name" content="Maios">
     <meta property="og:image" content="https://maiosshop.com/images/logo.png">
     <meta name="twitter:card" content="summary">
-    <meta name="twitter:title" content="Maios | Kuratierte Technik- &amp; Wohn-Essentials">
+    <meta name="twitter:title" content="Maios | Nützliches für Küche, Körperpflege, Technik und Licht">
     <meta name="twitter:description" content="Technik, Haushalt, Beleuchtung und Wellness aus dem deutschen Lager, in 3–8 Werktagen bei dir. Versandkostenfrei nach DE, FR, IT, ES und IE.">
     <meta name="twitter:image" content="https://maiosshop.com/images/logo.png">
     <meta property="og:type" content="website">
-    <meta property="og:title" content="Maios | Kuratierte Technik- & Wohn-Essentials">
+    <meta property="og:title" content="Maios | Nützliches für Küche, Körperpflege, Technik und Licht">
     <meta property="og:description" content="Aus dem deutschen Lager, in 3–8 Werktagen bei dir. Versandkostenfrei nach DE, FR, IT, ES und IE.">
     <meta property="og:url" content="https://maiosshop.com/">
 
@@ -22,11 +22,12 @@
          Pfade bewusst root-relativ statt absolut: ueber die Render-Ersatzadresse
          waere eine absolute maiosshop.com-URL eine fremde Herkunft und wuerde
          von der Content-Security-Policy geblockt. -->
+    <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/images/icon-192.png">
     <link rel="icon" type="image/png" sizes="512x512" href="/images/icon-512.png">
     <link rel="apple-touch-icon" href="/images/logo.png">
-    <meta name="theme-color" content="#13100B">
+    <meta name="theme-color" content="#F3F1EA">
     <link rel="manifest" href="/site.webmanifest">
 
     <!-- Structured Data -->
@@ -62,16 +63,11 @@
     </script>
 
 
-    <!-- Fonts + Icons -->
+    <!-- Schriften, Symbole, Marke (DESIGN.md) -->
     <link rel="stylesheet" href="/schriften/schriften.css">
     <link rel="stylesheet" href="/schriften/bootstrap-icons/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="/design-basis.css">
-
-    <!-- Design wählen (Testansicht mit drei Designs, siehe design-wahl.js) -->
-    <script src="/design-wahl.js"></script>
-    <noscript><link rel="stylesheet" href="/design-mischung.css"></noscript>
-
-    <!-- Gilt in allen Designs, deshalb hier und nach dem Design-Stylesheet. -->
+    <link rel="stylesheet" href="/marke.css">
+    <link rel="stylesheet" href="/startseite.css">
     <style>
     /* Kurze Handy-Bildschirme (z. B. iPhone SE): Die Beschreibung im
        Schaufenster weicht, damit Bild, Name, Preis und Knopf auf den ersten
@@ -83,60 +79,55 @@
 </head>
 <body>
 
-    <a class="sprung" href="#inhalt">Zum Inhalt springen</a>
+    <a class="m-sprung" href="#inhalt">Zum Inhalt springen</a>
+    <p class="m-hinweis">Ab Lager Deutschland · <span class="m-zeitraum"><span data-stat="lieferzeit">3–8</span> Werktage</span><span class="m-hinweis-breit"> · versandkostenfrei</span><a class="hinweis-rabatt" href="#newsletter">10 % Rabatt mit dem Newsletter</a></p>
 
-    <!-- Ankündigung -->
-    <a class="announce" href="#newsletter">10 % Willkommensrabatt: <strong>zum Newsletter anmelden</strong> und Code sichern</a>
-
-    <!-- Navigation -->
-    <nav class="nav" id="mainNav" aria-label="Hauptnavigation">
-        <div class="nav-left">
-            <button class="nav-hamb" id="hambBtn" type="button" aria-label="Menü öffnen" aria-expanded="false" aria-controls="mobileWrap"><i class="bi bi-list" aria-hidden="true"></i></button>
-            <a class="nav-logo" href="/index.html" aria-label="Maios, zur Startseite"><span class="marke">Maios</span></a>
-        </div>
-        <div class="nav-links">
-            <a href="#deal">Tipp des Tages</a>
-            <a href="#bestseller">Highlights</a>
-            <a href="#sortiment">Sortiment</a>
-            <a href="#ablauf">So liefern wir</a>
-        </div>
-        <div class="nav-right">
-            <div class="nav-search" role="search">
-                <div class="nav-search-box">
-                    <i class="bi bi-search" aria-hidden="true"></i>
-                    <input id="searchInputDesk" type="text" placeholder="Produkte suchen" aria-label="Produkte suchen" autocomplete="off">
-                    <button class="clear-btn" id="searchClear" type="button" aria-label="Suche leeren" style="display:none;"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+    <!-- Kopf: bleibt oben kleben, weicht beim Herunterscrollen (home.js bindHeader) -->
+    <div class="kopf-band" id="mainNav">
+        <header class="m-kopf">
+            <button class="m-symbol kopf-menue" id="hambBtn" type="button" aria-label="Menü öffnen" aria-expanded="false" aria-controls="mobileWrap"><i class="bi bi-list" aria-hidden="true"></i></button>
+            <a class="m-marke" href="/index.html" aria-label="Maios, zur Startseite"><svg viewBox="0 0 258 70" width="111" height="30" aria-hidden="true" focusable="false"><rect x="1.5" y="1.5" width="255" height="67" rx="3" fill="none" stroke="currentColor" stroke-width="3"/><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="square" stroke-linejoin="miter"><path transform="translate(18 0)" d="M3 60V10l20 32l20-32v50"/><path transform="translate(73 0)" d="M3 60l20-50l20 50M10 43h26"/><path transform="translate(128 0)" d="M3 10v50"/><path transform="translate(143 0)" d="M45 35a21 25 0 1 1-42 0a21 25 0 1 1 42 0"/><path transform="translate(200 0)" d="M37 19c-3-6-10-9-17-9c-9 0-15 5-15 12c0 14 32 10 32 25c0 8-7 13-17 13c-8 0-14-3-17-9"/></g></svg></a>
+            <nav class="m-nav" aria-label="Hauptnavigation">
+                <a href="#sortiment">Sortiment</a>
+                <a href="#bestseller">Highlights</a>
+                <a href="#ablauf">So liefern wir</a>
+                <a href="#fragen">Häufige Fragen</a>
+            </nav>
+            <div class="suche nav-search" role="search">
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <input class="m-feld" id="searchInputDesk" type="text" placeholder="Produkte suchen" aria-label="Produkte suchen" autocomplete="off">
+                <button class="m-symbol" id="searchClear" type="button" aria-label="Suche leeren" style="display:none;"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                <div class="suche-liste" id="searchDrop" style="display:none;"></div>
+            </div>
+            <div class="m-kopf-knoepfe">
+                <button class="m-symbol kopf-lupe" id="lupeBtn" type="button" aria-label="Produkte suchen"><i class="bi bi-search" aria-hidden="true"></i></button>
+                <a class="m-symbol" href="/wishlist.html">
+                    <i class="bi bi-heart" aria-hidden="true"></i><span class="m-nur-vorlesen">Wunschliste</span>
+                    <span class="m-zahl" id="wishBadge" style="display:none;">0</span>
+                </a>
+                <div class="korb-huelle" id="cartWrap">
+                    <button class="m-symbol" id="cartBtn" type="button" aria-haspopup="dialog">
+                        <i class="bi bi-bag" aria-hidden="true"></i><span class="m-nur-vorlesen">Warenkorb</span>
+                        <span class="m-zahl" id="cartCount" style="display:none;">0</span>
+                    </button>
+                    <div class="korb-klein" id="miniCart" style="display:none;"></div>
                 </div>
-                <div class="search-drop" id="searchDrop" style="display:none;"></div>
             </div>
-            <a class="icon-btn" href="/wishlist.html" aria-label="Wunschliste">
-                <i class="bi bi-heart" aria-hidden="true"></i>
-                <span class="mini-badge" id="wishBadge" style="display:none;">0</span>
-            </a>
-            <div class="cart-wrap" id="cartWrap">
-                <button class="cart-btn" id="cartBtn" type="button" aria-haspopup="dialog">
-                    <i class="bi bi-bag" aria-hidden="true"></i> <span class="lbl">Warenkorb</span>
-                    <span class="cart-count" id="cartCount">0</span>
-                </button>
-                <div class="mini-cart" id="miniCart" style="display:none;"></div>
-            </div>
-        </div>
-    </nav>
+        </header>
+    </div>
 
     <!-- Menü am Handy -->
     <div id="mobileWrap" style="display:none;">
-        <div class="overlay" id="mobileOverlay"></div>
+        <div class="schleier" id="mobileOverlay"></div>
         <div class="mobile-menu" role="dialog" aria-modal="true" aria-label="Menü">
-            <div class="head">
-                <span class="logo marke">Maios</span>
-                <button id="mobileClose" type="button" aria-label="Menü schließen"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+            <div class="fenster-kopf">
+                <span class="m-marke"><svg viewBox="0 0 258 70" width="111" height="30" aria-hidden="true" focusable="false"><rect x="1.5" y="1.5" width="255" height="67" rx="3" fill="none" stroke="currentColor" stroke-width="3"/><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="square" stroke-linejoin="miter"><path transform="translate(18 0)" d="M3 60V10l20 32l20-32v50"/><path transform="translate(73 0)" d="M3 60l20-50l20 50M10 43h26"/><path transform="translate(128 0)" d="M3 10v50"/><path transform="translate(143 0)" d="M45 35a21 25 0 1 1-42 0a21 25 0 1 1 42 0"/><path transform="translate(200 0)" d="M37 19c-3-6-10-9-17-9c-9 0-15 5-15 12c0 14 32 10 32 25c0 8-7 13-17 13c-8 0-14-3-17-9"/></g></svg></span>
+                <button class="m-symbol" id="mobileClose" type="button" aria-label="Menü schließen"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
             </div>
-            <div class="search-sec">
-                <div class="search-box">
-                    <i class="bi bi-search" aria-hidden="true"></i>
-                    <input id="searchInputMobile" type="text" placeholder="Produkte suchen" aria-label="Produkte suchen" autocomplete="off">
-                </div>
-                <div class="m-results" id="mobileResults"></div>
+            <div class="menue-suche" role="search">
+                <label class="m-label" for="searchInputMobile">Produkte suchen</label>
+                <input class="m-feld" id="searchInputMobile" type="text" autocomplete="off">
+                <div id="mobileResults"></div>
             </div>
             <nav aria-label="Bereiche">
                 <a href="#deal">Tipp des Tages</a>
@@ -146,286 +137,255 @@
                 <a href="#fragen">Häufige Fragen</a>
                 <a href="/wishlist.html">Wunschliste</a>
             </nav>
-            <div class="foot">
-                <ul class="trust flach">
-                    <li><i class="bi bi-truck" aria-hidden="true"></i> Versandkostenfrei nach DE, FR, IT, ES, IE</li>
-                    <li><i class="bi bi-arrow-repeat" aria-hidden="true"></i> 30 Tage Rückgabe</li>
-                </ul>
-                <a class="cta-btn" href="/cart.html"><span>Warenkorb (<span id="mobileCartCount">0</span>)</span></a>
+            <div class="menue-fuss">
+                <p class="m-meta">Versandkostenfrei · 30 Tage Rückgabe</p>
+                <a class="m-knopf m-knopf-rand m-knopf-breit" href="/cart.html"><span>Warenkorb (<span id="mobileCartCount">0</span>)</span></a>
             </div>
         </div>
     </div>
 
-    <main id="inhalt">
+    <main class="m-seite" id="inhalt">
 
-        <!-- Schaufenster -->
-        <section class="hero" aria-labelledby="heroTitel">
-            <div class="hero-inner">
-                <div class="hero-head">
-                    <p class="overline">Versand aus Deutschland</p>
-                    <h1 class="hero-title" id="heroTitel">Technik, Haushalt, Licht und Wellness. <span>Aus dem deutschen Lager, in <span data-stat="lieferzeit">3–8</span> Werktagen bei dir.</span></h1>
-                    <div class="hero-ctas nur-mischung">
-                        <a class="cta-btn" href="#sortiment">Sortiment ansehen <i class="bi bi-arrow-down" aria-hidden="true"></i></a>
-                        <a class="cta-line" href="#ablauf">So liefern wir</a>
-                    </div>
+        <!-- Titelbereich mit dem Tipp des Tages als Paketschein -->
+        <section class="held" aria-labelledby="heroTitel">
+            <div class="held-text">
+                <p class="m-meta"><span data-stat="anzahl">61</span> Produkte · 4 Regale · Lager Deutschland</p>
+                <h1 id="heroTitel">Nützliches für Küche, Körperpflege, Technik und Licht.</h1>
+                <p>Alles wird aus einem Lager in Deutschland verschickt und ist in <span class="m-zeitraum"><span data-stat="lieferzeit">3–8</span> Werktagen</span> bei dir. Versandkostenfrei nach Deutschland, Frankreich, Italien, Spanien und Irland.</p>
+                <div class="knopf-reihe">
+                    <a class="m-knopf m-knopf-kauf" href="#sortiment">Sortiment ansehen</a>
+                    <a class="m-knopf m-knopf-rand" href="#ablauf">So liefern wir</a>
                 </div>
-                <div class="reel" id="reel" role="region" aria-roledescription="Karussell" aria-label="Produkte im Schaufenster">
-                    <div class="reel-head">
-                        <span class="reel-live">Im Schaufenster</span>
-                        <span class="reel-counter" id="reelCounter">– / –</span>
-                        <div class="reel-ctrl">
-                            <button class="reel-prev" id="reelPrev" type="button" aria-label="Vorheriges Produkt"><i class="bi bi-arrow-left" aria-hidden="true"></i></button>
-                            <button class="reel-pause" id="reelPause" type="button">Anhalten</button>
-                            <button class="reel-next" id="reelNext" type="button" aria-label="Nächstes Produkt"><i class="bi bi-arrow-right" aria-hidden="true"></i></button>
-                        </div>
-                    </div>
-                    <div class="reel-body" id="reelBody"></div>
-                    <div class="reel-thumbs" id="reelThumbs"></div>
-                </div>
-                <ul class="trust-row flach">
-                    <li><i class="bi bi-truck" aria-hidden="true"></i> Versandkostenfrei nach DE, FR, IT, ES, IE</li>
-                    <li><i class="bi bi-arrow-repeat" aria-hidden="true"></i> 30 Tage Rückgabe</li>
-                    <li><i class="bi bi-credit-card" aria-hidden="true"></i> Karte oder Klarna</li>
-                </ul>
+            </div>
+            <div class="held-schein" id="deal">
+                <article class="m-schein" id="dealPanel" aria-label="Tipp des Tages">
+                    <div class="m-schein-kopf"><span>Tipp des Tages</span></div>
+                    <div class="schein-foto"></div>
+                    <div class="schein-text" style="min-height:220px;"></div>
+                </article>
             </div>
         </section>
 
-        <!-- Darum Maios: das Versprechen direkt unter dem Schaufenster -->
-        <section class="usp" aria-labelledby="uspTitel">
-            <h2 class="vh" id="uspTitel">Darum bei Maios bestellen</h2>
-            <ul class="usp-liste flach">
-                <li><i class="bi bi-geo-alt" aria-hidden="true"></i><p><strong>Versand aus Deutschland</strong> in <span data-stat="lieferzeit">3–8</span> Werktagen bei dir</p></li>
-                <li><i class="bi bi-truck" aria-hidden="true"></i><p><strong>Versandkostenfrei</strong> nach DE, FR, IT, ES und IE</p></li>
-                <li><i class="bi bi-arrow-repeat" aria-hidden="true"></i><p><strong>30 Tage Rückgabe</strong> ab Erhalt der Ware</p></li>
-                <li><i class="bi bi-credit-card" aria-hidden="true"></i><p><strong>Karte oder Klarna</strong> Zahlung über Stripe</p></li>
-            </ul>
+        <section aria-labelledby="faktenTitel">
+            <h2 class="m-nur-vorlesen" id="faktenTitel">Lieferung, Rückgabe und Zahlung</h2>
+            <dl class="fakten">
+                <div><dt>Lieferzeit</dt><dd><span data-stat="lieferzeit">3–8</span> Werktage</dd><dd>ab Lager Deutschland</dd></div>
+                <div><dt>Versand</dt><dd>0,00 €</dd><dd>nach DE, FR, IT, ES und IE</dd></div>
+                <div><dt>Rückgabe</dt><dd>30 Tage</dd><dd>ab Erhalt der Ware</dd></div>
+                <div><dt>Zahlung</dt><dd>Karte oder Klarna</dd><dd>über Stripe</dd></div>
+            </dl>
         </section>
 
         <!-- Kategorien -->
-        <section class="sec sec-kat" aria-labelledby="katTitel">
-            <div class="wrap">
-                <div class="sec-head">
-                    <p class="sec-eyebrow">Entdecken</p>
-                    <h2 class="sec-title" id="katTitel">Nach Kategorie stöbern</h2>
-                    <p class="sec-sub">Vier Bereiche, alles aus dem deutschen Lager</p>
-                </div>
-                <div class="cat-grid" id="catGrid"></div>
-            </div>
+        <section class="m-abschnitt" id="regale" aria-labelledby="katTitel">
+            <div class="m-abschnitt-kopf"><h2 class="m-titel" id="katTitel">Regale</h2></div>
+            <div class="regal-liste" id="catGrid"></div>
         </section>
 
-        <!-- Tipp des Tages -->
-        <section id="deal" class="sec sec-deal" aria-label="Tipp des Tages">
-            <div class="wrap">
-                <div class="deal-panel" id="dealPanel"></div>
+        <!-- Schaufenster (Karussell) -->
+        <section class="m-abschnitt" id="reel" aria-roledescription="Karussell" aria-labelledby="reelTitel">
+            <div class="m-abschnitt-kopf">
+                <h2 class="m-titel" id="reelTitel">Im Schaufenster</h2>
+                <div class="reel-steuer">
+                    <span class="m-meta" id="reelCounter"></span>
+                    <button class="m-symbol" id="reelPrev" type="button" aria-label="Vorheriges Produkt"><i class="bi bi-arrow-left" aria-hidden="true"></i></button>
+                    <button class="m-symbol" id="reelPause" type="button" aria-label="Anhalten"><i class="bi bi-pause" aria-hidden="true"></i></button>
+                    <button class="m-symbol" id="reelNext" type="button" aria-label="Nächstes Produkt"><i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+                </div>
+            </div>
+            <div class="reel-kasten">
+                <div id="reelBody"></div>
+                <div class="reel-thumbs" id="reelThumbs"></div>
             </div>
         </section>
 
         <!-- Highlights -->
-        <section id="bestseller" class="sec sec-best" aria-labelledby="bestTitel">
-            <div class="wrap">
-                <div class="sec-head">
-                    <p class="sec-eyebrow">Highlights</p>
-                    <h2 class="sec-title" id="bestTitel">Die Hauptdarsteller</h2>
-                    <p class="sec-sub">Von uns ausgewählt</p>
+        <section class="m-abschnitt" id="bestseller" aria-labelledby="bestTitel">
+            <div class="m-abschnitt-kopf">
+                <div>
+                    <h2 class="m-titel" id="bestTitel">Highlights</h2>
+                    <p class="vorspann">Von uns ausgewählt.</p>
                 </div>
-                <div class="prod-grid" id="bestGrid">
-                    <div class="skel"><div class="img"></div><div class="lines"><div class="l1"></div><div class="l2"></div><div class="l3"></div><div class="l4"></div></div></div>
-                    <div class="skel"><div class="img"></div><div class="lines"><div class="l1"></div><div class="l2"></div><div class="l3"></div><div class="l4"></div></div></div>
-                    <div class="skel"><div class="img"></div><div class="lines"><div class="l1"></div><div class="l2"></div><div class="l3"></div><div class="l4"></div></div></div>
-                    <div class="skel"><div class="img"></div><div class="lines"><div class="l1"></div><div class="l2"></div><div class="l3"></div><div class="l4"></div></div></div>
-                </div>
+                <a class="m-link" href="#sortiment">Alle <span data-stat="anzahl">61</span> Produkte</a>
+            </div>
+            <div class="m-karten" id="bestGrid">
+                <div class="skel"><div class="img"></div><div class="lines"><div class="l1"></div><div class="l2"></div><div class="l3"></div><div class="l4"></div></div></div>
+                <div class="skel"><div class="img"></div><div class="lines"><div class="l1"></div><div class="l2"></div><div class="l3"></div><div class="l4"></div></div></div>
+                <div class="skel"><div class="img"></div><div class="lines"><div class="l1"></div><div class="l2"></div><div class="l3"></div><div class="l4"></div></div></div>
+                <div class="skel"><div class="img"></div><div class="lines"><div class="l1"></div><div class="l2"></div><div class="l3"></div><div class="l4"></div></div></div>
             </div>
         </section>
 
         <!-- So liefern wir: der Weg des Pakets, alles aus infos/versand.html und infos/retouren.html -->
-        <section id="ablauf" class="sec sec-ablauf" aria-labelledby="ablaufTitel">
-            <div class="wrap">
-                <div class="sec-head">
-                    <p class="sec-eyebrow">So liefern wir</p>
-                    <h2 class="sec-title" id="ablaufTitel">Bestellt, verschickt, angekommen.</h2>
-                    <p class="sec-sub">Alles im Sortiment wird aus einem Lager in Deutschland verschickt.</p>
-                </div>
-                <ol class="ablauf flach">
-                    <li>
-                        <span class="ablauf-nr" aria-hidden="true">01</span>
-                        <h3>Bestellen</h3>
-                        <p>Mit Karte oder Klarna. Der Preis ist der Endpreis, Versandkosten kommen nicht dazu.</p>
-                    </li>
-                    <li>
-                        <span class="ablauf-nr" aria-hidden="true">02</span>
-                        <h3>Verschickt aus Deutschland</h3>
-                        <p>Sobald dein Paket unterwegs ist, bekommst du eine E-Mail mit dem Link zur Sendungsverfolgung.</p>
-                    </li>
-                    <li>
-                        <span class="ablauf-nr" aria-hidden="true">03</span>
-                        <h3>In <span data-stat="lieferzeit">3–8</span> Werktagen bei dir</h3>
-                        <p>Je nach Artikel. Die genaue Lieferzeit steht an jedem Produkt und im Warenkorb.</p>
-                    </li>
-                    <li>
-                        <span class="ablauf-nr" aria-hidden="true">04</span>
-                        <h3>30 Tage Rückgabe</h3>
-                        <p>Passt etwas nicht, schick es im Originalzustand zurück. Nach der Prüfung bekommst du dein Geld zurück oder tauschst um.</p>
-                    </li>
-                </ol>
-                <p class="ablauf-links">
-                    <a class="cta-line" href="/infos/versand.html">Alles zum Versand</a>
-                    <a class="cta-line" href="/infos/retouren.html">Alles zur Rückgabe</a>
-                </p>
-            </div>
+        <section class="m-abschnitt" id="ablauf" aria-labelledby="ablaufTitel">
+            <h2 class="m-titel" id="ablaufTitel">So liefern wir</h2>
+            <p class="vorspann">Alles im Sortiment wird aus einem Lager in Deutschland verschickt.</p>
+            <ol class="schritte">
+                <li>
+                    <span class="m-meta" aria-hidden="true">01</span>
+                    <h3>Bestellen</h3>
+                    <p>Mit Karte oder Klarna. Der Preis ist der Endpreis, Versandkosten kommen nicht dazu.</p>
+                </li>
+                <li>
+                    <span class="m-meta" aria-hidden="true">02</span>
+                    <h3>Verschickt aus Deutschland</h3>
+                    <p>Sobald dein Paket unterwegs ist, bekommst du eine E-Mail mit dem Link zur Sendungsverfolgung.</p>
+                </li>
+                <li>
+                    <span class="m-meta" aria-hidden="true">03</span>
+                    <h3>In <span class="m-zeitraum"><span data-stat="lieferzeit">3–8</span> Werktagen</span> bei dir</h3>
+                    <p>Je nach Artikel. Die genaue Lieferzeit steht an jedem Produkt und im Warenkorb.</p>
+                </li>
+                <li>
+                    <span class="m-meta" aria-hidden="true">04</span>
+                    <h3>30 Tage Rückgabe</h3>
+                    <p>Passt etwas nicht, schick es im Originalzustand zurück. Nach der Prüfung bekommst du dein Geld zurück oder tauschst um.</p>
+                </li>
+            </ol>
+            <p class="schritte-links">
+                <a class="m-link" href="/infos/versand.html">Alles zum Versand</a>
+                <a class="m-link" href="/infos/retouren.html">Alles zur Rückgabe</a>
+            </p>
         </section>
 
         <!-- Sortiment -->
-        <section id="sortiment" class="sec sec-sortiment" aria-labelledby="sortTitel">
-            <div class="wrap">
-                <div class="sec-head">
-                    <p class="sec-eyebrow">Sortiment</p>
-                    <h2 class="sec-title" id="sortTitel">Die ganze Sammlung</h2>
-                </div>
-                <div class="filter-row">
-                    <div class="chips" id="catChips" role="group" aria-label="Nach Kategorie filtern"></div>
-                    <div class="sort-row">
-                        <span class="grid-count" id="gridCount" aria-live="polite"></span>
-                        <div class="sort-group" role="group" aria-labelledby="sortLbl">
-                            <span class="sort-lbl" id="sortLbl">Sortieren</span>
-                            <div class="sort-pills" id="sortPills"></div>
-                        </div>
+        <section class="m-abschnitt" id="sortiment" aria-labelledby="sortTitel">
+            <div class="m-abschnitt-kopf"><h2 class="m-titel" id="sortTitel">Das ganze Sortiment</h2></div>
+            <div class="filter">
+                <div class="filter-chips" id="catChips" role="group" aria-label="Nach Kategorie filtern"></div>
+                <div class="filter-zeile">
+                    <span class="m-meta" id="gridCount" aria-live="polite"></span>
+                    <div class="sortierung" role="group" aria-labelledby="sortLbl">
+                        <span class="m-meta" id="sortLbl">Sortieren</span>
+                        <div class="sort-pills" id="sortPills"></div>
                     </div>
                 </div>
-                <div class="prod-grid" id="allGrid">
-                    <div class="skel"><div class="img"></div><div class="lines"><div class="l1"></div><div class="l2"></div><div class="l3"></div><div class="l4"></div></div></div>
-                    <div class="skel"><div class="img"></div><div class="lines"><div class="l1"></div><div class="l2"></div><div class="l3"></div><div class="l4"></div></div></div>
-                    <div class="skel"><div class="img"></div><div class="lines"><div class="l1"></div><div class="l2"></div><div class="l3"></div><div class="l4"></div></div></div>
-                    <div class="skel"><div class="img"></div><div class="lines"><div class="l1"></div><div class="l2"></div><div class="l3"></div><div class="l4"></div></div></div>
-                </div>
+            </div>
+            <div class="m-karten" id="allGrid">
+                <div class="skel"><div class="img"></div><div class="lines"><div class="l1"></div><div class="l2"></div><div class="l3"></div><div class="l4"></div></div></div>
+                <div class="skel"><div class="img"></div><div class="lines"><div class="l1"></div><div class="l2"></div><div class="l3"></div><div class="l4"></div></div></div>
+                <div class="skel"><div class="img"></div><div class="lines"><div class="l1"></div><div class="l2"></div><div class="l3"></div><div class="l4"></div></div></div>
+                <div class="skel"><div class="img"></div><div class="lines"><div class="l1"></div><div class="l2"></div><div class="l3"></div><div class="l4"></div></div></div>
             </div>
         </section>
 
         <!-- Häufige Fragen: Antworten aus AGB, Versand- und Rückgabeseite -->
-        <section id="fragen" class="sec sec-fragen" aria-labelledby="fragenTitel">
-            <div class="wrap">
-                <div class="sec-head">
-                    <p class="sec-eyebrow">Fragen und Antworten</p>
-                    <h2 class="sec-title" id="fragenTitel">Häufige Fragen</h2>
-                    <p class="sec-sub">Deine Frage ist nicht dabei? <a href="/infos/kontakt.html">Schreib uns</a>, wir antworten in der Regel innerhalb von 24 Stunden.</p>
-                </div>
-                <div class="faq">
-                    <details>
-                        <summary>Wie schnell ist meine Bestellung da?</summary>
-                        <p>Je nach Artikel in <span data-stat="lieferzeit">3–8</span> Werktagen. Alles wird aus einem Lager in Deutschland verschickt, die genaue Lieferzeit steht auf jeder Produktseite und im Warenkorb.</p>
-                    </details>
-                    <details>
-                        <summary>Was kostet der Versand?</summary>
-                        <p>Nichts. Der Versand nach Deutschland, Frankreich, Italien, Spanien und Irland ist kostenlos. In andere Länder liefern wir derzeit nicht.</p>
-                    </details>
-                    <details>
-                        <summary>Wie kann ich bezahlen?</summary>
-                        <p>Mit Kredit- oder Debitkarte (zum Beispiel Visa oder Mastercard), mit Apple Pay oder Google Pay, wenn dein Gerät und dein Browser das unterstützen, oder mit Klarna, wenn Klarna die Zahlung für dein Land anbietet. Die Zahlung läuft über Stripe.</p>
-                    </details>
-                    <details>
-                        <summary>Kann ich etwas zurückschicken?</summary>
-                        <p>Ja, innerhalb von 30 Tagen nach Erhalt, im Originalzustand. Nach der Prüfung bekommst du dein Geld zurück oder tauschst um. Dein gesetzliches Widerrufsrecht von 14 Tagen gilt unabhängig davon. <a href="/infos/retouren.html">Mehr zur Rückgabe</a></p>
-                    </details>
-                    <details>
-                        <summary>Wo sehe ich, wo mein Paket gerade ist?</summary>
-                        <p>Sobald deine Bestellung verschickt ist, bekommst du eine E-Mail mit dem Link zur Sendungsverfolgung. Den Stand findest du auch unter <a href="/tracking.html">Bestellung verfolgen</a>.</p>
-                    </details>
-                    <details>
-                        <summary>Was bedeutet „Endpreis, keine MwSt.“?</summary>
-                        <p>Maios ist Kleinunternehmer nach § 19 UStG und weist deshalb keine Mehrwertsteuer aus. Der angezeigte Preis ist der Endpreis, den du bezahlst.</p>
-                    </details>
-                </div>
+        <section class="m-abschnitt" id="fragen" aria-labelledby="fragenTitel">
+            <div>
+                <h2 class="m-titel" id="fragenTitel">Häufige Fragen</h2>
+                <p class="vorspann">Deine Frage ist nicht dabei? <a class="m-link" href="/infos/kontakt.html">Schreib uns</a>, wir antworten in der Regel innerhalb von 24 Stunden.</p>
+            </div>
+            <div class="fragen-liste">
+                <details class="m-frage">
+                    <summary>Wie schnell ist meine Bestellung da?<i class="bi bi-plus-lg" aria-hidden="true"></i></summary>
+                    <p>Je nach Artikel in <span class="m-zeitraum"><span data-stat="lieferzeit">3–8</span> Werktagen</span>. Alles wird aus einem Lager in Deutschland verschickt, die genaue Lieferzeit steht auf jeder Produktseite und im Warenkorb.</p>
+                </details>
+                <details class="m-frage">
+                    <summary>Was kostet der Versand?<i class="bi bi-plus-lg" aria-hidden="true"></i></summary>
+                    <p>Nichts. Der Versand nach Deutschland, Frankreich, Italien, Spanien und Irland ist kostenlos. In andere Länder liefern wir derzeit nicht.</p>
+                </details>
+                <details class="m-frage">
+                    <summary>Wie kann ich bezahlen?<i class="bi bi-plus-lg" aria-hidden="true"></i></summary>
+                    <p>Mit Kredit- oder Debitkarte (zum Beispiel Visa oder Mastercard), mit Apple Pay oder Google Pay, wenn dein Gerät und dein Browser das unterstützen, oder mit Klarna, wenn Klarna die Zahlung für dein Land anbietet. Die Zahlung läuft über Stripe.</p>
+                </details>
+                <details class="m-frage">
+                    <summary>Kann ich etwas zurückschicken?<i class="bi bi-plus-lg" aria-hidden="true"></i></summary>
+                    <p>Ja, innerhalb von 30 Tagen nach Erhalt, im Originalzustand. Nach der Prüfung bekommst du dein Geld zurück oder tauschst um. Dein gesetzliches Widerrufsrecht von 14 Tagen gilt unabhängig davon. <a class="m-link" href="/infos/retouren.html">Mehr zur Rückgabe</a></p>
+                </details>
+                <details class="m-frage">
+                    <summary>Wo sehe ich, wo mein Paket gerade ist?<i class="bi bi-plus-lg" aria-hidden="true"></i></summary>
+                    <p>Sobald deine Bestellung verschickt ist, bekommst du eine E-Mail mit dem Link zur Sendungsverfolgung. Den Stand findest du auch unter <a class="m-link" href="/tracking.html">Bestellung verfolgen</a>.</p>
+                </details>
+                <details class="m-frage">
+                    <summary>Was bedeutet „Endpreis, keine MwSt.“?<i class="bi bi-plus-lg" aria-hidden="true"></i></summary>
+                    <p>Maios ist Kleinunternehmer nach § 19 UStG und weist deshalb keine Mehrwertsteuer aus. Der angezeigte Preis ist der Endpreis, den du bezahlst.</p>
+                </details>
             </div>
         </section>
 
         <!-- Newsletter -->
-        <section class="sec sec-brief" aria-labelledby="nlTitel">
-            <div class="newsletter" id="newsletter">
-                <div class="inner">
-                    <p class="overline">Willkommensgeschenk</p>
-                    <h2 id="nlTitel">10 % Rabatt mit dem Newsletter.</h2>
-                    <p class="sub">Trag dich ein und bestätige den Link in der E-Mail, die wir dir schicken. Danach bekommst du deinen Code, dazu Neuheiten aus dem Sortiment.</p>
-                    <form class="nl-form" id="nlForm" novalidate>
-                        <label class="nl-label" for="nlEmail">E-Mail-Adresse</label>
-                        <input type="email" id="nlEmail" placeholder="deine@email.de" autocomplete="email">
-                        <button type="submit" id="nlSubmit">Code sichern</button>
-                    </form>
-                    <div class="nl-msg" id="nlMsg" role="status" aria-live="polite"></div>
-                    <p class="nl-trust">Kein Spam. Abmelden geht jederzeit über den Link in jeder E-Mail.</p>
-                </div>
+        <section class="brief" id="newsletter" aria-labelledby="nlTitel">
+            <div>
+                <h2 class="m-titel" id="nlTitel">10 % Rabatt mit dem Newsletter</h2>
+                <p>Trag dich ein und bestätige den Link in der E-Mail, die wir dir schicken. Danach bekommst du deinen Code, dazu Neuheiten aus dem Sortiment.</p>
+            </div>
+            <div>
+                <form id="nlForm" novalidate>
+                    <label class="m-label" for="nlEmail">E-Mail-Adresse</label>
+                    <div class="brief-zeile">
+                        <input class="m-feld" type="email" id="nlEmail" autocomplete="email" spellcheck="false" aria-describedby="nlMsg">
+                        <button class="m-knopf m-knopf-kauf" type="submit" id="nlSubmit">Code sichern</button>
+                    </div>
+                </form>
+                <div class="nl-msg" id="nlMsg" role="status" aria-live="polite"></div>
+                <p class="m-meta">Kein Spam. Abmelden geht jederzeit über den Link in jeder E-Mail.</p>
             </div>
         </section>
 
         <!-- Kürzlich angesehen -->
-        <section class="sec recent-sec" id="recentSec" style="display:none;" aria-labelledby="recentTitel">
-            <div class="wrap">
-                <div class="recent-head">
-                    <h2 class="sec-title" id="recentTitel">Kürzlich angesehen</h2>
-                </div>
-                <div class="recent-strip" id="recentStrip"></div>
-            </div>
+        <section class="m-abschnitt" id="recentSec" style="display:none;border-top:0;" aria-labelledby="recentTitel">
+            <div class="m-abschnitt-kopf"><h2 class="m-titel" id="recentTitel">Kürzlich angesehen</h2></div>
+            <div class="verlauf" id="recentStrip"></div>
         </section>
 
     </main>
 
-    <!-- Fußleiste -->
-    <footer class="footer">
-        <div class="wrap cols">
-            <div class="col-brand">
-                <p class="brand marke">Maios</p>
-                <p class="about">Technik, Haushalt, Licht und Wellness aus dem deutschen Lager.</p>
-                <a class="social" href="https://www.tiktok.com/@maiosshop"><i class="bi bi-tiktok" aria-hidden="true"></i> Maios auf TikTok</a>
-            </div>
-            <nav class="col" aria-labelledby="fShop">
-                <p class="hd" id="fShop">Shop</p>
-                <ul class="flach">
-                    <li><a href="/infos/angebote.html">Angebote</a></li>
-                    <li><a href="/infos/neue-produkte.html">Neue Produkte</a></li>
-                    <li><a href="/infos/kategorien.html">Kategorien</a></li>
-                    <li><a href="/gutscheine.html">Gutscheine</a></li>
-                </ul>
-            </nav>
-            <nav class="col" aria-labelledby="fHilfe">
-                <p class="hd" id="fHilfe">Hilfe</p>
-                <ul class="flach">
-                    <li><a href="/tracking.html">Bestellung verfolgen</a></li>
-                    <li><a href="/infos/kontakt.html">Kontakt</a></li>
-                    <li><a href="/infos/versand.html">Versand</a></li>
-                    <li><a href="/infos/retouren.html">Retouren</a></li>
-                    <li><a href="/infos/mitteilungen.html">Mitteilungen</a></li>
-                </ul>
-            </nav>
-            <nav class="col" aria-labelledby="fRecht">
-                <p class="hd" id="fRecht">Rechtliches</p>
-                <ul class="flach">
-                    <li><a href="/infos/impressum.html">Impressum</a></li>
-                    <li><a href="/infos/agb.html">AGB</a></li>
-                    <li><a href="/infos/widerruf.html">Widerruf</a></li>
-                    <li><a href="/infos/datenschutz.html">Datenschutz</a></li>
-                    <li><a href="/infos/cookies.html">Cookies</a></li>
-                </ul>
-            </nav>
+    <footer class="m-fuss">
+      <div class="m-fuss-innen">
+        <div class="m-fuss-marke">
+          <svg viewBox="0 0 258 70" width="111" height="30" aria-hidden="true" focusable="false"><rect x="1.5" y="1.5" width="255" height="67" rx="3" fill="none" stroke="currentColor" stroke-width="3"/><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="square" stroke-linejoin="miter"><path transform="translate(18 0)" d="M3 60V10l20 32l20-32v50"/><path transform="translate(73 0)" d="M3 60l20-50l20 50M10 43h26"/><path transform="translate(128 0)" d="M3 10v50"/><path transform="translate(143 0)" d="M45 35a21 25 0 1 1-42 0a21 25 0 1 1 42 0"/><path transform="translate(200 0)" d="M37 19c-3-6-10-9-17-9c-9 0-15 5-15 12c0 14 32 10 32 25c0 8-7 13-17 13c-8 0-14-3-17-9"/></g></svg>
+          <p>Maios verschickt aus einem Lager in Deutschland nach Deutschland, Frankreich, Italien, Spanien und Irland. Versandkostenfrei, bezahlt wird mit Karte oder Klarna.</p>
+          <a class="m-fuss-tiktok" href="https://www.tiktok.com/@maiosshop"><i class="bi bi-tiktok" aria-hidden="true"></i> Maios auf TikTok</a>
         </div>
-        <div class="wrap bottom">
-            <span class="copy">© 2026 Maios · Kleinunternehmer gemäß § 19 UStG</span>
-            <span class="pays">Visa · Mastercard · Klarna</span>
+        <div class="m-fuss-spalten">
+          <nav aria-labelledby="fuss-1">
+            <h2 id="fuss-1">Shop</h2>
+            <ul>
+              <li><a href="/infos/angebote.html">Angebote</a></li>
+              <li><a href="/infos/neue-produkte.html">Neue Produkte</a></li>
+              <li><a href="/infos/kategorien.html">Kategorien</a></li>
+              <li><a href="/gutscheine.html">Gutscheine</a></li>
+            </ul>
+          </nav>
+          <nav aria-labelledby="fuss-2">
+            <h2 id="fuss-2">Hilfe</h2>
+            <ul>
+              <li><a href="/tracking.html">Bestellung verfolgen</a></li>
+              <li><a href="/infos/kontakt.html">Kontakt</a></li>
+              <li><a href="/infos/versand.html">Versand</a></li>
+              <li><a href="/infos/retouren.html">Retouren</a></li>
+              <li><a href="/infos/mitteilungen.html">Mitteilungen</a></li>
+            </ul>
+          </nav>
+          <nav aria-labelledby="fuss-3">
+            <h2 id="fuss-3">Rechtliches</h2>
+            <ul>
+              <li><a href="/infos/impressum.html">Impressum</a></li>
+              <li><a href="/infos/agb.html">AGB</a></li>
+              <li><a href="/infos/widerruf.html">Widerruf</a></li>
+              <li><a href="/infos/datenschutz.html">Datenschutz</a></li>
+              <li><a href="/infos/cookies.html">Cookies</a></li>
+            </ul>
+          </nav>
         </div>
+      </div>
+      <p class="m-fuss-zeile"><span>© 2026 Maios</span><span>Kleinunternehmer gemäß § 19 UStG</span><span>Visa · Mastercard · Klarna</span></p>
     </footer>
 
     <!-- Warenkorb-Schublade -->
     <div id="drawerWrap" style="display:none;">
-        <div class="drawer-overlay" id="drawerOverlay"></div>
+        <div class="schleier" id="drawerOverlay"></div>
         <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitel">
-            <div class="head">
-                <h2 class="title" id="drawerTitel">Warenkorb <span id="drawerCount">(0)</span></h2>
-                <button id="drawerClose" type="button" aria-label="Schließen"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+            <div class="fenster-kopf">
+                <h2 id="drawerTitel">Warenkorb <span id="drawerCount">(0)</span></h2>
+                <button class="m-symbol" id="drawerClose" type="button" aria-label="Schließen"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
             </div>
-            <p class="ship"><i class="bi bi-truck" aria-hidden="true"></i> Versandkostenfrei nach DE, FR, IT, ES, IE</p>
             <div class="items" id="drawerItems"></div>
-            <div class="foot">
-                <div class="subrow"><span class="lbl">Zwischensumme</span><span class="val" id="drawerSubtotal">0,00 €</span></div>
-                <p class="note">Endpreis, keine MwSt. (§ 19 UStG)</p>
-                <a class="checkout" href="/cart.html">Zur Kasse <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
-                <button class="continue" id="drawerContinue" type="button">Weiter einkaufen</button>
+            <div class="drawer-fuss">
+                <div class="subrow"><span>Zwischensumme</span><span class="m-preis" id="drawerSubtotal">0,00 €</span></div>
+                <p class="m-meta">Endpreis, keine MwSt. (§ 19 UStG)<br>Versandkostenfrei nach DE, FR, IT, ES, IE</p>
+                <a class="m-knopf m-knopf-kauf" href="/cart.html">Zur Kasse</a>
+                <button class="m-knopf m-knopf-text" id="drawerContinue" type="button">Weiter einkaufen</button>
             </div>
         </aside>
     </div>
@@ -434,16 +394,17 @@
     <div id="qvWrap" style="display:none;"></div>
 
     <!-- Leiste unten am Handy -->
-    <div class="mobile-sticky">
-        <a class="deal-cta" href="#deal"><i class="bi bi-stars" aria-hidden="true"></i> Tipp des Tages</a>
-        <button class="cart-mini" id="stickyCartBtn" type="button" aria-label="Warenkorb öffnen">
-            <i class="bi bi-bag" aria-hidden="true"></i>
-            <span class="mini-badge" id="stickyCartCount" style="display:none;">0</span>
+    <div class="m-leiste">
+        <a class="m-symbol" href="/infos/kontakt.html" aria-label="Kontakt"><i class="bi bi-chat" aria-hidden="true"></i></a>
+        <a class="m-leiste-text" href="#deal">Tipp des Tages</a>
+        <button class="m-symbol" id="stickyCartBtn" type="button" aria-haspopup="dialog">
+            <i class="bi bi-bag" aria-hidden="true"></i><span class="m-nur-vorlesen">Warenkorb</span>
+            <span class="m-zahl" id="stickyCartCount" style="display:none;">0</span>
         </button>
     </div>
 
     <!-- Toast -->
-    <div class="toast" id="toast" role="status" aria-live="polite"><i class="bi bi-check-circle" aria-hidden="true"></i> <span id="toastMsg"></span></div>
+    <div class="m-toast" id="toast" role="status" aria-live="polite"><i class="bi bi-check-lg" aria-hidden="true"></i> <span id="toastMsg"></span></div>
 
     <!-- Startseiten-Logik -->
     <script src="home.js?v=1.0" defer></script>

@@ -1,6 +1,6 @@
 /**
- * home.js — Logik der Startseite. Das Aussehen kommt aus design-<name>.css
- * (Auswahl in design-wahl.js); hier steht nur neutrales Markup.
+ * home.js — Logik der Startseite. Das Aussehen steht in marke.css und
+ * startseite.css (Regeln: DESIGN.md).
  *
  * Eigenständig (kein app.js auf dieser Seite). Integration mit dem Bestand:
  *  - Warenkorb:  localStorage 'cart' im app.js-/cart.js-Format
@@ -15,19 +15,20 @@
   'use strict';
 
   // ── Konfiguration ─────────────────────────────────────────
-  var REEL_IDS = [83, 100, 82, 109, 93];
-  var BEST_ORDER = [83, 100, 82, 61, 56, 110, 92, 87];
-  var DEAL_POOL = [83, 100, 82, 109, 93, 61, 56, 91, 92, 114];
+  // Auf den großen Plätzen stehen nur Produkte, deren Hauptfoto auf Weiß steht (DESIGN.md, Fotogeometrie).
+  var REEL_IDS = [92, 109, 110, 89, 101];
+  var BEST_ORDER = [58, 87, 52, 96, 80, 85, 93, 61];
+  var DEAL_POOL = [56, 92, 89, 110, 101, 93, 84, 96, 91, 114];
   // 7 s je Produkt: Name, Beschreibung und Preis wollen gelesen werden (Baymard: langsam drehen, 5–7 s).
   var REEL_SECS = 7;
 
+  // Die vier Regale: Anzeigename und drei Fotos für die Kachel
   var CAT_META = {
-    'Technik/Gadgets':       { short: 'Technik',  label: 'Technik & Gadgets', tag: 'Smarte Helfer',    accent: '#7FA8C9', rgb: '127,168,201', icon: 'bi-cpu' },
-    'Beleuchtung':           { short: 'Licht',    label: 'Beleuchtung',       tag: 'Licht & Stimmung', accent: '#E4B053', rgb: '228,176,83',  icon: 'bi-lightbulb' },
-    'Haushalt und Küche':    { short: 'Haushalt', label: 'Haushalt & Küche',  tag: 'Alltag, veredelt', accent: '#C98A6A', rgb: '201,138,106', icon: 'bi-house-heart' },
-    'Körperpflege/Wellness': { short: 'Wellness', label: 'Wellness',          tag: 'Zeit für dich',    accent: '#8FB08A', rgb: '143,176,138', icon: 'bi-flower1' }
+    'Haushalt und Küche':    { label: 'Haushalt & Küche',        fotos: [92, 85, 101] },
+    'Körperpflege/Wellness': { label: 'Körperpflege & Wellness', fotos: [84, 89, 60] },
+    'Technik/Gadgets':       { label: 'Technik & Gadgets',       fotos: [96, 80, 63] },
+    'Beleuchtung':           { label: 'Beleuchtung',             fotos: [87, 78, 114] }
   };
-  var FALLBACK_AC = { short: 'Sortiment', accent: '#D8B56C', rgb: '216,181,108', icon: 'bi-gem' };
 
   var COLOR_WORDS = ['schwarz','weiß','weiss','white','black','blau','blue','navy','marine','hellblau','dunkelblau','grün','gruen','green','mint','oliv','rot','red','gelb','yellow','lila','violett','violet','purple','grau','gray','grey','anthrazit','braun','brown','orange','beige','sand','khaki','gold','golden','silber','silver','rosa','pink','türkis','tuerkis','turquoise','cyan','magenta','creme','cream','champagner','champagne','bronze','kupfer','copper','natur','transparent','klar','clear','elfenbein','ivory','roségold','rosegold'];
 
@@ -35,10 +36,6 @@
   // Ein Produkt pro Kalendertag (Ortszeit des Besuchers), Wechsel um
   // Mitternacht. Kein Countdown und kein "Deal": der Preis ist der normale
   // Verkaufspreis, ein Ablauf-Zaehler wuerde Dringlichkeit vortaeuschen.
-  var PROMO = {
-    title: 'Tipp des Tages',
-    sub: 'Jeden Tag stellen wir ein anderes Produkt vor. Um Mitternacht kommt das nächste.'
-  };
   // Tage seit 1970 nach Ortszeit (Date.now() allein zählt UTC-Tage und
   // würde in Deutschland erst um 1 bzw. 2 Uhr nachts wechseln).
   function dealDay() {
@@ -138,20 +135,24 @@
     else if (e.shiftKey && document.activeElement === erst) { e.preventDefault(); letzt.focus(); }
     else if (!e.shiftKey && document.activeElement === letzt) { e.preventDefault(); erst.focus(); }
   }
-  function acFor(cat) { return CAT_META[cat] || FALLBACK_AC; }
-  // Kurzname der Kategorie als Haken fuer die Designs (data-kat="technik" …)
-  function katSlug(cat) { return String(acFor(cat).short).toLowerCase(); }
+  function katName(cat) { return CAT_META[cat] ? CAT_META[cat].label : String(cat || ''); }
+  // Lagernummer = Produkt-ID, dreistellig: „Nr. 058“
+  function lagerNr(p) { return 'Nr. ' + String(p.id).padStart(3, '0'); }
+  // „3-8 Werktage“ aus products.json mit langem Strich
+  function lieferzeit(p) { return esc(String(p.shippingTime || '').replace(/(\d)-(\d)/, '$1–$2')); }
   function imgUrl(p) { return encodeURI('/' + String(p).replace(/^\//, '')); }
 
   // ── Bilder in Anzeigegroesse ausliefern ──────────────────────────────
-  // Gemessen: die Kachelbilder werden mit rund 300 px angezeigt, die Quellen
+  // Gemessen: die Kartenbilder werden mit 130 bis 270 px angezeigt, die Quellen
   // sind aber bis 1200 px breit — ohne diese Angaben laedt das Handy grob das
   // Neunfache an Bildpunkten. Der Server liefert unter ?w=<breite> eine
   // passend verkleinerte Fassung (siehe server.js). Die Breiten muessen zur
   // Liste dort passen; unbekannte Werte liefert der Server unveraendert aus.
   var BILD_BREITEN = [320, 480, 640];
-  // Anzeigegroesse laut Messung: 76 vw auf dem Handy, sonst konstant ~310 px.
-  var BILD_SIZES = '(max-width: 720px) 78vw, 310px';
+  // Anzeigegroesse: zwei Karten nebeneinander am Handy, vier ab 900 px.
+  var BILD_SIZES = '(max-width: 899px) 42vw, 270px';
+  // Paketschein und Schaufenster: ein großes Foto
+  var BILD_SIZES_GROSS = '(max-width: 899px) 82vw, 400px';
 
   function imgSrcset(p) {
     var basis = imgUrl(p);
@@ -159,8 +160,8 @@
   }
 
   /** Fertige Attribute fuer ein Kachelbild — Original bleibt als Rueckfallebene in src. */
-  function imgAttrs(p) {
-    return 'src="' + imgUrl(p) + '" srcset="' + imgSrcset(p) + '" sizes="' + BILD_SIZES + '"';
+  function imgAttrs(p, sizes) {
+    return 'src="' + imgUrl(p) + '" srcset="' + imgSrcset(p) + '" sizes="' + (sizes || BILD_SIZES) + '"';
   }
 
   /**
@@ -186,12 +187,6 @@
     if (!name) return false;
     var words = String(name).toLowerCase().replace(/[^a-zäöüß ]/g, ' ').split(/\s+/).filter(Boolean);
     return words.some(function (w) { return COLOR_WORDS.indexOf(w) !== -1; });
-  }
-
-  function secondImg(p) {
-    var imgs = [p.image].concat((p.colors || []).map(function (c) { return c.image; })).filter(Boolean);
-    var uniq = imgs.filter(function (x, i) { return imgs.indexOf(x) === i; });
-    return uniq[1] || '';
   }
 
   // ── Warenkorb (app.js-/cart.js-kompatibles Format) ────────
@@ -244,7 +239,6 @@
       cart.push(item);
     }
     saveCart(cart);
-    pulseBadge();
     showToast(displayName + ' wurde zum Warenkorb hinzugefügt');
   }
 
@@ -318,6 +312,7 @@
   function updateCartUI() {
     var n = cartCount();
     el('cartCount').textContent = n;
+    el('cartCount').style.display = n > 0 ? 'flex' : 'none';
     el('drawerCount').textContent = '(' + n + ')';
     var mob = el('mobileCartCount'); if (mob) mob.textContent = n;
     var sticky = el('stickyCartCount');
@@ -329,20 +324,13 @@
     var b = el('wishBadge');
     b.textContent = n;
     b.style.display = n > 0 ? 'flex' : 'none';
-    document.querySelectorAll('.pcard .wish').forEach(function (btn) {
+    document.querySelectorAll('.m-karte .m-merken').forEach(function (btn) {
       var id = Number(btn.getAttribute('data-id'));
       var on = isWished(id);
-      btn.classList.toggle('active', on);
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
       var ic = btn.querySelector('i');
       if (ic) ic.className = 'bi ' + (on ? 'bi-heart-fill' : 'bi-heart');
     });
-  }
-  function pulseBadge() {
-    var b = el('cartCount');
-    b.classList.remove('pulse');
-    void b.offsetWidth; // Animation neu starten
-    b.classList.add('pulse');
   }
   var toastTimer = null;
   function showToast(msg) {
@@ -353,38 +341,25 @@
   }
 
   // ── Produktkarte ──────────────────────────────────────────
-  function cardHTML(p, rank, ranked) {
-    var ac = acFor(p.category);
-    var sec = secondImg(p);
+  function cardHTML(p) {
     var href = productHref(p);
     var wished = isWished(p.id);
     var weg = soldOut(p);
-    return '<article class="pcard' + (weg ? ' soldout' : '') + '" data-kat="' + katSlug(p.category) + '">' +
-        '<div class="stagewrap">' +
-          '<a class="stage" href="' + href + '" tabindex="-1" aria-hidden="true">' +
-            '<img class="main" ' + imgAttrs(p.image) + ' alt="" loading="lazy">' +
-            (sec ? '<img class="second" ' + imgAttrs(sec) + ' alt="" loading="lazy">' : '') +
-            (weg ? '<span class="soldout-band">Zurzeit nicht lieferbar</span>' : '') +
-          '</a>' +
-          '<button class="wish' + (wished ? ' active' : '') + '" type="button" data-id="' + p.id + '" data-action="wish" aria-pressed="' + wished + '" aria-label="' + esc(p.name) + ' merken"><i class="bi ' + (wished ? 'bi-heart-fill' : 'bi-heart') + '" aria-hidden="true"></i></button>' +
+    return '<article class="m-karte">' +
+        '<a class="m-karte-link" href="' + href + '">' +
+          '<span class="m-karte-foto"><img ' + imgAttrs(p.image) + ' alt="" loading="lazy"></span>' +
+          '<span class="m-karte-nr">' + lagerNr(p) + '</span>' +
+          '<h3 class="m-karte-name">' + esc(p.name) + '</h3>' +
+        '</a>' +
+        '<p class="m-karte-fuss"><span class="m-preis">' + eur(p.price) + '</span>' +
+          '<span class="m-karte-lz">' + (weg ? 'Zurzeit nicht lieferbar' : lieferzeit(p)) + '</span></p>' +
+        '<div class="m-karte-knoepfe">' +
+          (weg
+            ? '<a href="' + href + '">Benach&shy;richtigen lassen<span class="m-nur-vorlesen">: ' + esc(p.name) + '</span></a>'
+            : '<button type="button" data-id="' + p.id + '" data-action="add">In den Warenkorb<span class="m-nur-vorlesen">: ' + esc(p.name) + '</span></button>') +
+          '<button class="m-karte-schnell" type="button" data-id="' + p.id + '" data-action="qv" aria-label="Schnellansicht: ' + esc(p.name) + '"><i class="bi bi-eye" aria-hidden="true"></i></button>' +
         '</div>' +
-        '<div class="body">' +
-          '<div class="toprow">' +
-            (ranked === true && rank != null ? '<span class="rank">' + String(rank + 1).padStart(2, '0') + '</span>' : '') +
-            '<span class="cattag"><i class="bi ' + ac.icon + '" aria-hidden="true"></i> ' + esc(ac.short) + '</span>' +
-          '</div>' +
-          '<h3 class="pname"><a href="' + href + '">' + esc(p.name) + '</a></h3>' +
-          '<p class="pdesc">' + esc(p.description || '') + '</p>' +
-          '<p class="pmeta"><span class="lz">Lieferzeit ' + esc(p.shippingTime || '') + '</span></p>' +
-          '<p class="priceline"><span class="price">' + eur(p.price) + '</span></p>' +
-          (weg ? '<p class="soldout-hint">Zurzeit nicht lieferbar. Auf der Produktseite kannst du dich benachrichtigen lassen.</p>' : '') +
-          '<div class="ctas">' +
-            (weg
-              ? '<a class="addbtn addbtn-soldout" href="' + href + '">Benachrichtigen lassen</a>'
-              : '<button class="addbtn" type="button" data-id="' + p.id + '" data-action="add">In den Warenkorb</button>') +
-            '<button class="eyebtn" type="button" data-id="' + p.id + '" data-action="qv" aria-label="Schnellansicht: ' + esc(p.name) + '"><i class="bi bi-eye" aria-hidden="true"></i><span class="eye-txt">Schnellansicht</span></button>' +
-          '</div>' +
-        '</div>' +
+        '<button class="m-symbol m-merken" type="button" data-id="' + p.id + '" data-action="wish" aria-pressed="' + wished + '" aria-label="' + esc(p.name) + ' merken"><i class="bi ' + (wished ? 'bi-heart-fill' : 'bi-heart') + '" aria-hidden="true"></i></button>' +
       '</article>';
   }
 
@@ -418,7 +393,7 @@
     box.innerHTML = reelIds().map(function (id, i) {
       var tp = byId(id);
       return '<button class="reel-thumb" type="button" data-scene="' + i + '" aria-label="' + esc(tp.name) + '">' +
-        '<img src="' + thumbUrl(tp.image) + '" alt="" loading="lazy"><span class="bar" aria-hidden="true"></span></button>';
+        '<img class="m-foto" src="' + thumbUrl(tp.image) + '" alt="" loading="lazy"><span class="bar" aria-hidden="true"></span></button>';
     }).join('');
     box.querySelectorAll('[data-scene]').forEach(function (b) {
       b.addEventListener('click', function () { selbstGeblaettert(Number(b.getAttribute('data-scene'))); });
@@ -429,23 +404,22 @@
     if (!ids.length) return;
     var idx = scene % ids.length;
     var p = byId(ids[idx]);
-    var ac = acFor(p.category);
     var href = productHref(p);
     var weg = soldOut(p);
-    el('reelCounter').textContent = String(idx + 1).padStart(2, '0') + ' / ' + String(ids.length).padStart(2, '0');
+    el('reelCounter').textContent = (idx + 1) + ' von ' + ids.length;
     el('reelBody').innerHTML =
-      '<div class="reel-slide" role="group" aria-roledescription="Folie" aria-label="' + (idx + 1) + ' von ' + ids.length + '" data-kat="' + katSlug(p.category) + '">' +
-        '<div class="reel-stage"><img class="product" src="' + imgUrl(p.image) + '" alt="' + esc(p.name) + '"></div>' +
+      '<div class="reel-slide" role="group" aria-roledescription="Folie" aria-label="' + (idx + 1) + ' von ' + ids.length + '">' +
+        '<div class="reel-stage"><img class="m-foto" ' + imgAttrs(p.image, BILD_SIZES_GROSS) + ' alt="' + esc(p.name) + '" loading="lazy"></div>' +
         '<div class="reel-text">' +
-          '<p class="reel-tagline">' + esc(ac.label) + '</p>' +
-          '<h2 class="reel-name"><a href="' + href + '">' + esc(p.name) + '</a></h2>' +
+          '<p class="m-meta">' + lagerNr(p) + ' · ' + esc(katName(p.category)) + '</p>' +
+          '<h3 class="reel-name"><a href="' + href + '">' + esc(p.name) + '</a></h3>' +
           '<p class="reel-desc">' + esc(p.description || '') + '</p>' +
-          '<p class="reel-priceline"><span class="reel-price">' + eur(p.price) + '</span> <span class="reel-lz">Lieferzeit ' + esc(p.shippingTime || '') + '</span></p>' +
-          '<div class="reel-ctas">' +
+          '<p class="reel-werte"><span class="m-preis">' + eur(p.price) + '</span> <span class="m-meta">' + (weg ? 'Zurzeit nicht lieferbar' : 'Lieferzeit ' + lieferzeit(p)) + '</span></p>' +
+          '<div class="knopf-reihe">' +
             (weg
-              ? '<a class="cta-btn" href="' + href + '">Benachrichtigen lassen</a>'
-              : '<button class="cta-btn" id="reelAdd" type="button"><i class="bi bi-bag-plus" aria-hidden="true"></i> In den Warenkorb</button>') +
-            '<a class="cta-line" href="' + href + '" aria-label="Details zu ' + esc(p.name) + '">Details</a>' +
+              ? '<a class="m-knopf m-knopf-rand" href="' + href + '">Benachrichtigen lassen</a>'
+              : '<button class="m-knopf m-knopf-kauf" id="reelAdd" type="button">In den Warenkorb</button>') +
+            '<a class="m-knopf m-knopf-text" href="' + href + '" aria-label="Details zu ' + esc(p.name) + '">Details</a>' +
           '</div>' +
         '</div>' +
       '</div>';
@@ -485,7 +459,8 @@
   function reelStatus() {
     var steht = reelPaused || reelHover || reelFokus;
     el('reel').classList.toggle('paused', steht);
-    el('reelPause').textContent = reelPaused ? 'Abspielen' : 'Anhalten';
+    el('reelPause').setAttribute('aria-label', reelPaused ? 'Abspielen' : 'Anhalten');
+    el('reelPause').firstElementChild.className = 'bi ' + (reelPaused ? 'bi-play' : 'bi-pause');
     // Vorleseprogramme melden den Wechsel nur, wenn er nicht von selbst kommt
     el('reelBody').setAttribute('aria-live', steht ? 'polite' : 'off');
     if (steht) { reelStop(); return; }
@@ -512,23 +487,21 @@
 
   // ── Kategorie-Kacheln ─────────────────────────────────────
   function renderCatTiles() {
-    el('catGrid').innerHTML = Object.keys(CAT_META).map(function (key) {
+    el('catGrid').innerHTML = Object.keys(CAT_META).map(function (key, i) {
       var m = CAT_META[key];
       var items = products.filter(function (p) { return p.category === key; });
-      // Bis zu drei Bilder: Die Pinnwand zeigt eine Collage, die anderen Designs nur das erste.
-      var bilder = items.filter(function (p) { return p.image; }).slice(0, 3);
-      return '<button class="cat-tile" type="button" data-cat="' + esc(key) + '" data-kat="' + katSlug(key) + '">' +
-        '<span class="img-wrap">' + bilder.map(function (p) { return '<img ' + imgAttrs(p.image) + ' alt="" loading="lazy">'; }).join('') + '</span>' +
-        '<span class="info">' +
-          '<span class="icon" aria-hidden="true"><i class="bi ' + m.icon + '"></i></span>' +
-          '<span class="label">' + esc(m.label) + '</span>' +
-          '<span class="tag">' + esc(m.tag) + '</span>' +
-          '<span class="count">' + items.length + ' Produkte</span>' +
+      return '<button class="regal" type="button" data-cat="' + esc(key) + '">' +
+        '<span class="regal-text">' +
+          '<span class="m-meta">Regal 0' + (i + 1) + '</span>' +
+          '<span class="regal-name">' + esc(m.label) + '</span>' +
+          '<span class="m-meta">' + items.length + ' Produkte</span>' +
         '</span>' +
-        '<span class="arrow" aria-hidden="true"><i class="bi bi-arrow-right"></i></span>' +
+        '<span class="regal-fotos">' + m.fotos.map(byId).filter(Boolean).map(function (p) {
+          return '<span><img class="m-foto" src="' + imgUrl(p.image) + '?w=320" alt="" loading="lazy"></span>';
+        }).join('') + '</span>' +
       '</button>';
     }).join('');
-    el('catGrid').querySelectorAll('.cat-tile').forEach(function (t) {
+    el('catGrid').querySelectorAll('.regal').forEach(function (t) {
       t.addEventListener('click', function () {
         currentCat = t.getAttribute('data-cat');
         markiereFilter();
@@ -552,21 +525,25 @@
     var href = productHref(p);
     var weg = soldOut(p);
     var panel = el('dealPanel');
-    panel.setAttribute('data-kat', katSlug(p.category));
+    panel.removeAttribute('aria-label');
+    panel.setAttribute('aria-labelledby', 'dealName');
     panel.innerHTML =
-      '<div class="deal-stage"><img src="' + imgUrl(p.image) + '" alt="' + esc(p.name) + '" loading="lazy"></div>' +
-      '<div class="deal-info">' +
-        '<p class="deal-live">' + esc(PROMO.title) + '</p>' +
-        '<h2 class="deal-name"><a href="' + href + '">' + esc(p.name) + '</a></h2>' +
-        '<p class="deal-desc">' + esc(p.description || '') + '</p>' +
-        '<p class="deal-priceline"><span class="deal-price">' + eur(p.price) + '</span> <span class="deal-lz">Lieferzeit ' + esc(p.shippingTime || '') + '</span></p>' +
-        '<div class="deal-ctas">' +
-          (weg
-            ? '<a class="deal-add" href="' + href + '">Benachrichtigen lassen</a>'
-            : '<button class="deal-add" id="dealAdd" type="button">In den Warenkorb</button>') +
-          '<button class="deal-eye" id="dealQv" type="button" aria-label="Schnellansicht: ' + esc(p.name) + '"><i class="bi bi-eye" aria-hidden="true"></i><span class="eye-txt">Schnellansicht</span></button>' +
-        '</div>' +
-        '<p class="deal-note">' + esc(PROMO.sub) + '</p>' +
+      '<div class="m-schein-kopf"><span>Tipp des Tages</span><span>' + lagerNr(p) + '</span></div>' +
+      '<a class="schein-foto" href="' + href + '" tabindex="-1" aria-hidden="true"><img class="m-foto" ' + imgAttrs(p.image, BILD_SIZES_GROSS) + ' alt="" fetchpriority="high"></a>' +
+      '<div class="schein-text">' +
+        '<h2 id="dealName"><a href="' + href + '">' + esc(p.name) + '</a></h2>' +
+        '<dl class="schein-werte">' +
+          '<div><dt>Preis</dt><dd>' + eur(p.price) + '</dd></div>' +
+          '<div><dt>Lieferzeit</dt><dd>' + lieferzeit(p) + '</dd></div>' +
+          '<div><dt>Versand</dt><dd>0,00 €</dd></div>' +
+        '</dl>' +
+      '</div>' +
+      '<div class="m-perfo" aria-hidden="true"></div>' +
+      '<div class="schein-aktion">' +
+        (weg
+          ? '<a class="m-knopf m-knopf-rand m-knopf-breit" href="' + href + '">Benachrichtigen lassen</a>'
+          : '<button class="m-knopf m-knopf-kauf m-knopf-breit" id="dealAdd" type="button">In den Warenkorb</button>') +
+        '<button class="m-knopf m-knopf-rand schein-quadrat" id="dealQv" type="button" aria-label="Schnellansicht: ' + esc(p.name) + '"><i class="bi bi-eye" aria-hidden="true"></i></button>' +
       '</div>';
     var add = el('dealAdd');
     if (add) add.addEventListener('click', function () { quickAdd(p, 1); });
@@ -599,7 +576,7 @@
   // ── Bestseller + Sortiment ────────────────────────────────
   function renderBestsellers() {
     var list = BEST_ORDER.map(byId).filter(Boolean);
-    el('bestGrid').innerHTML = list.map(function (p, i) { return cardHTML(p, i, true); }).join('');
+    el('bestGrid').innerHTML = list.map(cardHTML).join('');
     updateWishUI();
     pinnwand();
   }
@@ -609,18 +586,18 @@
     // aus products.json. Vorher "Beliebt" — sortiert nach einer erfundenen
     // Bewertungszahl, die es nicht gibt.
     { key: 'empfohlen', label: 'Empfohlen', fn: function (a, b) { return auswahlPlatz(a) - auswahlPlatz(b); } },
-    { key: 'preis-auf', label: 'Preis <span aria-hidden="true">↑</span><span class="vh">aufsteigend</span>', fn: function (a, b) { return a.price - b.price; } },
-    { key: 'preis-ab', label: 'Preis <span aria-hidden="true">↓</span><span class="vh">absteigend</span>', fn: function (a, b) { return b.price - a.price; } }
+    { key: 'preis-auf', label: 'Preis <span aria-hidden="true">↑</span><span class="m-nur-vorlesen">aufsteigend</span>', fn: function (a, b) { return a.price - b.price; } },
+    { key: 'preis-ab', label: 'Preis <span aria-hidden="true">↓</span><span class="m-nur-vorlesen">absteigend</span>', fn: function (a, b) { return b.price - a.price; } }
   ];
   function auswahlPlatz(p) { var i = BEST_ORDER.indexOf(Number(p.id)); return i < 0 ? BEST_ORDER.length : i; }
 
   function renderChips() {
-    var cats = [{ key: 'alle', label: 'Alle', icon: 'bi-grid', kat: 'alle' }]
-      .concat(Object.keys(CAT_META).map(function (k) { return { key: k, label: CAT_META[k].label, icon: CAT_META[k].icon, kat: katSlug(k) }; }));
+    var cats = [{ key: 'alle', label: 'Alle' }]
+      .concat(Object.keys(CAT_META).map(function (k) { return { key: k, label: CAT_META[k].label }; }));
     el('catChips').innerHTML = cats.map(function (c) {
       var count = c.key === 'alle' ? products.length : products.filter(function (p) { return p.category === c.key; }).length;
-      return '<button class="chip" type="button" data-cat="' + esc(c.key) + '" data-kat="' + c.kat + '" aria-pressed="false">' +
-        '<i class="bi ' + c.icon + '" aria-hidden="true"></i> ' + esc(c.label) + ' <span class="n">' + count + '<span class="vh"> Produkte</span></span></button>';
+      return '<button class="chip" type="button" data-cat="' + esc(c.key) + '" aria-pressed="false">' +
+        esc(c.label) + ' <span class="n">' + count + '<span class="m-nur-vorlesen"> Produkte</span></span></button>';
     }).join('');
     el('sortPills').innerHTML = SORTS.map(function (o) {
       return '<button class="sort-pill" type="button" data-sort="' + o.key + '" aria-pressed="false">' + o.label + '</button>';
@@ -663,7 +640,7 @@
     // Sortierung erhalten. Kunden sollen zuerst sehen, was sie kaufen koennen.
     list.sort(function (a, b) { return (soldOut(a) ? 1 : 0) - (soldOut(b) ? 1 : 0); });
     el('gridCount').textContent = list.length + (list.length === 1 ? ' Produkt' : ' Produkte');
-    el('allGrid').innerHTML = list.map(function (p, i) { return cardHTML(p, i); }).join('');
+    el('allGrid').innerHTML = list.map(cardHTML).join('');
     updateWishUI();
     pinnwand();
   }
@@ -675,11 +652,10 @@
     return products.filter(function (p) { return (p.name + ' ' + p.category).toLowerCase().indexOf(q) !== -1; }).slice(0, 6);
   }
   function searchHitHTML(p) {
-    var ac = acFor(p.category);
     return '<button class="search-hit" type="button" data-id="' + p.id + '">' +
-      '<span class="thumb"><img src="' + thumbUrl(p.image) + '" alt="" loading="lazy"></span>' +
-      '<span class="meta"><span class="cat">' + esc(ac.short) + '</span><span class="name">' + esc(p.name) + '</span></span>' +
-      '<span class="price">' + eur(p.price) + '</span></button>';
+      '<span class="thumb"><img class="m-foto" src="' + thumbUrl(p.image) + '" alt="" loading="lazy"></span>' +
+      '<span><span class="name">' + esc(p.name) + '</span><span class="m-meta">' + esc(katName(p.category)) + '</span></span>' +
+      '<span class="m-preis">' + eur(p.price) + '</span></button>';
   }
   function bindSearch(inputId, dropEl, clearBtn) {
     var input = el(inputId);
@@ -730,7 +706,7 @@
     var cart = getCart();
     el('drawerSubtotal').textContent = eur(cartSubtotal());
     if (!cart.length) {
-      box.innerHTML = '<div class="empty"><i class="bi bi-bag" aria-hidden="true"></i><div>Dein Warenkorb ist noch leer.</div></div>';
+      box.innerHTML = '<p class="empty">Dein Warenkorb ist noch leer.</p>';
       if (merke) el('drawerClose').focus();
       renderMiniCart();
       return;
@@ -738,19 +714,19 @@
     box.innerHTML = cart.map(function (c, i) {
       var name = esc(c.name);
       return '<div class="d-item">' +
-        '<div class="thumb"><img src="' + thumbUrl(c.image || '') + '" alt="" loading="lazy"></div>' +
-        '<div class="mid">' +
+        '<div class="thumb"><img class="m-foto" src="' + thumbUrl(c.image || '') + '" alt="" loading="lazy"></div>' +
+        '<div>' +
           '<div class="name">' + name + '</div>' +
           '<div class="qtyrow">' +
-            '<div class="stepper">' +
+            '<div class="m-menge">' +
               '<button type="button" data-idx="' + i + '" data-op="dec" aria-label="Weniger: ' + name + '">−</button>' +
               '<span>' + (Number(c.quantity) || 1) + '</span>' +
               '<button type="button" data-idx="' + i + '" data-op="inc" aria-label="Mehr: ' + name + '">+</button>' +
             '</div>' +
-            '<span class="line">' + eur((Number(c.price) || 0) * (Number(c.quantity) || 1)) + '</span>' +
+            '<span class="m-preis">' + eur((Number(c.price) || 0) * (Number(c.quantity) || 1)) + '</span>' +
           '</div>' +
         '</div>' +
-        '<button class="rm" type="button" data-idx="' + i + '" data-op="rm" aria-label="Entfernen: ' + name + '"><i class="bi bi-trash3" aria-hidden="true"></i></button>' +
+        '<button class="m-symbol" type="button" data-idx="' + i + '" data-op="rm" aria-label="Entfernen: ' + name + '"><i class="bi bi-trash3" aria-hidden="true"></i></button>' +
       '</div>';
     }).join('');
     box.querySelectorAll('button[data-op]').forEach(function (b) {
@@ -777,20 +753,20 @@
     if (!box) return;
     var cart = getCart();
     if (!cart.length) {
-      box.innerHTML = '<div class="empty"><i class="bi bi-bag" aria-hidden="true"></i> Noch nichts im Warenkorb.</div>';
+      box.innerHTML = '<p class="empty">Noch nichts im Warenkorb.</p>';
       return;
     }
     var rows = cart.slice(0, 3).map(function (c) {
       return '<div class="mini-row">' +
-        '<div class="thumb"><img src="' + thumbUrl(c.image || '') + '" alt="" loading="lazy"></div>' +
-        '<div class="txt"><div class="name">' + esc(c.name) + '</div>' +
-        '<div class="sub">' + (Number(c.quantity) || 1) + '× · ' + eur((Number(c.price) || 0) * (Number(c.quantity) || 1)) + '</div></div>' +
+        '<div class="thumb"><img class="m-foto" src="' + thumbUrl(c.image || '') + '" alt="" loading="lazy"></div>' +
+        '<div><div class="name">' + esc(c.name) + '</div>' +
+        '<div class="m-meta">' + (Number(c.quantity) || 1) + '× · ' + eur((Number(c.price) || 0) * (Number(c.quantity) || 1)) + '</div></div>' +
       '</div>';
     }).join('');
-    var more = cart.length > 3 ? '<div class="mini-more">+' + (cart.length - 3) + ' weitere Artikel</div>' : '';
+    var more = cart.length > 3 ? '<div class="mini-more m-meta">+' + (cart.length - 3) + ' weitere Artikel</div>' : '';
     box.innerHTML = rows + more +
-      '<div class="mini-total"><span class="lbl">Zwischensumme</span><span class="val">' + eur(cartSubtotal()) + '</span></div>' +
-      '<a class="cta-btn" href="/cart.html">Warenkorb ansehen</a>';
+      '<div class="mini-total"><span>Zwischensumme</span><span class="m-preis">' + eur(cartSubtotal()) + '</span></div>' +
+      '<a class="m-knopf m-knopf-rand m-knopf-breit" href="/cart.html">Warenkorb ansehen</a>';
   }
 
   // ── Schnellansicht ────────────────────────────────────────
@@ -823,14 +799,12 @@
       else if (aktiv.hasAttribute('data-cidx')) merke = '[data-cidx="' + aktiv.getAttribute('data-cidx') + '"]';
     }
     var p = qvState.product;
-    var ac = acFor(p.category);
     var colors = p.colors || [];
     var sel = colors[qvState.colorIdx];
     var vPrice = sel && sel.price != null ? sel.price : p.price;
     var anyMotif = colors.some(function (c) { return !!c.image && !isColorName(c.name); });
     var allMotif = colors.length > 0 && colors.every(function (c) { return !!c.image && !isColorName(c.name); });
     var varLabel = allMotif ? 'Motiv' : anyMotif ? 'Variante' : 'Farbe';
-    var name = sel && sel.name ? p.name + ' — ' + sel.name : p.name;
     var img = sel && sel.image ? sel.image : p.image;
     var weg = soldOut(p);
     // Einheitliche Darstellung pro Produkt: haben ALLE Varianten ein Bild,
@@ -841,40 +815,35 @@
       var isSel = i === qvState.colorIdx;
       var auswahl = ' type="button" data-cidx="' + i + '" aria-pressed="' + isSel + '" title="' + esc(c.name) + '" aria-label="' + esc(c.name) + '"';
       if (allHaveImg) {
-        return '<button class="motif' + (isSel ? ' sel' : '') + '"' + auswahl + '><img src="' + thumbUrl(c.image) + '" alt="" loading="lazy"></button>';
+        return '<button' + auswahl + '><img class="m-foto" src="' + thumbUrl(c.image) + '" alt="" loading="lazy"></button>';
       }
-      return '<button class="swatch' + (isSel ? ' sel' : '') + '"' + auswahl + ' style="background:' + esc(c.code || '#444') + ';"></button>';
+      return '<button' + auswahl + '><span class="qv-farbe" style="background:' + esc(c.code || '#444') + ';"></span></button>';
     }).join('');
     wrap.innerHTML =
       '<div class="qv-overlay" id="qvOverlay">' +
-        '<div class="qv" role="dialog" aria-modal="true" aria-labelledby="qvTitel" data-kat="' + katSlug(p.category) + '">' +
-          '<button class="close" id="qvClose" type="button" aria-label="Schließen"><i class="bi bi-x-lg" aria-hidden="true"></i></button>' +
-          '<div class="stage"><img src="' + imgUrl(img) + '" alt="' + esc(name) + '"></div>' +
-          '<div class="info">' +
-            '<p class="cattag"><i class="bi ' + ac.icon + '" aria-hidden="true"></i> ' + esc(ac.short) + '</p>' +
-            '<h2 id="qvTitel">' + esc(name) + '</h2>' +
-            '<p class="priceline"><span class="price">' + eur(vPrice) + '</span></p>' +
-            '<p class="desc">' + esc(p.description || '') + '</p>' +
+        '<div class="qv" role="dialog" aria-modal="true" aria-labelledby="qvTitel">' +
+          '<button class="m-symbol qv-zu" id="qvClose" type="button" aria-label="Schließen"><i class="bi bi-x-lg" aria-hidden="true"></i></button>' +
+          '<div class="qv-foto"><img class="m-foto" src="' + imgUrl(img) + '" alt="' + esc(p.name + (sel && sel.name ? ', ' + sel.name : '')) + '"></div>' +
+          '<div class="qv-info">' +
+            '<p class="m-meta">' + lagerNr(p) + ' · ' + esc(katName(p.category)) + '</p>' +
+            '<h2 id="qvTitel">' + esc(p.name) + '</h2>' +
+            '<p class="qv-preis m-preis">' + eur(vPrice) + '</p>' +
+            '<p>' + esc(p.description || '') + '</p>' +
             (colors.length
-              ? '<div class="var"><p class="var-lbl" id="qvVarLbl">' + varLabel + ': <span>' + esc(sel ? sel.name : '') + '</span></p>' +
-                '<div class="swatches" role="group" aria-labelledby="qvVarLbl">' + swatches + '</div></div>'
+              ? '<div><p id="qvVarLbl">' + varLabel + ': ' + esc(sel ? sel.name : '') + '</p>' +
+                '<div class="qv-wahl" role="group" aria-labelledby="qvVarLbl">' + swatches + '</div></div>'
               : '') +
-            '<p class="shiprow"><span><i class="bi bi-truck" aria-hidden="true"></i> Lieferzeit ' + esc(p.shippingTime || '') + '</span>' +
-              (weg ? ' <span class="low">Zurzeit nicht lieferbar</span>' : '') + '</p>' +
-            '<div class="buyrow">' +
-              '<div class="stepper" role="group" aria-label="Menge">' +
+            '<p class="m-meta">' + (weg ? 'Zurzeit nicht lieferbar' : 'Lieferzeit ' + lieferzeit(p)) + '</p>' +
+            '<div class="qv-kauf">' +
+              '<div class="m-menge" role="group" aria-label="Menge">' +
                 '<button id="qvDec" type="button" aria-label="Weniger">−</button><span id="qvQty">' + qvState.qty + '</span><button id="qvInc" type="button" aria-label="Mehr">+</button>' +
               '</div>' +
               (weg
-                ? '<a class="addbtn addbtn-soldout" href="' + productHref(p) + '">Benachrichtigen lassen</a>'
-                : '<button class="addbtn" id="qvAdd" type="button">In den Warenkorb · ' + eur(vPrice * qvState.qty) + '</button>') +
+                ? '<a class="m-knopf m-knopf-rand" href="' + productHref(p) + '">Benachrichtigen lassen</a>'
+                : '<button class="m-knopf m-knopf-kauf" id="qvAdd" type="button">In den Warenkorb · ' + eur(vPrice * qvState.qty) + '</button>') +
             '</div>' +
-            '<a class="detail-link" href="' + productHref(p) + '">Zur Produktseite mit allen Details</a>' +
-            '<ul class="trust flach">' +
-              '<li><i class="bi bi-truck" aria-hidden="true"></i> Versandkostenfrei</li>' +
-              '<li><i class="bi bi-arrow-repeat" aria-hidden="true"></i> 30 Tage Rückgabe</li>' +
-              '<li><i class="bi bi-credit-card" aria-hidden="true"></i> Karte oder Klarna</li>' +
-            '</ul>' +
+            '<a class="m-link" href="' + productHref(p) + '">Zur Produktseite mit allen Details</a>' +
+            '<p class="qv-fakten m-meta"><span>Versandkostenfrei</span><span>30 Tage Rückgabe</span><span>Karte oder Klarna</span></p>' +
           '</div>' +
         '</div>' +
       '</div>';
@@ -906,13 +875,12 @@
     if (!items.length) { sec.style.display = 'none'; return; }
     sec.style.display = 'block';
     el('recentStrip').innerHTML = items.map(function (p) {
-      var ac = acFor(p.category);
-      return '<button class="recent-card" type="button" data-id="' + p.id + '" data-kat="' + katSlug(p.category) + '">' +
-        '<span class="stage"><img src="' + imgUrl(p.image) + '?w=320" alt="" loading="lazy"></span>' +
+      return '<button class="recent-card" type="button" data-id="' + p.id + '">' +
+        '<span class="stage"><img class="m-foto" src="' + imgUrl(p.image) + '?w=320" alt="" loading="lazy"></span>' +
         '<span class="body">' +
-          '<span class="cattag">' + esc(ac.short) + '</span>' +
+          '<span class="m-meta">' + lagerNr(p) + '</span>' +
           '<span class="name">' + esc(p.name) + '</span>' +
-          '<span class="price">' + eur(p.price) + '</span>' +
+          '<span class="m-preis">' + eur(p.price) + '</span>' +
         '</span>' +
       '</button>';
     }).join('');
@@ -928,7 +896,10 @@
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var email = el('nlEmail').value.trim();
-      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      var gueltig = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+      el('nlEmail').setAttribute('aria-invalid', String(!gueltig));
+      if (!gueltig) {
+        el('nlEmail').focus();
         msg.className = 'nl-msg err';
         msg.textContent = 'Bitte gib eine gültige E-Mail-Adresse ein.';
         return;
@@ -987,10 +958,11 @@
     });
     return bis ? von + '–' + bis : '';
   }
-  // Die Lieferzeit aus products.json an jede Stelle, die sie nennt (Schaufenster, Leiste, Ablauf, Fragen)
+  // Lieferzeit und Anzahl aus products.json an jede Stelle, die sie nennt
   function startStats() {
     var lz = lieferSpanne();
     if (lz) document.querySelectorAll('[data-stat="lieferzeit"]').forEach(function (x) { x.textContent = lz; });
+    document.querySelectorAll('[data-stat="anzahl"]').forEach(function (x) { x.textContent = products.length; });
   }
 
   // ── Menü am Handy / Tastatur ──────────────────────────────
@@ -1008,6 +980,7 @@
   }
   function bindChrome() {
     el('hambBtn').addEventListener('click', openMobileMenu);
+    el('lupeBtn').addEventListener('click', function () { openMobileMenu(); el('searchInputMobile').focus(); });
     el('mobileOverlay').addEventListener('click', function () { closeMobileMenu(true); });
     el('mobileClose').addEventListener('click', function () { closeMobileMenu(true); });
     el('mobileWrap').querySelectorAll('nav a').forEach(function (a) {
@@ -1038,7 +1011,7 @@
     var wrap = el('cartWrap');
     var hideT = null;
     wrap.addEventListener('mouseenter', function () {
-      if (window.innerWidth <= 860) return;
+      if (window.innerWidth < 900) return;
       clearTimeout(hideT);
       renderMiniCart();
       el('miniCart').style.display = 'block';
@@ -1097,8 +1070,9 @@
       })
       .catch(function (e) {
         console.error('❌ products.json laden fehlgeschlagen:', e);
-        el('bestGrid').innerHTML = '<p class="load-error">Produkte konnten nicht geladen werden. Bitte lade die Seite neu.</p>';
+        el('bestGrid').innerHTML = '<div class="m-leer" role="alert"><p>Die Produkte konnten nicht geladen werden. Bitte lade die Seite neu.</p></div>';
         el('allGrid').innerHTML = '';
+        ['deal', 'regale', 'reel'].forEach(function (id) { el(id).hidden = true; });
       });
 
     bindSearch('searchInputDesk', el('searchDrop'), el('searchClear'));

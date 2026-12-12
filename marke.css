@@ -65,17 +65,20 @@ a, button { -webkit-tap-highlight-color: transparent; }
 .m-titel { margin: 0; font: 500 clamp(24px, 3vw, 32px)/1.2 var(--m-titel-schrift); letter-spacing: -.01em; text-wrap: balance; }
 .m-abschnitt { padding: 48px 0; border-top: 1px dashed var(--m-text); }
 .m-abschnitt-kopf { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; margin-bottom: 24px; }
+.m-abschnitt-kopf > .m-link { margin: -10px 0; padding: 10px 0; }
 
 /* ── Hinweisband und Kopf ───────────────────────────────── */
 .m-hinweis { margin: 0; padding: 8px var(--m-rand-seite); border-bottom: 1px dashed var(--m-text); font: 400 13px/1.4 var(--m-mono); color: var(--m-text2); text-align: center; }
+@media (max-width: 599.98px) { .m-hinweis-breit { display: none; } }
 .m-kopf { display: flex; align-items: center; gap: 16px; max-width: var(--m-breite); min-height: 64px; margin: 0 auto; padding: 8px var(--m-rand-seite); }
 .m-marke { display: inline-flex; align-items: center; min-height: 44px; color: var(--m-text); }
 .m-marke svg { display: block; width: auto; height: 30px; }
-.m-nav { display: none; gap: 28px; margin-left: 32px; }
-.m-nav a { padding: 12px 0; color: var(--m-text2); font-size: 15px; text-decoration: none; }
+.m-nav { display: none; gap: 20px; margin-left: 16px; }
+.m-nav a { padding: 12px 0; white-space: nowrap; color: var(--m-text2); font-size: 15px; text-decoration: none; }
 .m-nav a[aria-current="page"] { color: var(--m-text); text-decoration: underline; text-underline-offset: 6px; }
 .m-kopf-knoepfe { display: flex; gap: 4px; margin: 0 -12px 0 auto; }
 @media (min-width: 900px) { .m-nav { display: flex; } }
+@media (min-width: 1100px) { .m-nav { gap: 28px; margin-left: 32px; } }
 /* Unterseiten am Handy: nur „Sortiment“ passt neben Wortmarke, Merkzettel und Warenkorb */
 @media (max-width: 899.98px) { .m-nav-kurz { display: flex; margin-left: 0; } .m-nav-kurz a:not(:first-child) { display: none; } }
 
@@ -118,21 +121,22 @@ textarea.m-feld { padding: 12px 14px; }
 /* ── Produktkarte und Raster ────────────────────────────── */
 .m-karten { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
 @media (min-width: 900px) { .m-karten { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; } }
-.m-karte { position: relative; display: flex; flex-direction: column; background: var(--m-flaeche); border: 1px solid var(--m-rand); border-radius: var(--m-radius); transition: border-color var(--m-t-schnell) var(--m-kurve); }
+.m-karte { position: relative; container-type: inline-size; display: flex; flex-direction: column; background: var(--m-flaeche); border: 1px solid var(--m-rand); border-radius: var(--m-radius); transition: border-color var(--m-t-schnell) var(--m-kurve); }
 .m-karte-link { display: flex; flex: 1; flex-direction: column; gap: 4px; color: inherit; text-decoration: none; }
-.m-karte-foto { display: block; aspect-ratio: 1; padding: 16px; border-bottom: 1px solid var(--m-rand); }
+.m-karte-foto { display: block; aspect-ratio: 1; min-height: 0; padding: 16px; border-bottom: 1px solid var(--m-rand); }
 .m-karte-foto img { height: 100%; }
 .m-karte-nr { padding: 12px 12px 0; font: 400 12px/1.4 var(--m-mono); color: var(--m-text3); }
-.m-karte-name { display: -webkit-box; padding: 0 12px; overflow: hidden; font-size: 15px; font-weight: 500; line-height: 1.35; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; text-wrap: pretty; }
-.m-karte-fuss { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 8px; padding: 8px 12px 12px; }
-.m-karte-lz { font: 400 12px/1.4 var(--m-mono); color: var(--m-text2); white-space: nowrap; }
+.m-karte-name { margin: 0; padding: 0 12px; font-size: 15px; font-weight: 500; line-height: 1.35; overflow-wrap: break-word; text-wrap: pretty; }
+.m-karte-fuss { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 8px; padding: 8px 12px 12px; }
+.m-karte-lz { font: 400 12px/1.4 var(--m-mono); color: var(--m-text2); }
 /* Handlungen als Formularzeile unter dem Preis: kein Orange im Raster, das gehört dem Kaufknopf der Ansicht */
 .m-karte-knoepfe { display: flex; border-top: 1px solid var(--m-rand); }
 .m-karte-knoepfe > * { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 6px 8px; border: 0; background: none; color: var(--m-text); font: 500 14px/1.25 var(--m-schrift); text-align: center; text-decoration: none; transition: background-color var(--m-t-schnell) var(--m-kurve); }
 .m-karte-knoepfe > :first-child { flex: 1; }
 .m-karte-knoepfe > .m-karte-schnell { flex: none; width: 44px; padding: 0; border-left: 1px solid var(--m-rand); font-size: 18px; }
 .m-karte-knoepfe > *:active { background: var(--m-flaeche2); }
-.m-karte .m-merken { position: absolute; top: 4px; right: 4px; }
+/* Herz neben der Nummer, nie auf dem Foto: das Foto ist so hoch, wie die Karte breit ist */
+.m-karte .m-merken { position: absolute; top: 0; top: 100cqw; right: 0; }
 @media (hover: hover) { .m-karte:hover { border-color: var(--m-text); } .m-karte-knoepfe > *:hover { background: var(--m-flaeche2); } }
 
 /* ── Paketschein (Signatur: genau zwei Orte) ────────────── */
@@ -167,7 +171,8 @@ textarea.m-feld { padding: 12px 14px; }
 /* ── Fuß ────────────────────────────────────────────────── */
 .m-fuss { margin-top: 64px; padding: 48px var(--m-rand-seite) 32px; background: var(--m-fuss); color: var(--m-fuss-text); }
 .m-fuss :focus-visible { outline-color: var(--m-fuss-text); }
-.m-fuss-innen { display: grid; gap: 32px; max-width: var(--m-breite); margin: 0 auto; }
+.m-fuss-innen { display: grid; gap: 32px; }
+.m-fuss-innen, .m-fuss-zeile, .m-widerruf-zeile { max-width: calc(var(--m-breite) - 2 * var(--m-rand-seite)); margin-inline: auto; }
 .m-fuss-marke { color: var(--m-fuss-text); }
 .m-fuss-marke svg { display: block; width: auto; height: 30px; }
 .m-fuss-marke p { max-width: 40ch; margin: 16px 0 0; color: var(--m-fuss-text2); font-size: 15px; }
@@ -175,15 +180,15 @@ textarea.m-feld { padding: 12px 14px; }
 .m-fuss-spalten { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 .m-fuss-spalten h2 { margin: 0 0 4px; font: 400 13px/1.4 var(--m-mono); color: var(--m-fuss-text2); }
 .m-fuss-spalten ul { margin: 0; padding: 0; list-style: none; }
-.m-fuss-spalten a { display: inline-block; padding: 10px 0; color: var(--m-fuss-text); font-size: 15px; text-decoration: none; }
-.m-fuss-zeile { display: flex; flex-wrap: wrap; gap: 8px 24px; max-width: var(--m-breite); margin: 32px auto 0; padding-top: 16px; border-top: 1px dashed rgba(243, 241, 234, .4); color: var(--m-fuss-text2); font: 400 13px/1.5 var(--m-mono); }
+.m-fuss-spalten a { display: inline-block; padding: 11px 0; color: var(--m-fuss-text); font-size: 15px; text-decoration: none; }
+.m-fuss-zeile { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-block: 32px 0; padding-top: 16px; border-top: 1px dashed rgba(243, 241, 234, .4); color: var(--m-fuss-text2); font: 400 13px/1.5 var(--m-mono); }
 @media (hover: hover) { .m-fuss-spalten a:hover { text-decoration: underline; text-underline-offset: 4px; } }
 @media (min-width: 900px) { .m-fuss-innen { grid-template-columns: 1fr 2fr; } .m-fuss-spalten { grid-template-columns: repeat(3, 1fr); } }
 
 /* ── Mitgeladene Bausteine ──────────────────────────────── */
 /* Widerrufsknopf (widerruf-button.js): im Fuß hell auf Tinte, ohne Fuß fest unten links */
 #eu-widerruf-link { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px; border: 1.5px solid currentColor; border-radius: var(--m-knopf-radius); color: inherit; font: 500 16px/1.2 var(--m-schrift); text-decoration: none; }
-.m-widerruf-zeile { max-width: var(--m-breite); margin: 24px auto 0; }
+.m-widerruf-zeile { margin-top: 24px; }
 #eu-widerruf-link.m-widerruf-fest { position: fixed; left: 16px; bottom: 16px; z-index: var(--m-z-leiste); background: var(--m-flaeche); color: var(--m-text); }
 @media (hover: hover) { #eu-widerruf-link:hover { background: rgba(243, 241, 234, .12); } #eu-widerruf-link.m-widerruf-fest:hover { background: var(--m-flaeche2); } }
 
