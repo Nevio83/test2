@@ -1,199 +1,191 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Angebote – Maios</title>
-  <meta name="description" content="Aktuelle Angebote bei Maios: stark reduzierte Produkte, zeitlich begrenzte Deals und saisonale Aktionen.">
+  <meta name="description" content="Aktuelle Angebote bei Maios und wie du mit dem Newsletter 10 % auf deine Bestellung bekommst.">
   <link rel="canonical" href="https://maiosshop.com/infos/angebote.html">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Maios">
   <meta property="og:title" content="Angebote – Maios">
-  <meta property="og:description" content="Aktuelle Angebote bei Maios: stark reduzierte Produkte, zeitlich begrenzte Deals und saisonale Aktionen.">
+  <meta property="og:description" content="Aktuelle Angebote bei Maios und wie du mit dem Newsletter 10 % auf deine Bestellung bekommst.">
   <meta property="og:url" content="https://maiosshop.com/infos/angebote.html">
   <meta property="og:image" content="https://maiosshop.com/images/logo.png">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Angebote – Maios">
-  <meta name="twitter:description" content="Aktuelle Angebote bei Maios: stark reduzierte Produkte, zeitlich begrenzte Deals und saisonale Aktionen.">
+  <meta name="twitter:description" content="Aktuelle Angebote bei Maios und wie du mit dem Newsletter 10 % auf deine Bestellung bekommst.">
   <meta name="twitter:image" content="https://maiosshop.com/images/logo.png">
   <link rel="stylesheet" href="/schriften/schriften.css">
-  <link href="../styles.css" rel="stylesheet" />
-  <link href="./info.css" rel="stylesheet" />
-  <link href="./angebote.css" rel="stylesheet" />
-    <style>
-        /* Mobile Logo Optimierung */
-        @media (max-width: 768px) {
-            .navbar-brand img {
-                height: 50px !important;
-            }
-            .navbar-brand span {
-                font-size: 1.4rem !important;
-            }
-        }
-        
-        @media (max-width: 480px) {
-            .navbar-brand img {
-                height: 42px !important;
-            }
-            .navbar-brand span {
-                font-size: 1.3rem !important;
-            }
-        }
-    </style>
+  <link rel="stylesheet" href="/schriften/bootstrap-icons/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/marke.css">
+  <link rel="stylesheet" href="info.css">
+  <style>
+    .filter { display: grid; gap: 12px 16px; max-width: 560px; margin-bottom: 24px; }
+    @media (min-width: 480px) { .filter { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .info-ende { margin-top: 24px; }
+
+    .newsletter-rabatt { margin-top: 48px; border-top: 1px dashed var(--m-text); }
+  </style>
+  <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
   <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/images/icon-192.png">
   <link rel="apple-touch-icon" href="/images/logo.png">
-  <meta name="theme-color" content="#13100B">
+  <meta name="theme-color" content="#F3F1EA">
   <link rel="manifest" href="/site.webmanifest">
 </head>
 <body>
-  <header class="header-bar py-3">
-    <div class="container d-flex align-items-center gap-3">
-      <a href="/index.html" class="navbar-brand fw-bold mb-0 h1" style="font-size: 2rem; display: flex; align-items: center; gap: 10px; cursor: pointer; pointer-events: auto;" onclick="window.location.href='/index.html'; return false;">
-        <img src="/images/logo.jpg" alt="Maios Logo" style="height: 70px; width: auto;">
-        <span style="font-weight: 900; letter-spacing: -0.5px; font-size: 2rem;">MAIOS</span>
-      </a>
-      <a href="/index.html" class="ms-auto back-btn"><i class="bi bi-arrow-left"></i> Zurück zum Shop</a>
+  <a class="m-sprung" href="#inhalt">Zum Inhalt springen</a>
+  <p class="m-hinweis">Ab Lager Deutschland · <span class="m-zeitraum">3–8 Werktage</span><span class="m-hinweis-breit"> · versandkostenfrei</span></p>
+  <div class="m-kopf-band">
+  <header class="m-kopf">
+    <a class="m-marke" href="/index.html" aria-label="Maios, zur Startseite"><svg viewBox="0 0 258 70" width="111" height="30" aria-hidden="true" focusable="false"><rect x="1.5" y="1.5" width="255" height="67" rx="3" fill="none" stroke="currentColor" stroke-width="3"/><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="square" stroke-linejoin="miter"><path transform="translate(18 0)" d="M3 60V10l20 32l20-32v50"/><path transform="translate(73 0)" d="M3 60l20-50l20 50M10 43h26"/><path transform="translate(128 0)" d="M3 10v50"/><path transform="translate(143 0)" d="M45 35a21 25 0 1 1-42 0a21 25 0 1 1 42 0"/><path transform="translate(200 0)" d="M37 19c-3-6-10-9-17-9c-9 0-15 5-15 12c0 14 32 10 32 25c0 8-7 13-17 13c-8 0-14-3-17-9"/></g></svg></a>
+    <nav class="m-nav m-nav-kurz" aria-label="Hauptnavigation">
+      <a href="/index.html#sortiment">Sortiment</a>
+      <a href="/index.html#deal">Tipp des Tages</a>
+      <a href="/index.html#ablauf">So liefern wir</a>
+      <a href="/index.html#fragen">Häufige Fragen</a>
+    </nav>
+    <div class="m-kopf-knoepfe">
+      <a class="m-symbol" href="/wishlist.html" aria-label="Wunschliste"><i class="bi bi-heart" aria-hidden="true"></i></a>
+      <a class="m-symbol" href="/cart.html"><i class="bi bi-bag" aria-hidden="true"></i><span class="m-nur-vorlesen">Warenkorb</span><span class="m-zahl pp-cart-badge" data-korb-zahl hidden></span></a>
     </div>
   </header>
+  </div>
 
-  <main class="container py-4 py-md-5">
-    <h1 class="page-title display-5 mb-3">Aktuelle Angebote</h1>
-    <p class="lead mb-4">Hier findest du stark reduzierte Produkte, zeitlich begrenzte Deals und saisonale Aktionen.</p>
-
-    <div class="info-card p-4 p-md-5 mb-4">
-      <h2 class="section-title h4 mb-3">So nutzt du Angebote optimal</h2>
-      <ul class="clean-list">
-        <li>Checke täglich die Startseite für neue Deals.</li>
-        <li>Kombiniere Angebote mit kostenlosen Versand-Aktionen, wenn verfügbar.</li>
-        <li>Lege Lieblingsartikel auf die Wunschliste, um Preissenkungen schneller zu sehen.</li>
-      </ul>
+  <main class="m-seite" id="inhalt">
+    <h1 class="m-seitentitel">Aktuelle Angebote</h1>
+    <div class="filter" id="dealsFilter" hidden>
+      <div>
+        <label class="m-label" for="dealsCategory">Kategorie</label>
+        <select id="dealsCategory" class="m-feld">
+          <option value="Alle">Alle Kategorien</option>
+          <option value="Haushalt und Küche">Haushalt &amp; Küche</option>
+          <option value="Körperpflege/Wellness">Körperpflege &amp; Wellness</option>
+          <option value="Technik/Gadgets">Technik &amp; Gadgets</option>
+          <option value="Beleuchtung">Beleuchtung</option>
+        </select>
+      </div>
+      <div>
+        <label class="m-label" for="dealsSort">Sortierung</label>
+        <select id="dealsSort" class="m-feld">
+          <option value="desc">Größter Nachlass zuerst</option>
+          <option value="asc">Kleinster Nachlass zuerst</option>
+        </select>
+      </div>
+    </div>
+    <div class="m-karten" id="dealsGrid"></div>
+    <div class="m-leer" id="dealsLeer">
+      <p>Zurzeit gibt es keine reduzierten Artikel.</p>
+      <a class="m-knopf m-knopf-rand" href="/index.html#sortiment">Alle Produkte ansehen</a>
     </div>
 
-    <section class="deals-section">
-      <div class="deals-header d-flex flex-wrap gap-3 align-items-center mb-3">
-        <h2 class="section-title h4 mb-0">Heißeste Deals</h2>
-        <div class="ms-auto d-flex gap-2">
-          <select id="dealsCategory" class="form-select form-select-sm rounded-pill" aria-label="Angebote nach Kategorie filtern">
-            <option value="Alle">Alle Kategorien</option>
-            <option>Technik/Gadgets</option>
-            <option>Mode</option>
-            <option>Fitness</option>
-            <option>Haushalt</option>
-          </select>
-          <select id="dealsSort" class="form-select form-select-sm rounded-pill" aria-label="Angebote sortieren">
-            <option value="desc">Rabatt: Absteigend</option>
-            <option value="asc">Rabatt: Aufsteigend</option>
-          </select>
-        </div>
+    <section class="info-abschnitt newsletter-rabatt">
+      <h2>10 % Rabatt mit dem Newsletter</h2>
+      <div class="info-text">
+        <p>Melde dich zum Newsletter an und bestätige deine E-Mail-Adresse. Danach bekommst du einen Code, den du im Warenkorb einlöst.</p>
+        <p><a class="m-knopf m-knopf-kauf" href="/gutscheine.html">So bekommst du den Code</a></p>
       </div>
-      <div id="dealsGrid" class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4"></div>
-      <template id="dealTemplate">
-        <div class="col">
-          <div class="deal-card h-100" style="position: relative;">
-            <div class="deal-badge">-20%</div>
-            <img class="deal-image" alt="Deal">
-            <div class="deal-body">
-              <h3 class="deal-title h6 mb-1"></h3>
-              <div class="d-flex align-items-center gap-2 mb-2">
-                <span class="deal-price h5 mb-0"></span>
-                <span class="deal-old text-muted text-decoration-line-through"></span>
-              </div>
-              <div class="d-flex gap-2">
-                <a class="btn btn-primary btn-sm rounded-pill px-3" target="_self">Ansehen</a>
-                <a class="btn btn-outline-secondary btn-sm rounded-pill px-3" target="_self">In Kategorie</a>
-              </div>
-            </div>
-          </div>
-        </div>
-      </template>
     </section>
-
-    <a class="back-btn mt-4 d-inline-flex" href="/index.html#sortiment"><i class="bi bi-lightning-charge"></i> Jetzt Angebote entdecken</a>
-
-    <div class="footer-spacer"></div>
   </main>
+
+  <footer class="m-fuss">
+    <div class="m-fuss-innen">
+      <div class="m-fuss-marke">
+        <svg viewBox="0 0 258 70" width="111" height="30" aria-hidden="true" focusable="false"><rect x="1.5" y="1.5" width="255" height="67" rx="3" fill="none" stroke="currentColor" stroke-width="3"/><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="square" stroke-linejoin="miter"><path transform="translate(18 0)" d="M3 60V10l20 32l20-32v50"/><path transform="translate(73 0)" d="M3 60l20-50l20 50M10 43h26"/><path transform="translate(128 0)" d="M3 10v50"/><path transform="translate(143 0)" d="M45 35a21 25 0 1 1-42 0a21 25 0 1 1 42 0"/><path transform="translate(200 0)" d="M37 19c-3-6-10-9-17-9c-9 0-15 5-15 12c0 14 32 10 32 25c0 8-7 13-17 13c-8 0-14-3-17-9"/></g></svg>
+        <p>Maios verschickt aus einem Lager in Deutschland nach Deutschland, Frankreich, Italien, Spanien und Irland. Versandkostenfrei, bezahlt wird mit Karte oder Klarna.</p>
+        <a class="m-fuss-tiktok" href="https://www.tiktok.com/@maiosshop"><i class="bi bi-tiktok" aria-hidden="true"></i> Maios auf TikTok</a>
+      </div>
+      <div class="m-fuss-spalten">
+        <nav aria-labelledby="fuss-1">
+          <h2 id="fuss-1">Shop</h2>
+          <ul>
+            <li><a href="/infos/angebote.html">Angebote</a></li>
+            <li><a href="/infos/neue-produkte.html">Neue Produkte</a></li>
+            <li><a href="/infos/kategorien.html">Kategorien</a></li>
+            <li><a href="/gutscheine.html">Gutscheine</a></li>
+          </ul>
+        </nav>
+        <nav aria-labelledby="fuss-2">
+          <h2 id="fuss-2">Hilfe</h2>
+          <ul>
+            <li><a href="/tracking.html">Bestellung verfolgen</a></li>
+            <li><a href="/infos/kontakt.html">Kontakt</a></li>
+            <li><a href="/infos/versand.html">Versand</a></li>
+            <li><a href="/infos/retouren.html">Retouren</a></li>
+            <li><a href="/infos/mitteilungen.html">Mitteilungen</a></li>
+          </ul>
+        </nav>
+        <nav aria-labelledby="fuss-3">
+          <h2 id="fuss-3">Rechtliches</h2>
+          <ul>
+            <li><a href="/infos/impressum.html">Impressum</a></li>
+            <li><a href="/infos/agb.html">AGB</a></li>
+            <li><a href="/infos/widerruf.html">Widerruf</a></li>
+            <li><a href="/infos/datenschutz.html">Datenschutz</a></li>
+            <li><a href="/infos/cookies.html">Cookies</a></li>
+          </ul>
+        </nav>
+      </div>
+    </div>
+    <p class="m-fuss-zeile"><span>© 2026 Maios</span><span>Kleinunternehmer gemäß § 19 UStG</span><span>Visa · Mastercard · Klarna</span></p>
+  </footer>
+
   <script>
-  (function() {
-    async function loadProducts() {
-      try { const res = await fetch('../products.json'); return await res.json(); } catch { return []; }
+    const euro = (zahl) => zahl.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
+
+    function karte(p, preis, unten) {
+      return `
+        <article class="m-karte">
+          <a class="m-karte-link" href="/produkte/${p.slug}.html">
+            <span class="m-karte-foto"><img src="${encodeURI('/' + p.image)}?w=480" alt="" loading="lazy" onerror="this.hidden = true"></span>
+            <span class="m-karte-nr">Nr. ${String(p.id).padStart(3, '0')}</span>
+            <h2 class="m-karte-name">${p.name}</h2>
+            <span class="m-karte-fuss">
+              <span class="m-preis">${euro(preis)}</span>
+              <span class="m-karte-lz">${p.inStock === false ? 'Zurzeit nicht lieferbar' : p.shippingTime.replace('-', '–')}</span>
+            </span>
+          </a>${unten || ''}
+        </article>`;
     }
 
-    function normalizeImagePath(src) {
-      if (!src) return '';
-      if (src.startsWith('http') || src.startsWith('/')) return src;
-      return '../' + src; // von infos/ nach Root relativ machen
-    }
-
-    function getDiscountInfo(p) {
-      const hasSalePrice = typeof p.salePrice === 'number' && p.salePrice < p.price;
-      const hasDiscountPercent = typeof p.discountPercent === 'number' && p.discountPercent > 0 && p.discountPercent < 1;
-      if (hasSalePrice) {
-        const discount = Math.max(0, 1 - (p.salePrice / p.price));
-        return { isDeal: true, discount, newPrice: p.salePrice };
+    // Reduziert ist ein Artikel nur, wenn products.json einen salePrice oder discountPercent nennt
+    function nachlass(p) {
+      if (typeof p.salePrice === 'number' && p.salePrice < p.price) {
+        return { nachlass: Math.max(0, 1 - p.salePrice / p.price), neu: p.salePrice };
       }
-      if (hasDiscountPercent) {
-        const newPrice = Math.max(0, p.price * (1 - p.discountPercent));
-        return { isDeal: true, discount: p.discountPercent, newPrice };
+      if (typeof p.discountPercent === 'number' && p.discountPercent > 0 && p.discountPercent < 1) {
+        return { nachlass: p.discountPercent, neu: Math.max(0, p.price * (1 - p.discountPercent)) };
       }
-      return { isDeal: false, discount: 0, newPrice: p.price };
+      return null;
     }
 
-    function formatPrice(value) { return '€' + value.toFixed(2); }
+    const kategorie = document.getElementById('dealsCategory');
+    const richtung = document.getElementById('dealsSort');
+    let angebote = [];
 
-    function renderDeals(products) {
-      const grid = document.getElementById('dealsGrid');
-      const category = document.getElementById('dealsCategory').value;
-      const sortDir = document.getElementById('dealsSort').value;
-
-      const withDiscount = products.map(p => ({ ...p, ...getDiscountInfo(p) }))
-        .filter(p => p.isDeal)
-        .filter(p => category === 'Alle' || p.category === category)
-        .sort((a,b) => sortDir === 'asc' ? a.discount - b.discount : b.discount - a.discount)
+    function zeichne() {
+      const treffer = angebote
+        .filter((a) => kategorie.value === 'Alle' || a.p.category === kategorie.value)
+        .sort((a, b) => (richtung.value === 'asc' ? a.nachlass - b.nachlass : b.nachlass - a.nachlass))
         .slice(0, 12);
-
-      if (withDiscount.length === 0) {
-        grid.innerHTML = `
-          <div class="col-12">
-            <div class="info-card p-4 p-md-5 text-center">
-              <div class="mb-2" style="font-size:2rem;">🛍️</div>
-              <h3 class="h5 mb-2">Es gibt gerade keine Angebote</h3>
-              <p class="text-muted mb-3">Schau später wieder vorbei – wir aktualisieren regelmäßig.</p>
-              <a href="/index.html#sortiment" class="btn btn-primary rounded-pill px-4">Alle Produkte ansehen</a>
-            </div>
-          </div>
-        `;
-        return;
-      }
-
-      const tpl = document.getElementById('dealTemplate');
-      grid.innerHTML = withDiscount.map(d => {
-        const node = tpl.content.cloneNode(true);
-        node.querySelector('.deal-badge').textContent = `-${Math.round(d.discount*100)}%`;
-        const img = node.querySelector('.deal-image');
-        img.src = normalizeImagePath(d.image); img.alt = d.name;
-        img.onerror = function() { this.style.background = '#f8fafc'; this.style.objectFit = 'contain'; this.removeAttribute('src'); };
-        node.querySelector('.deal-title').textContent = d.name;
-        node.querySelector('.deal-price').textContent = formatPrice(d.newPrice);
-        node.querySelector('.deal-old').textContent = formatPrice(d.price);
-        const viewBtn = node.querySelector('.btn.btn-primary');
-        viewBtn.href = d.slug ? `/produkte/${d.slug}.html` : `/produkte/produkt-${d.id}.html`;
-        const catBtn = node.querySelector('.btn.btn-outline-secondary');
-        catBtn.href = `/index.html?category=${encodeURIComponent(d.category)}#sortiment`;
-        return node.firstElementChild.outerHTML;
-      }).join('');
+      document.getElementById('dealsFilter').hidden = angebote.length === 0;
+      document.getElementById('dealsLeer').hidden = treffer.length > 0;
+      document.getElementById('dealsGrid').innerHTML = treffer.map((a) => karte(a.p, a.neu,
+        `<div class="m-karte-knoepfe"><a href="/index.html?category=${encodeURIComponent(a.p.category)}#sortiment">Mehr aus der Kategorie</a></div>`)).join('');
     }
 
-    let productsCache = [];
-    loadProducts().then(p => { productsCache = p; renderDeals(productsCache); });
-    document.getElementById('dealsCategory').addEventListener('change', () => renderDeals(productsCache));
-    document.getElementById('dealsSort').addEventListener('change', () => renderDeals(productsCache));
-  })();
+    fetch('/products.json').then((r) => r.json()).then((produkte) => {
+      angebote = produkte.map((p) => ({ p, ...nachlass(p) })).filter((a) => a.nachlass);
+      zeichne();
+    }).catch(() => { /* bleibt bei „keine reduzierten Artikel“ */ });
+    kategorie.addEventListener('change', zeichne);
+    richtung.addEventListener('change', zeichne);
   </script>
-    <script src="../widerruf-button.js?v=1.0" defer></script>
-    <script src="../seiten-zusatz.js?v=1.0" defer></script>
-    <script src="../cookie-consent.js?v=1.0" defer></script>
-    <script src="../site-integrations.js?v=1.0" defer></script>
-    <script src="../view-tracker.js?v=1.0" defer></script>
+  <script src="../widerruf-button.js?v=1.0" defer></script>
+  <script src="../seiten-zusatz.js?v=1.0" defer></script>
+  <script src="../cookie-consent.js?v=1.0" defer></script>
+  <script src="../site-integrations.js?v=1.0" defer></script>
+  <script src="../view-tracker.js?v=1.0" defer></script>
 </body>
 </html>

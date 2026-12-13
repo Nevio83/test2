@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Kontakt – Maios</title>
   <meta name="description" content="Kontakt zu Maios: Fragen zu Bestellung, Versand oder Retoure per E-Mail oder Kontaktformular klären.">
   <link rel="canonical" href="https://maiosshop.com/infos/kontakt.html">
@@ -17,172 +17,155 @@
   <meta name="twitter:description" content="Kontakt zu Maios: Fragen zu Bestellung, Versand oder Retoure per E-Mail oder Kontaktformular klären.">
   <meta name="twitter:image" content="https://maiosshop.com/images/logo.png">
   <link rel="stylesheet" href="/schriften/schriften.css">
-  <link href="../styles.css" rel="stylesheet" />
-  <link href="./info.css" rel="stylesheet" />
-  <link href="./kontakt.css" rel="stylesheet" />
-    <style>
-        /* Mobile Logo Optimierung */
-        @media (max-width: 768px) {
-            .navbar-brand img {
-                height: 50px !important;
-            }
-            .navbar-brand span {
-                font-size: 1.4rem !important;
-            }
-        }
-        
-        @media (max-width: 480px) {
-            .navbar-brand img {
-                height: 42px !important;
-            }
-            .navbar-brand span {
-                font-size: 1.3rem !important;
-            }
-        }
-    </style>
+  <link rel="stylesheet" href="/schriften/bootstrap-icons/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/marke.css">
+  <link rel="stylesheet" href="info.css">
+  <style>
+    .info-text > .m-frage { margin-bottom: 0; }
+    .info-text > .m-frage:first-child { margin-top: -12px; }
+    .info-text > .info-nachsatz { margin-top: 16px; }
+  </style>
+  <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
   <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/images/icon-192.png">
   <link rel="apple-touch-icon" href="/images/logo.png">
-  <meta name="theme-color" content="#13100B">
+  <meta name="theme-color" content="#F3F1EA">
   <link rel="manifest" href="/site.webmanifest">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Wie lange dauert die Lieferung?","acceptedAnswer":{"@type":"Answer","text":"Die Lieferzeit beträgt in der Regel 3–8 Werktage. Alle Artikel kommen aus unserem Lager in Deutschland; die genaue Lieferzeit steht auf der jeweiligen Produktseite."}},{"@type":"Question","name":"Was kostet der Versand?","acceptedAnswer":{"@type":"Answer","text":"Wir liefern nach Deutschland, Frankreich, Italien, Spanien und Irland, überall versandkostenfrei."}},{"@type":"Question","name":"Kann ich einen Artikel zurückgeben?","acceptedAnswer":{"@type":"Answer","text":"Ja. Du hast 30 Tage Rückgaberecht nach Erhalt der Ware, die Rücksendung ist kostenlos."}},{"@type":"Question","name":"Welche Zahlungsarten gibt es?","acceptedAnswer":{"@type":"Answer","text":"Du bezahlst sicher per Karte oder mit Klarna. Die Zahlung läuft über Stripe, wir sehen deine Kartendaten nicht."}},{"@type":"Question","name":"Wo sehe ich, wo mein Paket ist?","acceptedAnswer":{"@type":"Answer","text":"Sobald deine Bestellung versendet wurde, bekommst du eine E-Mail mit Tracking-Link."}}]}</script>
 </head>
 <body>
-  <header class="header-bar py-3">
-    <div class="container d-flex align-items-center gap-3">
-      <a href="/index.html" class="navbar-brand fw-bold mb-0 h1" style="font-size: 2rem; display: flex; align-items: center; gap: 10px; cursor: pointer; pointer-events: auto;" onclick="window.location.href='/index.html'; return false;">
-        <img src="/images/logo.jpg" alt="Maios Logo" style="height: 70px; width: auto;">
-        <span style="font-weight: 900; letter-spacing: -0.5px; font-size: 2rem;">MAIOS</span>
-      </a>
-      <a href="/index.html" class="ms-auto back-btn"><i class="bi bi-arrow-left"></i> Zurück zum Shop</a>
+  <a class="m-sprung" href="#inhalt">Zum Inhalt springen</a>
+  <p class="m-hinweis">Ab Lager Deutschland · <span class="m-zeitraum">3–8 Werktage</span><span class="m-hinweis-breit"> · versandkostenfrei</span></p>
+  <div class="m-kopf-band">
+  <header class="m-kopf">
+    <a class="m-marke" href="/index.html" aria-label="Maios, zur Startseite"><svg viewBox="0 0 258 70" width="111" height="30" aria-hidden="true" focusable="false"><rect x="1.5" y="1.5" width="255" height="67" rx="3" fill="none" stroke="currentColor" stroke-width="3"/><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="square" stroke-linejoin="miter"><path transform="translate(18 0)" d="M3 60V10l20 32l20-32v50"/><path transform="translate(73 0)" d="M3 60l20-50l20 50M10 43h26"/><path transform="translate(128 0)" d="M3 10v50"/><path transform="translate(143 0)" d="M45 35a21 25 0 1 1-42 0a21 25 0 1 1 42 0"/><path transform="translate(200 0)" d="M37 19c-3-6-10-9-17-9c-9 0-15 5-15 12c0 14 32 10 32 25c0 8-7 13-17 13c-8 0-14-3-17-9"/></g></svg></a>
+    <nav class="m-nav m-nav-kurz" aria-label="Hauptnavigation">
+      <a href="/index.html#sortiment">Sortiment</a>
+      <a href="/index.html#deal">Tipp des Tages</a>
+      <a href="/index.html#ablauf">So liefern wir</a>
+      <a href="/index.html#fragen">Häufige Fragen</a>
+    </nav>
+    <div class="m-kopf-knoepfe">
+      <a class="m-symbol" href="/wishlist.html" aria-label="Wunschliste"><i class="bi bi-heart" aria-hidden="true"></i></a>
+      <a class="m-symbol" href="/cart.html"><i class="bi bi-bag" aria-hidden="true"></i><span class="m-nur-vorlesen">Warenkorb</span><span class="m-zahl pp-cart-badge" data-korb-zahl hidden></span></a>
     </div>
   </header>
+  </div>
 
-  <main class="container py-4 py-md-5">
-    <h1 class="page-title display-5 mb-3">Kontakt</h1>
-    <p class="lead mb-4">Wir sind gerne für dich da. Nutze eine der folgenden Optionen:</p>
+  <main class="m-seite" id="inhalt">
+    <h1 class="m-seitentitel">Kontakt</h1>
+    <p class="info-vorspann">Fragen zu Bestellung, Versand oder Retoure? Schreib uns eine Nachricht oder direkt eine E-Mail.</p>
 
-    <div class="info-card p-4 p-md-5 mb-4">
-      <div class="row g-4">
-        <div class="col-md-12">
-          <h2 class="section-title h5 mb-2"><i class="bi bi-envelope me-2"></i>E-Mail</h2>
-          <p class="mb-1">maioscorporation@gmail.com</p>
-          <p class="text-muted mb-0">Antwort in der Regel innerhalb von 24 Stunden.</p>
+    <section class="info-abschnitt info-anfang">
+      <h2>E-Mail</h2>
+      <div class="info-text">
+        <p><a class="info-ziel" href="mailto:maioscorporation@gmail.com">maioscorporation@gmail.com</a><br>Antwort in der Regel innerhalb von 24 Stunden.</p>
+      </div>
+    </section>
+    <section class="info-abschnitt">
+      <h2>Schreib uns</h2>
+      <form id="contactForm" class="info-form">
+        <div>
+          <label class="m-label" for="kontakt-name">Name</label>
+          <input class="m-feld" type="text" name="name" id="kontakt-name" autocomplete="name" required>
         </div>
+        <div>
+          <label class="m-label" for="kontakt-email">E-Mail</label>
+          <input class="m-feld" type="email" name="email" id="kontakt-email" autocomplete="email" spellcheck="false" placeholder="name@beispiel.de" required>
+        </div>
+        <div class="info-breit">
+          <label class="m-label" for="kontakt-nachricht">Nachricht</label>
+          <textarea class="m-feld" name="message" id="kontakt-nachricht" rows="5" required></textarea>
+        </div>
+        <button type="submit" class="m-knopf m-knopf-kauf info-breit">Nachricht senden</button>
+      </form>
+    </section>
+    <section class="info-abschnitt" id="faq">
+      <h2>Häufige Fragen</h2>
+      <div class="info-text">
+        <details class="m-frage">
+          <summary>Wie lange dauert die Lieferung?<i class="bi bi-plus-lg" aria-hidden="true"></i></summary>
+          <p>Die Lieferzeit beträgt in der Regel <span class="m-zeitraum">3–8 Werktage</span>. Alle Artikel kommen aus unserem Lager in Deutschland; die genaue Lieferzeit steht auf der jeweiligen Produktseite. Mehr dazu auf der Seite <a href="/infos/versand.html">Versand &amp; Lieferzeiten</a>.</p>
+        </details>
+        <details class="m-frage">
+          <summary>Was kostet der Versand?<i class="bi bi-plus-lg" aria-hidden="true"></i></summary>
+          <p>Wir liefern nach Deutschland, Frankreich, Italien, Spanien und Irland, überall versandkostenfrei. Alle Infos: <a href="/infos/versand.html">Versand</a>.</p>
+        </details>
+        <details class="m-frage">
+          <summary>Kann ich einen Artikel zurückgeben?<i class="bi bi-plus-lg" aria-hidden="true"></i></summary>
+          <p>Ja. Du hast 30 Tage Rückgaberecht nach Erhalt der Ware, die Rücksendung ist kostenlos. So geht es Schritt für Schritt: <a href="/infos/retouren.html">Retouren</a>. Dein gesetzliches Recht: <a href="/infos/widerruf.html">Widerruf</a>.</p>
+        </details>
+        <details class="m-frage">
+          <summary>Welche Zahlungsarten gibt es?<i class="bi bi-plus-lg" aria-hidden="true"></i></summary>
+          <p>Du bezahlst sicher per Karte oder mit Klarna. Die Zahlung läuft über Stripe, wir sehen deine Kartendaten nicht. Datenschutz: <a href="/infos/datenschutz.html">Datenschutzerklärung</a>.</p>
+        </details>
+        <details class="m-frage">
+          <summary>Wo sehe ich, wo mein Paket ist?<i class="bi bi-plus-lg" aria-hidden="true"></i></summary>
+          <p>Sobald deine Bestellung versendet wurde, bekommst du eine E-Mail mit Tracking-Link. Oder direkt unter <a href="/tracking.html">Sendungsverfolgung</a>.</p>
+        </details>
+        <p class="info-nachsatz">Deine Frage ist nicht dabei? <a href="#kontakt-name">Schreib uns über das Formular</a> — Antwort in der Regel innerhalb von 24 Stunden.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="m-fuss">
+    <div class="m-fuss-innen">
+      <div class="m-fuss-marke">
+        <svg viewBox="0 0 258 70" width="111" height="30" aria-hidden="true" focusable="false"><rect x="1.5" y="1.5" width="255" height="67" rx="3" fill="none" stroke="currentColor" stroke-width="3"/><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="square" stroke-linejoin="miter"><path transform="translate(18 0)" d="M3 60V10l20 32l20-32v50"/><path transform="translate(73 0)" d="M3 60l20-50l20 50M10 43h26"/><path transform="translate(128 0)" d="M3 10v50"/><path transform="translate(143 0)" d="M45 35a21 25 0 1 1-42 0a21 25 0 1 1 42 0"/><path transform="translate(200 0)" d="M37 19c-3-6-10-9-17-9c-9 0-15 5-15 12c0 14 32 10 32 25c0 8-7 13-17 13c-8 0-14-3-17-9"/></g></svg>
+        <p>Maios verschickt aus einem Lager in Deutschland nach Deutschland, Frankreich, Italien, Spanien und Irland. Versandkostenfrei, bezahlt wird mit Karte oder Klarna.</p>
+        <a class="m-fuss-tiktok" href="https://www.tiktok.com/@maiosshop"><i class="bi bi-tiktok" aria-hidden="true"></i> Maios auf TikTok</a>
+      </div>
+      <div class="m-fuss-spalten">
+        <nav aria-labelledby="fuss-1">
+          <h2 id="fuss-1">Shop</h2>
+          <ul>
+            <li><a href="/infos/angebote.html">Angebote</a></li>
+            <li><a href="/infos/neue-produkte.html">Neue Produkte</a></li>
+            <li><a href="/infos/kategorien.html">Kategorien</a></li>
+            <li><a href="/gutscheine.html">Gutscheine</a></li>
+          </ul>
+        </nav>
+        <nav aria-labelledby="fuss-2">
+          <h2 id="fuss-2">Hilfe</h2>
+          <ul>
+            <li><a href="/tracking.html">Bestellung verfolgen</a></li>
+            <li><a href="/infos/kontakt.html">Kontakt</a></li>
+            <li><a href="/infos/versand.html">Versand</a></li>
+            <li><a href="/infos/retouren.html">Retouren</a></li>
+            <li><a href="/infos/mitteilungen.html">Mitteilungen</a></li>
+          </ul>
+        </nav>
+        <nav aria-labelledby="fuss-3">
+          <h2 id="fuss-3">Rechtliches</h2>
+          <ul>
+            <li><a href="/infos/impressum.html">Impressum</a></li>
+            <li><a href="/infos/agb.html">AGB</a></li>
+            <li><a href="/infos/widerruf.html">Widerruf</a></li>
+            <li><a href="/infos/datenschutz.html">Datenschutz</a></li>
+            <li><a href="/infos/cookies.html">Cookies</a></li>
+          </ul>
+        </nav>
       </div>
     </div>
+    <p class="m-fuss-zeile"><span>© 2026 Maios</span><span>Kleinunternehmer gemäß § 19 UStG</span><span>Visa · Mastercard · Klarna</span></p>
+  </footer>
 
-    <div class="info-card p-4 p-md-5 mb-4">
-      <h2 class="section-title h5 mb-3">Schreib uns</h2>
-      <form id="contactForm" class="contact-form">
-        <div class="row g-3">
-          <div class="col-md-6">
-            <label class="form-label" for="kontakt-name">Name</label>
-            <input type="text" name="name" id="kontakt-name" class="form-control" required>
-          </div>
-          <div class="col-md-6">
-            <label class="form-label" for="kontakt-email">E-Mail</label>
-            <input type="email" name="email" id="kontakt-email" class="form-control" required>
-          </div>
-          <div class="col-12">
-            <label class="form-label" for="kontakt-nachricht">Nachricht</label>
-            <textarea name="message" id="kontakt-nachricht" rows="5" class="form-control" required></textarea>
-          </div>
-        </div>
-        <div class="d-flex gap-2 mt-3">
-          <button class="btn btn-primary rounded-pill px-4" type="submit">Senden</button>
-          <div id="contactStatus" class="ms-2 small text-muted"></div>
-        </div>
-      </form>
-    </div>
-
-    <!-- Hier stand "Hilfe & Support öffnen". Der Knopf sprang zu einem
-         Hilfe-Panel der Startseite, das es nicht mehr gibt (weder #hilfeButton
-         noch #hilfePanel kommen in einer Seite vor), und setzte dabei eine
-         Markierung im Browser, die niemand ausliest. Er landete also schlicht
-         oben auf der Startseite — von der Seite aus, die selbst die Hilfe ist. -->
-
-    <div class="footer-spacer"></div>
-    <div class="info-card p-4 p-md-5 mb-4" id="faq">
-      <h2 class="section-title h5 mb-3">Häufige Fragen</h2>
-      <details class="mb-3">
-        <summary class="fw-semibold" style="cursor:pointer">Wie lange dauert die Lieferung?</summary>
-        <p class="mt-2 mb-0 text-muted">Die Lieferzeit beträgt in der Regel 3–8 Werktage. Alle Artikel kommen aus unserem Lager in Deutschland; die genaue Lieferzeit steht auf der jeweiligen Produktseite. Mehr dazu auf der Seite <a href="/infos/versand.html">Versand &amp; Lieferzeiten</a>.</p>
-      </details>
-      <details class="mb-3">
-        <summary class="fw-semibold" style="cursor:pointer">Was kostet der Versand?</summary>
-        <p class="mt-2 mb-0 text-muted">Wir liefern nach Deutschland, Frankreich, Italien, Spanien und Irland, überall versandkostenfrei. Alle Infos: <a href="/infos/versand.html">Versand</a>.</p>
-      </details>
-      <details class="mb-3">
-        <summary class="fw-semibold" style="cursor:pointer">Kann ich einen Artikel zurückgeben?</summary>
-        <p class="mt-2 mb-0 text-muted">Ja. Du hast 30 Tage Rückgaberecht nach Erhalt der Ware, die Rücksendung ist kostenlos. So geht es Schritt für Schritt: <a href="/infos/retouren.html">Retouren</a>. Dein gesetzliches Recht: <a href="/infos/widerruf.html">Widerruf</a>.</p>
-      </details>
-      <details class="mb-3">
-        <summary class="fw-semibold" style="cursor:pointer">Welche Zahlungsarten gibt es?</summary>
-        <p class="mt-2 mb-0 text-muted">Du bezahlst sicher per Karte oder mit Klarna. Die Zahlung läuft über Stripe, wir sehen deine Kartendaten nicht. Datenschutz: <a href="/infos/datenschutz.html">Datenschutzerklärung</a>.</p>
-      </details>
-      <details class="mb-3">
-        <summary class="fw-semibold" style="cursor:pointer">Wo sehe ich, wo mein Paket ist?</summary>
-        <p class="mt-2 mb-0 text-muted">Sobald deine Bestellung versendet wurde, bekommst du eine E-Mail mit Tracking-Link. Oder direkt unter <a href="/tracking.html">Sendungsverfolgung</a>.</p>
-      </details>
-      <p class="mb-0 mt-4">Deine Frage ist nicht dabei? <a href="#kontakt-name" class="fw-semibold">Schreib uns über das Formular</a> — Antwort in der Regel innerhalb von 24 Stunden.</p>
-    </div>
-
-  </main>
+  <script src="formular.js?v=1.0"></script>
   <script>
-    (function(){
-      const form = document.getElementById('contactForm');
-      const statusEl = document.getElementById('contactStatus');
-      
-      form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        statusEl.textContent = 'Senden...';
-        statusEl.style.color = '#666';
-        
-        const formData = new FormData(form);
-        const contactData = {
-          name: formData.get('name'),
-          email: formData.get('email'),
-          message: formData.get('message')
-        };
-        
-        try {
-          // E-Mail über Resend (Server-Endpunkt) senden
-          const response = await fetch('/api/contact', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(contactData)
-          });
-          
-          const result = await response.json();
-          
-          if (response.ok && result.success) {
-            statusEl.textContent = '✅ Nachricht erfolgreich gesendet!';
-            statusEl.style.color = 'green';
-            form.reset();
-          } else {
-            throw new Error(result.error || 'Fehler beim Senden');
-          }
-        } catch (error) {
-          console.error('Kontaktformular Fehler:', error);
-          // Fallback: mailto-Link öffnen
-          const subject = encodeURIComponent('Kontaktanfrage - Maios');
-          const body = encodeURIComponent(`Name: ${contactData.name}\nE-Mail: ${contactData.email}\n\nNachricht:\n${contactData.message}`);
-          const mailtoLink = `mailto:maioscorporation@gmail.com?subject=${subject}&body=${body}`;
-          
-          window.open(mailtoLink, '_blank');
-          statusEl.textContent = '⚠️ E-Mail-Programm geöffnet. Bitte senden Sie die E-Mail manuell.';
-          statusEl.style.color = 'orange';
-        }
-      });
-    })();
+    maiosFormular('contactForm', {
+      adresse: '/api/contact',
+      daten: (f) => ({ name: f.get('name'), email: f.get('email'), message: f.get('message') }),
+      erfolg: 'Nachricht gesendet. Wir antworten in der Regel innerhalb von 24 Stunden.',
+      mail: (d) => ({
+        betreff: 'Kontaktanfrage - Maios',
+        text: 'Name: ' + d.name + '\nE-Mail: ' + d.email + '\n\nNachricht:\n' + d.message
+      })
+    });
   </script>
-    <script src="../widerruf-button.js?v=1.0" defer></script>
-    <script src="../seiten-zusatz.js?v=1.0" defer></script>
-    <script src="../cookie-consent.js?v=1.0" defer></script>
-    <script src="../site-integrations.js?v=1.0" defer></script>
-    <script src="../view-tracker.js?v=1.0" defer></script>
+  <script src="../widerruf-button.js?v=1.0" defer></script>
+  <script src="../seiten-zusatz.js?v=1.0" defer></script>
+  <script src="../cookie-consent.js?v=1.0" defer></script>
+  <script src="../site-integrations.js?v=1.0" defer></script>
+  <script src="../view-tracker.js?v=1.0" defer></script>
 </body>
 </html>

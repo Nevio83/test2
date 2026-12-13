@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Widerruf – Maios</title>
   <meta name="description" content="Widerrufsbelehrung von Maios: 14 Tage gesetzliches Widerrufsrecht, Muster-Widerrufsformular und Online-Widerruf.">
   <link rel="canonical" href="https://maiosshop.com/infos/widerruf.html">
@@ -17,394 +17,302 @@
   <meta name="twitter:description" content="Widerrufsbelehrung von Maios: 14 Tage gesetzliches Widerrufsrecht, Muster-Widerrufsformular und Online-Widerruf.">
   <meta name="twitter:image" content="https://maiosshop.com/images/logo.png">
   <link rel="stylesheet" href="/schriften/schriften.css">
-  <link href="../styles.css" rel="stylesheet" />
-  <link href="./info.css" rel="stylesheet" />
-  <link href="./retouren.css" rel="stylesheet" />
+  <link rel="stylesheet" href="/schriften/bootstrap-icons/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/marke.css">
+  <link rel="stylesheet" href="info.css">
   <style>
-    @media (max-width: 768px) {
-      .navbar-brand img { height: 50px !important; }
-      .navbar-brand span { font-size: 1.4rem !important; }
-    }
-    @media (max-width: 480px) {
-      .navbar-brand img { height: 42px !important; }
-      .navbar-brand span { font-size: 1.3rem !important; }
-    }
-    /* Muster-Formular: Optik des amtlichen Musters, aber ausfüllbar */
-    .muster-box {
-      background: #f8f9fa;
-      border: 1px dashed #adb5bd;
-      border-radius: 8px;
-      padding: 1.25rem 1.5rem;
-      font-size: 1rem;
-      line-height: 2.1;
-    }
-    .muster-box .feld {
-      display: inline-block;
-      min-width: 220px;
-      border: none;
-      border-bottom: 2px solid #6c757d;
-      background: transparent;
-      font: inherit;
-      color: #1a1a1a;
-      padding: 2px 6px;
-    }
-    .muster-box .feld:focus {
-      outline: none;
-      border-bottom-color: #E91E63;
-      background: #fff;
-    }
-    .muster-box .req { color: #E91E63; font-weight: 700; }
-    .widerruf-submit {
-      background: #E91E63;
-      color: #fff;
-      border: none;
-      font-weight: 700;
-      font-size: 1.05rem;
-      padding: 0.85rem 2rem;
-      border-radius: 999px;
-      box-shadow: 0 4px 14px rgba(233,30,99,.35);
-      cursor: pointer;
-      transition: transform .15s, box-shadow .15s;
-    }
-    .widerruf-submit:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(233,30,99,.45); }
+    .pruefung { min-width: 0; margin: 0; padding: 12px 16px 16px; border: 1px dashed var(--m-text); border-radius: var(--m-radius); }
+    .pruefung legend { padding: 0 6px; margin-left: -6px; font-size: 14px; font-weight: 500; }
+    .info-form .pruefung-frage { margin: 8px 0 12px; font: 400 18px/1.5 var(--m-mono); }
+    .pruefung-zeile { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+    .pruefung-zeile .m-feld { max-width: 160px; }
+    #captchaTimer { margin-top: 8px; }
+    #captchaHint:not(:empty) { margin-top: 8px; color: var(--m-fehler); }
+    .info-form .pruefung-fertig { display: flex; gap: 8px; color: var(--m-ok); font-size: 16px; font-weight: 500; }
   </style>
+  <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
   <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/images/icon-192.png">
   <link rel="apple-touch-icon" href="/images/logo.png">
-  <meta name="theme-color" content="#13100B">
+  <meta name="theme-color" content="#F3F1EA">
   <link rel="manifest" href="/site.webmanifest">
 </head>
 <body>
-  <header class="header-bar py-3">
-    <div class="container d-flex align-items-center gap-3">
-      <a href="/index.html" class="navbar-brand fw-bold mb-0 h1" style="font-size: 2rem; display: flex; align-items: center; gap: 10px; cursor: pointer; pointer-events: auto;" onclick="window.location.href='/index.html'; return false;">
-        <img src="/images/logo.jpg" alt="Maios Logo" style="height: 70px; width: auto;">
-        <span style="font-weight: 900; letter-spacing: -0.5px; font-size: 2rem;">MAIOS</span>
-      </a>
-      <a href="/index.html" class="ms-auto back-btn"><i class="bi bi-arrow-left"></i> Zurück zum Shop</a>
+  <a class="m-sprung" href="#inhalt">Zum Inhalt springen</a>
+  <p class="m-hinweis">Ab Lager Deutschland · <span class="m-zeitraum">3–8 Werktage</span><span class="m-hinweis-breit"> · versandkostenfrei</span></p>
+  <div class="m-kopf-band">
+  <header class="m-kopf">
+    <a class="m-marke" href="/index.html" aria-label="Maios, zur Startseite"><svg viewBox="0 0 258 70" width="111" height="30" aria-hidden="true" focusable="false"><rect x="1.5" y="1.5" width="255" height="67" rx="3" fill="none" stroke="currentColor" stroke-width="3"/><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="square" stroke-linejoin="miter"><path transform="translate(18 0)" d="M3 60V10l20 32l20-32v50"/><path transform="translate(73 0)" d="M3 60l20-50l20 50M10 43h26"/><path transform="translate(128 0)" d="M3 10v50"/><path transform="translate(143 0)" d="M45 35a21 25 0 1 1-42 0a21 25 0 1 1 42 0"/><path transform="translate(200 0)" d="M37 19c-3-6-10-9-17-9c-9 0-15 5-15 12c0 14 32 10 32 25c0 8-7 13-17 13c-8 0-14-3-17-9"/></g></svg></a>
+    <nav class="m-nav m-nav-kurz" aria-label="Hauptnavigation">
+      <a href="/index.html#sortiment">Sortiment</a>
+      <a href="/index.html#deal">Tipp des Tages</a>
+      <a href="/index.html#ablauf">So liefern wir</a>
+      <a href="/index.html#fragen">Häufige Fragen</a>
+    </nav>
+    <div class="m-kopf-knoepfe">
+      <a class="m-symbol" href="/wishlist.html" aria-label="Wunschliste"><i class="bi bi-heart" aria-hidden="true"></i></a>
+      <a class="m-symbol" href="/cart.html"><i class="bi bi-bag" aria-hidden="true"></i><span class="m-nur-vorlesen">Warenkorb</span><span class="m-zahl pp-cart-badge" data-korb-zahl hidden></span></a>
     </div>
   </header>
+  </div>
 
-  <main class="container py-4 py-md-5">
-    <h1 class="page-title display-5 mb-3">Vertrag widerrufen</h1>
-    <p class="lead mb-4">Dein gesetzliches Widerrufsrecht – fülle das Formular aus und widerrufe direkt online.</p>
+  <main class="m-seite" id="inhalt">
+    <h1 class="m-seitentitel">Vertrag widerrufen</h1>
+    <p class="info-vorspann">Dein gesetzliches Widerrufsrecht – fülle das Formular aus und widerrufe direkt online.</p>
 
-    <!-- Widerrufsbelehrung -->
-    <div class="info-card p-4 p-md-5 mb-4">
-      <h2 class="section-title h5 mb-3">Widerrufsbelehrung</h2>
-      <p><strong>Widerrufsrecht</strong></p>
-      <p>Du hast das Recht, binnen vierzehn Tagen ohne Angabe von Gründen diesen Vertrag zu widerrufen.
-      Die Widerrufsfrist beträgt vierzehn Tage ab dem Tag, an dem du oder ein von dir benannter Dritter,
-      der nicht der Beförderer ist, die Waren in Besitz genommen hast bzw. hat.</p>
-      <p>Um dein Widerrufsrecht auszuüben, musst du uns
-      (<strong>Maios</strong>, E-Mail: <a href="mailto:maioscorporation@gmail.com">maioscorporation@gmail.com</a>)
-      mittels einer eindeutigen Erklärung über deinen Entschluss, diesen Vertrag zu widerrufen, informieren.
-      Du kannst dafür das untenstehende Formular verwenden, was jedoch nicht vorgeschrieben ist.</p>
-      <p>Zur Wahrung der Widerrufsfrist reicht es aus, dass du die Mitteilung über die Ausübung des
-      Widerrufsrechts vor Ablauf der Widerrufsfrist absendest.</p>
-      <p class="mb-0"><strong>Folgen des Widerrufs</strong><br>
-      Wenn du diesen Vertrag widerrufst, haben wir dir alle Zahlungen, die wir von dir erhalten haben,
-      einschließlich der Lieferkosten (mit Ausnahme der zusätzlichen Kosten, die sich daraus ergeben,
-      dass du eine andere Art der Lieferung als die von uns angebotene, günstigste Standardlieferung
-      gewählt hast), unverzüglich und spätestens binnen vierzehn Tagen ab dem Tag zurückzuzahlen, an
-      dem die Mitteilung über deinen Widerruf dieses Vertrags bei uns eingegangen ist.</p>
-    </div>
-
-    <!-- Ausfüllbares Muster-Widerrufsformular -->
-    <div class="info-card p-4 p-md-5 mb-4">
-      <h2 class="section-title h5 mb-3">Widerrufsformular</h2>
-      <p class="text-muted small mb-3">Fülle die Felder aus und sende deinen Widerruf direkt ab.
-      Pflichtfelder sind mit <span class="req">*</span> markiert. Du erhältst umgehend eine
-      Eingangsbestätigung per E-Mail.</p>
-
-      <form id="widerrufForm">
-        <div class="muster-box">
-          An Maios, E-Mail: maioscorporation@gmail.com:<br><br>
-          Hiermit widerrufe ich den von mir abgeschlossenen Vertrag über den Kauf der folgenden Waren:<br><br>
-          — Bestellt am / erhalten am:
-            <input type="date" name="orderDate" class="feld" style="min-width:170px"
-              aria-label="Bestellt am oder erhalten am"><br>
-          — Bestellnummer <span class="req">*</span>:
-            <input type="text" name="orderId" class="feld" placeholder="z.B. ORD-…" required
-              aria-label="Bestellnummer (Pflichtfeld)"><br>
-          — Name des/der Verbraucher(s) <span class="req">*</span>:
-            <input type="text" name="name" class="feld" required
-              aria-label="Name des Verbrauchers (Pflichtfeld)" autocomplete="name"><br>
-          — Anschrift des/der Verbraucher(s):
-            <input type="text" name="address" class="feld" placeholder="Straße, PLZ, Ort"
-              aria-label="Anschrift des Verbrauchers" autocomplete="street-address"><br>
-          — E-Mail für die Bestätigung <span class="req">*</span>:
-            <input type="email" name="email" class="feld" required
-              aria-label="E-Mail für die Bestätigung (Pflichtfeld)" autocomplete="email"><br>
-          — Anmerkung (optional, z.B. welche Artikel):
-            <input type="text" name="note" class="feld"
-              aria-label="Anmerkung, zum Beispiel welche Artikel (optional)"><br>
-          — Datum:
-            <input type="date" name="datum" class="feld" style="min-width:170px"
-              aria-label="Datum">
+    <section class="info-abschnitt info-anfang">
+      <h2>Widerrufsbelehrung</h2>
+      <div class="info-text">
+        <h3>Widerrufsrecht</h3>
+        <p>Du hast das Recht, binnen vierzehn Tagen ohne Angabe von Gründen diesen Vertrag zu widerrufen.
+        Die Widerrufsfrist beträgt vierzehn Tage ab dem Tag, an dem du oder ein von dir benannter Dritter,
+        der nicht der Beförderer ist, die Waren in Besitz genommen hast bzw. hat.</p>
+        <p>Um dein Widerrufsrecht auszuüben, musst du uns
+        (<strong>Maios</strong>, E-Mail: <a href="mailto:maioscorporation@gmail.com">maioscorporation@gmail.com</a>)
+        mittels einer eindeutigen Erklärung über deinen Entschluss, diesen Vertrag zu widerrufen, informieren.
+        Du kannst dafür das untenstehende Formular verwenden, was jedoch nicht vorgeschrieben ist.</p>
+        <p>Zur Wahrung der Widerrufsfrist reicht es aus, dass du die Mitteilung über die Ausübung des
+        Widerrufsrechts vor Ablauf der Widerrufsfrist absendest.</p>
+        <h3>Folgen des Widerrufs</h3>
+        <p>Wenn du diesen Vertrag widerrufst, haben wir dir alle Zahlungen, die wir von dir erhalten haben,
+        einschließlich der Lieferkosten (mit Ausnahme der zusätzlichen Kosten, die sich daraus ergeben,
+        dass du eine andere Art der Lieferung als die von uns angebotene, günstigste Standardlieferung
+        gewählt hast), unverzüglich und spätestens binnen vierzehn Tagen ab dem Tag zurückzuzahlen, an
+        dem die Mitteilung über deinen Widerruf dieses Vertrags bei uns eingegangen ist.</p>
+      </div>
+    </section>
+    <section class="info-abschnitt">
+      <h2>Widerrufsformular</h2>
+      <form id="widerrufForm" class="info-form">
+        <p class="info-breit info-klein">Fülle die Felder aus und sende deinen Widerruf direkt ab.
+        Pflichtfelder sind mit * markiert. Du erhältst umgehend eine Eingangsbestätigung per E-Mail.</p>
+        <p class="info-breit">An Maios, E-Mail: maioscorporation@gmail.com:<br>
+        Hiermit widerrufe ich den von mir abgeschlossenen Vertrag über den Kauf der folgenden Waren:</p>
+        <div>
+          <label class="m-label" for="widerruf-bestellt">Bestellt am / erhalten am</label>
+          <input class="m-feld" id="widerruf-bestellt" type="date" name="orderDate">
         </div>
-
-        <!-- CAPTCHA -->
-        <style>
-          @keyframes wobble {
-            0%,100%{transform:translateY(0) rotate(var(--r,0deg))}
-            50%{transform:translateY(-2px) rotate(calc(var(--r,0deg) + 3deg))}
-          }
-          .cq-char {
-            display:inline-block;
-            animation:wobble calc(1.5s + var(--d,0s)) infinite ease-in-out;
-            animation-delay:var(--d,0s);
-            font-size:var(--fs,1rem);
-            color:var(--col,#1a1a1a);
-            font-weight:var(--fw,600);
-            text-decoration:var(--td,none);
-            filter:var(--blur,none);
-          }
-        </style>
-        <div id="captchaBox" style="margin-top:1.5rem;padding:1rem 1.25rem;background:#fff3cd;border:1.5px solid #ffc107;border-radius:10px;user-select:none;">
-          <div style="font-weight:700;font-size:.93rem;margin-bottom:.4rem;color:#6c757d;letter-spacing:.3px;">SICHERHEITSPRÜFUNG <span id="captchaAttemptsBadge" style="color:#dc3545;"></span></div>
-          <div style="font-size:.78rem;color:#856404;margin-bottom:.6rem;">Berechne das Ergebnis (Zahlen sind als Wörter geschrieben):</div>
-          <div id="captchaQuestion" style="font-size:1rem;font-weight:600;color:#1a1a1a;margin-bottom:.75rem;line-height:2;letter-spacing:1px;"></div>
-          <div style="display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;">
-            <input type="text" id="captchaInput" autocomplete="off" inputmode="numeric"
-              placeholder="Ergebnis als Zahl"
-              aria-label="Ergebnis der Sicherheitsprüfung als Zahl"
-              aria-describedby="captchaQuestion"
-              style="width:150px;border:2px solid #ffc107;border-radius:6px;padding:6px 10px;font-size:1rem;font-family:inherit;">
-            <button type="button" id="captchaCheck"
-              style="background:#ffc107;color:#212529;font-weight:700;border:none;border-radius:6px;padding:7px 16px;cursor:pointer;font-size:.95rem;">
-              Prüfen
-            </button>
-            <span id="captchaTimer" style="font-size:.82rem;color:#dc3545;font-weight:700;min-width:120px;"></span>
+        <div>
+          <label class="m-label" for="widerruf-bestellnummer">Bestellnummer *</label>
+          <input class="m-feld" id="widerruf-bestellnummer" type="text" name="orderId" autocomplete="off" spellcheck="false" placeholder="z.B. ORD-…" required>
+        </div>
+        <div>
+          <label class="m-label" for="widerruf-name">Name des/der Verbraucher(s) *</label>
+          <input class="m-feld" id="widerruf-name" type="text" name="name" autocomplete="name" required>
+        </div>
+        <div>
+          <label class="m-label" for="widerruf-anschrift">Anschrift des/der Verbraucher(s)</label>
+          <input class="m-feld" id="widerruf-anschrift" type="text" name="address" autocomplete="street-address" placeholder="Straße, PLZ, Ort">
+        </div>
+        <div>
+          <label class="m-label" for="widerruf-email">E-Mail für die Bestätigung *</label>
+          <input class="m-feld" id="widerruf-email" type="email" name="email" autocomplete="email" spellcheck="false" placeholder="name@beispiel.de" required>
+        </div>
+        <div>
+          <label class="m-label" for="widerruf-anmerkung">Anmerkung (optional, z.B. welche Artikel)</label>
+          <input class="m-feld" id="widerruf-anmerkung" type="text" name="note" autocomplete="off">
+        </div>
+        <div>
+          <label class="m-label" for="widerruf-datum">Datum</label>
+          <input class="m-feld" id="widerruf-datum" type="date" name="datum">
+        </div>
+        <fieldset class="pruefung info-breit" id="captchaBox">
+          <legend>Sicherheitsprüfung <span id="captchaAttemptsBadge"></span></legend>
+          <div id="captchaAufgabe">
+            <p class="info-klein">Berechne das Ergebnis (Zahlen sind als Wörter geschrieben):</p>
+            <p class="pruefung-frage" id="captchaQuestion"></p>
+            <div class="pruefung-zeile">
+              <div>
+                <label class="m-label" for="captchaInput">Ergebnis als Zahl</label>
+                <input class="m-feld" type="text" id="captchaInput" autocomplete="off" inputmode="numeric" aria-describedby="captchaQuestion">
+              </div>
+              <button type="button" class="m-knopf m-knopf-rand" id="captchaCheck">Prüfen</button>
+            </div>
+            <p class="m-meta" id="captchaTimer"></p>
+            <p id="captchaHint" role="status"></p>
           </div>
-          <div id="captchaHint" style="font-size:.8rem;margin-top:.5rem;color:#dc3545;font-weight:600;"></div>
-          <div id="captchaSuccess" style="display:none;color:#28a745;font-weight:700;margin-top:.5rem;">✅ Prüfung bestanden</div>
-        </div>
-
-        <div class="d-flex align-items-center flex-wrap gap-3 mt-4">
-          <button type="submit" id="widerrufSubmitBtn" class="widerruf-submit" disabled
-            style="opacity:.45;cursor:not-allowed;">Widerruf absenden</button>
-          <div id="widerrufStatus" class="small text-muted"></div>
-        </div>
+          <p class="pruefung-fertig" id="captchaSuccess" hidden><i class="bi bi-check-lg" aria-hidden="true"></i> Prüfung bestanden</p>
+        </fieldset>
+        <p class="info-breit info-klein" id="widerrufGrund">Absenden kannst du, sobald die Sicherheitsprüfung bestanden ist.</p>
+        <button type="submit" class="m-knopf m-knopf-kauf info-breit" id="widerrufSubmitBtn" disabled>Widerruf absenden</button>
       </form>
-    </div>
-
-    <a class="back-btn" href="/index.html#sortiment"><i class="bi bi-bag"></i> Weiter einkaufen</a>
-
-    <div class="footer-spacer"></div>
+    </section>
+    <p class="info-ende"><a class="m-knopf m-knopf-rand" href="/index.html#sortiment">Weiter einkaufen</a></p>
   </main>
 
+  <footer class="m-fuss">
+    <div class="m-fuss-innen">
+      <div class="m-fuss-marke">
+        <svg viewBox="0 0 258 70" width="111" height="30" aria-hidden="true" focusable="false"><rect x="1.5" y="1.5" width="255" height="67" rx="3" fill="none" stroke="currentColor" stroke-width="3"/><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="square" stroke-linejoin="miter"><path transform="translate(18 0)" d="M3 60V10l20 32l20-32v50"/><path transform="translate(73 0)" d="M3 60l20-50l20 50M10 43h26"/><path transform="translate(128 0)" d="M3 10v50"/><path transform="translate(143 0)" d="M45 35a21 25 0 1 1-42 0a21 25 0 1 1 42 0"/><path transform="translate(200 0)" d="M37 19c-3-6-10-9-17-9c-9 0-15 5-15 12c0 14 32 10 32 25c0 8-7 13-17 13c-8 0-14-3-17-9"/></g></svg>
+        <p>Maios verschickt aus einem Lager in Deutschland nach Deutschland, Frankreich, Italien, Spanien und Irland. Versandkostenfrei, bezahlt wird mit Karte oder Klarna.</p>
+        <a class="m-fuss-tiktok" href="https://www.tiktok.com/@maiosshop"><i class="bi bi-tiktok" aria-hidden="true"></i> Maios auf TikTok</a>
+      </div>
+      <div class="m-fuss-spalten">
+        <nav aria-labelledby="fuss-1">
+          <h2 id="fuss-1">Shop</h2>
+          <ul>
+            <li><a href="/infos/angebote.html">Angebote</a></li>
+            <li><a href="/infos/neue-produkte.html">Neue Produkte</a></li>
+            <li><a href="/infos/kategorien.html">Kategorien</a></li>
+            <li><a href="/gutscheine.html">Gutscheine</a></li>
+          </ul>
+        </nav>
+        <nav aria-labelledby="fuss-2">
+          <h2 id="fuss-2">Hilfe</h2>
+          <ul>
+            <li><a href="/tracking.html">Bestellung verfolgen</a></li>
+            <li><a href="/infos/kontakt.html">Kontakt</a></li>
+            <li><a href="/infos/versand.html">Versand</a></li>
+            <li><a href="/infos/retouren.html">Retouren</a></li>
+            <li><a href="/infos/mitteilungen.html">Mitteilungen</a></li>
+          </ul>
+        </nav>
+        <nav aria-labelledby="fuss-3">
+          <h2 id="fuss-3">Rechtliches</h2>
+          <ul>
+            <li><a href="/infos/impressum.html">Impressum</a></li>
+            <li><a href="/infos/agb.html">AGB</a></li>
+            <li><a href="/infos/widerruf.html">Widerruf</a></li>
+            <li><a href="/infos/datenschutz.html">Datenschutz</a></li>
+            <li><a href="/infos/cookies.html">Cookies</a></li>
+          </ul>
+        </nav>
+      </div>
+    </div>
+    <p class="m-fuss-zeile"><span>© 2026 Maios</span><span>Kleinunternehmer gemäß § 19 UStG</span><span>Visa · Mastercard · Klarna</span></p>
+  </footer>
+
+  <script src="formular.js?v=1.0"></script>
   <script>
-  /* ---- CAPTCHA (maximale Schwierigkeit) ---- */
-  (function () {
-    const W = ['null','ein','zwei','drei','vier','fünf','sechs','sieben','acht','neun',
-               'zehn','elf','zwölf','dreizehn','vierzehn','fünfzehn','sechzehn',
-               'siebzehn','achtzehn','neunzehn','zwanzig'];
-    // Täuschbuchstaben die zufällig eingestreut werden (durchgestrichen, andersfarben)
-    const NOISE_CHARS = 'xqβ∂ωλΩ∑∏μ'.split('');
-    const OPS = [
-      { sym:'plus',  fn:(a,b)=>a+b },
-      { sym:'minus', fn:(a,b)=>a-b },
-      { sym:'mal',   fn:(a,b)=>a*b },
-    ];
-    const COLORS = ['#c0392b','#1a5276','#117a65','#6c3483','#784212','#1a1a1a','#922b21'];
+    // ── Sicherheitsprüfung: Rechenaufgabe in Worten, 20 Sekunden Zeit, Sperre nach einem Fehler ──
+    (function () {
+      const W = ['null', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun'];
+      const OPS = [
+        { sym: 'plus', fn: (a, b) => a + b },
+        { sym: 'minus', fn: (a, b) => a - b },
+        { sym: 'mal', fn: (a, b) => a * b }
+      ];
 
-    let answer = null, attempts = 0, lockTimer = null, countdownTimer = null;
-    let timeLeft = 0;
+      let answer = null, attempts = 0, lockTimer = null, countdownTimer = null;
 
-    const box      = document.getElementById('captchaBox');
-    const qEl      = document.getElementById('captchaQuestion');
-    const inp      = document.getElementById('captchaInput');
-    const btn      = document.getElementById('captchaCheck');
-    const hint     = document.getElementById('captchaHint');
-    const timerEl  = document.getElementById('captchaTimer');
-    const success  = document.getElementById('captchaSuccess');
-    const badge    = document.getElementById('captchaAttemptsBadge');
-    const submitBtn= document.getElementById('widerrufSubmitBtn');
+      const box = document.getElementById('captchaBox');
+      const inp = document.getElementById('captchaInput');
+      const btn = document.getElementById('captchaCheck');
+      const hint = document.getElementById('captchaHint');
+      const timerEl = document.getElementById('captchaTimer');
+      const badge = document.getElementById('captchaAttemptsBadge');
+      const submitBtn = document.getElementById('widerrufSubmitBtn');
 
-    const rnd = (a,b) => Math.floor(Math.random()*(b-a+1))+a;
-    const pick = arr => arr[rnd(0,arr.length-1)];
+      const rnd = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+      const pick = (arr) => arr[rnd(0, arr.length - 1)];
 
-    /* Rendert Text als einzelne wobble-Spans mit Rauschen */
-    function renderDistorted(text) {
-      let html = '';
-      for (let i = 0; i < text.length; i++) {
-        const rot   = rnd(-18, 18);
-        const fs    = (0.88 + Math.random()*0.32).toFixed(2);
-        const col   = pick(COLORS);
-        const fw    = pick([500,600,700,800]);
-        const delay = (Math.random()*1.2).toFixed(2);
-        const blur  = Math.random() < 0.12 ? 'blur(1.2px)' : 'none';
-        html += `<span class="cq-char" style="--r:${rot}deg;--fs:${fs}rem;--col:${col};--fw:${fw};--d:${delay}s;--blur:${blur};">${text[i]}</span>`;
-        // nach jedem Wort: 1-2 Rausch-Zeichen einstreuen
-        if (text[i] === ' ' && Math.random() < 0.55) {
-          const nc = pick(NOISE_CHARS);
-          const nr = rnd(-20,20);
-          html += `<span class="cq-char" style="--r:${nr}deg;--fs:0.7rem;--col:#aaa;--fw:400;--d:${(Math.random()).toFixed(2)}s;text-decoration:line-through;opacity:.55;">${nc}</span>`;
-        }
+      // Baut 3-stufige Aufgabe: ((a OP b) OP2 c) OP3 d
+      function buildQuestion() {
+        clearInterval(countdownTimer);
+        hint.textContent = '';
+        inp.value = '';
+
+        let a, b, c, d, op1, op2, op3, res;
+        do {
+          op1 = pick(OPS); op2 = pick(OPS); op3 = pick(OPS);
+          a = rnd(2, 9); b = rnd(2, 9); c = rnd(2, 9); d = rnd(2, 6);
+          res = op3.fn(op2.fn(op1.fn(a, b), c), d);
+        } while (res < 0 || res > 20);
+
+        answer = res;
+        document.getElementById('captchaQuestion').textContent =
+          '((' + W[a] + ' ' + op1.sym + ' ' + W[b] + ') ' + op2.sym + ' ' + W[c] + ') ' + op3.sym + ' ' + W[d] + ' = ?';
+
+        let timeLeft = 20;
+        timerEl.textContent = 'noch ' + timeLeft + ' s';
+        countdownTimer = setInterval(() => {
+          timeLeft--;
+          timerEl.textContent = 'noch ' + timeLeft + ' s';
+          if (timeLeft <= 0) {
+            attempts++;
+            startLock(10, 'Zeit abgelaufen. Gleich kommt eine neue Aufgabe.');
+          }
+        }, 1000);
       }
-      return html;
-    }
 
-    /* Baut 3-stufige Aufgabe: ((a OP b) OP2 c) OP3 d */
-    function buildQuestion() {
-      clearInterval(countdownTimer);
-      hint.textContent = '';
-      inp.value = '';
-
-      const op1 = pick(OPS), op2 = pick(OPS), op3 = pick(OPS);
-      let a,b,c,d,r1,r2,res, tries=0;
-      do {
-        a=rnd(2,9); b=rnd(2,9); c=rnd(2,9); d=rnd(2,6);
-        r1 = op1.fn(a,b);
-        r2 = op2.fn(r1,c);
-        res= op3.fn(r2,d);
-        tries++;
-      } while (res<0||res>20||tries<50);
-
-      answer = res;
-
-      const text = `(( ${W[a]}  ${op1.sym}  ${W[b]} )  ${op2.sym}  ${W[c]} )  ${op3.sym}  ${W[d]}`;
-      qEl.innerHTML = renderDistorted(text) + '<span style="font-size:1.1rem;font-weight:700;"> = ?</span>';
-
-      // 20-Sekunden-Countdown
-      timeLeft = 20;
-      timerEl.textContent = '⏱ ' + timeLeft + ' s';
-      timerEl.style.color = '#856404';
-      countdownTimer = setInterval(() => {
-        timeLeft--;
-        if (timeLeft <= 5) timerEl.style.color = '#dc3545';
-        timerEl.textContent = '⏱ ' + timeLeft + ' s';
-        if (timeLeft <= 0) {
-          clearInterval(countdownTimer);
-          timerEl.textContent = 'Zeit abgelaufen!';
-          hint.textContent = 'Zu langsam. Neue Aufgabe…';
-          attempts++;
-          badge.textContent = attempts > 0 ? '(' + attempts + '. Versuch)' : '';
-          startLock(10);
-        }
-      }, 1000);
-    }
-
-    function setInputsLocked(locked) {
-      inp.disabled = locked;
-      btn.disabled = locked;
-      btn.style.opacity = locked ? '.4' : '1';
-    }
-
-    function startLock(sec) {
-      clearInterval(lockTimer);
-      clearInterval(countdownTimer);
-      setInputsLocked(true);
-      let rem = sec;
-      timerEl.style.color = '#dc3545';
-      timerEl.textContent = '🔒 Gesperrt – ' + rem + ' s';
-      lockTimer = setInterval(() => {
-        rem--;
-        timerEl.textContent = '🔒 Gesperrt – ' + rem + ' s';
-        if (rem <= 0) {
-          clearInterval(lockTimer);
-          setInputsLocked(false);
-          badge.textContent = attempts > 0 ? '(' + attempts + '. Versuch)' : '';
-          buildQuestion();
-          inp.focus();
-        }
-      }, 1000);
-    }
-
-    btn.addEventListener('click', () => {
-      if (inp.disabled) return;
-      const val = parseInt(inp.value.trim(), 10);
-      if (isNaN(val)) { hint.textContent = 'Nur Zahlen eingeben.'; return; }
-      clearInterval(countdownTimer);
-      if (val === answer) {
+      function startLock(sec, satz) {
         clearInterval(lockTimer);
-        box.style.borderColor = '#28a745';
-        box.style.background = '#d4edda';
-        ['captchaQuestion','captchaHint','captchaTimer','captchaAttemptsBadge'].forEach(id => {
-          const el = document.getElementById(id); if(el) el.style.display='none';
-        });
-        inp.style.display = 'none';
-        btn.style.display = 'none';
-        document.querySelector('#captchaBox div:nth-child(2)').style.display = 'none';
-        success.style.display = 'block';
-        submitBtn.disabled = false;
-        submitBtn.style.opacity = '1';
-        submitBtn.style.cursor = 'pointer';
-      } else {
-        attempts++;
+        clearInterval(countdownTimer);
+        // Nur zurück ins Ergebnisfeld, wenn gerade niemand ein anderes Feld ausfüllt
+        const warDrin = box.contains(document.activeElement);
+        inp.disabled = btn.disabled = true;
+        hint.textContent = satz;
         badge.textContent = '(' + attempts + '. Versuch)';
-        // Sperrzeit: 15s, 25s, 35s, 45s, 60s, 60s …
-        const waits = [15,25,35,45,60];
-        const wait = waits[Math.min(attempts-1, waits.length-1)];
-        hint.textContent = '❌ Falsch! Sperrzeit: ' + wait + ' Sekunden.';
-        startLock(wait);
+        let rem = sec;
+        timerEl.textContent = 'gesperrt, noch ' + rem + ' s';
+        lockTimer = setInterval(() => {
+          rem--;
+          timerEl.textContent = 'gesperrt, noch ' + rem + ' s';
+          if (rem <= 0) {
+            clearInterval(lockTimer);
+            inp.disabled = btn.disabled = false;
+            buildQuestion();
+            if (warDrin && document.activeElement === document.body) inp.focus();
+          }
+        }, 1000);
       }
-    });
 
-    inp.addEventListener('keydown', e => { if(e.key==='Enter'){e.preventDefault();btn.click();} });
-
-    buildQuestion();
-  })();
-
-  /* ---- Formular ---- */
-  (function () {
-    const form = document.getElementById('widerrufForm');
-    const statusEl = document.getElementById('widerrufStatus');
-
-    // Datum mit heute vorbelegen
-    const datum = form.querySelector('[name="datum"]');
-    if (datum) datum.value = new Date().toISOString().slice(0, 10);
-
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      statusEl.textContent = 'Senden…';
-      statusEl.style.color = '#666';
-
-      const fd = new FormData(form);
-      const data = {
-        orderId: fd.get('orderId'),
-        email: fd.get('email'),
-        name: fd.get('name'),
-        orderDate: fd.get('orderDate') || 'Nicht angegeben',
-        address: fd.get('address') || 'Nicht angegeben',
-        note: fd.get('note') || ''
-      };
-
-      try {
-        const res = await fetch('/api/widerruf', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(data)
-        });
-        const result = await res.json();
-
-        if (res.ok && result.success) {
-          statusEl.textContent = '✅ Widerruf eingegangen – du erhältst eine Bestätigung per E-Mail.';
-          statusEl.style.color = '#28a745';
-          form.reset();
-          if (datum) datum.value = new Date().toISOString().slice(0, 10);
+      btn.addEventListener('click', () => {
+        if (inp.disabled) return;
+        const val = parseInt(inp.value.trim(), 10);
+        if (isNaN(val)) { hint.textContent = 'Nur Zahlen eingeben.'; return; }
+        if (val === answer) {
+          clearInterval(lockTimer);
+          clearInterval(countdownTimer);
+          document.getElementById('captchaAufgabe').hidden = true;
+          badge.textContent = '';
+          document.getElementById('captchaSuccess').hidden = false;
+          document.getElementById('widerrufGrund').hidden = true;
+          submitBtn.disabled = false;
+          submitBtn.focus();
         } else {
-          throw new Error(result.error || 'Fehler beim Senden');
+          attempts++;
+          // Sperrzeit: 15s, 25s, 35s, 45s, 60s, 60s …
+          const waits = [15, 25, 35, 45, 60];
+          const wait = waits[Math.min(attempts - 1, waits.length - 1)];
+          startLock(wait, 'Das stimmt nicht. In ' + wait + ' Sekunden kommt eine neue Aufgabe.');
         }
-      } catch (err) {
-        console.error('Widerruf-Fehler:', err);
-        const subject = encodeURIComponent('Widerruf Bestellung ' + data.orderId);
-        const body = encodeURIComponent(
-          'Hiermit widerrufe ich den Vertrag.\n\nBestellnummer: ' + data.orderId +
-          '\nName: ' + data.name + '\nE-Mail: ' + data.email +
-          '\nBestellt/erhalten am: ' + data.orderDate + '\nAnschrift: ' + data.address +
-          '\nAnmerkung: ' + data.note
-        );
-        const mailto = 'mailto:maioscorporation@gmail.com?subject=' + subject + '&body=' + body;
-        statusEl.innerHTML = '⚠️ Automatischer Versand fehlgeschlagen. <a href="' + mailto + '" style="color:#007bff;text-decoration:underline;">Hier klicken</a>, um den Widerruf per E-Mail zu senden.';
-        statusEl.style.color = '#856404';
-      }
+      });
+
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); btn.click(); } });
+
+      buildQuestion();
+    })();
+
+    // ── Formular ──
+    const datum = document.getElementById('widerruf-datum');
+    const heute = () => { datum.value = new Date().toISOString().slice(0, 10); };
+    heute();
+
+    maiosFormular('widerrufForm', {
+      adresse: '/api/widerruf',
+      daten: (f) => ({
+        orderId: f.get('orderId'),
+        email: f.get('email'),
+        name: f.get('name'),
+        orderDate: f.get('orderDate') || 'Nicht angegeben',
+        address: f.get('address') || 'Nicht angegeben',
+        note: f.get('note') || ''
+      }),
+      erfolg: 'Widerruf eingegangen – du erhältst eine Bestätigung per E-Mail.',
+      mail: (d) => ({
+        betreff: 'Widerruf Bestellung ' + d.orderId,
+        text: 'Hiermit widerrufe ich den Vertrag.\n\nBestellnummer: ' + d.orderId +
+          '\nName: ' + d.name + '\nE-Mail: ' + d.email +
+          '\nBestellt/erhalten am: ' + d.orderDate + '\nAnschrift: ' + d.address +
+          '\nAnmerkung: ' + d.note
+      }),
+      danach: heute
     });
-  })();
   </script>
-    <script src="../cookie-consent.js?v=1.0" defer></script>
-    <script src="../site-integrations.js?v=1.0" defer></script>
-    <script src="../view-tracker.js?v=1.0" defer></script>
+  <script src="../seiten-zusatz.js?v=1.0" defer></script>
+  <script src="../cookie-consent.js?v=1.0" defer></script>
+  <script src="../site-integrations.js?v=1.0" defer></script>
+  <script src="../view-tracker.js?v=1.0" defer></script>
 </body>
 </html>

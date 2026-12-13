@@ -490,18 +490,18 @@
     el('catGrid').innerHTML = Object.keys(CAT_META).map(function (key, i) {
       var m = CAT_META[key];
       var items = products.filter(function (p) { return p.category === key; });
-      return '<button class="regal" type="button" data-cat="' + esc(key) + '">' +
-        '<span class="regal-text">' +
+      return '<button class="m-regal" type="button" data-cat="' + esc(key) + '">' +
+        '<span class="m-regal-text">' +
           '<span class="m-meta">Regal 0' + (i + 1) + '</span>' +
-          '<span class="regal-name">' + esc(m.label) + '</span>' +
+          '<span class="m-regal-name">' + esc(m.label) + '</span>' +
           '<span class="m-meta">' + items.length + ' Produkte</span>' +
         '</span>' +
-        '<span class="regal-fotos">' + m.fotos.map(byId).filter(Boolean).map(function (p) {
+        '<span class="m-regal-fotos">' + m.fotos.map(byId).filter(Boolean).map(function (p) {
           return '<span><img class="m-foto" src="' + imgUrl(p.image) + '?w=320" alt="" loading="lazy"></span>';
         }).join('') + '</span>' +
       '</button>';
     }).join('');
-    el('catGrid').querySelectorAll('.regal').forEach(function (t) {
+    el('catGrid').querySelectorAll('.m-regal').forEach(function (t) {
       t.addEventListener('click', function () {
         currentCat = t.getAttribute('data-cat');
         markiereFilter();

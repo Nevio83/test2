@@ -80,8 +80,9 @@ prüfbar und unverwechselbar, und die weißen CJ-Fotos stehen darin in weißen F
 ## Colors
 
 ### Marke und Akzent
-- **Signalorange** `#B83A0B` (`akzent`): nur der gefüllte Hauptknopf („In den Warenkorb“, „Zur Kasse“, auf der
-  Startseite „Sortiment ansehen“, in Formularen das Absenden). Weiß darauf **5,76 : 1**. Gedrückt/überfahren `#9C3109` (**7,35 : 1**). Nie als
+- **Signalorange** `#B83A0B` (`akzent`): nur der gefüllte Hauptknopf: kaufen, zur Kasse, ein Formular absenden,
+  sonst der eine Weg, um den es auf der Seite geht („Sortiment ansehen“ auf der Startseite, „Weiter einkaufen“ im
+  leeren Warenkorb, „Zum Newsletter“ bei den Gutscheinen). Weiß darauf **5,76 : 1**. Gedrückt/überfahren `#9C3109` (**7,35 : 1**). Nie als
   Text, nie als Fläche, nie für Symbole.
 - **Tinte** `#17191C`: Text, starke Rahmen (Paketschein, Kopfband, Newsletter-Kasten), Fokusring, Zahl am Warenkorb.
 
