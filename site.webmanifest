@@ -1,14 +1,14 @@
 {
-  "name": "Maios — Kuratierte Technik- & Wohn-Essentials",
+  "name": "Maios",
   "short_name": "Maios",
-  "description": "Handverlesene Technik-, Wohn- und Wellness-Produkte. Kostenloser Versand nach DE & EU.",
+  "description": "Nützliches für Küche, Körperpflege, Technik und Licht. Ab Lager Deutschland, versandkostenfrei nach DE, FR, IT, ES und IE.",
   "lang": "de",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#13100B",
-  "theme_color": "#13100B",
+  "background_color": "#F3F1EA",
+  "theme_color": "#F3F1EA",
   "icons": [
     {
       "src": "/images/icon-192.png",
