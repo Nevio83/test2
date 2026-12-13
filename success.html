@@ -2,131 +2,140 @@
 <html lang="de">
 <head>
   <script src="konsole-daempfer.js"></script>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bestellung erfolgreich - Maios</title>
-    <meta name="robots" content="noindex, follow">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="/schriften/bootstrap-icons/bootstrap-icons.min.css">
-    <link href="styles.css" rel="stylesheet">
-    <link href="success.css" rel="stylesheet">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bestellung erfolgreich - Maios</title>
+  <meta name="robots" content="noindex, follow">
+  <link rel="stylesheet" href="/schriften/schriften.css">
+  <link rel="stylesheet" href="/schriften/bootstrap-icons/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/marke.css">
+  <link rel="stylesheet" href="/success.css">
+  <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
   <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/images/icon-192.png">
   <link rel="apple-touch-icon" href="/images/logo.png">
-  <meta name="theme-color" content="#13100B">
+  <meta name="theme-color" content="#F3F1EA">
   <link rel="manifest" href="/site.webmanifest">
 </head>
-<body class="success-page">
-    <div class="success-container">
-        <div class="success-card">
-            <div class="success-check">
-                <svg class="checkmark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 52">
-                    <circle class="checkmark-circle" cx="26" cy="26" r="25" fill="none"/>
-                    <path class="checkmark-check" fill="none" d="M14.1 27.2l7.1 7.2 16.7-16.8"/>
-                </svg>
-            </div>
-            <h1 class="success-title">Vielen Dank für Ihre Bestellung!</h1>
-            <p class="success-message">Wir haben Ihre Zahlung erhalten und senden Ihnen in Kürze eine Bestätigung per E-Mail.</p>
-            <div class="order-info">
-                <div class="order-detail">
-                    <i class="bi bi-box-seam"></i>
-                    <span>Ihre Bestellung wird bearbeitet</span>
-                </div>
-                <div class="order-detail">
-                    <i class="bi bi-envelope"></i>
-                    <span>Bestätigung wird gesendet</span>
-                </div>
-                <div class="order-detail" id="order-number-display" style="display: none;">
-                    <i class="bi bi-receipt"></i>
-                    <span>Bestellnummer: <strong id="order-number"></strong></span>
-                </div>
-                <div class="order-detail" id="receipt-number-display" style="display: none;">
-                    <i class="bi bi-file-earmark-text"></i>
-                    <span>Kassenbon-Nr: <strong id="receipt-number"></strong></span>
-                </div>
-            </div>
-            <div class="success-actions">
-                <a href="index.html" class="btn btn-primary btn-lg">
-                    <i class="bi bi-house-door me-2"></i>Zurück zum Shop
-                </a>
-            </div>
-        </div>
+<body>
+  <a class="m-sprung" href="#inhalt">Zum Inhalt springen</a>
+  <p class="m-hinweis">Ab Lager Deutschland · <span class="m-zeitraum">3–8 Werktage</span><span class="m-hinweis-breit"> · versandkostenfrei</span></p>
+  <div class="m-kopf-band">
+  <header class="m-kopf">
+    <a class="m-marke" href="/index.html" aria-label="Maios, zur Startseite"><svg viewBox="0 0 258 70" width="111" height="30" aria-hidden="true" focusable="false"><rect x="1.5" y="1.5" width="255" height="67" rx="3" fill="none" stroke="currentColor" stroke-width="3"/><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="square" stroke-linejoin="miter"><path transform="translate(18 0)" d="M3 60V10l20 32l20-32v50"/><path transform="translate(73 0)" d="M3 60l20-50l20 50M10 43h26"/><path transform="translate(128 0)" d="M3 10v50"/><path transform="translate(143 0)" d="M45 35a21 25 0 1 1-42 0a21 25 0 1 1 42 0"/><path transform="translate(200 0)" d="M37 19c-3-6-10-9-17-9c-9 0-15 5-15 12c0 14 32 10 32 25c0 8-7 13-17 13c-8 0-14-3-17-9"/></g></svg></a>
+    <nav class="m-nav m-nav-kurz" aria-label="Hauptnavigation">
+      <a href="/index.html#sortiment">Sortiment</a>
+      <a href="/index.html#deal">Tipp des Tages</a>
+      <a href="/index.html#ablauf">So liefern wir</a>
+      <a href="/index.html#fragen">Häufige Fragen</a>
+    </nav>
+    <div class="m-kopf-knoepfe">
+      <a class="m-symbol" href="/wishlist.html" aria-label="Wunschliste"><i class="bi bi-heart" aria-hidden="true"></i></a>
+      <a class="m-symbol" href="/cart.html"><i class="bi bi-bag" aria-hidden="true"></i><span class="m-nur-vorlesen">Warenkorb</span><span class="m-zahl pp-cart-badge" data-korb-zahl hidden></span></a>
     </div>
-    <script>
-        // Zeige Bestellinformationen an, falls vorhanden
-        document.addEventListener('DOMContentLoaded', function() {
-            // Prüfe ob wir von Stripe Checkout kommen
-            const urlParams = new URLSearchParams(window.location.search);
-            const sessionId = urlParams.get('session_id');
-            
-            if (sessionId) {
-                console.log('✅ Stripe Checkout erfolgreich, Session ID:', sessionId);
-            }
-            
-            // Lösche Warenkorb und Gutschein nach erfolgreicher Bestellung
-            // (egal ob von Stripe oder direkter Aufruf)
-            
-            // ZUERST: Hole den angewendeten Gutschein-Code
-            const appliedCode = localStorage.getItem('appliedVoucher');
-            
-            // Lösche Warenkorb
-            localStorage.removeItem('cart');
-            
-            // Entferne den verwendeten Gutschein aus der Gutschein-Liste
-            if (appliedCode) {
-                const myVouchers = JSON.parse(localStorage.getItem('myVouchers') || '[]');
-                // Entferne EINEN Gutschein mit diesem Code
-                const voucherIndex = myVouchers.findIndex(id => {
-                    // Finde den Gutschein-Code basierend auf ID
-                    const vouchers = [
-                        { id: 1, code: 'SAVE10' },
-                        { id: 2, code: 'SAVE15' },
-                        { id: 3, code: 'SAVE20' },
-                        { id: 4, code: 'FREESHIP' }
-                    ];
-                    const voucher = vouchers.find(v => v.id === id);
-                    return voucher && voucher.code === appliedCode;
-                });
-                
-                if (voucherIndex !== -1) {
-                    myVouchers.splice(voucherIndex, 1);
-                    localStorage.setItem('myVouchers', JSON.stringify(myVouchers));
-                    console.log('🗑️ Verwendeter Gutschein aus Liste entfernt');
-                }
-            }
-            
-            localStorage.removeItem('appliedVoucher');
-            console.log('✅ Warenkorb und Gutschein gelöscht');
-            
-            const orderId = localStorage.getItem('lastOrderId');
-            const receiptNumber = localStorage.getItem('lastReceiptNumber');
-            
-            if (orderId) {
-                const orderDisplay = document.getElementById('order-number-display');
-                const orderNumberSpan = document.getElementById('order-number');
-                if (orderDisplay && orderNumberSpan) {
-                    orderNumberSpan.textContent = orderId;
-                    orderDisplay.style.display = 'flex';
-                }
-                
-                // Lösche nach Anzeige
-                localStorage.removeItem('lastOrderId');
-            }
-            
-            if (receiptNumber) {
-                const receiptDisplay = document.getElementById('receipt-number-display');
-                const receiptNumberSpan = document.getElementById('receipt-number');
-                if (receiptDisplay && receiptNumberSpan) {
-                    receiptNumberSpan.textContent = receiptNumber;
-                    receiptDisplay.style.display = 'flex';
-                }
-                
-                // Lösche nach Anzeige
-                localStorage.removeItem('lastReceiptNumber');
-            }
-        });
-    </script>
-    <script src="widerruf-button.js?v=1.0" defer></script>
-    <script src="seiten-zusatz.js?v=1.0" defer></script>
+  </header>
+  </div>
+
+  <main class="m-seite" id="inhalt">
+    <h1 class="m-seitentitel">Danke für deine Bestellung</h1>
+    <div class="fertig">
+      <p class="fertig-ok"><i class="bi bi-check-lg" aria-hidden="true"></i>Wir haben deine Zahlung erhalten.</p>
+      <dl class="fertig-nummern">
+        <div id="order-number-display" hidden><dt>Bestellnummer</dt><dd id="order-number"></dd></div>
+        <div id="receipt-number-display" hidden><dt>Kassenbon-Nr.</dt><dd id="receipt-number"></dd></div>
+      </dl>
+      <div class="fertig-weiter">
+        <h2>So geht es weiter</h2>
+        <ol>
+          <li>In Kürze kommt eine Bestätigung per <span class="m-zeitraum">E-Mail</span>.</li>
+          <li>Deine Bestellung wird bearbeitet und verschickt.</li>
+          <li>Sobald sie unterwegs ist, bekommst du eine <span class="m-zeitraum">E-Mail</span> mit dem Link zur Sendungsverfolgung.</li>
+        </ol>
+        <a href="/index.html" class="m-knopf m-knopf-rand">Zurück zum Shop</a>
+      </div>
+    </div>
+  </main>
+
+  <footer class="m-fuss">
+    <div class="m-fuss-innen">
+      <div class="m-fuss-marke">
+        <svg viewBox="0 0 258 70" width="111" height="30" aria-hidden="true" focusable="false"><rect x="1.5" y="1.5" width="255" height="67" rx="3" fill="none" stroke="currentColor" stroke-width="3"/><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="square" stroke-linejoin="miter"><path transform="translate(18 0)" d="M3 60V10l20 32l20-32v50"/><path transform="translate(73 0)" d="M3 60l20-50l20 50M10 43h26"/><path transform="translate(128 0)" d="M3 10v50"/><path transform="translate(143 0)" d="M45 35a21 25 0 1 1-42 0a21 25 0 1 1 42 0"/><path transform="translate(200 0)" d="M37 19c-3-6-10-9-17-9c-9 0-15 5-15 12c0 14 32 10 32 25c0 8-7 13-17 13c-8 0-14-3-17-9"/></g></svg>
+        <p>Maios verschickt aus einem Lager in Deutschland nach Deutschland, Frankreich, Italien, Spanien und Irland. Versandkostenfrei, bezahlt wird mit Karte oder Klarna.</p>
+        <a class="m-fuss-tiktok" href="https://www.tiktok.com/@maiosshop"><i class="bi bi-tiktok" aria-hidden="true"></i> Maios auf TikTok</a>
+      </div>
+      <div class="m-fuss-spalten">
+        <nav aria-labelledby="fuss-1">
+          <h2 id="fuss-1">Shop</h2>
+          <ul>
+            <li><a href="/infos/angebote.html">Angebote</a></li>
+            <li><a href="/infos/neue-produkte.html">Neue Produkte</a></li>
+            <li><a href="/infos/kategorien.html">Kategorien</a></li>
+            <li><a href="/gutscheine.html">Gutscheine</a></li>
+          </ul>
+        </nav>
+        <nav aria-labelledby="fuss-2">
+          <h2 id="fuss-2">Hilfe</h2>
+          <ul>
+            <li><a href="/tracking.html">Bestellung verfolgen</a></li>
+            <li><a href="/infos/kontakt.html">Kontakt</a></li>
+            <li><a href="/infos/versand.html">Versand</a></li>
+            <li><a href="/infos/retouren.html">Retouren</a></li>
+            <li><a href="/infos/mitteilungen.html">Mitteilungen</a></li>
+          </ul>
+        </nav>
+        <nav aria-labelledby="fuss-3">
+          <h2 id="fuss-3">Rechtliches</h2>
+          <ul>
+            <li><a href="/infos/impressum.html">Impressum</a></li>
+            <li><a href="/infos/agb.html">AGB</a></li>
+            <li><a href="/infos/widerruf.html">Widerruf</a></li>
+            <li><a href="/infos/datenschutz.html">Datenschutz</a></li>
+            <li><a href="/infos/cookies.html">Cookies</a></li>
+          </ul>
+        </nav>
+      </div>
+    </div>
+    <p class="m-fuss-zeile"><span>© 2026 Maios</span><span>Kleinunternehmer gemäß § 19 UStG</span><span>Visa · Mastercard · Klarna</span></p>
+  </footer>
+
+  <script>
+    // Läuft sofort und nicht erst nach dem Laden: sonst zeigt der Kopf noch die alte Zahl am Warenkorb
+    const sessionId = new URLSearchParams(window.location.search).get('session_id');
+    if (sessionId) {
+      console.log('✅ Stripe Checkout erfolgreich, Session ID:', sessionId);
+    }
+
+    // Lösche Warenkorb und Gutschein nach erfolgreicher Bestellung
+    // (egal ob von Stripe oder direkter Aufruf)
+    const appliedCode = localStorage.getItem('appliedVoucher');
+    localStorage.removeItem('cart');
+
+    // Entferne EINEN Gutschein mit diesem Code aus der Gutschein-Liste
+    if (appliedCode) {
+      const myVouchers = JSON.parse(localStorage.getItem('myVouchers') || '[]');
+      const vouchers = { 1: 'SAVE10', 2: 'SAVE15', 3: 'SAVE20', 4: 'FREESHIP' };
+      const voucherIndex = myVouchers.findIndex(id => vouchers[id] === appliedCode);
+      if (voucherIndex !== -1) {
+        myVouchers.splice(voucherIndex, 1);
+        localStorage.setItem('myVouchers', JSON.stringify(myVouchers));
+        console.log('🗑️ Verwendeter Gutschein aus Liste entfernt');
+      }
+    }
+    localStorage.removeItem('appliedVoucher');
+    console.log('✅ Warenkorb und Gutschein gelöscht');
+
+    // Nummern anzeigen, falls vorhanden, und danach löschen
+    function zeigeNummer(schluessel, id) {
+      const nummer = localStorage.getItem(schluessel);
+      if (!nummer) return;
+      document.getElementById(id).textContent = nummer;
+      document.getElementById(`${id}-display`).hidden = false;
+      localStorage.removeItem(schluessel);
+    }
+    zeigeNummer('lastOrderId', 'order-number');
+    zeigeNummer('lastReceiptNumber', 'receipt-number');
+  </script>
+  <script src="widerruf-button.js?v=1.0" defer></script>
+  <script src="seiten-zusatz.js?v=1.0" defer></script>
 </body>
 </html>

@@ -710,58 +710,21 @@ window.updateCartCounter = function () {
 
 
 
-// Make showAlert globally available with enhanced animations
-window.showAlert = function (
-  message,
-  redirectTo = "cart.html",
-  preventDropdownClose = false,
-) {
-  // Korrigiere den Pfad für Produktseiten
-  const isProductPage = window.location.pathname.includes("/produkte/");
-  if (isProductPage && !redirectTo.startsWith("../")) {
-    redirectTo = "../" + redirectTo;
-  }
-  // Remove any existing notifications immediately
-  const existingAlerts = document.querySelectorAll(
-    ".alert.alert-success.position-fixed",
-  );
-  existingAlerts.forEach((existingAlert) => {
-    existingAlert.remove();
-  });
+// Kurzer Hinweis im Look der Marke (.m-toast in marke.css), ein Klick führt zur passenden Seite
+window.showAlert = function (message, redirectTo = "cart.html") {
+  document.querySelectorAll(".app-hinweis").forEach((alt) => alt.remove());
 
-  const alert = document.createElement("div");
-  alert.className =
-    "alert alert-success position-fixed end-0 m-4 shadow-lg notification-slide-in";
-  alert.style.zIndex = "20000";
-  alert.style.fontSize = "1rem";
-  alert.style.minWidth = "160px";
-  alert.style.maxWidth = "320px";
-  alert.style.padding = "0.75rem 2rem";
-  alert.style.textAlign = "center";
-  alert.style.borderRadius = "2rem";
-  alert.style.boxShadow = "0 8px 32px rgba(0,0,0,.04)";
-  alert.style.background = "linear-gradient(90deg, #4f8cff 0%, #38c6ff 100%)";
-  alert.style.color = "#fff";
-  alert.style.fontWeight = "500";
-  alert.style.letterSpacing = "0.02em";
-  alert.style.pointerEvents = "auto";
-  alert.style.position = "fixed";
-  alert.style.right = "2.5rem";
-  alert.style.top = "calc(56px + 1.2rem)";
-  alert.style.cursor = "pointer";
-  alert.textContent = message;
-  alert.addEventListener("click", () => {
-    window.location.href = redirectTo;
+  const hinweis = document.createElement("div");
+  hinweis.className = "m-toast show app-hinweis";
+  hinweis.setAttribute("role", "status");
+  hinweis.style.pointerEvents = "auto";
+  hinweis.style.cursor = "pointer";
+  hinweis.textContent = message;
+  hinweis.addEventListener("click", () => {
+    window.location.href = "/" + redirectTo;
   });
-  document.body.appendChild(alert);
-
-  setTimeout(() => {
-    if (document.body.contains(alert)) {
-      alert.classList.remove("notification-slide-in");
-      alert.classList.add("notification-slide-out");
-      setTimeout(() => alert.remove(), 400);
-    }
-  }, 3000);
+  document.body.appendChild(hinweis);
+  setTimeout(() => hinweis.remove(), 3000);
 };
 
 // changeQuantity function

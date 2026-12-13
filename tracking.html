@@ -1,339 +1,240 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bestellverfolgung - Smart Home Shop</title>
-    <meta name="robots" content="noindex, follow">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="/schriften/bootstrap-icons/bootstrap-icons.min.css">
-    <style>
-        body {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
-        
-        .tracking-container {
-            max-width: 800px;
-            margin: 50px auto;
-            padding: 20px;
-        }
-        
-        .tracking-card {
-            background: white;
-            border-radius: 15px;
-            padding: 30px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
-        }
-        
-        .tracking-header {
-            text-align: center;
-            margin-bottom: 30px;
-        }
-        
-        .tracking-header h1 {
-            color: #667eea;
-            font-weight: bold;
-        }
-        
-        .tracking-form {
-            background: #f8f9fa;
-            padding: 20px;
-            border-radius: 10px;
-            margin-bottom: 30px;
-        }
-        
-        .tracking-timeline {
-            position: relative;
-            padding: 20px 0;
-        }
-        
-        .timeline-item {
-            position: relative;
-            padding-left: 40px;
-            margin-bottom: 20px;
-        }
-        
-        .timeline-item::before {
-            content: '';
-            position: absolute;
-            left: 15px;
-            top: 30px;
-            height: calc(100% + 20px);
-            width: 2px;
-            background: #dee2e6;
-        }
-        
-        .timeline-item:last-child::before {
-            display: none;
-        }
-        
-        .timeline-dot {
-            position: absolute;
-            left: 10px;
-            top: 5px;
-            width: 12px;
-            height: 12px;
-            border-radius: 50%;
-            background: #dee2e6;
-            border: 2px solid white;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-        }
-        
-        .timeline-item.completed .timeline-dot {
-            background: #28a745;
-        }
-        
-        .timeline-item.active .timeline-dot {
-            background: #007bff;
-            animation: pulse 2s infinite;
-        }
-        
-        @keyframes pulse {
-            0% { box-shadow: 0 0 0 0 rgba(0, 123, 255, 0.7); }
-            70% { box-shadow: 0 0 0 10px rgba(0, 123, 255, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(0, 123, 255, 0); }
-        }
-        
-        .timeline-content {
-            background: white;
-            padding: 15px;
-            border-radius: 8px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-        }
-        
-        .timeline-item.completed .timeline-content {
-            background: #f0f8f0;
-        }
-        
-        .timeline-item.active .timeline-content {
-            background: #e7f3ff;
-            border: 1px solid #007bff;
-        }
-        
-        .order-info {
-            background: #f8f9fa;
-            padding: 20px;
-            border-radius: 10px;
-            margin-bottom: 30px;
-        }
-        
-        .info-row {
-            display: flex;
-            justify-content: space-between;
-            padding: 10px 0;
-            border-bottom: 1px solid #dee2e6;
-        }
-        
-        .info-row:last-child {
-            border-bottom: none;
-        }
-        
-        .status-badge {
-            padding: 5px 15px;
-            border-radius: 20px;
-            font-size: 14px;
-            font-weight: 500;
-        }
-        
-        .status-pending { background: #fff3cd; color: #856404; }
-        .status-processing { background: #cce5ff; color: #004085; }
-        .status-shipped { background: #d1ecf1; color: #0c5460; }
-        .status-delivered { background: #d4edda; color: #155724; }
-        
-        .no-order {
-            text-align: center;
-            padding: 40px;
-        }
-        
-        .no-order i {
-            font-size: 64px;
-            color: #dee2e6;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bestellung verfolgen - Maios</title>
+  <meta name="robots" content="noindex, follow">
+  <link rel="stylesheet" href="/schriften/schriften.css">
+  <link rel="stylesheet" href="/schriften/bootstrap-icons/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/marke.css">
+  <style>
+    /* Werte und Bausteine kommen aus marke.css */
+    .sv { display: grid; gap: 24px; max-width: 720px; }
+    .sv-kasten { border: 1px solid var(--m-rand); border-radius: var(--m-radius); background: var(--m-flaeche); }
+    .sv-form { display: grid; gap: 16px; padding: 16px; border: 1.5px solid var(--m-text); }
+    .sv > p, .sv-form > p { margin: 0; }
+    .sv-form > p { color: var(--m-text2); font-size: 14px; }
+    .m-feld-fehler:empty { margin: 0; }
+    .sv h2 { margin: 0; padding: 16px; border-bottom: 1px solid var(--m-rand); font-size: 18px; font-weight: 500; line-height: 1.3; }
+    .sv dl { margin: 0; padding: 4px 16px; }
+    .sv dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; padding: 10px 0; }
+    .sv dl > div + div { border-top: 1px solid var(--m-rand); }
+    .sv dt { color: var(--m-text2); overflow-wrap: anywhere; }
+    .sv dd { margin: 0; font-weight: 500; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .verlauf { margin: 0; padding: 16px; list-style: none; }
+    .verlauf li { position: relative; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 0 12px; padding-bottom: 24px; }
+    .verlauf li:last-child { padding-bottom: 0; }
+    .verlauf li:not(:last-child)::before { content: ""; position: absolute; top: 28px; bottom: 0; left: 13px; border-left: 1.5px dashed var(--m-text3); }
+    .verlauf-punkt { display: grid; place-items: center; width: 28px; height: 28px; border: 1.5px solid var(--m-text3); border-radius: 50%; }
+    .verlauf .erledigt .verlauf-punkt { border-color: var(--m-text); background: var(--m-text); color: var(--m-grund); }
+    .verlauf h3 { margin: 2px 0; font-size: 16px; font-weight: 500; line-height: 1.5; }
+    .verlauf p { margin: 0; color: var(--m-text2); overflow-wrap: anywhere; }
+    @media (min-width: 560px) { .sv-form .m-knopf { justify-self: start; } }
+  </style>
+  <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
   <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/images/icon-192.png">
   <link rel="apple-touch-icon" href="/images/logo.png">
-  <meta name="theme-color" content="#13100B">
+  <meta name="theme-color" content="#F3F1EA">
   <link rel="manifest" href="/site.webmanifest">
 </head>
 <body>
-    <div class="tracking-container">
-        <div class="tracking-card">
-            <div class="tracking-header">
-                <h1><i class="bi bi-truck"></i> Bestellverfolgung</h1>
-                <p class="text-muted">Verfolgen Sie den Status Ihrer Bestellung</p>
-            </div>
-
-            <!-- Suchformular -->
-            <div class="tracking-form">
-                <div class="row g-3">
-                    <div class="col-md-6">
-                        <input type="text" class="form-control" id="order-input"
-                               aria-label="Bestellnummer"
-                               placeholder="Bestellnummer (z.B. ORD-…)">
-                    </div>
-                    <div class="col-md-6">
-                        <input type="email" class="form-control" id="email-input"
-                               aria-label="E-Mail-Adresse der Bestellung"
-                               autocomplete="email"
-                               placeholder="E-Mail-Adresse der Bestellung">
-                    </div>
-                    <div class="col-12">
-                        <button class="btn btn-primary w-100" onclick="trackOrder()">
-                            <i class="bi bi-search"></i> Bestellung anzeigen
-                        </button>
-                    </div>
-                </div>
-                <p class="text-muted small mt-2 mb-0"><i class="bi bi-shield-lock"></i> Aus Datenschutzgründen brauchen wir beides — Bestellnummer und die zugehörige E-Mail.</p>
-            </div>
-
-            <!-- Tracking-Ergebnis -->
-            <div id="tracking-result" style="display: none;">
-                <!-- Bestellinfo -->
-                <div class="order-info" id="order-info">
-                    <!-- Wird dynamisch gefüllt -->
-                </div>
-
-                <!-- Timeline -->
-                <h5 class="mb-3"><i class="bi bi-clock-history"></i> Sendungsverlauf</h5>
-                <div class="tracking-timeline" id="tracking-timeline">
-                    <!-- Wird dynamisch gefüllt -->
-                </div>
-
-                <!-- Aktionen -->
-                <div class="text-center mt-4">
-                    <button class="btn btn-outline-secondary" onclick="contactSupport()">
-                        <i class="bi bi-headset"></i> Support kontaktieren
-                    </button>
-                </div>
-            </div>
-
-            <!-- Keine Bestellung gefunden -->
-            <div id="no-order" class="no-order" style="display: none;">
-                <i class="bi bi-inbox"></i>
-                <h4 class="mt-3">Keine Bestellung gefunden</h4>
-                <p class="text-muted">Bitte überprüfen Sie Ihre Eingabe und versuchen Sie es erneut.</p>
-            </div>
-        </div>
-
-        <!-- Zurück zum Shop -->
-        <div class="text-center mt-4">
-            <a href="index.html" class="btn btn-light">
-                <i class="bi bi-arrow-left"></i> Zurück zum Shop
-            </a>
-        </div>
+  <a class="m-sprung" href="#inhalt">Zum Inhalt springen</a>
+  <p class="m-hinweis">Ab Lager Deutschland · <span class="m-zeitraum">3–8 Werktage</span><span class="m-hinweis-breit"> · versandkostenfrei</span></p>
+  <div class="m-kopf-band">
+  <header class="m-kopf">
+    <a class="m-marke" href="/index.html" aria-label="Maios, zur Startseite"><svg viewBox="0 0 258 70" width="111" height="30" aria-hidden="true" focusable="false"><rect x="1.5" y="1.5" width="255" height="67" rx="3" fill="none" stroke="currentColor" stroke-width="3"/><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="square" stroke-linejoin="miter"><path transform="translate(18 0)" d="M3 60V10l20 32l20-32v50"/><path transform="translate(73 0)" d="M3 60l20-50l20 50M10 43h26"/><path transform="translate(128 0)" d="M3 10v50"/><path transform="translate(143 0)" d="M45 35a21 25 0 1 1-42 0a21 25 0 1 1 42 0"/><path transform="translate(200 0)" d="M37 19c-3-6-10-9-17-9c-9 0-15 5-15 12c0 14 32 10 32 25c0 8-7 13-17 13c-8 0-14-3-17-9"/></g></svg></a>
+    <nav class="m-nav m-nav-kurz" aria-label="Hauptnavigation">
+      <a href="/index.html#sortiment">Sortiment</a>
+      <a href="/index.html#deal">Tipp des Tages</a>
+      <a href="/index.html#ablauf">So liefern wir</a>
+      <a href="/index.html#fragen">Häufige Fragen</a>
+    </nav>
+    <div class="m-kopf-knoepfe">
+      <a class="m-symbol" href="/wishlist.html" aria-label="Wunschliste"><i class="bi bi-heart" aria-hidden="true"></i></a>
+      <a class="m-symbol" href="/cart.html"><i class="bi bi-bag" aria-hidden="true"></i><span class="m-nur-vorlesen">Warenkorb</span><span class="m-zahl pp-cart-badge" data-korb-zahl hidden></span></a>
     </div>
+  </header>
+  </div>
 
-    <script>
-        // Bestellnummer aus URL vorbefüllen (?order=…); E-Mail muss der Kunde ergänzen.
-        window.addEventListener('DOMContentLoaded', () => {
-            const orderId = new URLSearchParams(window.location.search).get('order');
-            if (orderId) document.getElementById('order-input').value = orderId;
+  <main class="m-seite" id="inhalt">
+    <h1 class="m-seitentitel">Bestellung verfolgen</h1>
+    <div class="sv">
+      <form class="sv-kasten sv-form" novalidate onsubmit="trackOrder(); return false">
+        <div>
+          <label class="m-label" for="order-input">Bestellnummer</label>
+          <input type="text" class="m-feld" id="order-input" autocomplete="off" spellcheck="false" placeholder="ORD-…" aria-describedby="order-fehler">
+          <p class="m-feld-fehler" id="order-fehler"></p>
+        </div>
+        <div>
+          <label class="m-label" for="email-input">E-Mail-Adresse der Bestellung</label>
+          <input type="email" class="m-feld" id="email-input" autocomplete="email" spellcheck="false" placeholder="name@beispiel.de" aria-describedby="email-fehler">
+          <p class="m-feld-fehler" id="email-fehler"></p>
+        </div>
+        <p>Aus Datenschutzgründen brauchen wir beides: die Bestellnummer und die zugehörige E-Mail-Adresse.</p>
+        <button type="submit" class="m-knopf m-knopf-kauf" id="sv-knopf">Bestellung anzeigen</button>
+      </form>
+
+      <div id="sv-meldung" role="alert"></div>
+
+      <section id="tracking-result" aria-label="Bestellung" tabindex="-1" hidden>
+        <div class="sv">
+          <div class="sv-kasten"><h2>Deine Bestellung</h2><dl id="order-info"></dl></div>
+          <div class="sv-kasten"><h2>Sendungsverlauf</h2><ol class="verlauf" id="tracking-timeline"></ol></div>
+          <p><a class="m-knopf m-knopf-rand" href="/infos/kontakt.html">Frage zur Bestellung? Schreib uns</a></p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="m-fuss">
+    <div class="m-fuss-innen">
+      <div class="m-fuss-marke">
+        <svg viewBox="0 0 258 70" width="111" height="30" aria-hidden="true" focusable="false"><rect x="1.5" y="1.5" width="255" height="67" rx="3" fill="none" stroke="currentColor" stroke-width="3"/><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="square" stroke-linejoin="miter"><path transform="translate(18 0)" d="M3 60V10l20 32l20-32v50"/><path transform="translate(73 0)" d="M3 60l20-50l20 50M10 43h26"/><path transform="translate(128 0)" d="M3 10v50"/><path transform="translate(143 0)" d="M45 35a21 25 0 1 1-42 0a21 25 0 1 1 42 0"/><path transform="translate(200 0)" d="M37 19c-3-6-10-9-17-9c-9 0-15 5-15 12c0 14 32 10 32 25c0 8-7 13-17 13c-8 0-14-3-17-9"/></g></svg>
+        <p>Maios verschickt aus einem Lager in Deutschland nach Deutschland, Frankreich, Italien, Spanien und Irland. Versandkostenfrei, bezahlt wird mit Karte oder Klarna.</p>
+        <a class="m-fuss-tiktok" href="https://www.tiktok.com/@maiosshop"><i class="bi bi-tiktok" aria-hidden="true"></i> Maios auf TikTok</a>
+      </div>
+      <div class="m-fuss-spalten">
+        <nav aria-labelledby="fuss-1">
+          <h2 id="fuss-1">Shop</h2>
+          <ul>
+            <li><a href="/infos/angebote.html">Angebote</a></li>
+            <li><a href="/infos/neue-produkte.html">Neue Produkte</a></li>
+            <li><a href="/infos/kategorien.html">Kategorien</a></li>
+            <li><a href="/gutscheine.html">Gutscheine</a></li>
+          </ul>
+        </nav>
+        <nav aria-labelledby="fuss-2">
+          <h2 id="fuss-2">Hilfe</h2>
+          <ul>
+            <li><a href="/tracking.html">Bestellung verfolgen</a></li>
+            <li><a href="/infos/kontakt.html">Kontakt</a></li>
+            <li><a href="/infos/versand.html">Versand</a></li>
+            <li><a href="/infos/retouren.html">Retouren</a></li>
+            <li><a href="/infos/mitteilungen.html">Mitteilungen</a></li>
+          </ul>
+        </nav>
+        <nav aria-labelledby="fuss-3">
+          <h2 id="fuss-3">Rechtliches</h2>
+          <ul>
+            <li><a href="/infos/impressum.html">Impressum</a></li>
+            <li><a href="/infos/agb.html">AGB</a></li>
+            <li><a href="/infos/widerruf.html">Widerruf</a></li>
+            <li><a href="/infos/datenschutz.html">Datenschutz</a></li>
+            <li><a href="/infos/cookies.html">Cookies</a></li>
+          </ul>
+        </nav>
+      </div>
+    </div>
+    <p class="m-fuss-zeile"><span>© 2026 Maios</span><span>Kleinunternehmer gemäß § 19 UStG</span><span>Visa · Mastercard · Klarna</span></p>
+  </footer>
+
+  <script>
+    // Bestellnummer aus URL vorbefüllen (?order=…); E-Mail muss der Kunde ergänzen.
+    const orderAusAdresse = new URLSearchParams(window.location.search).get('order');
+    if (orderAusAdresse) document.getElementById('order-input').value = orderAusAdresse;
+
+    const WARNZEICHEN = '<i class="bi bi-exclamation-circle" aria-hidden="true"></i>';
+
+    function esc(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // Satz unter das Feld, leerer Satz nimmt ihn weg
+    function feldFehler(feldId, fehlerId, satz) {
+      document.getElementById(feldId).setAttribute('aria-invalid', satz ? 'true' : 'false');
+      document.getElementById(fehlerId).innerHTML = satz && WARNZEICHEN + satz;
+    }
+    function melde(satz) {
+      document.getElementById('sv-meldung').innerHTML = satz && `<p class="m-meldung m-meldung-fehler" style="margin: 0">${WARNZEICHEN}${satz}</p>`;
+    }
+
+    document.getElementById('order-input').addEventListener('input', () => feldFehler('order-input', 'order-fehler', ''));
+    document.getElementById('email-input').addEventListener('input', () => feldFehler('email-input', 'email-fehler', ''));
+
+    async function trackOrder() {
+      const knopf = document.getElementById('sv-knopf');
+      if (knopf.getAttribute('aria-busy') === 'true') return;
+      const orderId = document.getElementById('order-input').value.trim();
+      const email = document.getElementById('email-input').value.trim();
+      document.getElementById('tracking-result').hidden = true;
+      melde('');
+
+      feldFehler('order-input', 'order-fehler', orderId ? '' : 'Bitte gib die Bestellnummer ein. Sie steht in der Bestätigung per E-Mail.');
+      feldFehler('email-input', 'email-fehler', email ? '' : 'Bitte gib die E-Mail-Adresse ein, mit der du bestellt hast.');
+      if (!orderId || !email) {
+        document.getElementById(orderId ? 'email-input' : 'order-input').focus();
+        return;
+      }
+
+      knopf.setAttribute('aria-busy', 'true');
+      try {
+        const response = await fetch('/api/order-status', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ orderId, email })
         });
+        const data = await response.json();
+        if (response.ok && data.ok) showOrder(data);
+        else if (response.status === 404) melde('Zu dieser Bestellnummer und E-Mail-Adresse gibt es keine Bestellung. Bitte prüfe beide Angaben.');
+        else throw new Error(`Status ${response.status}`);
+      } catch (error) {
+        console.error('Tracking-Fehler:', error);
+        melde('Der Stand konnte gerade nicht geladen werden. Bitte versuche es in einem Moment noch einmal.');
+      }
+      knopf.setAttribute('aria-busy', 'false');
+    }
 
-        function esc(s) {
-            return String(s == null ? '' : s)
-                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-        }
-        function currencySymbol(c) {
-            return c === 'USD' ? '$' : c === 'GBP' ? '£' : c === 'CHF' ? 'CHF ' : '€';
-        }
+    function showOrder(data) {
+      const o = data.order;
+      const zeile = (name, wert) => `<div><dt>${name}</dt><dd>${wert}</dd></div>`;
+      document.getElementById('order-info').innerHTML =
+        zeile('Bestellnummer', esc(o.order_id)) +
+        zeile('Bestellt am', new Date(o.created_at).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' })) +
+        zeile('Status', esc(getStatusText(o.status))) +
+        (o.items || []).map(i => zeile(esc(i.name), `× ${Number(i.quantity)}`)).join('') +
+        zeile('Gesamtbetrag', Number(o.total_amount).toLocaleString('de-DE', { style: 'currency', currency: o.currency || 'EUR' }));
+      document.getElementById('tracking-timeline').innerHTML = buildTimeline(o, data.tracking || []);
+      const ergebnis = document.getElementById('tracking-result');
+      ergebnis.hidden = false;
+      ergebnis.focus();
+    }
 
-        async function trackOrder() {
-            const orderId = document.getElementById('order-input').value.trim();
-            const email = document.getElementById('email-input').value.trim();
-            document.getElementById('tracking-result').style.display = 'none';
-            document.getElementById('no-order').style.display = 'none';
+    function schritt(erledigt, titel, text, zusatz) {
+      return `<li${erledigt ? ' class="erledigt"' : ''}>
+        <span class="verlauf-punkt">${erledigt ? '<i class="bi bi-check-lg" aria-hidden="true"></i>' : ''}</span>
+        <div><h3>${titel}${erledigt ? '' : '<span class="m-nur-vorlesen"> (noch offen)</span>'}</h3><p>${text}</p>${zusatz ? `<p class="m-meta">${zusatz}</p>` : ''}</div>
+      </li>`;
+    }
 
-            if (!orderId || !email) {
-                alert('Bitte Bestellnummer UND die zugehörige E-Mail-Adresse eingeben.');
-                return;
-            }
-            try {
-                const response = await fetch('/api/order-status', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ orderId, email })
-                });
-                const data = await response.json();
-                if (response.ok && data.ok) showOrder(data);
-                else showNoOrder();
-            } catch (error) {
-                console.error('Tracking-Fehler:', error);
-                showNoOrder();
-            }
-        }
+    // Echte Sendungs-Events (order_tracking) bevorzugen; sonst Status-basierte Standard-Schritte.
+    function buildTimeline(order, tracking) {
+      const zeit = (datum) => new Date(datum).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
+      if (tracking.length) {
+        return tracking.map(t => schritt(true, esc(getStatusText(t.status)), esc(t.description || ''),
+          (t.tracking_number ? `${esc(t.carrier || 'Sendung')}: ${esc(t.tracking_number)}<br>` : '') + zeit(t.created_at))).join('');
+      }
+      const steps = [
+        { status: 'pending', title: 'Bestellung eingegangen', description: 'Deine Bestellung ist bei uns angekommen.' },
+        { status: 'processing', title: 'In Bearbeitung', description: 'Deine Bestellung wird vorbereitet.' },
+        { status: 'shipped', title: 'Versendet', description: 'Deine Bestellung ist unterwegs.' },
+        { status: 'delivered', title: 'Zugestellt', description: 'Deine Bestellung ist angekommen.' }
+      ];
+      const idx = steps.findIndex(s => s.status === order.status);
+      return steps.map((s, i) => schritt(i <= idx, s.title, i <= idx ? s.description : '', i === 0 ? zeit(order.created_at) : '')).join('');
+    }
 
-        function showOrder(data) {
-            const o = data.order;
-            const sym = currencySymbol(o.currency);
-            const itemsHtml = (o.items || []).map(i =>
-                `<div class="info-row"><span>${esc(i.name)}</span><span>× ${Number(i.quantity)}</span></div>`
-            ).join('');
-            document.getElementById('order-info').innerHTML = `
-                <div class="info-row"><span><strong>Bestellnummer:</strong></span><span>${esc(o.order_id)}</span></div>
-                <div class="info-row"><span><strong>Bestelldatum:</strong></span><span>${new Date(o.created_at).toLocaleDateString('de-DE', { day: '2-digit', month: 'long', year: 'numeric' })}</span></div>
-                <div class="info-row"><span><strong>Status:</strong></span><span class="status-badge status-${esc(o.status)}">${getStatusText(o.status)}</span></div>
-                <div class="info-row"><span><strong>Gesamtbetrag:</strong></span><span><strong>${sym}${Number(o.total_amount).toFixed(2)}</strong></span></div>
-                ${itemsHtml}
-            `;
-            document.getElementById('tracking-timeline').innerHTML = buildTimeline(o, data.tracking || []);
-            document.getElementById('tracking-result').style.display = 'block';
-        }
-
-        function showNoOrder() {
-            document.getElementById('no-order').style.display = 'block';
-        }
-
-        // Echte Sendungs-Events (order_tracking) bevorzugen; sonst Status-basierte Standard-Schritte.
-        function buildTimeline(order, tracking) {
-            if (tracking && tracking.length) {
-                return tracking.map(t => `
-                    <div class="timeline-item completed">
-                        <div class="timeline-dot"></div>
-                        <div class="timeline-content">
-                            <h6><i class="bi bi-check-circle"></i> ${getStatusText(t.status)}</h6>
-                            <p class="mb-0 text-muted">${esc(t.description || '')}</p>
-                            ${t.tracking_number ? `<small class="text-muted">${esc(t.carrier || 'Sendung')}: ${esc(t.tracking_number)}</small><br>` : ''}
-                            <small class="text-muted">${new Date(t.created_at).toLocaleString('de-DE')}</small>
-                        </div>
-                    </div>
-                `).join('');
-            }
-            const steps = [
-                { status: 'pending', title: 'Bestellung eingegangen', description: 'Ihre Bestellung wurde erfolgreich aufgenommen.', icon: 'bi-cart-check' },
-                { status: 'processing', title: 'In Bearbeitung', description: 'Ihre Bestellung wird vorbereitet.', icon: 'bi-box-seam' },
-                { status: 'shipped', title: 'Versendet', description: 'Ihre Bestellung wurde versendet.', icon: 'bi-truck' },
-                { status: 'delivered', title: 'Zugestellt', description: 'Ihre Bestellung wurde zugestellt.', icon: 'bi-house-check' }
-            ];
-            const idx = steps.findIndex(s => s.status === order.status);
-            return steps.map((step, i) => {
-                let cls = 'timeline-item';
-                if (i <= idx) cls += ' completed';
-                if (i === idx) cls += ' active';
-                return `<div class="${cls}"><div class="timeline-dot"></div><div class="timeline-content">
-                    <h6><i class="bi ${step.icon}"></i> ${step.title}</h6>
-                    <p class="mb-0 text-muted">${step.description}</p>
-                    ${i === 0 ? `<small class="text-muted">${new Date(order.created_at).toLocaleString('de-DE')}</small>` : ''}
-                </div></div>`;
-            }).join('');
-        }
-
-        function getStatusText(status) {
-            const texts = {
-                pending: 'Ausstehend', processing: 'In Bearbeitung', shipped: 'Versendet',
-                delivered: 'Zugestellt', cancelled: 'Storniert', refunded: 'Erstattet'
-            };
-            return texts[status] || status;
-        }
-
-        function contactSupport() {
-            window.location.href = '/infos/kontakt.html';
-        }
-    </script>
-    <script src="widerruf-button.js?v=1.0" defer></script>
-    <script src="seiten-zusatz.js?v=1.0" defer></script>
+    function getStatusText(status) {
+      const texts = {
+        pending: 'Ausstehend', processing: 'In Bearbeitung', shipped: 'Versendet',
+        delivered: 'Zugestellt', cancelled: 'Storniert', refunded: 'Erstattet'
+      };
+      return texts[status] || status;
+    }
+  </script>
+  <script src="widerruf-button.js?v=1.0" defer></script>
+  <script src="seiten-zusatz.js?v=1.0" defer></script>
 </body>
 </html>

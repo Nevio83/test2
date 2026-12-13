@@ -2,7 +2,7 @@
  * seiten-zusatz.js — Brotkrumen (sichtbar + Strukturdaten), Kontakt-Knopf und
  * die Warenkorb-Zahl im Kopf
  *
- * Wird von allen Kundenseiten außer Kasse und 404 eingebunden.
+ * Wird von allen Kundenseiten außer dem Warenkorb eingebunden.
  *  1. Brotkrumen „Start › Seitenname" unter der Kopfleiste, dazu ein
  *     BreadcrumbList-Block für Google. Der Seitenname kommt aus dem <title>
  *     bzw. der Überschrift der Seite — nichts ist eingetippt.

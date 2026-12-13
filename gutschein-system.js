@@ -242,195 +242,49 @@
     }
 
     // ===== WARENKORB-SEITE (cart.html) =====
-    if (window.location.pathname.includes('cart.html')) {
-        console.log('🛒 Warenkorb-Seite erkannt');
-        
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', initCartVouchers);
-        } else {
-            initCartVouchers();
-        }
+    if (window.location.pathname.includes('cart.html') && !JSON.parse(localStorage.getItem('cart') || '[]').length) {
+        // Leerer Warenkorb: ein früher eingelöster Gutschein gilt nicht weiter
+        localStorage.removeItem('appliedVoucher');
     }
 
-    function initCartVouchers() {
-        // Prüfe ob Warenkorb leer ist - wenn ja, lösche Gutschein
-        const cart = JSON.parse(localStorage.getItem('cart') || '[]');
-        if (cart.length === 0) {
-            localStorage.removeItem('appliedVoucher');
-            console.log('🗑️ Warenkorb leer - Gutschein gelöscht');
-        }
-        
-        // Warte länger bis cart.js die Währung gesetzt hat
-        setTimeout(() => {
-            createVoucherSection();
-            checkAppliedVoucher();
-            
-            // Warte nochmal bevor Summary aktualisiert wird
-            setTimeout(() => {
-                updateCartSummary();
-                // Beobachte Warenkorb-Änderungen
-                setTimeout(observeCartChanges, 1000);
-            }, 1000);
-        }, 1500);
-    }
-    
-    // Beobachte Warenkorb-Änderungen für automatische Updates (mit Debounce)
-    function observeCartChanges() {
-        const cartContent = document.getElementById('cartContent');
-        if (!cartContent) return;
-        
-        let updateTimeout;
-        const debouncedUpdate = () => {
-            clearTimeout(updateTimeout);
-            updateTimeout = setTimeout(() => {
-                updateCartSummary();
-            }, 500); // Warte 500ms bevor Update
-        };
-        
-        const observer = new MutationObserver(debouncedUpdate);
-        observer.observe(cartContent, { childList: true, subtree: false }); // Nur direkte Kinder
-        
-        // Auch bei localStorage-Änderungen
-        window.addEventListener('storage', (e) => {
-            if (e.key === 'cart' || e.key === 'appliedVoucher') {
-                debouncedUpdate();
-            }
-        });
-    }
+    // Das Feld bleibt über jedes Neuzeichnen dasselbe Element, mit Eingabe und Meldung
+    let gutscheinFeld = null;
+
+    // cart.js ruft das nach jedem Zeichnen auf: Feld einsetzen, Rabatt sofort einrechnen
+    window.gutscheinEinsetzen = function() {
+        gutscheinFeld = gutscheinFeld || createVoucherSection();
+        document.getElementById('gutscheinPlatz').append(gutscheinFeld);
+        updateCartSummary();
+    };
 
     function createVoucherSection() {
-        // Prüfe ob bereits vorhanden
-        if (document.getElementById('voucherSection')) {
-            console.log('✅ Gutschein-Sektion bereits vorhanden');
-            return;
-        }
-
-        const voucherHTML = `
+        const kasten = document.createElement('div');
+        kasten.id = 'voucherSection';
+        kasten.innerHTML = `
             <style>
-                @media (max-width: 768px) {
-                    #voucherSection {
-                        padding: 15px !important;
-                        margin: 10px 0 !important;
-                        max-width: 100% !important;
-                    }
-                    
-                    #voucherSection h3 {
-                        font-size: 1.1rem !important;
-                    }
-                    
-                    #voucherSection .voucher-input-wrapper {
-                        flex-direction: column !important;
-                        gap: 0 !important;
-                    }
-                    
-                    #voucherSection input {
-                        width: 100% !important;
-                        margin-bottom: 10px !important;
-                        box-sizing: border-box !important;
-                        font-size: 0.95rem !important;
-                    }
-                    
-                    #voucherSection button {
-                        width: 100% !important;
-                        padding: 12px !important;
-                        box-sizing: border-box !important;
-                        font-size: 0.95rem !important;
-                    }
-                }
+                .gutschein-zeile { display: flex; gap: 8px; }
+                .gutschein-zeile .m-feld { min-width: 0; text-transform: uppercase; }
+                .gutschein-aktiv { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+                .gutschein-aktiv p { display: flex; gap: 8px; margin: 0; color: var(--m-ok); font-size: 15px; }
+                .gutschein-aktiv .m-knopf { margin-right: -12px; font-size: 15px; }
             </style>
-            <div id="voucherSection" style="background: white; border-radius: 12px; padding: 20px; margin: 20px auto; max-width: 800px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
-                <h3 style="margin-bottom: 15px; color: #333;">
-                    <i class="bi bi-ticket-perforated" style="color: #667eea;"></i>
-                    Gutschein einlösen
-                </h3>
-                
-                <div class="voucher-input-wrapper" style="display: flex; gap: 10px; margin-bottom: 15px;">
-                    <input 
-                        type="text" 
-                        id="voucherInput"
-                        aria-label="Gutscheincode"
-                        placeholder="Gutscheincode eingeben (z.B. SAVE10)..."
-                        style="flex: 1; padding: 12px; border: 2px solid #e2e8f0; border-radius: 8px; font-size: 1rem;"
-                    >
-                    <button 
-                        id="applyVoucherBtn" 
-                        style="padding: 12px 24px; background: linear-gradient(135deg, #667eea, #764ba2); border: none; border-radius: 8px; color: white; font-weight: 600; cursor: pointer;"
-                    >
-                        Einlösen
-                    </button>
-                </div>
-                
-                <div id="voucherMessage" style="display: none; padding: 10px; border-radius: 8px; margin-top: 10px;"></div>
-                
-                <div id="appliedVoucherDisplay" style="display: none; background: #f0fdf4; border: 2px solid #86efac; border-radius: 8px; padding: 15px; margin-top: 15px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center;">
-                        <div>
-                            <div style="font-weight: 600; color: #16a34a; margin-bottom: 5px;">
-                                <i class="bi bi-check-circle-fill"></i> Gutschein angewendet
-                            </div>
-                            <div id="voucherDetails" style="color: #15803d; font-size: 0.9rem;"></div>
-                        </div>
-                        <button 
-                            id="removeVoucherBtn"
-                            style="background: transparent; border: none; color: #dc2626; cursor: pointer; font-size: 1.2rem;"
-                        >
-                            <i class="bi bi-x-circle"></i>
-                        </button>
-                    </div>
-                </div>
+            <label class="m-label" for="voucherInput">Gutscheincode</label>
+            <div class="gutschein-zeile">
+                <input type="text" id="voucherInput" class="m-feld" autocomplete="off" spellcheck="false" aria-describedby="voucherMessage">
+                <button type="button" id="applyVoucherBtn" class="m-knopf m-knopf-rand">Einlösen</button>
+            </div>
+            <p id="voucherMessage" class="m-feld-fehler" role="alert"></p>
+            <div id="appliedVoucherDisplay" class="gutschein-aktiv" role="status">
+                <p id="voucherDetails"></p>
+                <button type="button" id="removeVoucherBtn" class="m-knopf m-knopf-text">Entfernen<span class="m-nur-vorlesen"> (Gutschein)</span></button>
             </div>
         `;
-
-        // Füge direkt nach page-header ein
-        const pageHeader = document.querySelector('.page-header');
-        if (pageHeader) {
-            pageHeader.insertAdjacentHTML('afterend', voucherHTML);
-            console.log('✅ Gutschein-Sektion nach page-header eingefügt');
-        } else {
-            // Fallback: Füge am Anfang von cartContent ein
-            const cartContent = document.getElementById('cartContent');
-            if (cartContent) {
-                cartContent.insertAdjacentHTML('afterbegin', voucherHTML);
-                console.log('✅ Gutschein-Sektion in cartContent eingefügt');
-            } else {
-                console.error('❌ Konnte Gutschein-Sektion nicht einfügen');
-                return;
-            }
-        }
-
-        // Event Listeners
-        setTimeout(() => {
-            const applyBtn = document.getElementById('applyVoucherBtn');
-            const input = document.getElementById('voucherInput');
-            const removeBtn = document.getElementById('removeVoucherBtn');
-            
-            if (applyBtn) {
-                applyBtn.addEventListener('click', applyCartVoucher);
-                console.log('✅ Apply-Button Event-Listener hinzugefügt');
-            }
-            
-            if (input) {
-                input.addEventListener('keypress', function(e) {
-                    if (e.key === 'Enter') applyCartVoucher();
-                });
-                console.log('✅ Input Event-Listener hinzugefügt');
-            }
-            
-            if (removeBtn) {
-                removeBtn.addEventListener('click', removeCartVoucher);
-                console.log('✅ Remove-Button Event-Listener hinzugefügt');
-            }
-        }, 100);
-    }
-
-    function checkAppliedVoucher() {
-        const appliedCode = localStorage.getItem('appliedVoucher');
-        if (appliedCode) {
-            const voucher = getVoucherByCode(appliedCode);
-            if (voucher) {
-                showAppliedVoucher(voucher);
-            }
-        }
+        kasten.querySelector('#applyVoucherBtn').addEventListener('click', applyCartVoucher);
+        kasten.querySelector('#removeVoucherBtn').addEventListener('click', removeCartVoucher);
+        kasten.querySelector('#voucherInput').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') applyCartVoucher();
+        });
+        return kasten;
     }
 
     function applyCartVoucher() {
@@ -438,14 +292,14 @@
         const code = input.value.trim().toUpperCase();
         
         if (!code) {
-            showVoucherMessage('Bitte gib einen Gutscheincode ein.', 'error');
+            showVoucherMessage('Bitte gib einen Gutscheincode ein.');
             return;
         }
 
         const voucher = getVoucherByCode(code);
         
         if (!voucher) {
-            showVoucherMessage('Ungültiger Gutscheincode.', 'error');
+            showVoucherMessage('Diesen Gutscheincode gibt es nicht.');
             return;
         }
 
@@ -454,7 +308,7 @@
         const hasVoucher = myVouchers.includes(voucher.id);
         
         if (!hasVoucher && !voucher.frei) {
-            showVoucherMessage('Du besitzt diesen Gutschein nicht.', 'error');
+            showVoucherMessage('Du besitzt diesen Gutschein nicht.');
             return;
         }
 
@@ -464,25 +318,18 @@
         const itemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
         if (voucher.minOrder > 0 && subtotal < voucher.minOrder) {
-            showVoucherMessage(
-                `Mindestbestellwert von ${voucher.minOrder}€ nicht erreicht. Aktuell: ${subtotal.toFixed(2)}€`,
-                'error'
-            );
+            showVoucherMessage(`Dieser Gutschein gilt ab ${geld(voucher.minOrder)}. Deine Zwischensumme ist ${geld(subtotal)}.`);
             return;
         }
 
         if (voucher.minItems && itemCount < voucher.minItems) {
-            showVoucherMessage(
-                `Mindestens ${voucher.minItems} Produkte erforderlich. Aktuell: ${itemCount}`,
-                'error'
-            );
+            showVoucherMessage(`Dieser Gutschein gilt ab ${voucher.minItems} Artikeln. In deinem Warenkorb: ${itemCount}.`);
             return;
         }
 
         // Gutschein anwenden
         localStorage.setItem('appliedVoucher', code);
-        showAppliedVoucher(voucher);
-        showVoucherMessage('Gutschein erfolgreich angewendet!', 'success');
+        showVoucherMessage('');
         input.value = '';
         
         // Aktualisiere Zusammenfassung
@@ -493,157 +340,44 @@
 
     function removeCartVoucher() {
         localStorage.removeItem('appliedVoucher');
-        
-        // Einfach die Seite neu laden - das ist am sichersten
-        showVoucherMessage('Gutschein wird entfernt...', 'info');
-        
-        setTimeout(() => {
-            window.location.reload();
-        }, 500);
-        
-        console.log('🗑️ Gutschein entfernt, Seite wird neu geladen');
+        updateCartSummary();
+        // Der Knopf ist jetzt weg, der Fokus soll nicht mit ihm verschwinden
+        document.getElementById('voucherInput').focus();
+        console.log('🗑️ Gutschein entfernt');
     }
 
-    function showAppliedVoucher(voucher) {
-        const display = document.getElementById('appliedVoucherDisplay');
-        const details = document.getElementById('voucherDetails');
-        
-        let discountText = '';
-        let discountIcon = '🎉';
-        
-        if (voucher.type === 'percentage') {
-            discountText = `Spare ${(voucher.discount * 100)}% bei Bestellungen ab ${voucher.minOrder}€`;
-            discountIcon = '💰';
-        } else if (voucher.type === 'shipping') {
-            discountText = 'Kostenloser Versand';
-            discountIcon = '🚚';
-        } else if (voucher.type === 'fixed') {
-            discountText = `${voucher.discount}€ Rabatt`;
-            discountIcon = '💸';
-        }
-        
-        details.innerHTML = `
-            <div style="display: flex; align-items: center; gap: 12px;">
-                <span style="font-size: 24px;">${discountIcon}</span>
-                <div style="flex: 1;">
-                    <div style="font-weight: 600; font-size: 16px; color: #16a34a; margin-bottom: 4px;">
-                        ✓ Gutschein angewendet
-                    </div>
-                    <div style="font-size: 14px; color: #4b5563;">
-                        <strong style="color: #1f2937;">${voucher.code}</strong>: ${discountText}
-                    </div>
-                </div>
-            </div>
-        `;
-        display.style.display = 'block';
-    }
-
-    function showVoucherMessage(message, type) {
-        const messageDiv = document.getElementById('voucherMessage');
-        
-        const icons = {
-            success: '✅',
-            error: '❌',
-            info: 'ℹ️'
-        };
-        
-        const colors = {
-            success: { bg: 'linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%)', border: '#22c55e', text: '#16a34a', shadow: 'rgba(34, 197, 94, 0.2)' },
-            error: { bg: 'linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%)', border: '#ef4444', text: '#dc2626', shadow: 'rgba(239, 68, 68, 0.2)' },
-            info: { bg: 'linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%)', border: '#3b82f6', text: '#2563eb', shadow: 'rgba(59, 130, 246, 0.2)' }
-        };
-        
-        const color = colors[type] || colors.info;
-        const icon = icons[type] || icons.info;
-        
-        messageDiv.style.cssText = `
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            background: ${color.bg};
-            border: 2px solid ${color.border};
-            color: ${color.text};
-            padding: 16px;
-            border-radius: 12px;
-            margin-top: 12px;
-            font-weight: 500;
-            box-shadow: 0 4px 12px ${color.shadow};
-            animation: slideIn 0.3s ease-out;
-        `;
-        
-        messageDiv.innerHTML = `
-            <span style="font-size: 20px;">${icon}</span>
-            <span>${message}</span>
-        `;
-        
-        // Animation hinzufügen
-        if (!document.getElementById('voucherMessageAnimation')) {
-            const style = document.createElement('style');
-            style.id = 'voucherMessageAnimation';
-            style.textContent = `
-                @keyframes slideIn {
-                    from {
-                        opacity: 0;
-                        transform: translateY(-10px);
-                    }
-                    to {
-                        opacity: 1;
-                        transform: translateY(0);
-                    }
-                }
-            `;
-            document.head.appendChild(style);
-        }
-        
-        setTimeout(() => {
-            messageDiv.style.opacity = '0';
-            messageDiv.style.transform = 'translateY(-10px)';
-            messageDiv.style.transition = 'all 0.3s ease-out';
-            setTimeout(() => {
-                messageDiv.style.display = 'none';
-                messageDiv.style.opacity = '1';
-                messageDiv.style.transform = 'translateY(0)';
-            }, 300);
-        }, 3000);
+    function showVoucherMessage(message) {
+        document.getElementById('voucherInput').setAttribute('aria-invalid', message ? 'true' : 'false');
+        document.getElementById('voucherMessage').innerHTML = message && '<i class="bi bi-exclamation-circle" aria-hidden="true"></i>' + message;
     }
 
     // ===== WARENKORB-ZUSAMMENFASSUNG MIT RABATT =====
     function updateCartSummary() {
         const cart = JSON.parse(localStorage.getItem('cart') || '[]');
         const appliedCode = localStorage.getItem('appliedVoucher');
-        
-        // Hole aktuelle Währung und Land aus cart.js
-        const currentCurrency = window.currentCurrency || { code: 'EUR', symbol: '€', factor: 1 };
-        const currentCountry = localStorage.getItem('selectedCountry') || 'DE';
+        const voucher = appliedCode && getVoucherByCode(appliedCode);
         
         // Berechne Zwischensumme MIT Währungsumrechnung
         const subtotal = cart.reduce((sum, item) => {
             // Konvertiere jeden Preis in die Zielwährung
-            const priceInCurrency = window.convertPrice ? window.convertPrice(item.price, currentCurrency.code) : item.price;
+            const priceInCurrency = convertPrice(item.price, currentCurrency.code);
             return sum + (priceInCurrency * item.quantity);
         }, 0);
-        const itemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
         
         let discount = 0;
-        // Hole Versandkosten basierend auf Land
-        let shippingCost = window.getShippingCost ? window.getShippingCost(currentCountry) : 0;
-        // Konvertiere Versandkosten in aktuelle Währung
-        shippingCost = window.convertPrice ? window.convertPrice(shippingCost, currentCurrency.code) : shippingCost;
+        // Versandkosten des gewählten Landes, umgerechnet (Land und Währung hält cart.js)
+        let shippingCost = convertPrice(getShippingCost(currentCountry), currentCurrency.code);
         let discountInfo = '';
         
         // Gutschein anwenden - NACH der Währungsumrechnung!
-        if (appliedCode) {
-            const voucher = getVoucherByCode(appliedCode);
-            if (voucher) {
-                if (voucher.type === 'percentage') {
-                    // Berechne Rabatt auf die bereits umgerechnete Zwischensumme
-                    discount = subtotal * voucher.discount;
-                    discountInfo = `${(voucher.discount * 100)}% Rabatt`;
-                    console.log('🎫 Rabatt berechnet:', discount.toFixed(2), currentCurrency.symbol);
-                } else if (voucher.type === 'shipping') {
-                    shippingCost = 0;
-                    discountInfo = 'Kostenloser Versand';
-                }
+        if (voucher) {
+            if (voucher.type === 'percentage') {
+                // Berechne Rabatt auf die bereits umgerechnete Zwischensumme
+                discount = subtotal * voucher.discount;
+                discountInfo = `${Math.round(voucher.discount * 100)} % Rabatt`;
+            } else if (voucher.type === 'shipping') {
+                shippingCost = 0;
+                discountInfo = 'Kostenloser Versand';
             }
         }
         
@@ -658,134 +392,18 @@
             discountInfo: discountInfo
         };
         
-        // Erstelle oder aktualisiere Zusammenfassung
-        displayCartSummary(subtotal, discount, shippingCost, total, discountInfo);
-        
-        // Update alle Preis-Anzeigen auf der Seite NUR wenn ein Gutschein aktiv ist
-        if (appliedCode) {
-            updateAllPriceDisplays(total);
-        }
-        
-        console.log('💰 Zusammenfassung aktualisiert:', {
-            subtotal: subtotal.toFixed(2),
-            discount: discount.toFixed(2),
-            shipping: shippingCost.toFixed(2),
-            total: total.toFixed(2)
-        });
-    }
-    
-    // Aktualisiere alle Preis-Anzeigen auf der Seite
-    function updateAllPriceDisplays(total) {
-        // Hole aktuelles Währungssymbol
-        const currentCurrency = window.currentCurrency || { code: 'EUR', symbol: '€', factor: 1 };
-        const currencySymbol = currentCurrency.symbol;
-        
-        // Suche nach allen Elementen die den Gesamtpreis anzeigen
-        const priceElements = document.querySelectorAll('[data-total-price], .total-price, #totalPrice, .checkout-total');
-        
-        priceElements.forEach(element => {
-            element.textContent = `${currencySymbol}${total.toFixed(2)}`;
-        });
-        
-        // Update ALLE Buttons die einen Preis enthalten
-        const allButtons = document.querySelectorAll('button');
-        allButtons.forEach(button => {
-            const text = button.textContent || button.innerText;
-            
-            // Prüfe ob Button "JETZT BESTELLEN" oder einen Preis enthält
-            // Unterstütze verschiedene Währungssymbole
-            const currencyPattern = new RegExp(`[€$£¥₹A-Z]{1,3}\\s*[\\d,.]+`, 'g');
-            if ((text.toUpperCase().includes('JETZT BESTELLEN') || text.toUpperCase().includes('BESTELLEN')) && currencyPattern.test(text)) {
-                const newText = text.replace(currencyPattern, `${currencySymbol}${total.toFixed(2)}`);
-                button.textContent = newText;
-                console.log('✅ Button aktualisiert:', text, '→', newText);
-            }
-        });
-        
-        console.log('💳 Alle Preis-Anzeigen aktualisiert auf:', total.toFixed(2));
-    }
+        document.getElementById('appliedVoucherDisplay').hidden = !voucher;
+        document.getElementById('voucherDetails').innerHTML = voucher
+            ? `<i class="bi bi-check-lg" aria-hidden="true"></i>${voucher.code} eingelöst` : '';
 
-    function displayCartSummary(subtotal, discount, shipping, total, discountInfo) {
-        // Lösche separate Zusammenfassung falls vorhanden
-        const oldSummary = document.getElementById('cartSummaryBox');
-        if (oldSummary) {
-            oldSummary.remove();
-        }
-        
-        // Füge Rabatt in die bestehende Bestellung-Box ein
-        updateExistingOrderBox(subtotal, discount, shipping, total, discountInfo);
-    }
-    
-    function updateExistingOrderBox(subtotal, discount, shipping, total, discountInfo) {
-        // Hole aktuelles Währungssymbol
-        const currentCurrency = window.currentCurrency || { code: 'EUR', symbol: '€', factor: 1 };
-        const currencySymbol = currentCurrency.symbol;
-        
-        console.log('💱 Aktuelle Währung:', currentCurrency);
-        console.log('💰 Rabatt-Betrag:', discount, currencySymbol);
-        
-        // Suche nach "Zwischensumme:" in der Bestellung-Box
-        const allElements = document.querySelectorAll('*');
-        let zwischensummeRow = null;
-        let versandRow = null;
-        let gesamtRow = null;
-        
-        allElements.forEach(el => {
-            const text = el.textContent || '';
-            if (text.includes('Zwischensumme:') && !text.includes('Rabatt')) {
-                zwischensummeRow = el.closest('div');
-            }
-            if (text.includes('Versand:') && !text.includes('kosten')) {
-                versandRow = el.closest('div');
-            }
-            if (text.includes('Gesamt:') && !text.includes('summe')) {
-                gesamtRow = el.closest('div');
-            }
+        const rabattZeile = document.getElementById('voucherDiscountRow');
+        rabattZeile.hidden = !discount;
+        rabattZeile.firstElementChild.textContent = discountInfo;
+        rabattZeile.lastElementChild.textContent = '−' + geld(discount);
+        document.getElementById('versandKosten').textContent = shippingCost === 0 ? 'Kostenlos' : geld(shippingCost);
+        document.querySelectorAll('.checkout-total').forEach(element => {
+            element.textContent = geld(total);
         });
-        
-        // Füge Rabatt-Zeile nach Zwischensumme ein
-        if (zwischensummeRow && discount > 0) {
-            // Entferne alte Rabatt-Zeile
-            const oldRabatt = document.getElementById('voucherDiscountRow');
-            if (oldRabatt) oldRabatt.remove();
-            
-            const rabattHTML = `
-                <div id="voucherDiscountRow" style="display: flex; justify-content: space-between; padding: 12px 0; color: #16a34a; font-weight: 600;">
-                    <span><i class="bi bi-tag-fill"></i> Rabatt (${discountInfo}):</span>
-                    <span>-${currencySymbol}${discount.toFixed(2)}</span>
-                </div>
-            `;
-            zwischensummeRow.insertAdjacentHTML('afterend', rabattHTML);
-            console.log('✅ Rabatt-Zeile eingefügt');
-        } else if (discount === 0) {
-            // Entferne Rabatt-Zeile wenn kein Rabatt
-            const oldRabatt = document.getElementById('voucherDiscountRow');
-            if (oldRabatt) oldRabatt.remove();
-        }
-        
-        // Update Versand und Gesamt NUR wenn ein Gutschein aktiv ist
-        const appliedCode = localStorage.getItem('appliedVoucher');
-        if (appliedCode) {
-            // Update Versand
-            if (versandRow) {
-                const versandPrice = versandRow.querySelector('span:last-child');
-                if (versandPrice) {
-                    versandPrice.textContent = shipping === 0 ? 'Kostenlos' : `${currencySymbol}${shipping.toFixed(2)}`;
-                    versandPrice.style.color = shipping === 0 ? '#16a34a' : '';
-                    versandPrice.style.fontWeight = shipping === 0 ? '600' : '';
-                    console.log('✅ Versand aktualisiert:', shipping === 0 ? 'Kostenlos' : shipping.toFixed(2));
-                }
-            }
-            
-            // Update Gesamt
-            if (gesamtRow) {
-                const gesamtPrice = gesamtRow.querySelector('span:last-child');
-                if (gesamtPrice) {
-                    gesamtPrice.textContent = `${currencySymbol}${total.toFixed(2)}`;
-                    console.log('✅ Gesamt aktualisiert:', total.toFixed(2));
-                }
-            }
-        }
     }
 
     // Mache Funktionen global verfügbar

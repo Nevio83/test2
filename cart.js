@@ -48,32 +48,6 @@ let currentCurrency = currencyByCountry['DE']; // Initialisiere currentCurrency 
 // Mache Währung global verfügbar für Gutschein-System
 window.currentCurrency = currentCurrency;
 
-// Funktion für Checkout-Ladebildschirm
-function showCheckoutLoading() {
-    // Finde den Checkout-Abschnitt
-    const checkoutSection = document.querySelector('.checkout-section') || 
-                           document.querySelector('#stripe-form') || 
-                           document.querySelector('form');
-    
-    if (checkoutSection) {
-        // Speichere den ursprünglichen Inhalt
-        const originalContent = checkoutSection.innerHTML;
-        
-        // Lade-Animation hinzufügen
-        const loadingDiv = document.createElement('div');
-        loadingDiv.className = 'text-center p-5';
-        loadingDiv.innerHTML = `
-            <div class="spinner-border text-primary" role="status"></div>
-            <h4 class="mt-3">Zahlungsseite wird geladen...</h4>
-            <p class="text-muted">Sie werden zu Stripe weitergeleitet</p>
-        `;
-        
-        // Originalen Inhalt speichern und Ladeanimation anzeigen
-        checkoutSection.setAttribute('data-original-content', checkoutSection.innerHTML);
-        checkoutSection.innerHTML = loadingDiv.outerHTML;
-    }
-}
-
 // GLOBALE Funktion zum Abrufen des farbspezifischen Bildes
 async function getCartItemImage(item) {
     console.log('🖼️ GLOBALER getCartItemImage für:', item.name, 'ID:', item.id);
@@ -447,441 +421,315 @@ function selectCard(cardType) {
     document.getElementById('card-dropdown').style.display = 'none';
 }
 
-// Timer-Logik für Bestellübersicht
-let timerInterval;
-function startCartTimer() {
-    let timeLeft = 600; // 10 Minuten in Sekunden
-    const timerDiv = document.getElementById('cart-timer');
-    if (!timerDiv) return;
-    timerDiv.textContent = `Ihr Warenkorb leert sich in 10:00 Minuten`;
-    clearInterval(timerInterval);
-    timerInterval = setInterval(() => {
-        timeLeft--;
-        const min = Math.floor(timeLeft / 60).toString().padStart(2, '0');
-        const sec = (timeLeft % 60).toString().padStart(2, '0');
-        timerDiv.textContent = `Ihr Warenkorb leert sich in ${min}:${sec} Minuten`;
-        if (timeLeft <= 0) {
-            clearInterval(timerInterval);
-            localStorage.removeItem('cart');
-            updateCartPage();
-            timerDiv.textContent = 'Ihr Warenkorb wurde geleert.';
-        }
-    }, 1000);
+// „95,96 €“, in der Währung des gewählten Landes
+function geld(betrag) {
+    return Number(betrag).toLocaleString('de-DE', { style: 'currency', currency: currentCurrency.code });
 }
 
+// „3-8 Werktage“ aus products.json mit langem Strich
+function lieferzeit(produkt) {
+    return String(produkt.shippingTime || '').replace(/(\d)-(\d)/, '$1–$2');
+}
+
+// Einmal je Seitenaufruf gewürfelt, sonst wechselten die Vorschläge bei jedem Klick auf „+“
+const losnummern = {};
+function losnummer(produkt) {
+    losnummern[produkt.id] = losnummern[produkt.id] || Math.random();
+    return losnummern[produkt.id];
+}
+
+let schonGezeichnet = false;
+
 function updateCartPage() {
-    console.log('updateCartPage called');
-    // Aktualisiere cartItems aus dem localStorage
-    const cartItems = getCart();
-    console.log('Cart items from getCart:', cartItems);
     const cartContent = document.getElementById('cartContent');
-    
-    // Debug-Ausgabe
-    console.log('Cart Items:', cartItems);
-    
-    if (cartItems.length === 0) {
-        // Bei leerem Warenkorb: 3 zufällige Produktvorschläge anzeigen
-        let allProducts = [];
-        try {
-            allProducts = JSON.parse(localStorage.getItem('allProducts')) || [];
-        } catch (e) { allProducts = []; }
-        if (!allProducts.length) {
-            fetch('products.json')
-                .then(res => res.json())
-                .then(data => {
-                    localStorage.setItem('allProducts', JSON.stringify(data));
-                    updateCartPage();
-                });
-            return;
-        }
-        
-        // 3 zufällige Produkte auswählen (ohne AliExpress)
-        const filteredProducts = allProducts.filter(p => p.showInSlider !== false);
-        const shuffled = [...filteredProducts].sort(() => 0.5 - Math.random());
-        const randomProducts = shuffled.slice(0, 3);
-        
-        cartContent.innerHTML = `
-            <div class="empty-cart">
-                <div class="empty-cart-icon">
-                    <i class="bi bi-cart-x"></i>
-                </div>
-                <h3>Ihr Warenkorb ist leer</h3>
-                <p>Entdecken Sie unsere Produkte und fügen Sie Artikel zu Ihrem Warenkorb hinzu.</p>
-                <a href="index.html" class="continue-shopping">
-                    <i class="bi bi-arrow-left"></i> Weiter einkaufen
-                </a>
-                
-                <!-- Zufällige Produktvorschläge -->
-                <div class="mt-5">
-                    <h4 class="mb-3"><i class="bi bi-lightbulb"></i> Das könnte Ihnen gefallen</h4>
-                    <div class="addon-list">
-                        ${randomProducts.map(product => `
-                            <div class="addon-card">
-                                <a href="${cartProductHref(product.id)}" style="text-decoration: none;">
-                                    <img src="${product.image}" class="addon-card-img" alt="${product.name}" style="cursor: pointer;" onerror="this.src='produkt bilder/ware.png'">
-                                </a>
-                                <div class="addon-card-info">
-                                    <div class="addon-card-title">${product.name}</div>
-                                    <div class="addon-card-price">${currentCurrency.symbol}${product.price.toFixed(2)}</div>
-                                </div>
-                                <button class="addon-btn" data-artikel="${product.id}" onclick="addAddonToCart(Number(this.dataset.artikel))">
-                                    <i class="bi bi-cart-plus"></i> Hinzufügen
-                                </button>
-                            </div>
-                        `).join('')}
-                    </div>
-                </div>
-            </div>
-        `;
-        return;
-    }
-    
-    // --- Add-on-Logik: Maximal 2 Vorschläge aus unterschiedlichen Kategorien im Warenkorb, zufällig ausgewählt ---
     let allProducts = [];
     try {
         allProducts = JSON.parse(localStorage.getItem('allProducts')) || [];
     } catch (e) { allProducts = []; }
-    if (!allProducts.length) {
-        fetch('products.json')
-            .then(res => res.json())
-            .then(data => {
-                localStorage.setItem('allProducts', JSON.stringify(data));
-                updateCartPage();
-            });
-        return;
+    if (!allProducts.length) return;   // ladeWarenkorb() holt die Liste und zeichnet dann
+
+    const cartItems = getCart();
+    if (ergaenzeFarben(cartItems, allProducts)) {
+        localStorage.setItem('cart', JSON.stringify(cartItems));
     }
-    const cartIds = cartItems.map(item => item.id);
-    const cartCategories = [...new Set(cartItems.map(item => item.category))];
-    // Für jede Kategorie ein zufälliges Add-on, das nicht im Warenkorb ist (ohne AliExpress)
-    let categoryAddons = cartCategories.map(cat => {
-        const candidates = allProducts.filter(p => p.category === cat && !cartIds.includes(p.id) && p.showInSlider !== false);
-        if (candidates.length === 0) return null;
-        return candidates[Math.floor(Math.random() * candidates.length)];
-    }).filter(Boolean);
-    // Maximal 2 Add-ons, zufällig aus den Kategorien
-    if (categoryAddons.length > 2) {
-        // Shuffle und nimm die ersten 2
-        for (let i = categoryAddons.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [categoryAddons[i], categoryAddons[j]] = [categoryAddons[j], categoryAddons[i]];
-        }
-        categoryAddons = categoryAddons.slice(0, 2);
+    updateCartCounter();
+
+    // Eingaben und Fokus überleben das Neuzeichnen (Menge, Entfernen, Farbe, Land)
+    const eingaben = [...cartContent.querySelectorAll('#stripe-form input:not([type="hidden"])')]
+        .map(feld => [feld.id, feld.type === 'checkbox' ? 'checked' : 'value', feld.type === 'checkbox' ? feld.checked : feld.value]);
+    const fokusId = cartContent.contains(document.activeElement) ? document.activeElement.id : '';
+
+    // Vorschläge nur, was lieferbar ist und noch nicht im Warenkorb liegt
+    const cartIds = cartItems.map(item => Number(item.id));
+    const frei = allProducts
+        .filter(p => p.showInSlider !== false && p.inStock !== false && !cartIds.includes(Number(p.id)))
+        .sort((a, b) => losnummer(a) - losnummer(b));
+
+    const anzahl = cartItems.reduce((summe, item) => summe + item.quantity, 0);
+    cartContent.innerHTML = cartItems.length
+        ? vollerWarenkorb(cartItems, allProducts, frei, anzahl)
+        : leererWarenkorb(frei.slice(0, 4));
+
+    if (cartItems.length) {
+        addColorSelectorsToCart(cartItems, allProducts);
+        gutscheinEinsetzen();
+        eingaben.forEach(([id, art, wert]) => {
+            const feld = document.getElementById(id);
+            if (feld) feld[art] = wert;
+        });
     }
-    const addonProducts = categoryAddons;
-    // --- Ende Add-on-Logik ---
+    if (fokusId) (document.getElementById(fokusId) || document.querySelector('h1')).focus({ preventScroll: true });
+    if (schonGezeichnet) {
+        document.getElementById('korbStatus').textContent = cartItems.length ? `${anzahl} Artikel im Warenkorb` : 'Der Warenkorb ist leer';
+    }
+    schonGezeichnet = true;
+}
+
+// Sofort aus dem Zwischenspeicher zeichnen, dann noch einmal, falls Preise, Bestand oder Sortiment neuer sind
+async function ladeWarenkorb() {
+    updateCartPage();
+    const vorher = localStorage.getItem('allProducts');
+    await loadProducts();
+    if (localStorage.getItem('allProducts') !== vorher) updateCartPage();
+    if (!schonGezeichnet) {
+        document.getElementById('cartContent').innerHTML = `<p class="m-meldung m-meldung-fehler" role="alert">${WARNZEICHEN}Der Warenkorb konnte gerade nicht geladen werden. Bitte lade die Seite neu.</p>`;
+    }
+}
+
+function leererWarenkorb(vorschlaege) {
+    return `
+        <div class="m-leer">
+            <p>Dein Warenkorb ist leer.</p>
+            <div class="m-knopf-reihe">
+                <a class="m-knopf m-knopf-kauf" href="/index.html#sortiment">Weiter einkaufen</a>
+                ${geleert ? '<button type="button" class="m-knopf m-knopf-text" onclick="korbZurueck()">Rückgängig machen</button>' : ''}
+            </div>
+        </div>
+        <section class="korb-sortiment" aria-labelledby="sortimentTitel">
+            <h2 class="m-titel" id="sortimentTitel">Aus dem Sortiment</h2>
+            <div class="m-karten">
+                ${vorschlaege.map(product => `
+                    <article class="m-karte">
+                        <a class="m-karte-link" href="${cartProductHref(product.id)}">
+                            <span class="m-karte-foto"><img src="${product.image}?w=480" alt="" onerror="this.src='produkt bilder/ware.png'"></span>
+                            <span class="m-karte-nr">Nr. ${String(product.id).padStart(3, '0')}</span>
+                            <h3 class="m-karte-name">${product.name}</h3>
+                        </a>
+                        <p class="m-karte-fuss"><span class="m-preis">${geld(convertPrice(product.price, currentCurrency.code))}</span><span class="m-karte-lz">${lieferzeit(product)}</span></p>
+                        <div class="m-karte-knoepfe">
+                            <button type="button" class="addon-btn" id="dazu-${product.id}" data-artikel="${product.id}" onclick="addAddonToCart(Number(this.dataset.artikel))">In den Warenkorb<span class="m-nur-vorlesen">: ${product.name}</span></button>
+                        </div>
+                    </article>
+                `).join('')}
+            </div>
+        </section>
+    `;
+}
+
+function vollerWarenkorb(cartItems, allProducts, frei, anzahl) {
+    // Ein Vorschlag je Kategorie im Warenkorb, höchstens zwei
+    const addonProducts = [...new Set(cartItems.map(item => item.category))]
+        .map(kategorie => frei.find(p => p.category === kategorie))
+        .filter(Boolean)
+        .slice(0, 2);
 
     // Preise umrechnen für Anzeige
     const subtotal = cartItems.reduce((sum, item) => sum + (convertPrice(item.price, currentCurrency.code) * item.quantity), 0);
-    const shipping = getShippingCost(currentCountry);
-    const shippingConverted = convertPrice(shipping, currentCurrency.code);
-    const total = subtotal + shippingConverted;
-    
-    cartContent.innerHTML = `
+    const shipping = convertPrice(getShippingCost(currentCountry), currentCurrency.code);
+
+    return `
         <div class="cart-layout">
-            <div class="cart-items-section">
-                <h3 class="mb-4">
-                    <i class="bi bi-bag-check"></i> Ihre Artikel (${cartItems.length})
-                </h3>
-                <div id="cartItemsList">
-                    ${cartItems.map(item => {
-                        // Prüfe ob es ein Bundle ist - NUR wenn explizit als Bundle markiert
-                        const isBundle = item.isBundle === true;
-                        const linkHref = cartProductHref(item.id);
-                        
+            <section class="korb-kasten cart-items-section" aria-labelledby="artikelTitel">
+                <div class="korb-kopf">
+                    <h2 id="artikelTitel">${anzahl} Artikel</h2>
+                    <button type="button" id="korb-leeren" class="m-knopf m-knopf-text clear-cart-btn" onclick="clearCart()">Warenkorb leeren</button>
+                </div>
+                <ul class="m-liste" id="cartItemsList">
+                    ${cartItems.map((item, zeile) => {
+                        const produkt = allProducts.find(p => Number(p.id) === Number(item.id));
+                        const farbe = produkt && (produkt.colors || []).find(f => f.name === item.selectedColor);
+                        const bild = (farbe && farbe.image) || item.image;
+                        const preis = convertPrice(item.price, currentCurrency.code);
+                        const weg = !produkt ? 'Wird nicht mehr angeboten, bitte entfernen'
+                            : produkt.inStock === false ? 'Zurzeit nicht lieferbar, bitte entfernen' : '';
                         return `
-                        <div class="cart-item" data-id="${item.id}" ${isBundle ? 'data-bundle="true"' : ''}>
-                            <a href="${linkHref}" style="text-decoration: none;">
-                                <img src="${item.image}" alt="${item.name}" class="cart-item-image" style="cursor: pointer;" data-fehler-name="${item.name}" data-fehler-bild="${item.image}" onerror="handleImageError(this, this.dataset.fehlerName, this.dataset.fehlerBild)" loading="eager">
-                            </a>
+                        <li class="cart-item" data-id="${item.id}">
+                            <a class="cart-item-foto" href="${cartProductHref(item.id)}" tabindex="-1" aria-hidden="true"><img src="${bild}?w=320" alt="" class="m-foto cart-item-image" data-fehler-name="${item.name}" data-fehler-bild="${bild}" onerror="handleImageError(this, this.dataset.fehlerName, this.dataset.fehlerBild)"></a>
                             <div class="cart-item-details">
-                                <h5>${item.name}</h5>
-                                ${isBundle ? '<div class="bundle-badge" title="Bundle" style="display:inline-flex; align-items:center; gap:6px; background:rgba(216,181,108,.12); color:#D8B56C; border:1px solid rgba(216,181,108,.4); padding:4px 12px; border-radius:20px; font-size:12px; font-weight:600; margin-top:4px;"><i class="bi bi-box-seam"></i> Bundle</div>' : ''}
-                                <div class="cart-item-price">${currentCurrency.symbol}${convertPrice(item.price, currentCurrency.code).toFixed(2)}</div>
-                                <div class="cart-item-ship"><i class="bi bi-truck"></i> Lieferung in ${item.shippingTime || '7-13 Werktage'}${shipping === 0 ? ' · Gratis' : ''}</div>
+                                <h3 class="cart-item-name"><a href="${cartProductHref(item.id)}">${item.name}</a></h3>
+                                ${weg
+                                    ? `<p class="korb-weg">${WARNZEICHEN}${weg}</p>`
+                                    : `<p class="m-meta">${item.isBundle === true ? 'Set · ' : ''}Lieferzeit <span class="m-zeitraum">${lieferzeit(produkt)}</span></p>`}
                             </div>
                             <div class="quantity-controls">
-                                <span class="qty-pill">
-                                    <button class="quantity-btn" data-artikel="${item.id}" onclick="changeQuantity(Number(this.dataset.artikel), -1)">
-                                        <i class="bi bi-dash"></i>
-                                    </button>
+                                <div class="m-menge" role="group" aria-label="Menge">
+                                    <button type="button" class="quantity-btn" id="weniger-${zeile}" data-artikel="${item.id}" data-zeile="${zeile}" onclick="changeQuantity(Number(this.dataset.artikel), -1, Number(this.dataset.zeile))" aria-label="Eins weniger: ${item.name}"><i class="bi bi-dash" aria-hidden="true"></i></button>
                                     <span class="quantity-display">${item.quantity}</span>
-                                    <button class="quantity-btn" data-artikel="${item.id}" onclick="changeQuantity(Number(this.dataset.artikel), 1)">
-                                        <i class="bi bi-plus"></i>
-                                    </button>
-                                </span>
-                                <button class="remove-btn" data-artikel="${item.id}" onclick="removeFromCart(this.dataset.artikel)">
-                                    <i class="bi bi-trash"></i>
-                                </button>
-                            </div>
-                        </div>
-                    `}).join('')}
-                </div>
-                <!-- Add-ons Bereich -->
-                ${addonProducts.length > 0 ? `
-                <div class="addon-section-divider"></div>
-                <div class="addon-section">
-                    <div class="addon-section-header">
-                        <h4 class="addon-section-title">
-                            <i class="bi bi-plus-circle"></i>Add-ons
-                        </h4>
-                        <p class="addon-section-subtitle">Ergänzen Sie Ihre Bestellung mit passenden Produkten</p>
-                    </div>
-                    <div class="addon-list">
-                        ${addonProducts.map(addon => `
-                            <div class="addon-card">
-                                <a href="${cartProductHref(addon.id)}" style="text-decoration: none;">
-                                    <img src="${addon.image}" class="addon-card-img" alt="${addon.name}" style="cursor: pointer;" onerror="this.src='produkt bilder/ware.png'">
-                                </a>
-                                <div class="addon-card-info">
-                                    <div class="addon-card-title">${addon.name}</div>
-                                    <div class="addon-card-price">${currentCurrency.symbol}${convertPrice(addon.price, currentCurrency.code).toFixed(2)}</div>
+                                    <button type="button" class="quantity-btn" id="mehr-${zeile}" data-artikel="${item.id}" data-zeile="${zeile}" onclick="changeQuantity(Number(this.dataset.artikel), 1, Number(this.dataset.zeile))" aria-label="Eins mehr: ${item.name}"><i class="bi bi-plus" aria-hidden="true"></i></button>
                                 </div>
-                                <button class="addon-btn" data-artikel="${addon.id}" onclick="addAddonToCart(Number(this.dataset.artikel))">
-                                    <i class="bi bi-cart-plus"></i> Hinzufügen
-                                </button>
+                                <button type="button" class="m-symbol remove-btn" id="weg-${zeile}" data-artikel="${item.id}" data-zeile="${zeile}" onclick="removeFromCart(Number(this.dataset.artikel), Number(this.dataset.zeile))" aria-label="Entfernen: ${item.name}"><i class="bi bi-trash3" aria-hidden="true"></i></button>
+                                <p class="cart-item-price">${item.quantity > 1 ? `<span class="m-meta">${item.quantity} × ${geld(preis)}</span> ` : ''}<span class="m-preis">${geld(preis * item.quantity)}</span></p>
                             </div>
-                        `).join('')}
-                    </div>
+                        </li>
+                    `;}).join('')}
+                </ul>
+            </section>
+
+            <section class="korb-kasten checkout-section" aria-labelledby="bestellungTitel">
+                <div class="korb-kopf"><h2 id="bestellungTitel">Bestellung</h2></div>
+
+                <div class="kasse-teil" id="gutscheinPlatz"></div>
+
+                <div class="kasse-teil order-summary">
+                    <div class="summary-row"><span>Zwischensumme</span><span class="m-preis">${geld(subtotal)}</span></div>
+                    <div class="summary-row" id="voucherDiscountRow" hidden><span></span><span class="m-preis"></span></div>
+                    <div class="summary-row"><span>Versand</span><span class="m-preis" id="versandKosten">${shipping === 0 ? 'Kostenlos' : geld(shipping)}</span></div>
+                    <div class="summary-row total"><span>Gesamt</span><span class="m-preis checkout-total">${geld(subtotal + shipping)}</span></div>
+                    <p class="m-meta">Endpreis, keine MwSt. <span class="m-zeitraum">(§ 19 UStG)</span></p>
                 </div>
-                ` : ''}
-                <!-- Ende Add-ons Bereich -->
-                
-                <!-- Clear Cart Button -->
-                <div class="text-center mt-4 mb-3">
-                    <button type="button" onclick="clearCart()" class="clear-cart-btn">
-                        <i class="bi bi-trash"></i> Warenkorb leeren
-                    </button>
-                </div>
-            </div>
-            
-            <div class="checkout-section">
-                <div class="checkout-header">
-                    <h3 class="checkout-title">
-                        <i class="bi bi-credit-card"></i> Bestellung
-                    </h3>
-                </div>
-                
-                <div class="order-summary">
-                    <div id="cart-timer" class="mb-2 text-danger fw-bold"></div>
-                    <div class="summary-row">
-                        <span>Zwischensumme:</span>
-                        <span>${currentCurrency.symbol}${subtotal.toFixed(2)}</span>
-                    </div>
-                    <div class="summary-row">
-                        <span>Versand:</span>
-                        <span>${shipping === 0 ? 'Kostenlos' : currentCurrency.symbol + shippingConverted.toFixed(2)}</span>
-                    </div>
-                    <div class="summary-row total">
-                        <span>Gesamt:</span>
-                        <span>${currentCurrency.symbol}${total.toFixed(2)}</span>
-                    </div>
-                </div>
-                
-                <form id="stripe-form" class="payment-form">
-                    <div class="form-group">
-                        <label for="email" class="form-label">
-                            <i class="bi bi-envelope"></i> E-Mail-Adresse
-                        </label>
-                        <input type="email" id="email" class="form-control" required autocomplete="email" placeholder="ihre@email.de" onblur="maybeCaptureCart()">
-                        <div class="agb-check cart-remind-check" style="margin-top:10px;">
-                            <input type="checkbox" id="cartRemindCheckbox" onchange="onCartRemindToggle()">
-                            <label for="cartRemindCheckbox">
-                                <i class="bi bi-bell"></i> Erinnere mich per E-Mail an meinen Warenkorb, falls ich die Bestellung nicht sofort abschließe.
-                                <a href="infos/datenschutz.html" target="_blank">Datenschutz</a>
-                            </label>
+
+                <form id="stripe-form" class="payment-form" novalidate onsubmit="handleCheckout(); return false">
+                    <div class="kasse-teil">
+                        <div class="form-group">
+                            <label for="email" class="m-label">E-Mail-Adresse</label>
+                            <input type="email" id="email" class="m-feld" required autocomplete="email" spellcheck="false" placeholder="name@beispiel.de" aria-describedby="email-fehler" onblur="maybeCaptureCart()">
+                            <p class="m-feld-fehler" id="email-fehler"></p>
+                            <div class="agb-check">
+                                <input type="checkbox" id="cartRemindCheckbox" onchange="onCartRemindToggle()">
+                                <label for="cartRemindCheckbox">
+                                    Erinnere mich per E-Mail an meinen Warenkorb, falls ich die Bestellung nicht sofort abschließe.
+                                    <a href="infos/datenschutz.html" target="_blank">Datenschutz</a>
+                                </label>
+                            </div>
                         </div>
+
+                        <div class="form-group">
+                            <label for="country" class="m-label">Land</label>
+                            <select id="country" class="m-feld" onchange="onCountryChange()" required autocomplete="country" aria-describedby="country-fehler country-hinweis">
+                                <option value="">Land auswählen</option>
+                                <option value="DE" ${currentCountry === 'DE' ? 'selected' : ''}>Deutschland</option>
+                                <option value="FR" ${currentCountry === 'FR' ? 'selected' : ''}>Frankreich</option>
+                                <option value="IT" ${currentCountry === 'IT' ? 'selected' : ''}>Italien</option>
+                                <option value="ES" ${currentCountry === 'ES' ? 'selected' : ''}>Spanien</option>
+                                <option value="IE" ${currentCountry === 'IE' ? 'selected' : ''}>Irland</option>
+                            </select>
+                            <p class="m-feld-fehler" id="country-fehler"></p>
+                            <p class="kasse-hinweis" id="country-hinweis">Versand in alle Lieferländer kostenlos</p>
+                        </div>
+
+                        <!-- Versteckte Felder für Validierung -->
+                        <input type="hidden" id="firstname" value="Kunde">
+                        <input type="hidden" id="lastname" value="Stripe">
+                        <input type="hidden" id="city" value="Stadt">
+                        <input type="hidden" id="address" value="Adresse">
+                        <input type="hidden" id="postcode" value="12345">
                     </div>
 
-                    <div class="form-group">
-                        <label for="country" class="form-label">
-                            <i class="bi bi-globe"></i> Land
-                        </label>
-                        <select id="country" class="form-control" onchange="onCountryChange()" required>
-                            <option value="">Land auswählen</option>
-                            <option value="DE" ${currentCountry === 'DE' ? 'selected' : ''}>Deutschland</option>
-                            <option value="FR" ${currentCountry === 'FR' ? 'selected' : ''}>Frankreich</option>
-                            <option value="IT" ${currentCountry === 'IT' ? 'selected' : ''}>Italien</option>
-                            <option value="ES" ${currentCountry === 'ES' ? 'selected' : ''}>Spanien</option>
-                            <option value="IE" ${currentCountry === 'IE' ? 'selected' : ''}>Irland</option>
-                        </select>
-                        <div class="form-text text-info">
-                            <i class="bi bi-info-circle"></i> Versand in alle Lieferländer kostenlos
-                        </div>
-                    </div>
-                    
-                    <!-- Versteckte Felder für Validierung -->
-                    <input type="hidden" id="firstname" value="Kunde">
-                    <input type="hidden" id="lastname" value="Stripe">
-                    <input type="hidden" id="city" value="Stadt">
-                    <input type="hidden" id="address" value="Adresse">
-                    <input type="hidden" id="postcode" value="12345">
-                    
-                    <!-- AGB und Datenschutz Checkboxen -->
-                    <div class="agb-section">
-                        <h5><i class="bi bi-shield-check"></i> Rechtliche Vereinbarungen</h5>
+                    <fieldset class="kasse-teil agb-section">
+                        <legend>Rechtliche Vereinbarungen</legend>
                         <div class="agb-check">
-                            <input type="checkbox" id="agbCheckbox" required>
+                            <input type="checkbox" id="agbCheckbox" required aria-describedby="agbCheckbox-fehler">
                             <label for="agbCheckbox">
                                 Ich habe die <a href="infos/agb.html" target="_blank">Allgemeinen Geschäftsbedingungen</a> und die
                                 <a href="infos/datenschutz.html" target="_blank">Datenschutzbestimmungen</a> gelesen und bin mit deren Geltung einverstanden.
                             </label>
                         </div>
+                        <p class="m-feld-fehler" id="agbCheckbox-fehler"></p>
                         <div class="agb-check">
                             <input type="checkbox" id="newsletterCheckbox">
                             <label for="newsletterCheckbox">
                                 Ich bin einverstanden, dass MAIOS meine Daten für personalisierte Werbung und zur Verbesserung der Services nutzt. Dies umfasst auch die Weitergabe an Marketing-Partner.
                             </label>
                         </div>
-                        <div class="agb-links">
+                        <p class="kasse-hinweis">
                             Weitere Informationen:
                             <a href="infos/datenschutz.html" target="_blank">Datenschutzerklärung</a> ·
                             <a href="infos/cookies.html" target="_blank">Cookie-Richtlinie</a>
+                        </p>
+                    </fieldset>
+
+                    <div class="kasse-teil">
+                        <p id="card-errors" class="m-meldung m-meldung-fehler" role="alert"></p>
+                        <button type="button" id="submit-button" class="m-knopf m-knopf-kauf m-knopf-breit checkout-btn" onclick="handleCheckout()">
+                            <span class="button-text">Jetzt bestellen · <span class="checkout-total">${geld(subtotal + shipping)}</span></span>
+                        </button>
+                        <p class="kasse-hinweis" id="kasse-status" role="status"></p>
+
+                        <!-- Express-Zahlung (führt in denselben Stripe-Checkout, dort stehen die Methoden zur Wahl) -->
+                        <p class="express-divider">oder mit</p>
+                        <div class="express-row">
+                            <button type="button" class="m-knopf m-knopf-rand express-btn" onclick="handleCheckout()" aria-label="Mit Google Pay bezahlen"><img src="images/pay-gpay.png" alt="" width="24" height="24">Google Pay</button>
+                            <button type="button" class="m-knopf m-knopf-rand express-btn" onclick="handleCheckout()" aria-label="Mit Klarna bezahlen"><img src="images/pay-klarna.png" alt="" width="24" height="24">Klarna</button>
                         </div>
+                        <p class="kasse-hinweis">Bezahlt wird im nächsten Schritt bei Stripe. 30 Tage Rückgabe.</p>
                     </div>
-                    
-                    <button type="button" id="submit-button" class="btn btn-primary w-100 checkout-btn" onclick="handleCheckout()">
-                        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true" style="display: none;"></span>
-                        <span class="button-text"><i class="bi bi-lock"></i> Jetzt bestellen - ${currentCurrency.symbol}${total.toFixed(2)}</span>
-                    </button>
-
-                    <!-- Express-Zahlung (führt in denselben Stripe-Checkout, dort stehen die Methoden zur Wahl) -->
-                    <div class="express-divider"><div class="line"></div><span class="lbl">Oder Express</span><div class="line"></div></div>
-                    <div class="express-row">
-                        <button type="button" class="express-btn" onclick="handleCheckout()" aria-label="Mit Google Pay bezahlen"><img src="images/pay-gpay.png" alt="Google Pay" style="height:21px;"></button>
-                        <button type="button" class="express-btn" onclick="handleCheckout()" aria-label="Mit Klarna bezahlen"><img src="images/pay-klarna.png" alt="Klarna" style="height:17px;"></button>
-                    </div>
-
-                    <div class="trust-row">
-                        <span><i class="bi bi-shield-check"></i> Käuferschutz</span>
-                        <span><i class="bi bi-arrow-repeat"></i> 30 Tage Rückgabe</span>
-                        <span><i class="bi bi-lock"></i> SSL</span>
-                    </div>
-
                 </form>
-            </div>
+            </section>
+
+            ${addonProducts.length ? `
+            <section class="korb-kasten addon-section" aria-labelledby="dazuTitel">
+                <div class="korb-kopf"><h2 id="dazuTitel">Noch etwas dazu?</h2></div>
+                <ul class="m-liste">
+                    ${addonProducts.map(addon => `
+                        <li class="addon-card">
+                            <a class="addon-card-info" href="${cartProductHref(addon.id)}">
+                                <span class="cart-item-foto"><img src="${addon.image}?w=160" class="m-foto addon-card-img" alt="" onerror="this.src='produkt bilder/ware.png'"></span>
+                                <span><span class="addon-card-title">${addon.name}</span> <span class="m-preis">${geld(convertPrice(addon.price, currentCurrency.code))}</span></span>
+                            </a>
+                            <button type="button" class="m-knopf m-knopf-rand addon-btn" id="dazu-${addon.id}" data-artikel="${addon.id}" onclick="addAddonToCart(Number(this.dataset.artikel))">Hinzufügen<span class="m-nur-vorlesen">: ${addon.name}</span></button>
+                        </li>
+                    `).join('')}
+                </ul>
+            </section>
+            ` : ''}
         </div>
     `;
-    
-    startCartTimer();
-    // Stripe-Elemente nach dem Neuzeichnen des DOMs einhängen
-    setupPostcodeAutocomplete();
-    
-    // Adressfeld ohne Hausnummer-Validierung
-    const addressInput = document.getElementById('address');
-    if (addressInput) {
-        addressInput.addEventListener('input', function() {
-            // Keine spezielle Validierung mehr nötig
-            this.setCustomValidity('');
-            this.classList.remove('is-invalid');
-        });
-    }
-    
-    // Stripe Elements nach DOM-Update initialisieren
-    setTimeout(() => {
-        if (typeof Stripe !== 'undefined') {
-            if (!stripe) {
-                stripe = Stripe('pk_test_XXXXXXXXXXXXXXXXXXXXXXXX');
-                elements = stripe.elements({
-                    appearance: {
-                        theme: 'stripe',
-                        variables: {
-                            colorPrimary: '#667eea',
-                            colorBackground: '#ffffff',
-                            colorText: '#30313d',
-                            colorDanger: '#df1b41',
-                            fontFamily: 'system-ui, sans-serif',
-                            spacingUnit: '4px',
-                            borderRadius: '8px'
-                        }
-                    }
-                });
-            }
-            
-            // Stripe Elements mounten
-            const cardNumberElement = document.getElementById('card-number-element');
-            const cardExpiryElement = document.getElementById('card-expiry-element');
-            const cardCvcElement = document.getElementById('card-cvc-element');
-            
-            if (cardNumberElement && !cardNumber) {
-                cardNumber = elements.create('cardNumber', {
-                    placeholder: 'Kartennummer',
-                    showIcon: true
-                });
-                cardNumber.mount('#card-number-element');
-                
-                cardNumber.on('change', function(event) {
-                    const displayError = document.getElementById('card-errors');
-                    if (displayError) {
-                        if (event.error) {
-                            displayError.textContent = event.error.message;
-                        } else {
-                            displayError.textContent = '';
-                        }
-                    }
-                });
-            }
-            
-            if (cardExpiryElement && !cardExpiry) {
-                cardExpiry = elements.create('cardExpiry', {
-                    placeholder: 'MM/JJ'
-                });
-                cardExpiry.mount('#card-expiry-element');
-            }
-            
-            if (cardCvcElement && !cardCvc) {
-                cardCvc = elements.create('cardCvc', {
-                    placeholder: 'CVC'
-                });
-                cardCvc.mount('#card-cvc-element');
-            }
-            
-            console.log('✅ Stripe Elements erfolgreich initialisiert');
-        } else {
-            console.warn('Stripe.js ist nicht geladen');
-        }
-    }, 1000);
-    
-    // Füge Farbauswahl zu Warenkorb-Artikeln hinzu (falls verfügbar)
-    setTimeout(async () => {
-        if (window.addColorSelectorsToCart) {
-            console.log('🎨 Rufe addColorSelectorsToCart auf...');
-            await window.addColorSelectorsToCart();
-        } else if (window.renderColorSelector) {
-            console.log('🎨 Fallback: Füge Farbauswahl manuell hinzu...');
-            const cartItems = getCart();
-            for (const item of cartItems) {
-                const container = document.querySelector(`.cart-item[data-id="${item.id}"] .cart-item-details`);
-                if (container && !container.querySelector('.cart-color-selector')) {
-                    const colorDiv = document.createElement('div');
-                    colorDiv.className = 'cart-color-selector-wrapper';
-                    const selectorHtml = await window.renderColorSelector(item, colorDiv);
-                    if (selectorHtml) {
-                        colorDiv.innerHTML = selectorHtml;
-                        const title = container.querySelector('h5');
-                        if (title) {
-                            title.insertAdjacentElement('afterend', colorDiv);
-                        }
-                    }
-                }
-            }
-        }
-    }, 500);
+}
+
+// ── Kasse: Fehler stehen im Textfluss, mit Symbol und Satz ───────────
+const WARNZEICHEN = '<i class="bi bi-exclamation-circle" aria-hidden="true"></i>';
+
+function pruefeKasse() {
+    const email = document.getElementById('email').value.trim();
+    const maengel = {
+        email: !email ? 'Bitte gib deine E-Mail-Adresse ein.'
+            : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? 'Diese E-Mail-Adresse ist unvollständig. So sieht sie aus: name@beispiel.de' : '',
+        country: document.getElementById('country').value ? '' : 'Bitte wähle ein Land aus.',
+        agbCheckbox: document.getElementById('agbCheckbox').checked ? '' : 'Bitte stimme den Allgemeinen Geschäftsbedingungen und Datenschutzbestimmungen zu.'
+    };
+    Object.entries(maengel).forEach(([id, satz]) => {
+        document.getElementById(id).setAttribute('aria-invalid', satz ? 'true' : 'false');
+        document.getElementById(`${id}-fehler`).innerHTML = satz && WARNZEICHEN + satz;
+    });
+    const erster = Object.keys(maengel).find(id => maengel[id]);
+    if (erster) document.getElementById(erster).focus();
+    return !erster;
+}
+
+// Wer den Fehler behebt, wird die Meldung sofort los (gilt auch für das Gutscheinfeld)
+function fehlerBehoben(event) {
+    const feld = event.target;
+    if (feld.getAttribute('aria-invalid') !== 'true') return;
+    feld.setAttribute('aria-invalid', 'false');
+    document.getElementById(feld.getAttribute('aria-describedby').split(' ')[0]).textContent = '';
+}
+
+function zeigeKassenfehler(satz) {
+    const meldung = document.getElementById('card-errors');
+    meldung.innerHTML = satz && WARNZEICHEN;
+    meldung.append(satz);
+}
+
+function kasseLaedt(laedt) {
+    document.getElementById('submit-button').setAttribute('aria-busy', laedt);
+    document.getElementById('kasse-status').textContent = laedt ? 'Zahlungsseite wird geladen …' : '';
 }
 
 // Globale Checkout-Funktion
 window.handleCheckout = async function() {
     console.log('🛒 handleCheckout aufgerufen');
-    
-    // Debug: Prüfe ob Button existiert
     const submitButton = document.getElementById('submit-button');
-    console.log('🔍 Submit Button gefunden:', !!submitButton);
-    
-    // Formular-Validierung
-    const form = document.getElementById('stripe-form');
-    if (!form) {
-        console.error('Formular nicht gefunden');
-        return;
-    }
+    if (!submitButton || submitButton.getAttribute('aria-busy') === 'true' || !pruefeKasse()) return;
     
     // Hole Werte (versteckte Felder haben Standardwerte)
     const email = document.getElementById('email').value.trim();
@@ -892,86 +740,16 @@ window.handleCheckout = async function() {
     const address = document.getElementById('address').value.trim();
     const postcode = document.getElementById('postcode').value.trim();
     
-    // Email-Validierung
-    if (!email) {
-        showErrorToast('Bitte geben Sie Ihre E-Mail-Adresse ein.');
-        const emailField = document.getElementById('email');
-        if (emailField) {
-            emailField.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            emailField.focus();
-            emailField.style.borderColor = '#dc3545';
-            setTimeout(() => {
-                emailField.style.borderColor = '';
-            }, 3000);
-        }
-        return;
-    }
-    
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-        showErrorToast('Bitte geben Sie eine gültige E-Mail-Adresse ein.');
-        const emailField = document.getElementById('email');
-        if (emailField) {
-            emailField.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            emailField.focus();
-            emailField.style.borderColor = '#dc3545';
-            setTimeout(() => {
-                emailField.style.borderColor = '';
-            }, 3000);
-        }
-        return;
-    }
-    
-    // Land-Validierung
-    if (!country) {
-        showErrorToast('Bitte wählen Sie ein Land aus.');
-        const countryField = document.getElementById('country');
-        if (countryField) {
-            countryField.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            countryField.focus();
-            countryField.style.borderColor = '#dc3545';
-            setTimeout(() => {
-                countryField.style.borderColor = '';
-            }, 3000);
-        }
-        return;
-    }
-    
-    // AGB-Validierung
-    const agbCheckbox = document.getElementById('agbCheckbox');
-    if (!agbCheckbox || !agbCheckbox.checked) {
-        showErrorToast('Bitte akzeptieren Sie die Allgemeinen Geschäftsbedingungen und Datenschutzbestimmungen.');
-        agbCheckbox?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        // Checkbox visuell hervorheben
-        const agbContainer = agbCheckbox.closest('div[style*="background: white"]');
-        if (agbContainer) {
-            agbContainer.style.border = '2px solid #dc3545';
-            agbContainer.style.boxShadow = '0 0 10px rgba(220, 53, 69, 0.2)';
-            setTimeout(() => {
-                agbContainer.style.border = '1px solid #e3e8f0';
-                agbContainer.style.boxShadow = 'none';
-            }, 3000);
-        }
-        return;
-    }
-    const spinner = submitButton.querySelector('.spinner-border');
-    const buttonText = submitButton.querySelector('.button-text');
-    
     console.log('✅ Validierung erfolgreich, starte Checkout...');
-    
-    // Button deaktivieren und Spinner anzeigen
-    submitButton.disabled = true;
-    if (spinner) spinner.style.display = 'inline-block';
-    if (buttonText) buttonText.innerHTML = '<i class="bi bi-hourglass-split"></i> Verarbeitung...';
+    zeigeKassenfehler('');
+    kasseLaedt(true);
     
     // Hole Warenkorb
     const cart = JSON.parse(localStorage.getItem('cart')) || [];
     
     if (cart.length === 0) {
-        showErrorToast('Ihr Warenkorb ist leer.');
-        submitButton.disabled = false;
-        spinner.style.display = 'none';
-        buttonText.innerHTML = '<i class="bi bi-lock"></i> Jetzt bestellen';
+        kasseLaedt(false);
+        zeigeKassenfehler('Dein Warenkorb ist leer.');
         return;
     }
     
@@ -1010,8 +788,6 @@ window.handleCheckout = async function() {
     console.log('💱 Aktuelle Währung:', window.currentCurrency);
     
     try {
-        // Lade-Anzeige anzeigen
-        showCheckoutLoading();
         console.log('📦 Zahlungsseite wird geladen...');
         
         // Express Checkout Metadata hinzufügen (für Apple Pay und Google Pay)
@@ -1100,20 +876,11 @@ window.handleCheckout = async function() {
     } catch (error) {
         console.error('❌ Zahlungsfehler:', error);
         
-        // Fehler anzeigen
-        showErrorToast(error.message || 'Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut.');
-        
-        const errorElement = document.getElementById('card-errors');
-        if (errorElement) {
-            errorElement.textContent = error.message || 'Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut.';
-        }
-        
-        // Button wieder aktivieren
-        submitButton.disabled = false;
-        if (spinner) spinner.style.display = 'none';
-        const total = document.querySelector('.total span:last-child');
-        const totalText = total ? total.textContent : '0.00';
-        if (buttonText) buttonText.innerHTML = '<i class="bi bi-lock"></i> Jetzt bestellen - ' + totalText;
+        // Ein TypeError von fetch heißt: keine Verbindung. Seine Meldung ist englisch und hilft niemandem.
+        kasseLaedt(false);
+        zeigeKassenfehler(error instanceof TypeError
+            ? 'Keine Verbindung zum Shop. Bitte prüfe deine Internetverbindung und versuche es noch einmal.'
+            : error.message);
     }
 };
 
@@ -1140,109 +907,36 @@ async function handleRedirectCheckout(methodName) {
     }, 2000);
 }
 
-function changeQuantity(productId, change) {
-    let cart = JSON.parse(localStorage.getItem('cart')) || [];
-    const itemIndex = cart.findIndex(item => item.id === productId);
-    
-    if (itemIndex !== -1) {
-        // Bundles können jetzt auch in der Menge geändert werden
-        // if (cart[itemIndex].bundleId) {
-        //     return; // Keine Änderung bei Bundles
-        // }
-        
-        cart[itemIndex].quantity += change;
-        if (cart[itemIndex].quantity <= 0) {
-            cart.splice(itemIndex, 1);
-        }
+// Zwei Farben eines Produkts sind zwei Zeilen mit derselben ID, deshalb zählt die Zeile.
+// Passt sie nicht mehr (Warenkorb in einem anderen Tab geändert), wird nur neu gezeichnet.
+function changeQuantity(productId, change, zeile) {
+    const cart = getCart();
+    if (cart[zeile] && Number(cart[zeile].id) === productId) {
+        cart[zeile].quantity += change;
+        if (cart[zeile].quantity <= 0) cart.splice(zeile, 1);
         localStorage.setItem('cart', JSON.stringify(cart));
-        if (typeof updateCartCounter === 'function') {
-            updateCartCounter();
-        }
-        
-        // Check if we're on the cart page or main page
-        if (window.location.pathname.includes('cart.html')) {
-            // If on cart page, update the cart page
-            if (typeof updateCartPage === 'function') {
-                updateCartPage();
-            }
-        }
-        // (Sonst-Zweig entfernt: er zeichnete das aufklappbare Warenkorb-Fenster
-        //  nach, das es nicht mehr gibt.)
     }
+    updateCartPage();
 }
 
-function removeFromCart(productId) {
-    console.log('removeFromCart called with productId:', productId, 'type:', typeof productId);
-    let cart = JSON.parse(localStorage.getItem('cart')) || [];
-    console.log('Cart before removal:', cart);
-    
-    // Prüfe ob es ein Bundle-Item ist
-    const itemToRemove = cart.find(item => Number(item.id) === Number(productId));
-    
-    if (itemToRemove && itemToRemove.isBundle) {
-        // Es ist ein neues Bundle-Format - lösche nur dieses eine Item
-        const originalLength = cart.length;
-        cart = cart.filter(item => {
-            const itemId = Number(item.id);
-            const targetId = Number(productId);
-            // Zusätzliche Prüfung für Bundles mit gleichen Farben
-            if (itemToRemove.bundleId && item.bundleId === itemToRemove.bundleId) {
-                return JSON.stringify(item.bundleColors) !== JSON.stringify(itemToRemove.bundleColors);
-            }
-            return itemId !== targetId;
-        });
-        console.log(`🗑️ Bundle gelöscht - ${originalLength - cart.length} Item(s) entfernt`);
-    } else if (itemToRemove && itemToRemove.bundleId && !itemToRemove.isBundle) {
-        // Altes Bundle-Format (falls noch vorhanden) - lösche alle mit gleicher bundleId
-        const bundleId = itemToRemove.bundleId;
-        const originalLength = cart.length;
-        cart = cart.filter(item => item.bundleId !== bundleId);
-        console.log(`🗑️ Alte Bundle-Items mit ID ${bundleId} gelöscht`);
-    } else {
-        // Normales Item - lösche nur dieses
-        const originalLength = cart.length;
-        cart = cart.filter(item => {
-            const itemId = Number(item.id);
-            const targetId = Number(productId);
-            console.log('Comparing item ID:', itemId, 'with target ID:', targetId, 'match:', itemId === targetId);
-            return itemId !== targetId;
-        });
-        console.log('Items removed:', originalLength - cart.length);
-    }
-    
-    console.log('Cart after removal:', cart);
-    
-    localStorage.setItem('cart', JSON.stringify(cart));
-    if (typeof updateCartCounter === 'function') {
-        updateCartCounter();
-    }
-    
-    // Check if we're on the cart page or main page
-    if (window.location.pathname.includes('cart.html')) {
-        // If on cart page, update the cart page instead of redirecting
-        if (typeof updateCartPage === 'function') {
-            updateCartPage();
-        }
-    }
-    // (Sonst-Zweig entfernt: aufklappbares Warenkorb-Fenster gibt es nicht mehr.)
+function removeFromCart(productId, zeile) {
+    const menge = (getCart()[zeile] || {}).quantity;
+    changeQuantity(productId, -menge, zeile);
 }
+
+// Stand vor „Warenkorb leeren“, für „Rückgängig machen“
+let geleert = null;
 
 function clearCart() {
+    geleert = localStorage.getItem('cart');
     localStorage.removeItem('cart');
-    cartItems = [];
-    
-    // Check if we're on the cart page or main page
-    if (window.location.pathname.includes('cart.html')) {
-        // If on cart page, update the cart page
-        if (typeof updateCartPage === 'function') {
-            updateCartPage();
-        }
-    }
-    // (Sonst-Zweig entfernt: aufklappbares Warenkorb-Fenster gibt es nicht mehr.)
-    
-    if (typeof updateCartCounter === 'function') {
-        updateCartCounter();
-    }
+    updateCartPage();
+}
+
+function korbZurueck() {
+    localStorage.setItem('cart', geleert);
+    geleert = null;
+    updateCartPage();
 }
 
 // Add-on zum Warenkorb hinzufügen
@@ -1272,8 +966,6 @@ function addAddonToCart(productId) {
     
     // Aktualisiere die Anzeige
     updateCartPage();
-    // Sofort zur cart.html navigieren
-    window.location.href = 'cart.html';
 }
 
 // Stripe initialisieren - mit Fehlerbehandlung
@@ -1393,7 +1085,7 @@ function setupStripeForm() {
         event.preventDefault();
         
         if (!stripe || !cardNumber) {
-            showErrorToast('Zahlungssystem wird geladen, bitte warten Sie einen Moment...');
+            zeigeKassenfehler('Zahlungssystem wird geladen, bitte warte einen Moment.');
             return;
         }
         
@@ -1456,123 +1148,15 @@ function setupStripeForm() {
     });
 }
 
-// Funktion für Toast-Benachrichtigungen
-function showErrorToast(message) {
-    // Entferne eventuell vorhandene Toasts
-    const existingToast = document.querySelector('.error-toast');
-    if (existingToast) {
-        existingToast.remove();
-    }
-    
-    // Erstelle Toast-Container
-    const toast = document.createElement('div');
-    toast.className = 'error-toast';
-    toast.style.cssText = `
-        position: fixed;
-        top: 20px;
-        right: 20px;
-        background: linear-gradient(135deg, #ff6b6b 0%, #ee5a52 100%);
-        color: white;
-        padding: 16px 24px;
-        border-radius: 12px;
-        box-shadow: 0 8px 32px rgba(255, 107, 107, 0.3);
-        z-index: 10000;
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        min-width: 320px;
-        max-width: 450px;
-        animation: slideInRight 0.3s ease-out;
-        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    `;
-    
-    // Icon
-    const icon = document.createElement('i');
-    icon.className = 'bi bi-exclamation-circle-fill';
-    icon.style.cssText = 'font-size: 20px; flex-shrink: 0;';
-    
-    // Message
-    const messageDiv = document.createElement('div');
-    messageDiv.style.cssText = 'flex: 1; font-size: 14px; line-height: 1.5; font-weight: 500;';
-    messageDiv.textContent = message;
-    
-    // Close Button
-    const closeBtn = document.createElement('button');
-    closeBtn.innerHTML = '×';
-    closeBtn.style.cssText = `
-        background: none;
-        border: none;
-        color: white;
-        font-size: 24px;
-        cursor: pointer;
-        padding: 0;
-        width: 24px;
-        height: 24px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        opacity: 0.8;
-        transition: opacity 0.2s;
-        flex-shrink: 0;
-    `;
-    closeBtn.onmouseover = () => closeBtn.style.opacity = '1';
-    closeBtn.onmouseout = () => closeBtn.style.opacity = '0.8';
-    closeBtn.onclick = () => removeToast(toast);
-    
-    // Füge Elemente zusammen
-    toast.appendChild(icon);
-    toast.appendChild(messageDiv);
-    toast.appendChild(closeBtn);
-    
-    // CSS-Animation hinzufügen
-    const style = document.createElement('style');
-    if (!document.querySelector('#toast-animations')) {
-        style.id = 'toast-animations';
-        style.textContent = `
-            @keyframes slideInRight {
-                from {
-                    transform: translateX(100%);
-                    opacity: 0;
-                }
-                to {
-                    transform: translateX(0);
-                    opacity: 1;
-                }
-            }
-            @keyframes slideOutRight {
-                from {
-                    transform: translateX(0);
-                    opacity: 1;
-                }
-                to {
-                    transform: translateX(100%);
-                    opacity: 0;
-                }
-            }
-        `;
-        document.head.appendChild(style);
-    }
-    
-    // Füge Toast zum Body hinzu
-    document.body.appendChild(toast);
-    
-    // Automatisches Entfernen nach 5 Sekunden
-    setTimeout(() => removeToast(toast), 5000);
-}
-
-function removeToast(toast) {
-    if (!toast || !document.body.contains(toast)) return;
-    
-    toast.style.animation = 'slideOutRight 0.3s ease-in';
-    setTimeout(() => {
-        if (document.body.contains(toast)) {
-            toast.remove();
-        }
-    }, 300);
-}
-
 document.addEventListener('DOMContentLoaded', function() {
-    updateCartPage();
+    ladeWarenkorb();
+    document.getElementById('cartContent').addEventListener('input', fehlerBehoben);
+    // Warenkorb oder Gutschein in einem anderen Tab geändert
+    window.addEventListener('storage', event => {
+        if (event.key === 'cart' || event.key === 'appliedVoucher') updateCartPage();
+    });
+    // Mit „Zurück“ von Stripe: ohne Neuzeichnen drehte sich der Knopf weiter
+    window.addEventListener('pageshow', event => { if (event.persisted) updateCartPage(); });
     
     // Stripe sicher initialisieren
     if (initializeStripe()) {
@@ -1927,173 +1511,3 @@ function setupPostcodeAutocomplete() {
         }
     });
 }
-
-// Mobile Cart Fix - Ensures quantity controls update automatically and adds coupon input
-(function() {
-    console.log('📱 Mobile Cart Fix integriert in cart.js');
-
-    // Wait for DOM to be fully loaded
-    document.addEventListener('DOMContentLoaded', function() {
-        initMobileCartFix();
-    });
-
-    function initMobileCartFix() {
-        console.log('📱 Initializing Mobile Cart Fix');
-        
-        // Fix for quantity controls not updating
-        fixQuantityControls();
-        
-        // Create coupon input if missing
-        ensureCouponInputExists();
-        
-        // Set up mutation observer to handle dynamic content changes
-        setupMutationObserver();
-    }
-
-    function fixQuantityControls() {
-        // Override the changeQuantity function to update the UI immediately
-        const originalChangeQuantity = window.changeQuantity;
-        
-        if (originalChangeQuantity) {
-            window.changeQuantity = function(productId, change) {
-                // Call the original function
-                originalChangeQuantity(productId, change);
-                
-                // Get the updated cart
-                const cart = JSON.parse(localStorage.getItem('cart') || '[]');
-                const item = cart.find(item => Number(item.id) === Number(productId));
-                
-                // Update quantity display without page reload
-                const cartItem = document.querySelector(`.cart-item[data-id="${productId}"]`);
-                if (cartItem) {
-                    // If item still exists, update its quantity
-                    if (item) {
-                        const quantityDisplays = cartItem.querySelectorAll('.quantity-display');
-                        quantityDisplays.forEach(display => {
-                            display.textContent = item.quantity;
-                        });
-                        console.log(`📱 Updated quantity display for product ${productId} to ${item.quantity}`);
-                    } 
-                    // If item was removed (quantity became 0), remove the element with animation
-                    else {
-                        cartItem.style.transition = 'all 0.3s ease-out';
-                        cartItem.style.opacity = '0';
-                        cartItem.style.transform = 'translateX(-20px)';
-                        cartItem.style.height = cartItem.offsetHeight + 'px';
-                        
-                        setTimeout(() => {
-                            cartItem.style.height = '0';
-                            cartItem.style.margin = '0';
-                            cartItem.style.padding = '0';
-                            cartItem.style.overflow = 'hidden';
-                            
-                            setTimeout(() => {
-                                if (cartItem.parentNode) {
-                                    cartItem.parentNode.removeChild(cartItem);
-                                }
-                                
-                                // Check if cart is empty and update the page
-                                if (cart.length === 0) {
-                                    updateCartPage();
-                                }
-                            }, 300);
-                        }, 300);
-                    }
-                }
-                
-                // Also update the cart summary
-                if (window.updateCartSummary) {
-                    window.updateCartSummary();
-                }
-            };
-            console.log('📱 Quantity control function enhanced for mobile');
-        }
-        
-        // Similarly override removeFromCart
-        const originalRemoveFromCart = window.removeFromCart;
-        
-        if (originalRemoveFromCart) {
-            window.removeFromCart = function(productId) {
-                // Find the cart item before removal for animation
-                const cartItem = document.querySelector(`.cart-item[data-id="${productId}"]`);
-                
-                // Call the original function
-                originalRemoveFromCart(productId);
-                
-                // Animate the removal if the element still exists
-                if (cartItem && cartItem.parentNode) {
-                    cartItem.style.transition = 'all 0.3s ease-out';
-                    cartItem.style.opacity = '0';
-                    cartItem.style.transform = 'translateX(-20px)';
-                    cartItem.style.height = cartItem.offsetHeight + 'px';
-                    
-                    setTimeout(() => {
-                        cartItem.style.height = '0';
-                        cartItem.style.margin = '0';
-                        cartItem.style.padding = '0';
-                        cartItem.style.overflow = 'hidden';
-                        
-                        setTimeout(() => {
-                            if (cartItem.parentNode) {
-                                cartItem.parentNode.removeChild(cartItem);
-                            }
-                            
-                            // Check if cart is empty and update the page if needed
-                            const cart = JSON.parse(localStorage.getItem('cart') || '[]');
-                            if (cart.length === 0) {
-                                updateCartPage();
-                            }
-                        }, 300);
-                    }, 300);
-                }
-            };
-            console.log('📱 Remove from cart function enhanced for mobile');
-        }
-    }
-
-    function ensureCouponInputExists() {
-        // Bewusst leer: Früher baute diese Funktion auf Mobile (<=768px) eine
-        // EIGENE #voucherSection als Fallback. Deren Listener hingen an
-        // window.applyCartVoucher — das existiert nicht (IIFE-intern in
-        // gutschein-system.js). Gleichzeitig sah gutschein-system.js die
-        // vorhandene Sektion und hängte seine Listener nicht mehr an →
-        // Gutschein-Einlösen war auf Mobile komplett tot.
-        // gutschein-system.js erstellt die Sektion inkl. Listener selbst.
-        return;
-    }
-
-    function setupMutationObserver() {
-        // Create a mutation observer to watch for changes to the cart
-        const observer = new MutationObserver(function(mutations) {
-            mutations.forEach(function(mutation) {
-                if (mutation.type === 'childList' && mutation.addedNodes.length > 0) {
-                    // Check if any quantity controls were added
-                    mutation.addedNodes.forEach(function(node) {
-                        if (node.nodeType === 1) { // Element node
-                            // Find any quantity controls in the added node
-                            const quantityBtns = node.querySelectorAll('.quantity-btn, .remove-btn');
-                            if (quantityBtns.length > 0) {
-                                console.log('📱 New quantity controls detected, ensuring they work on mobile');
-                                
-                                // Make sure our enhanced functions are used
-                                fixQuantityControls();
-                            }
-                            
-                            // Check if the voucher section needs to be added
-                            if (!document.getElementById('voucherSection')) {
-                                ensureCouponInputExists();
-                            }
-                        }
-                    });
-                }
-            });
-        });
-        
-        // Start observing the cart content
-        const cartContent = document.getElementById('cartContent');
-        if (cartContent) {
-            observer.observe(cartContent, { childList: true, subtree: true });
-            console.log('📱 Mutation observer set up for cart content');
-        }
-    }
-})();

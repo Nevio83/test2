@@ -63,9 +63,13 @@ a, button { -webkit-tap-highlight-color: transparent; }
 .m-foto { height: 100%; }
 .m-seite { max-width: var(--m-breite); margin: 0 auto; padding: 0 var(--m-rand-seite); }
 .m-titel { margin: 0; font: 500 clamp(24px, 3vw, 32px)/1.2 var(--m-titel-schrift); letter-spacing: -.01em; text-wrap: balance; }
+.m-seitentitel { margin: 32px 0 24px; font: 500 clamp(28px, 3.2vw, 38px)/1.12 var(--m-titel-schrift); letter-spacing: -.015em; overflow-wrap: break-word; text-wrap: balance; }
+.m-seitentitel:focus { outline: none; }
+#maios-brotkrumen + .m-seitentitel { margin-top: 8px; }
 .m-abschnitt { padding: 48px 0; border-top: 1px dashed var(--m-text); }
 .m-abschnitt-kopf { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; margin-bottom: 24px; }
 .m-abschnitt-kopf > .m-link { margin: -10px 0; padding: 10px 0; }
+.m-abschnitt-kopf > p { margin: 0; }
 
 /* ── Hinweisband und Kopf ───────────────────────────────── */
 .m-hinweis { margin: 0; padding: 8px var(--m-rand-seite); border-bottom: 1px dashed var(--m-text); font: 400 13px/1.4 var(--m-mono); color: var(--m-text2); text-align: center; }
@@ -81,6 +85,7 @@ a, button { -webkit-tap-highlight-color: transparent; }
 .m-kopf-knoepfe { display: flex; gap: 4px; margin: 0 -12px 0 auto; }
 @media (min-width: 900px) { .m-nav { display: flex; } }
 @media (min-width: 1100px) { .m-nav { gap: 28px; margin-left: 32px; } }
+@media (max-width: 359.98px) { .m-kopf { gap: 12px; } }
 /* Unterseiten am Handy: nur „Sortiment“ passt neben Wortmarke, Merkzettel und Warenkorb */
 @media (max-width: 899.98px) { .m-nav-kurz { display: flex; margin-left: 0; } .m-nav-kurz a:not(:first-child) { display: none; } }
 
@@ -95,7 +100,9 @@ a, button { -webkit-tap-highlight-color: transparent; }
 .m-knopf[aria-busy="true"] { position: relative; color: transparent; pointer-events: none; }
 .m-knopf[aria-busy="true"]::after { content: ""; position: absolute; inset: 0; width: 18px; height: 18px; margin: auto; border: 2px solid var(--m-akzent-text); border-right-color: transparent; border-radius: 50%; animation: m-drehen .8s linear infinite; }
 @keyframes m-drehen { to { transform: rotate(1turn); } }
-.m-symbol { position: relative; display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--m-radius); background: none; color: var(--m-text); font-size: 20px; text-decoration: none; cursor: pointer; transition: background-color var(--m-t-schnell) var(--m-kurve); }
+.m-knopf-reihe { display: flex; flex-wrap: wrap; gap: 8px; }
+.m-knopf-reihe > .m-knopf-text { padding-inline: 8px; }
+.m-symbol { position: relative; display: inline-grid; flex: none; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--m-radius); background: none; color: var(--m-text); font-size: 20px; text-decoration: none; cursor: pointer; transition: background-color var(--m-t-schnell) var(--m-kurve); }
 .m-zahl { position: absolute; top: 4px; right: 2px; display: flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--m-text); color: var(--m-grund); font: 500 11px/1 var(--m-mono); }
 .m-link { color: var(--m-link); font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
 @media (hover: hover) {
@@ -188,7 +195,7 @@ textarea.m-feld { padding: 12px 14px; }
 .m-fuss-spalten { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 .m-fuss-spalten h2 { margin: 0 0 4px; font: 400 13px/1.4 var(--m-mono); color: var(--m-fuss-text2); }
 .m-fuss-spalten ul { margin: 0; padding: 0; list-style: none; }
-.m-fuss-spalten a { display: inline-block; padding: 11px 0; color: var(--m-fuss-text); font-size: 15px; text-decoration: none; }
+.m-fuss-spalten a { display: inline-block; min-width: 44px; padding: 11px 0; color: var(--m-fuss-text); font-size: 15px; text-decoration: none; }
 .m-fuss-zeile { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-block: 32px 0; padding-top: 16px; border-top: 1px dashed rgba(243, 241, 234, .4); color: var(--m-fuss-text2); font: 400 13px/1.5 var(--m-mono); }
 @media (hover: hover) { .m-fuss-spalten a:hover { text-decoration: underline; text-underline-offset: 4px; } }
 @media (min-width: 900px) { .m-fuss-innen { grid-template-columns: 1fr 2fr; } .m-fuss-spalten { grid-template-columns: repeat(3, 1fr); } }
@@ -202,7 +209,7 @@ textarea.m-feld { padding: 12px 14px; }
 
 /* Brotkrumen (seiten-zusatz.js): stehen oben in main, der Rand kommt von dort */
 #maios-brotkrumen { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; padding: 4px 0; color: var(--m-text2); font-size: 14px; }
-#maios-brotkrumen a { padding: 10px 0; color: inherit; text-underline-offset: 4px; }
+#maios-brotkrumen a { margin: 0 -6px; padding: 12px 6px; color: inherit; text-underline-offset: 4px; }
 #maios-brotkrumen [aria-current] { color: var(--m-text); }
 
 /* Kontaktknopf (seiten-zusatz.js): Rand-Knopf unten rechts. Am Handy nur das Symbol, und wie der Cookie-Knopf
