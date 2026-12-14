@@ -6,6 +6,22 @@ tags: [maios, entscheidungen]
 Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in der es umgesetzt ist.
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
+## 2026-12-14
+- **Der Stripe-Webhook speichert die Bestellung selbst** (Nevio: „Ja, hier machen“). Bisher tat das nur `/api/receipt/create`, und
+  die ruft keine Seite auf: Echte Käufe fehlten in der Bestellübersicht, Umsatz, Bestellstatus und Retouren hatten keine Daten.
+  Jetzt legt [[server.js]] Bestellung und Positionen ab, bevor Rechnung und CJ-Bestellung laufen, mit derselben Bestell- und
+  Rechnungsnummer wie auf der Stripe-Rechnung. `createOrder` in [[database.js]] schreibt dabei den Zahlstatus mit. Vorher stand jede
+  Bestellung auf `pending`, und der Umsatz im Dashboard wäre bei 0 € geblieben. Keine Änderung am Datenbankschema.
+- **Wenn etwas ausfällt:** Ohne Datenbank laufen Rechnung und CJ-Bestellung weiter, und die vollständigen Bestelldaten kommen per Mail
+  (`retteBezahlteBestellung`). Bricht ein Lauf ab, macht die nächste Zustellung von Stripe unter denselben Nummern weiter, statt die
+  Bestellung doppelt zu speichern.
+- **Bestellansicht im Dashboard** ([[a29715347575/admin-orders.js]]): liest die Adresse auch im Format von Stripe
+  (`line1`/`postal_code`), sonst wären Straße und PLZ leer. Kundeneingaben erscheinen als Text.
+- **Was sich dadurch mit ändert:** Wer gekauft hat, bekommt keine Warenkorb-Erinnerung mehr. Bewertungs-Anfragen verschickt der Shop nur,
+  wenn `REVIEW_REQUEST_ENABLED` auf Render eingeschaltet ist; sie haben ab jetzt echte Bestellungen als Grundlage. Frühere Käufe werden
+  nicht nachgetragen. Der Knopf „Kassenbon“ findet zu diesen Bestellungen kein PDF, die Rechnung liegt bei Stripe.
+  Tests mit Gegenproben: [[test/stripe-webhook-bezahlt.test.js]], [[test/admin-bestellungen.test.js]].
+
 ## 2026-12-10
 - **Stripe-Webhook verarbeitet jede Zahlung nur einmal** (Nevio: „Ja, hier machen“). Stellte Stripe dasselbe Ereignis erneut zu,
   entstanden bisher eine zweite Beleg-Rechnung mit neuer Rechnungsnummer und die Mail „bitte von Hand bestellen“, weil CJ die
