@@ -6,6 +6,12 @@ tags: [maios, entscheidungen]
 Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in der es umgesetzt ist.
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
+## 2026-12-13
+- **Rebrand „Packzettel“: alle Kundenseiten umgestellt** (Branch `rebrand`, nicht auf `main`). Startseite, 61 Produktseiten,
+  Warenkorb und übrige Shopseiten, 13 Infoseiten, dazu Favicon, App-Icons und ein Teilen-Bild mit echten Shopfotos. Maßgeblich
+  ist [[DESIGN]], die Bausteine stehen in `marke.css`. Rechtstexte Wort für Wort unverändert. Offen: Mails und Beleg,
+  Altlasten-Liste, Abschlussprüfung, Doku.
+
 ## 2026-12-10
 - **CJ-Sperre über die Render-IP erkannt, IP-Whitelist von CJ abgelehnt.** `/api/cj/test` meldete 429 „one ip limit
   3 users“: CJ lässt je IP höchstens 3 Konten in 24 Stunden zu, Render teilt seine Adressen mit anderen Kunden. Nevio

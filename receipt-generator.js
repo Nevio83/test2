@@ -1,6 +1,46 @@
 const PDFDocument = require('pdfkit');
 const fs = require('fs');
 const path = require('path');
+const { TINTE, TEXT3, KLEIN, escHtml, betrag, abschnitt, felder, posten, rahmen } = require('./mail-look');
+
+// ── Look des PDFs (DESIGN.md) ───────────────────────────────────────────
+// Zwei Spalten mit festen linken Kanten, Trennung nur ueber Linien, Betraege rechtsbuendig.
+const LINKS = 50, MITTE = 300, RECHTS = 545, SPALTE = RECHTS - MITTE, OBEN = 50, UNTEN = 792;
+// Fuss (Bestellnummer, Verfolgung, Hinweise) steht auf der letzten Seite immer unten
+const FUSS = UNTEN - 112;
+const HAARLINIE = '#D4D3CD';
+
+// Wortmarke aus dem Shop als Linien: [Abstand von links, Zeichnung]
+const WORTMARKE = [
+  [18, 'M3 60V10l20 32l20-32v50'], [73, 'M3 60l20-50l20 50M10 43h26'], [128, 'M3 10v50'],
+  [143, 'M45 35a21 25 0 1 1-42 0a21 25 0 1 1 42 0'],
+  [200, 'M37 19c-3-6-10-9-17-9c-9 0-15 5-15 12c0 14 32 10 32 25c0 8-7 13-17 13c-8 0-14-3-17-9']
+];
+
+// Die eingebaute Helvetica kennt nur westeuropaeische Zeichen. Ein fremdes (ć, ğ, Ł) verschob
+// bisher alle folgenden Buchstaben: aus „Łukasz“ wurde Zeichensalat. Jetzt faellt nur der Akzent weg.
+// shortcut: andere Schriftsysteme werden zu „?“, dafuer muesste eine eigene Schrift ins PDF.
+const FREMD = /[^\n\x20-\x7E\xA0-\xFF\u0152\u0153\u0160\u0161\u0178\u017D\u017E\u2013\u2014\u2018-\u201A\u201C-\u201E\u2022\u2026\u20AC]/g;
+const druckbar = (text) => String(text == null ? '' : text).normalize('NFC').replace(FREMD, (z) =>
+  ({ Ł: 'L', ł: 'l', Đ: 'D', đ: 'd', ı: 'i' })[z] || z.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(FREMD, '?'));
+
+const linie = (doc, y, { von = LINKS, farbe = TINTE, strich } = {}) => {
+  doc.save().lineWidth(strich ? 0.8 : 0.5).strokeColor(farbe);
+  if (strich) doc.dash(strich, { space: strich });
+  doc.moveTo(von, y).lineTo(RECHTS, y).stroke().restore();
+};
+
+/** Text setzen und die naechste freie Hoehe zurueckgeben. */
+const schreibe = (doc, text, x, y, { groesse = 10, farbe = TINTE, ...rest } = {}) => {
+  doc.font('Helvetica').fontSize(groesse).fillColor(farbe).text(druckbar(text), x, y, { lineGap: groesse * 0.3, ...rest });
+  return doc.y;
+};
+
+/** Beschriftung links, Wert rechtsbuendig in derselben Zeile. */
+const zeile = (doc, name, wert, y, { von = MITTE, bis = RECHTS, groesse = 10 } = {}) => {
+  schreibe(doc, name, von, y, { farbe: TEXT3 });
+  return schreibe(doc, wert, von, y, { groesse, width: bis - von, align: 'right' });
+};
 
 // Erstelle Receipts-Ordner falls nicht vorhanden
 const receiptsDir = path.join(__dirname, 'receipts');
@@ -56,19 +96,11 @@ class ReceiptGenerator {
         const stream = fs.createWriteStream(filePath);
         doc.pipe(stream);
 
-        // Kopfbereich mit Firmeninformationen
-        this.addHeader(doc, orderData);
-
-        // Kundeninformationen
-        this.addCustomerInfo(doc, orderData);
-
-        // Bestellpositionen
-        this.addOrderItems(doc, orderData);
-
-        // Zusammenfassung und Summen
-        this.addSummary(doc, orderData);
-
-        // Fußbereich
+        // Jeder Teil gibt zurueck, wo der naechste anfangen darf
+        let y = this.addHeader(doc, orderData);
+        y = this.addCustomerInfo(doc, orderData, y);
+        y = this.addOrderItems(doc, orderData, y);
+        this.addSummary(doc, orderData, y);
         this.addFooter(doc, orderData);
 
         // PDF finalisieren
@@ -90,47 +122,34 @@ class ReceiptGenerator {
   }
 
   addHeader(doc, orderData) {
-    const startY = 50;
-    
-    // Firmenlogo (falls vorhanden)
-    if (this.companyInfo.logo && fs.existsSync(this.companyInfo.logo)) {
-      doc.image(this.companyInfo.logo, 50, startY, { width: 150 });
-    }
+    doc.save().translate(LINKS, OBEN).scale(0.43).strokeColor(TINTE);
+    doc.lineWidth(3).roundedRect(1.5, 1.5, 255, 67, 3).stroke();
+    doc.lineWidth(5).lineCap('square').lineJoin('miter');
+    for (const [x, weg] of WORTMARKE) doc.save().translate(x, 0).path(weg).stroke().restore();
+    doc.restore();
 
-    // Firmenname und Adresse (echte Maios-Daten)
-    doc.fontSize(20)
-       .font('Helvetica-Bold')
-       .text(this.companyInfo.name, 50, startY);
+    // Absender (echte Maios-Daten)
+    const c = this.companyInfo;
+    const links = schreibe(doc, [
+      c.name,
+      c.owner && `Inhaber: ${c.owner}`,
+      c.address,
+      `${c.city}, ${c.country}`,
+      c.phone && `Tel: ${c.phone}`,
+      `E-Mail: ${c.email}`,
+      c.taxNumber && `Steuernummer: ${c.taxNumber}`
+    ].filter(Boolean).join('\n'), LINKS, OBEN + 44, { width: MITTE - LINKS - 20 });
 
-    doc.fontSize(10)
-       .font('Helvetica');
-    let y = startY + 28;
-    const line = (txt) => { doc.text(txt, 50, y); y += 14; };
-    if (this.companyInfo.owner) line(`Inhaber: ${this.companyInfo.owner}`);
-    line(this.companyInfo.address);
-    line(`${this.companyInfo.city}, ${this.companyInfo.country}`);
-    if (this.companyInfo.phone) line(`Tel: ${this.companyInfo.phone}`);
-    line(`E-Mail: ${this.companyInfo.email}`);
-    if (this.companyInfo.taxNumber) line(`Steuernummer: ${this.companyInfo.taxNumber}`);
+    // Rechnungsnummer = fortlaufende Belegnummer
+    const datum = new Date(orderData.created_at);
+    schreibe(doc, 'Rechnung', MITTE, OBEN + 4, { groesse: 24 });
+    let rechts = zeile(doc, 'Rechnungs-Nr', orderData.receipt_number, OBEN + 44);
+    rechts = zeile(doc, 'Datum', datum.toLocaleDateString('de-DE'), rechts);
+    rechts = zeile(doc, 'Zeit', datum.toLocaleTimeString('de-DE'), rechts);
 
-    // Beleg-Titel und Nummer (Rechnungsnummer = fortlaufende Belegnummer)
-    doc.fontSize(24)
-       .font('Helvetica-Bold')
-       .text('RECHNUNG', 350, startY, { align: 'right' });
-
-    doc.fontSize(12)
-       .font('Helvetica')
-       .text(`Rechnungs-Nr: ${orderData.receipt_number}`, 350, startY + 35, { align: 'right' })
-       .text(`Datum: ${new Date(orderData.created_at).toLocaleDateString('de-DE')}`, 350, startY + 55, { align: 'right' })
-       .text(`Zeit: ${new Date(orderData.created_at).toLocaleTimeString('de-DE')}`, 350, startY + 75, { align: 'right' });
-
-    // Trennlinie (unter den hoeheren der beiden Bloecke)
-    const lineY = Math.max(y + 6, startY + 120);
-    doc.moveTo(50, lineY)
-       .lineTo(545, lineY)
-       .stroke();
-
-    return lineY + 20;
+    const y = Math.max(links, rechts) + 16;
+    linie(doc, y, { strich: 3 });
+    return y + 16;
   }
 
   // Adresse robust parsen (Stripe: line1/postal_code | manuell: street/zip).
@@ -150,215 +169,113 @@ class ReceiptGenerator {
     return { street, line2, zip, city, country };
   }
 
-  addCustomerInfo(doc, orderData) {
-    const startY = 210;
-
+  addCustomerInfo(doc, orderData, y) {
     // Leistungsempfaenger = Rechnungsadresse (§ 14 UStG). Faellt auf Lieferadresse
     // zurueck, falls keine separate Rechnungsadresse vorliegt.
-    const billing = this.parseAddress(orderData.billing_address) ||
-                    this.parseAddress(orderData.shipping_address);
     const shipping = this.parseAddress(orderData.shipping_address);
+    const billing = this.parseAddress(orderData.billing_address) || shipping;
 
-    doc.fontSize(12)
-       .font('Helvetica-Bold')
-       .text('Rechnungsempfänger:', 50, startY);
+    const block = (titel, x, adresse, extra = []) => {
+      const unter = schreibe(doc, titel, x, y, { farbe: TEXT3 }) + 2;
+      return schreibe(doc, [
+        orderData.customer_name,
+        ...(adresse ? [adresse.street, adresse.line2, `${adresse.zip} ${adresse.city}`.trim(), adresse.country] : []),
+        ...extra
+      ].filter(Boolean).join('\n'), x, unter, { width: SPALTE - 15 });
+    };
 
-    doc.fontSize(11)
-       .font('Helvetica');
-    let y = startY + 22;
-    const put = (x, txt) => { if (txt) { doc.text(txt, x, y); y += 16; } };
-    doc.text(orderData.customer_name || '', 50, y); y += 16;
-    if (billing) {
-      put(50, billing.street);
-      put(50, billing.line2);
-      put(50, `${billing.zip} ${billing.city}`.trim());
-      put(50, billing.country);
-    }
-    put(50, `E-Mail: ${orderData.customer_email}`);
-    if (orderData.customer_phone) put(50, `Telefon: ${orderData.customer_phone}`);
+    let ende = block('Rechnungsempfänger', LINKS, billing, [
+      `E-Mail: ${orderData.customer_email}`,
+      orderData.customer_phone && `Telefon: ${orderData.customer_phone}`
+    ]);
 
     // Lieferadresse nur zeigen, wenn sie von der Rechnungsadresse abweicht.
-    if (shipping) {
-      const differs = !billing ||
-        shipping.street !== billing.street || shipping.zip !== billing.zip ||
-        shipping.city !== billing.city || shipping.country !== billing.country;
-      if (differs) {
-        doc.fontSize(12).font('Helvetica-Bold').text('Lieferadresse:', 300, startY);
-        doc.fontSize(11).font('Helvetica');
-        let ys = startY + 22;
-        const puts = (txt) => { if (txt) { doc.text(txt, 300, ys); ys += 16; } };
-        puts(orderData.customer_name);
-        puts(shipping.street);
-        puts(shipping.line2);
-        puts(`${shipping.zip} ${shipping.city}`.trim());
-        puts(shipping.country);
-      }
-    }
+    const differs = shipping && billing && ['street', 'zip', 'city', 'country'].some((f) => shipping[f] !== billing[f]);
+    if (differs) ende = Math.max(ende, block('Lieferadresse', MITTE, shipping));
 
-    // Trennlinie unter dem hoeheren Block
-    const lineY = Math.max(y + 6, startY + 110);
-    doc.moveTo(50, lineY).lineTo(545, lineY).stroke();
-    return lineY + 20;
+    linie(doc, ende + 14, { strich: 3 });
+    return ende + 30;
   }
 
-  addOrderItems(doc, orderData) {
-    const startY = 350;
-    let currentY = startY;
-    
-    // Tabellenkopf
-    doc.fontSize(12)
-       .font('Helvetica-Bold');
-    
-    doc.text('Pos', 50, currentY);
-    doc.text('Artikel', 90, currentY);
-    doc.text('Farbe', 280, currentY);
-    doc.text('Menge', 350, currentY);
-    doc.text('Einzelpreis', 410, currentY);
-    doc.text('Gesamt', 490, currentY);
+  addOrderItems(doc, orderData, y) {
+    // [Ueberschrift, linke Kante, Breite, Ausrichtung]
+    const spalten = [
+      ['Pos', 50, 22], ['Artikel', 78, 190], ['Farbe', 282, 74], ['Menge', 356, 38, 'right'],
+      ['Einzelpreis', 398, 72, 'right'], ['Gesamt', 473, 72, 'right']
+    ];
+    const reihe = (werte, oben, farbe) => Math.max(...werte.map((wert, i) =>
+      schreibe(doc, wert, spalten[i][1], oben, { farbe, width: spalten[i][2], align: spalten[i][3] })));
+    const kopf = (oben) => {
+      const unten = reihe(spalten.map(([titel]) => titel), oben, TEXT3) + 5;
+      linie(doc, unten);
+      return unten + 8;
+    };
 
-    // Linie unter Kopf
-    currentY += 20;
-    doc.moveTo(50, currentY)
-       .lineTo(545, currentY)
-       .stroke();
-    
-    currentY += 10;
-
-    // Artikel
-    doc.fontSize(10)
-       .font('Helvetica');
-    
+    y = kopf(y);
     orderData.items.forEach((item, index) => {
-      // Prüfe ob neue Seite benötigt wird
-      if (currentY > 700) {
+      // Kein Artikel wird ueber den Seitenrand geteilt
+      const hoehe = Math.max(
+        doc.font('Helvetica').fontSize(10).heightOfString(druckbar(item.product_name), { width: 190, lineGap: 3 }),
+        doc.heightOfString(druckbar(item.color || '-'), { width: 74, lineGap: 3 })
+      ) + (item.product_sku ? 14 : 0);
+      if (y + hoehe > UNTEN - 8) {
         doc.addPage();
-        currentY = 50;
+        y = kopf(OBEN);
       }
 
-      doc.text(`${index + 1}.`, 50, currentY);
-      
-      // Artikelname (kann mehrzeilig sein)
-      const nameLines = doc.heightOfString(item.product_name, { width: 180 });
-      doc.text(item.product_name, 90, currentY, { width: 180 });
-      
-      doc.text(item.color || '-', 280, currentY);
-      doc.text(item.quantity.toString(), 350, currentY);
-      doc.text(`€ ${item.unit_price.toFixed(2)}`, 410, currentY);
-      doc.text(`€ ${item.total_price.toFixed(2)}`, 490, currentY);
-      
-      if (item.product_sku) {
-        doc.fontSize(8)
-           .fillColor('#666666')
-           .text(`SKU: ${item.product_sku}`, 90, currentY + 12);
-        doc.fillColor('#000000');
-      }
-      
-      currentY += Math.max(nameLines, 15) + 10;
+      // Artikel zuletzt, damit die SKU direkt unter dem (auch mehrzeiligen) Namen steht
+      const unten = reihe([
+        `${index + 1}.`, item.product_name, item.color || '-', item.quantity, betrag(item.unit_price), betrag(item.total_price)
+      ], y, TINTE);
+      const name = doc.fontSize(10).heightOfString(druckbar(item.product_name), { width: 190, lineGap: 3 });
+      const sku = item.product_sku
+        ? schreibe(doc, `SKU: ${item.product_sku}`, 78, y + name, { groesse: 8, farbe: TEXT3, width: 190 }) : 0;
+      y = Math.max(unten, sku) + 5;
+      linie(doc, y, { farbe: HAARLINIE });
+      y += 8;
     });
-
-    // Trennlinie
-    currentY += 10;
-    doc.moveTo(50, currentY)
-       .lineTo(545, currentY)
-       .stroke();
-    
-    return currentY + 20;
+    return y + 8;
   }
 
-  addSummary(doc, orderData) {
-    const startY = 550;
-    let currentY = startY;
-
-    // Prüfe ob neue Seite benötigt wird
-    if (currentY > 650) {
+  addSummary(doc, orderData, y) {
+    // Der Block ist hoechstens 86 Punkt hoch und bleibt mit dem Fuss auf einer Seite
+    if (y + 90 > FUSS) {
       doc.addPage();
-      currentY = 50;
+      y = OBEN;
     }
 
-    doc.fontSize(11)
-       .font('Helvetica');
+    let links = zeile(doc, 'Zahlungsmethode', this.getPaymentMethodText(orderData.payment_method), y, { von: LINKS, bis: 270 });
+    links = zeile(doc, 'Zahlungsstatus', this.getPaymentStatusText(orderData.payment_status), links, { von: LINKS, bis: 270 });
 
-    // Zwischensumme
-    doc.text('Zwischensumme:', 350, currentY);
-    doc.text(`€ ${orderData.subtotal.toFixed(2)}`, 490, currentY, { align: 'right' });
-    currentY += 20;
+    y = zeile(doc, 'Zwischensumme', betrag(orderData.subtotal), y);
+    if (orderData.shipping_cost > 0) y = zeile(doc, 'Versandkosten', betrag(orderData.shipping_cost), y);
+    linie(doc, y + 5, { von: MITTE });
 
-    // Versandkosten
-    if (orderData.shipping_cost > 0) {
-      doc.text('Versandkosten:', 350, currentY);
-      doc.text(`€ ${orderData.shipping_cost.toFixed(2)}`, 490, currentY, { align: 'right' });
-      currentY += 20;
-    }
-
-    // Kleinunternehmer § 19 UStG -> KEINE Umsatzsteuer ausweisen.
-
-    // Trennlinie
-    doc.moveTo(350, currentY)
-       .lineTo(545, currentY)
-       .stroke();
-    currentY += 10;
-
-    // Gesamtsumme (= Endbetrag, ohne gesonderten USt-Ausweis)
-    doc.fontSize(14)
-       .font('Helvetica-Bold');
-    doc.text('Gesamtbetrag:', 350, currentY);
-    doc.text(`€ ${orderData.total_amount.toFixed(2)}`, 490, currentY, { align: 'right' });
-    currentY += 26;
+    // Gesamtsumme (= Endbetrag). Kleinunternehmer § 19 UStG -> KEINE Umsatzsteuer ausweisen.
+    y += 14;
+    schreibe(doc, 'Gesamtbetrag', MITTE, y + 3, { groesse: 12 });
+    y = schreibe(doc, betrag(orderData.total_amount), MITTE, y, { groesse: 16, width: SPALTE, align: 'right' });
 
     // Pflicht-Hinweis Kleinunternehmer
-    doc.fontSize(9)
-       .font('Helvetica')
-       .fillColor('#444444')
-       .text(this.smallBusinessNote, 300, currentY, { width: 245, align: 'right' })
-       .fillColor('#000000');
-    currentY += 24;
-
-    // Zahlungsmethode
-    doc.fontSize(11)
-       .font('Helvetica');
-    doc.text(`Zahlungsmethode: ${this.getPaymentMethodText(orderData.payment_method)}`, 50, currentY);
-    doc.text(`Zahlungsstatus: ${this.getPaymentStatusText(orderData.payment_status)}`, 50, currentY + 20);
-
-    return currentY + 50;
+    schreibe(doc, this.smallBusinessNote, MITTE, y + 6, { groesse: 9, farbe: TEXT3, width: SPALTE });
   }
 
   addFooter(doc, orderData) {
-    const pageHeight = doc.page.height;
-    const startY = pageHeight - 150;
+    linie(doc, FUSS, { strich: 3 });
 
-    // Trennlinie
-    doc.moveTo(50, startY)
-       .lineTo(545, startY)
-       .stroke();
+    let links = schreibe(doc, 'Bestellnummer', LINKS, FUSS + 14, { groesse: 9, farbe: TEXT3 });
+    links = schreibe(doc, orderData.order_id, LINKS, links, { width: SPALTE - 15 });
 
-    // QR-Code Platzhalter für Bestellverfolgung
-    doc.fontSize(10)
-       .font('Helvetica')
-       .text('Bestellnummer:', 50, startY + 20)
-       .font('Helvetica-Bold')
-       .text(orderData.order_id, 50, startY + 35);
-
-    // Tracking-URL
     const trackingUrl = `https://${this.companyInfo.website}/tracking/${orderData.order_id}`;
-    doc.fontSize(9)
-       .font('Helvetica')
-       .text('Verfolgen Sie Ihre Bestellung:', 50, startY + 55)
-       .fillColor('#0066cc')
-       .text(trackingUrl, 50, startY + 70, {
-         link: trackingUrl,
-         underline: true
-       })
-       .fillColor('#000000');
+    let rechts = schreibe(doc, 'Verfolgen Sie Ihre Bestellung', MITTE, FUSS + 14, { groesse: 9, farbe: TEXT3 });
+    rechts = schreibe(doc, trackingUrl, MITTE, rechts, { groesse: 9, width: SPALTE, link: trackingUrl, underline: true });
 
     // Rechtliche Hinweise
-    doc.fontSize(8)
-       .font('Helvetica')
-       .fillColor('#666666')
-       .text('Vielen Dank für Ihren Einkauf!', 50, startY + 95, { align: 'center', width: 495 })
-       .text('Diese Rechnung dient als Kaufbeleg und ist 10 Jahre aufzubewahren. ' + this.smallBusinessNote,
-             50, startY + 108, { align: 'center', width: 495 })
-       .text(`Erstellt am ${new Date().toLocaleString('de-DE')} | ${this.companyInfo.name} | ${this.companyInfo.website}`,
-             50, startY + 128, { align: 'center', width: 495 });
+    schreibe(doc, [
+      'Vielen Dank für Ihren Einkauf!',
+      `Diese Rechnung dient als Kaufbeleg und ist 10 Jahre aufzubewahren. ${this.smallBusinessNote}`,
+      `Erstellt am ${new Date().toLocaleString('de-DE')} | ${this.companyInfo.name} | ${this.companyInfo.website}`
+    ].join('\n'), LINKS, Math.max(links, rechts) + 12, { groesse: 8, farbe: TEXT3, width: RECHTS - LINKS });
   }
 
   getPaymentMethodText(method) {
@@ -378,6 +295,7 @@ class ReceiptGenerator {
       'pending': 'Ausstehend',
       'processing': 'In Bearbeitung',
       'completed': 'Bezahlt',
+      'paid': 'Bezahlt', // so meldet es der Stripe-Webhook
       'failed': 'Fehlgeschlagen',
       'refunded': 'Erstattet',
       'cancelled': 'Storniert'
@@ -385,143 +303,56 @@ class ReceiptGenerator {
     return statuses[status] || status || 'Unbekannt';
   }
 
-  // Adresse als HTML-Zeilen (Kleinunternehmer: keine USt).
-  addressToHTML(addr, name) {
-    const a = this.parseAddress(addr);
-    if (!a) return name ? `<p style="margin:2px 0;">${name}</p>` : '';
-    const parts = [name, a.street, a.line2, `${a.zip} ${a.city}`.trim(), a.country]
-      .filter(Boolean)
-      .map(p => `<p style="margin:2px 0;">${p}</p>`);
-    return parts.join('');
-  }
-
   // HTML-Version für E-Mail
   generateHTMLReceipt(orderData) {
-    const billingHTML = this.addressToHTML(
-      orderData.billing_address || orderData.shipping_address, orderData.customer_name
-    );
-    const stNr = this.companyInfo.taxNumber
-      ? `<p style="color: #666; margin: 5px 0;">Steuernummer: ${this.companyInfo.taxNumber}</p>` : '';
+    const c = this.companyInfo;
+    const datum = new Date(orderData.created_at);
+    const a = this.parseAddress(orderData.billing_address || orderData.shipping_address);
+    const empfaenger = [orderData.customer_name, ...(a ? [a.street, a.line2, `${a.zip} ${a.city}`.trim(), a.country] : [])]
+      .filter(Boolean).map((z) => escHtml(z)).join('<br>');
+    const klein = (html) => `<span style="color:${TEXT3};font-size:14px;">${html}</span>`;
+    const trackingUrl = `https://${c.website}/tracking/${orderData.order_id}`;
 
-    const itemsHTML = orderData.items.map((item, index) => `
-      <tr>
-        <td style="padding: 10px; border-bottom: 1px solid #eee;">${index + 1}</td>
-        <td style="padding: 10px; border-bottom: 1px solid #eee;">
-          ${item.product_name}
-          ${item.product_sku ? `<br><small style="color: #666;">SKU: ${item.product_sku}</small>` : ''}
-        </td>
-        <td style="padding: 10px; border-bottom: 1px solid #eee;">${item.color || '-'}</td>
-        <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: center;">${item.quantity}</td>
-        <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: right;">€ ${item.unit_price.toFixed(2)}</td>
-        <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: right;">€ ${item.total_price.toFixed(2)}</td>
-      </tr>
-    `).join('');
+    const summen = [['Zwischensumme', betrag(orderData.subtotal)]];
+    if (orderData.shipping_cost > 0) summen.push(['Versandkosten', betrag(orderData.shipping_cost)]);
 
-    return `
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="UTF-8">
-  <title>Kassenbon ${orderData.receipt_number}</title>
-</head>
-<body style="font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px;">
-  <div style="background: #f9f9f9; padding: 30px; border-radius: 10px;">
-    <!-- Header -->
-    <div style="text-align: center; margin-bottom: 30px;">
-      <h1 style="color: #333; margin: 0;">${this.companyInfo.name}</h1>
-      <p style="color: #666; margin: 5px 0;">${this.companyInfo.owner ? 'Inhaber: ' + this.companyInfo.owner + ' &middot; ' : ''}${this.companyInfo.address}, ${this.companyInfo.city}</p>
-      <p style="color: #666; margin: 5px 0;">${this.companyInfo.phone ? 'Tel: ' + this.companyInfo.phone + ' | ' : ''}E-Mail: ${this.companyInfo.email}</p>
-      ${stNr}
-    </div>
-
-    <!-- Rechnung Info -->
-    <div style="background: white; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
-      <h2 style="color: #333; border-bottom: 2px solid #007bff; padding-bottom: 10px;">RECHNUNG</h2>
-      <div style="display: flex; justify-content: space-between;">
-        <div>
-          <p><strong>Rechnungs-Nr:</strong> ${orderData.receipt_number}</p>
-          <p><strong>Bestell-Nr:</strong> ${orderData.order_id}</p>
-        </div>
-        <div style="text-align: right;">
-          <p><strong>Datum:</strong> ${new Date(orderData.created_at).toLocaleDateString('de-DE')}</p>
-          <p><strong>Zeit:</strong> ${new Date(orderData.created_at).toLocaleTimeString('de-DE')}</p>
-        </div>
-      </div>
-    </div>
-
-    <!-- Rechnungsempfaenger -->
-    <div style="background: white; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
-      <h3 style="color: #333;">Rechnungsempfänger</h3>
-      ${billingHTML}
-      <p style="margin:2px 0;"><strong>E-Mail:</strong> ${orderData.customer_email}</p>
-      ${orderData.customer_phone ? `<p style="margin:2px 0;"><strong>Telefon:</strong> ${orderData.customer_phone}</p>` : ''}
-    </div>
-
-    <!-- Artikel -->
-    <div style="background: white; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
-      <h3 style="color: #333;">Bestellte Artikel</h3>
-      <table style="width: 100%; border-collapse: collapse;">
-        <thead>
-          <tr style="background: #f0f0f0;">
-            <th style="padding: 10px; text-align: left;">Pos</th>
-            <th style="padding: 10px; text-align: left;">Artikel</th>
-            <th style="padding: 10px; text-align: left;">Farbe</th>
-            <th style="padding: 10px; text-align: center;">Menge</th>
-            <th style="padding: 10px; text-align: right;">Einzelpreis</th>
-            <th style="padding: 10px; text-align: right;">Gesamt</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${itemsHTML}
-        </tbody>
-      </table>
-    </div>
-
-    <!-- Zusammenfassung -->
-    <div style="background: white; padding: 20px; border-radius: 8px;">
-      <table style="width: 100%; margin-top: 20px;">
-        <tr>
-          <td style="text-align: right; padding: 5px;"><strong>Zwischensumme:</strong></td>
-          <td style="text-align: right; padding: 5px; width: 150px;">€ ${orderData.subtotal.toFixed(2)}</td>
-        </tr>
-        ${orderData.shipping_cost > 0 ? `
-        <tr>
-          <td style="text-align: right; padding: 5px;"><strong>Versandkosten:</strong></td>
-          <td style="text-align: right; padding: 5px;">€ ${orderData.shipping_cost.toFixed(2)}</td>
-        </tr>
-        ` : ''}
-        <tr style="border-top: 2px solid #333;">
-          <td style="text-align: right; padding: 10px; font-size: 18px;"><strong>Gesamtbetrag:</strong></td>
-          <td style="text-align: right; padding: 10px; font-size: 18px; color: #007bff;"><strong>€ ${orderData.total_amount.toFixed(2)}</strong></td>
-        </tr>
-        <tr>
-          <td colspan="2" style="text-align: right; padding: 5px; color: #666; font-size: 12px;">${this.smallBusinessNote}</td>
-        </tr>
-      </table>
-      
-      <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #eee;">
-        <p><strong>Zahlungsmethode:</strong> ${this.getPaymentMethodText(orderData.payment_method)}</p>
-        <p><strong>Zahlungsstatus:</strong> ${this.getPaymentStatusText(orderData.payment_status)}</p>
-      </div>
-    </div>
-
-    <!-- Footer -->
-    <div style="text-align: center; margin-top: 30px; padding: 20px; background: #007bff; color: white; border-radius: 8px;">
-      <h3>Vielen Dank für Ihren Einkauf!</h3>
-      <p>Verfolgen Sie Ihre Bestellung online:</p>
-      <a href="https://${this.companyInfo.website}/tracking/${orderData.order_id}" style="color: white; text-decoration: underline;">
-        ${this.companyInfo.website}/tracking/${orderData.order_id}
-      </a>
-    </div>
-
-    <div style="text-align: center; margin-top: 20px; color: #666; font-size: 12px;">
-      <p>Diese Rechnung dient als Kaufbeleg und ist 10 Jahre aufzubewahren. ${this.smallBusinessNote}</p>
-      <p>${this.companyInfo.name}${this.companyInfo.owner ? ' &middot; Inhaber: ' + this.companyInfo.owner : ''} &middot; ${this.companyInfo.website}</p>
-    </div>
-  </div>
-</body>
-</html>
-    `;
+    return rahmen({
+      title: 'Rechnung',
+      bodyHtml:
+        `<p style="margin:0 0 24px;">${escHtml(c.name)}<br>` +
+        klein(`${c.owner ? `Inhaber: ${escHtml(c.owner)}<br>` : ''}${escHtml(c.address)}, ${escHtml(c.city)}<br>` +
+          `${c.phone ? `Tel: ${escHtml(c.phone)}<br>` : ''}E-Mail: ${escHtml(c.email)}` +
+          `${c.taxNumber ? `<br>Steuernummer: ${escHtml(c.taxNumber)}` : ''}`) + '</p>' +
+        felder([
+          ['Rechnungs-Nr', escHtml(orderData.receipt_number)],
+          ['Bestell-Nr', escHtml(orderData.order_id)],
+          ['Datum', datum.toLocaleDateString('de-DE')],
+          ['Zeit', datum.toLocaleTimeString('de-DE')]
+        ]) +
+        abschnitt('Rechnungsempfänger') +
+        `<p style="margin:0;">${empfaenger}<br>E-Mail: ${escHtml(orderData.customer_email)}` +
+        `${orderData.customer_phone ? `<br>Telefon: ${escHtml(orderData.customer_phone)}` : ''}</p>` +
+        abschnitt('Bestellte Artikel') +
+        posten([
+          [klein('Artikel'), klein('Gesamt')],
+          ...orderData.items.map((item, index) => [
+            `${escHtml(item.product_name)}<br>` + klein(
+              `Pos&nbsp;${index + 1} · Farbe&nbsp;${escHtml(item.color || '-')} · Menge&nbsp;${escHtml(item.quantity)} · Einzelpreis&nbsp;${betrag(item.unit_price)}` +
+              (item.product_sku ? `<br>SKU: ${escHtml(item.product_sku)}` : '')),
+            betrag(item.total_price)
+          ]),
+          ...summen
+        ], ['Gesamtbetrag', betrag(orderData.total_amount)]) +
+        `<p style="${KLEIN}">${this.smallBusinessNote}</p>` +
+        abschnitt('Zahlung') +
+        felder([
+          ['Zahlungsmethode', escHtml(this.getPaymentMethodText(orderData.payment_method))],
+          ['Zahlungsstatus', escHtml(this.getPaymentStatusText(orderData.payment_status))]
+        ]) +
+        `<p style="margin:24px 0 0;">Vielen Dank für Ihren Einkauf!<br>Verfolgen Sie Ihre Bestellung online:<br>` +
+        `<a href="${escHtml(trackingUrl)}" style="color:${TINTE};overflow-wrap:anywhere;">${escHtml(trackingUrl.replace('https://', ''))}</a></p>` +
+        `<p style="${KLEIN}">Diese Rechnung dient als Kaufbeleg und ist 10 Jahre aufzubewahren. ${this.smallBusinessNote}</p>`
+    });
   }
 }
 

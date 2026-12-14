@@ -24,6 +24,7 @@
 
 const { dbOperations } = require('./database');
 const emailService = require('./resend-service');
+const { TINTE, KLEIN, knopf } = require('./mail-look');
 const { extractCjPidsFromCsv, matchProductByPid } = require('./cj-price-sync');
 
 // CJ laesst rund EINE Anfrage pro Sekunde zu (live nachgewiesen an der
@@ -230,18 +231,13 @@ async function notifyWaitingCustomers(produkt) {
       to: w.email,
       subject: `Wieder da: ${produkt.name}`,
       html:
-        `<div style="font-family:sans-serif;max-width:520px">` +
-        `<h2 style="margin:0 0 12px">Gute Nachricht — wieder verfügbar</h2>` +
-        `<p>Du hattest dich benachrichtigen lassen, sobald <strong>${produkt.name}</strong> ` +
+        `<h2>Gute Nachricht — wieder verfügbar</h2>` +
+        `<p style="margin:0;">Du hattest dich benachrichtigen lassen, sobald <strong>${produkt.name}</strong> ` +
         `wieder lieferbar ist. Genau das ist jetzt der Fall.</p>` +
-        `<p style="margin:24px 0"><a href="${link}" ` +
-        `style="background:#D8B56C;color:#13100B;text-decoration:none;padding:13px 26px;` +
-        `border-radius:999px;font-weight:700;display:inline-block">Zum Produkt</a></p>` +
-        `<p style="color:#777;font-size:13px">Beliebte Artikel sind erfahrungsgemäß schnell wieder weg.</p>` +
-        `<hr style="border:none;border-top:1px solid #eee;margin:22px 0">` +
-        `<p style="color:#999;font-size:12px">Du erhältst diese Nachricht einmalig, weil du sie ` +
+        knopf(link, 'Zum Produkt') +
+        `<p style="${KLEIN}">Du erhältst diese Nachricht einmalig, weil du sie ` +
         `auf maiosshop.com angefordert hast. Es folgt keine weitere E-Mail. ` +
-        `<a href="${abmelden}" style="color:#999">Vormerkung vorher löschen</a></p></div>`,
+        `<a href="${abmelden}" style="color:${TINTE}">Vormerkung vorher löschen</a></p>`,
       headers: { 'List-Unsubscribe': `<${abmelden}>` }
     });
     if (r && r.success !== false) erfolge++;
