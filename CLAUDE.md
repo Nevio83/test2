@@ -160,7 +160,8 @@ Sprache im Repo: Deutsch (Code-Kommentare, UI, Logs). Antworten und Commits auf 
   `widerruf-button.js` (Footer-Button auf allen Seiten).
 - **Newsletter (Double-Opt-In, DSGVO/UWG §7):** Anmelde-Popup `newsletter-popup.js/.css`
   (erscheint **nach 6 s** auf der Startseite via einfachem `setTimeout`, Cooldown via localStorage;
-  hängt **nicht** mehr an der Cookie-Entscheidung). `POST /api/newsletter/subscribe` speichert
+  hängt **nicht** an der Cookie-Entscheidung, außer der Banner läge auf dem Anmeldeknopf (Handy, niedrige Laptops): dann
+  1,5 s nach der Entscheidung, Test `newsletter-fenster.test.js`). `POST /api/newsletter/subscribe` speichert
   `pending` + schickt Bestätigungsmail (bei Mail-Fehlschlag **502** statt falschem Erfolg);
   `GET /api/newsletter/confirm|unsubscribe?token=` aktivieren/abmelden (gebrandete Statusseite).
   Tabelle `newsletter_subscribers` (Tokens als Einwilligungs-Nachweis). Admin:
@@ -300,6 +301,7 @@ lautlos wirkt** — jeweils mit einem Test für den real aufgetretenen Fehler:
 | `beleg-zugang.test.js` | welche `/api/receipt`-Adressen ohne Anmeldung gehen: nur `POST /create` | Absicherung (12/2026) |
 | `sortiment.test.js` | Mischung und Schritte im Sortiment, jedes Produkt genau einmal; andere Wörter in der Suche (`ANDERS`) zeigen auf Wörter, die es gibt | Absicherung (12/2026): ein Produkt, das in keinem Schritt vorkommt, wäre unsichtbar, ohne Fehlermeldung |
 | `ersatz-und-verlauf.test.js` | „Ähnlich und lieferbar“ nur lieferbar und wirklich ähnlich; „Kürzlich angesehen“ wird nur mit Einwilligung gespeichert | Absicherung (12/2026) |
+| `newsletter-fenster.test.js` | das Newsletter-Fenster wartet, wenn der Cookie-Banner auf seinem Knopf läge, und kommt danach sicher; Fenster und Startseite versprechen dasselbe | beim ersten Besuch am Handy lagen zwei Fenster übereinander, „Jetzt anmelden“ war verdeckt |
 | `leiste-und-symbole.test.js` | Regeln der Leiste unten stehen in `marke.css`; jedes benutzte Symbol steckt in der kleinen Symbolschrift | ein Symbol, das fehlt, lädt still wieder 130 KB nach |
 
 Faustregel beim Ergänzen: **ein Test, der nur grün werden kann, ist wertlos.** Zu jedem

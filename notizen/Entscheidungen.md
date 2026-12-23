@@ -14,6 +14,8 @@ Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAU
   - Produktseite: „Ähnlich und lieferbar“ bei Ausverkauftem, „Kürzlich angesehen“ (nur mit Einwilligung), Links aus dem Paketschein.
     [[product-availability.js]], [[produkte/produkt-premium.js]].
   - Warenkorb am Handy: Leiste mit Summe und „Zur Bestellung“, nichts springt mehr beim Laden. [[cart.js]].
+  - Newsletter-Fenster liegt beim ersten Besuch am Handy nicht mehr unter dem Cookie-Banner und nennt die 10 %. [[newsletter-popup.js]].
+  - Tablet hochkant zweispaltig, vier Karten je Reihe; leeres Suchfeld zeigt die Regale; Ladefehler mit „Neu laden“. [[marke.css]], [[suche.js]].
   - Tempo: Symbolschrift 4 statt 130 KB, Hausschrift vorgeladen, Produktseiten laden beim Antippen schon vor.
   - Überall „du“ statt „Sie“ (Rechtstexte und Cookie-Banner ausgenommen). Tests: [[test/sortiment.test.js]],
     [[test/ersatz-und-verlauf.test.js]], [[test/leiste-und-symbole.test.js]].
