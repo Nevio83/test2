@@ -87,6 +87,7 @@
     <p class="m-fuss-zeile"><span>© 2026 Maios</span><span>Alle Preise inkl. MwSt.</span><span>Visa · Mastercard · Klarna</span></p>
   </footer>
 
+  <script src="verkauf.js?v=1.0"></script>
   <script>
     // Gespeichert ist nur, was gemerkt wurde. Preis, Bestand und Lieferzeit kommen frisch aus products.json.
     const merkliste = document.getElementById('merkliste');
@@ -121,6 +122,7 @@
             <span class="m-karte-foto"><img src="/${p.image}?w=480" alt="" loading="lazy" onerror="this.hidden = true"></span>
             <span class="m-karte-nr">Nr. ${String(p.id).padStart(3, '0')}</span>
             <h2 class="m-karte-name">${p.name}</h2>
+            ${MaiosVerkauf.kartenInfo(p)}
           </${weg ? 'div' : 'a'}>
           <p class="m-karte-fuss">${weg
             ? '<span class="m-karte-lz">Wird nicht mehr angeboten</span>'

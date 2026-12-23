@@ -166,7 +166,7 @@ function addFBTToCart(section, products) {
 
   localStorage.setItem('cart', JSON.stringify(cart));
   if (window.updateCartBadge) window.updateCartBadge();
-  if (window.showNotif) window.showNotif(toAdd.length + ' Artikel in den Warenkorb gelegt');
+  if (window.zeigeKorb) window.zeigeKorb(toAdd.length + ' Artikel in den Warenkorb gelegt');
 }
 
 function injectFBTStyles() {

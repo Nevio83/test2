@@ -75,6 +75,10 @@
       if (box) { box.appendChild(notice); box.appendChild(vormerkung); }
     }
 
+    // Ohne Lieferung kein Lieferzeitraum
+    var lieferweg = document.querySelector('.pp-lieferweg');
+    if (lieferweg) lieferweg.hidden = true;
+
     disableButton(cartBtn);
     // Die Kaufleiste am Handy hätte nichts mehr anzubieten
     var leiste = document.getElementById('pp-sticky');

@@ -102,7 +102,6 @@
   var reelStart = 0;
   // Wer ein Fenster geöffnet hat, bekommt beim Schließen den Fokus zurück.
   var qvVon = null;
-  var drawerVon = null;
 
   // ── Helpers ───────────────────────────────────────────────
   function esc(s) {
@@ -123,7 +122,7 @@
   function fokusZurueck(x) {
     if (x && x.focus && document.contains(x) && x.getClientRects().length) x.focus();
   }
-  // Tab bleibt im offenen Fenster (Schnellansicht, Warenkorb, Menü)
+  // Tab bleibt im offenen Fenster (Schnellansicht, Menü)
   function fokusFalle(box, e) {
     var f = Array.prototype.filter.call(
       box.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'),
@@ -288,11 +287,10 @@
     var n = cartCount();
     el('cartCount').textContent = n;
     el('cartCount').style.display = n > 0 ? 'flex' : 'none';
-    el('drawerCount').textContent = '(' + n + ')';
     var mob = el('mobileCartCount'); if (mob) mob.textContent = n;
     var sticky = el('stickyCartCount');
     if (sticky) { sticky.textContent = n; sticky.style.display = n > 0 ? 'flex' : 'none'; }
-    renderDrawerItems();
+    renderMiniCart();
   }
   function updateWishUI() {
     var n = getWishlist().length;
@@ -325,6 +323,7 @@
           '<span class="m-karte-foto"><img ' + imgAttrs(p.image) + ' alt="" loading="lazy"></span>' +
           '<span class="m-karte-nr">' + lagerNr(p) + '</span>' +
           '<h3 class="m-karte-name">' + esc(p.name) + '</h3>' +
+          window.MaiosVerkauf.kartenInfo(p) +
         '</a>' +
         '<p class="m-karte-fuss"><span class="m-preis">' + eur(p.price) + '</span>' +
           '<span class="m-karte-lz">' + (weg ? 'Zurzeit nicht lieferbar' : lieferzeit(p)) + '</span></p>' +
@@ -504,7 +503,7 @@
     panel.setAttribute('aria-labelledby', 'dealName');
     panel.innerHTML =
       '<div class="m-schein-kopf"><span>Tipp des Tages</span><span>' + lagerNr(p) + '</span></div>' +
-      '<a class="schein-foto" href="' + href + '" tabindex="-1" aria-hidden="true"><img class="m-foto" ' + imgAttrs(p.image, BILD_SIZES_GROSS) + ' alt="" fetchpriority="high"></a>' +
+      '<a class="schein-foto" href="' + href + '" tabindex="-1" aria-hidden="true"><img class="m-foto" ' + imgAttrs(p.image, BILD_SIZES_GROSS) + ' alt="" loading="lazy"></a>' +
       '<div class="schein-text">' +
         '<h2 id="dealName"><a href="' + href + '">' + esc(p.name) + '</a></h2>' +
         '<dl class="schein-werte">' +
@@ -662,71 +661,9 @@
     });
   }
 
-  // ── Warenkorb-Drawer + Mini-Cart ──────────────────────────
+  // ── Warenkorb an der Seite (verkauf.js) + Mini-Cart ───────
   function openDrawer() {
-    drawerVon = document.activeElement;
-    el('drawerWrap').style.display = 'block';
-    renderDrawerItems();
-    el('drawerClose').focus();
-  }
-  function closeDrawer() {
-    if (el('drawerWrap').style.display === 'none') return;
-    el('drawerWrap').style.display = 'none';
-    fokusZurueck(drawerVon);
-    drawerVon = null;
-  }
-  function renderDrawerItems() {
-    var box = el('drawerItems');
-    if (!box) return;
-    // Fokus merken: das Neuzeichnen ersetzt die Knöpfe (Menge, Entfernen)
-    var aktiv = document.activeElement;
-    var merke = aktiv && box.contains(aktiv) && aktiv.hasAttribute('data-op')
-      ? '[data-idx="' + aktiv.getAttribute('data-idx') + '"][data-op="' + aktiv.getAttribute('data-op') + '"]'
-      : '';
-    var cart = getCart();
-    el('drawerSubtotal').textContent = eur(cartSubtotal());
-    if (!cart.length) {
-      box.innerHTML = '<p class="empty">Dein Warenkorb ist noch leer.</p>';
-      if (merke) el('drawerClose').focus();
-      renderMiniCart();
-      return;
-    }
-    box.innerHTML = cart.map(function (c, i) {
-      var name = esc(c.name);
-      return '<div class="d-item">' +
-        '<div class="thumb"><img class="m-foto" src="' + thumbUrl(c.image || '') + '" alt="" loading="lazy"></div>' +
-        '<div>' +
-          '<div class="name">' + name + '</div>' +
-          '<div class="qtyrow">' +
-            '<div class="m-menge">' +
-              '<button type="button" data-idx="' + i + '" data-op="dec" aria-label="Weniger: ' + name + '">−</button>' +
-              '<span>' + (Number(c.quantity) || 1) + '</span>' +
-              '<button type="button" data-idx="' + i + '" data-op="inc" aria-label="Mehr: ' + name + '">+</button>' +
-            '</div>' +
-            '<span class="m-preis">' + eur((Number(c.price) || 0) * (Number(c.quantity) || 1)) + '</span>' +
-          '</div>' +
-        '</div>' +
-        '<button class="m-symbol" type="button" data-idx="' + i + '" data-op="rm" aria-label="Entfernen: ' + name + '"><i class="bi bi-trash3" aria-hidden="true"></i></button>' +
-      '</div>';
-    }).join('');
-    box.querySelectorAll('button[data-op]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        var cart2 = getCart();
-        var i = Number(b.getAttribute('data-idx'));
-        var op = b.getAttribute('data-op');
-        if (!cart2[i]) return;
-        if (op === 'inc') cart2[i].quantity = (Number(cart2[i].quantity) || 1) + 1;
-        else if (op === 'dec') {
-          var q = (Number(cart2[i].quantity) || 1) - 1;
-          if (q <= 0) cart2.splice(i, 1); // bei 1 -> Artikel entfernen
-          else cart2[i].quantity = q;
-        }
-        else if (op === 'rm') cart2.splice(i, 1);
-        saveCart(cart2);
-      });
-    });
-    if (merke) (box.querySelector(merke) || el('drawerClose')).focus();
-    renderMiniCart();
+    if (!window.MaiosVerkauf.oeffneKorb({ produkte: products })) location.href = '/cart.html';
   }
   function renderMiniCart() {
     var box = el('miniCart');
@@ -968,21 +905,16 @@
     });
     el('cartBtn').addEventListener('click', openDrawer);
     el('stickyCartBtn').addEventListener('click', openDrawer);
-    el('drawerOverlay').addEventListener('click', closeDrawer);
-    el('drawerClose').addEventListener('click', closeDrawer);
-    el('drawerContinue').addEventListener('click', closeDrawer);
+    document.addEventListener('maios:korb', updateCartUI);
     document.addEventListener('keydown', function (e) {
-      var drawerAuf = el('drawerWrap').style.display !== 'none';
       var menuAuf = el('mobileWrap').style.display !== 'none';
       if (e.key === 'Escape') {
         if (qvState) closeQv();
-        else if (drawerAuf) closeDrawer();
         else if (menuAuf) closeMobileMenu(true);
         return;
       }
       if (e.key !== 'Tab') return;
       var box = qvState ? el('qvWrap').querySelector('.qv')
-        : drawerAuf ? el('drawerWrap').querySelector('.drawer')
         : menuAuf ? el('mobileWrap').querySelector('.mobile-menu')
         : null;
       if (box) fokusFalle(box, e);
