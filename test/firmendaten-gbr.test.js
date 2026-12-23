@@ -53,3 +53,11 @@ test('Beleg: neue Rechnung von der GbR, alte vom Einzelunternehmen', () => {
   const alt = generator.aussteller({ created_at: '2026-12-22T23:59:59+01:00' });
   assert.deepEqual([alt.name, alt.ownerLabel, alt.owner, alt.taxNumber], ['Maios', 'Inhaber', 'Noah Michelhans', '']);
 });
+
+test('Rechtsseiten: keine eingestellte EU-Plattform, keine abgeloesten Gesetze', () => {
+  const VERALTET = /ec\.europa\.eu\/consumers\/odr|\bTMG\b|\bRStV\b/;
+  assert.match('Angaben gemäß § 5 TMG', VERALTET, 'Gegenprobe wertlos.');
+  for (const datei of fs.readdirSync(path.join(__dirname, '..', 'infos')).filter((d) => d.endsWith('.html'))) {
+    assert.doesNotMatch(lies(`infos/${datei}`), VERALTET, datei);
+  }
+});

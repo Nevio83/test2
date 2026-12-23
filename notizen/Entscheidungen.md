@@ -11,6 +11,8 @@ Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAU
   Michelhans. Geändert in Impressum, AGB, Datenschutz, Cookies, Widerruf, [[index.html]] (Strukturdaten), [[mail-look.js]] und
   [[receipt-generator.js]]. Rechnungen von vor dem 23.12. behalten den alten Aussteller. Der § 19-Hinweis blieb stehen, die
   Bestätigung für die GbR ist offen. Test: [[test/firmendaten-gbr.test.js]].
+  Dazu in Impressum und AGB (Nevio: „mach alles was wichtig ist“): Link zur EU-Streitbeilegung raus (Plattform seit 20.07.2025
+  eingestellt), § 5 TMG → § 5 DDG, § 55 RStV → § 18 MStV.
 - **Stil-Menü für Videos** (Anregung: TikTok von @unlimitaid, von Nevio geschickt: „bau das ein wenn nötig“). Im Kundenshop bringt
   die Idee nichts, für die Maios-Videos schon: [[Marketing/cgi/stilmenue/index.html]] zeigt 16 Stile als bewegte Karten, filtert nach
   Produkt und Zweck und schreibt den Auftrag an Claude. Nur eigene Clips aus den vorhandenen Vorlagen, nichts gekauft. Stil `real`
