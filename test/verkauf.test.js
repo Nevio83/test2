@@ -12,7 +12,7 @@ const path = require('path');
 const root = path.join(__dirname, '..');
 const lies = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 const produkte = JSON.parse(lies('products.json'));
-const { kartenInfo, passend, merkeArtikel, merkInKorb, merkSchluessel, merkZeile } = require('../verkauf.js');
+const { kartenInfo, farbWahl, gewaehlteFarbe, passend, merkeArtikel, merkInKorb, merkSchluessel, merkZeile } = require('../verkauf.js');
 
 test('Merkmal auf der Karte: jedes Produkt, kurz, und jede Zahl steht in den Produktdaten', () => {
   const ZAHLWORT = { zwei: '2', drei: '3', vier: '4' };
@@ -30,9 +30,44 @@ test('Merkmal auf der Karte: jedes Produkt, kurz, und jede Zahl steht in den Pro
 });
 
 test('Farbpunkte nur, wenn es etwas zu wählen gibt', () => {
-  assert.match(kartenInfo(produkte.find((p) => p.id === 92)), /2 Farben/);
-  assert.doesNotMatch(kartenInfo(produkte.find((p) => p.id === 58)), /Farben/);
+  assert.match(farbWahl(produkte.find((p) => p.id === 92)), /2 Farben/);
+  assert.equal(farbWahl(produkte.find((p) => p.id === 58)), '');
   assert.match(kartenInfo({ kurz: '<b>', colors: [] }), /&lt;b&gt;/);
+});
+
+test('Auf der Karte gewählte Farbe: genau diese Variante kommt in den Warenkorb', () => {
+  const p = produkte.find((x) => x.id === 87);
+  const karte = (farbe) => ({ querySelector: () => (farbe ? { dataset: { farbe } } : null) });
+  assert.equal(gewaehlteFarbe(karte(p.colors[1].name), p).sku, p.colors[1].sku);
+  assert.notEqual(p.colors[1].sku, p.colors[0].sku);
+  assert.equal(gewaehlteFarbe(karte(null), p), null, 'nichts angetippt: keine Vorauswahl');
+  assert.equal(gewaehlteFarbe(karte('Gibt es nicht'), p), null);
+  // Jeder Farbpunkt braucht ein Foto, das es gibt, sonst wechselt die Karte ins Leere
+  for (const q of produkte.filter((x) => (x.colors || []).length > 1)) {
+    for (const f of q.colors) assert.ok(fs.existsSync(path.join(root, f.image || q.image)), `${q.id} ${f.name}: Foto fehlt`);
+  }
+});
+
+test('„So wirkt es im Dunkeln“: nur bei Lampen, und jedes Foto ist da', () => {
+  const falsch = (liste) => liste.filter((p) => p.nacht && !(p.category === 'Beleuchtung' && fs.existsSync(path.join(root, p.nacht)))).map((p) => p.id);
+  assert.ok(produkte.some((p) => p.nacht));
+  assert.deepStrictEqual(falsch(produkte), []);
+  // GEGENPROBE: ein Tippfehler im Dateinamen und ein Produkt ohne Licht fallen auf
+  assert.deepStrictEqual(falsch([{ id: 1, category: 'Beleuchtung', nacht: 'images/nacht-0.jpg' }, { id: 58, category: 'Technik', nacht: 'images/nacht-82.jpg' }]), [1, 58]);
+});
+
+test('Foto wächst in die Produktseite: die Freigabe steht im Kopf jeder Seite mit Produktfotos', () => {
+  // Nur aus marke.css kam sie dem Browser oft zu spät, der Übergang fiel dann ohne Meldung aus
+  const frei = (html) => /<style>@media \(prefers-reduced-motion: no-preference\) \{ @view-transition \{ navigation: auto; \} \}<\/style>\s*<script src="\/seitenwechsel\.js[^"]*"><\/script>[\s\S]*<\/head>/.test(html);
+  const seiten = ['index.html', 'wishlist.html', ...['anlaesse', 'geschenkefinder', 'aus-dem-video', 'vergleichen'].map((f) => `infos/${f}.html`),
+    ...fs.readdirSync(path.join(root, 'produkte')).filter((n) => n.endsWith('.html')).map((n) => 'produkte/' + n)];
+  assert.deepStrictEqual(seiten.filter((f) => !frei(lies(f))), []);
+  assert.equal(frei('<head><link rel="stylesheet" href="/marke.css"></head>'), false);   // GEGENPROBE
+  // Die Produktseite erscheint erst, wenn Foto und Kaufbereich im HTML angekommen sind, sonst hat das Foto kein Ziel
+  for (const f of seiten.filter((n) => n.startsWith('produkte/'))) {
+    const html = lies(f);
+    assert.ok(html.includes('<link rel="expect" href="#cartBtn" blocking="render">') && html.split('id="cartBtn"').length === 2, f);
+  }
 });
 
 test('Vorschläge im Warenkorb: höchstens zwei, lieferbar, nichts doppelt', () => {

@@ -1,14 +1,17 @@
 /**
  * verkauf.js — Bausteine, die mehrere Seiten rund ums Kaufen teilen (seit 23.12.2026)
  *
- *  1. kartenInfo(p): Merkmal ("kurz" aus products.json) und Farbpunkte unter dem Namen einer Produktkarte.
- *     Benutzt von Startseite, Produktseiten, Wunschliste und den Seiten mit stoebern.js. Neues Produkt: "kurz" mitpflegen.
+ *  1. kartenInfo(p), farbWahl(p): Merkmal ("kurz" aus products.json) und antippbare Farbpunkte einer Produktkarte.
+ *     Benutzt von Startseite, Produktseiten und den Seiten mit stoebern.js. Neues Produkt: "kurz" mitpflegen.
+ *     Die gewählte Farbe nimmt „In den Warenkorb“ auf der Startseite (gewaehlteFarbe) und die Produktseite mit
+ *     (sessionStorage 'maios_farbe', gelesen in color-image-selection.js).
  *  2. oeffneKorb(): der Warenkorb, der an der Seite aufklappt, auf Startseite und Produktseiten. Ändert er den
  *     Warenkorb, meldet er das als Ereignis "maios:korb" am document; die Seite aktualisiert dann ihre Zahl.
  *  3. merkeArtikel, merkInKorb, merkZeile: Wunschliste und „Für später speichern“ im Warenkorb. Beide Seiten zeigen dieselbe
  *     Liste (localStorage 'wishlist'); vom Warenkorb kommen Farbe und Menge mit und beim Zurücklegen wieder heraus.
+ *  4. wirfInTasche(): kleines Foto fliegt nach „In den Warenkorb“ in die Tasche im Kopf (Startseite).
  *
- * Aussehen: marke.css (.m-merk, .m-karte-kurz, .m-karte-farben, .drawer, .d-item). Tests: test/verkauf.test.js.
+ * Aussehen: marke.css (.m-flug, .m-merk, .m-karte-kurz, .m-karte-farben, .drawer, .d-item). Tests: test/verkauf.test.js.
  */
 (function (global) {
   'use strict';
@@ -16,15 +19,57 @@
   const esc = (s) => String(s == null ? '' : s)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const euro = (n) => (Number(n) || 0).toFixed(2).replace('.', ',') + ' €';
-  const bild = (pfad) => '/' + encodeURI(String(pfad || '').replace(/^(\.\.\/|\/)+/, '')) + '?w=160';
+  const bild = (pfad, breite = 160) => '/' + encodeURI(String(pfad || '').replace(/^(\.\.\/|\/)+/, '')) + '?w=' + breite;
+  const ruhig = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ── 1. Produktkarte ───────────────────────────────────────
   function kartenInfo(p) {
+    return p.kurz ? `<span class="m-karte-kurz">${esc(p.kurz)}</span>` : '';
+  }
+
+  /** Farbpunkte als Knöpfe. Gehören neben den Link der Karte, nicht hinein. */
+  function farbWahl(p) {
     const farben = p.colors || [];
-    return (p.kurz ? `<span class="m-karte-kurz">${esc(p.kurz)}</span>` : '') +
-      (farben.length > 1
-        ? `<span class="m-karte-farben">${farben.map((f) => `<i style="background:${esc(f.code)}" aria-hidden="true"></i>`).join('')} ${farben.length} Farben</span>`
-        : '');
+    if (farben.length < 2) return '';
+    return `<div class="m-karte-farben" role="group" aria-label="Farbe: ${esc(p.name)}" data-id="${Number(p.id)}">${farben.map((f) =>
+      `<button type="button" data-farbe="${esc(f.name)}" data-bild="${esc(bild(f.image || p.image, 480))}" aria-label="${esc(f.name)}" aria-pressed="false"><i style="background:${esc(f.code)}"></i></button>`
+    ).join('')}<span role="status">${farben.length} Farben</span></div>`;
+  }
+
+  /** Auf der Karte angetippte Farbe, sonst null. */
+  function gewaehlteFarbe(karte, p) {
+    const knopf = karte && karte.querySelector('.m-karte-farben [aria-pressed="true"]');
+    return (knopf && (p.colors || []).find((f) => f.name === knopf.dataset.farbe)) || null;
+  }
+
+  function waehleFarbe(knopf) {
+    const gruppe = knopf.closest('.m-karte-farben');
+    const foto = gruppe.closest('.m-karte').querySelector('.m-karte-foto img');
+    gruppe.querySelectorAll('button').forEach((k) => k.setAttribute('aria-pressed', String(k === knopf)));
+    gruppe.querySelector('span').textContent = knopf.dataset.farbe;
+    try {
+      sessionStorage.setItem('maios_farbe', JSON.stringify({ id: Number(gruppe.dataset.id), farbe: knopf.dataset.farbe }));
+    } catch (e) { /* gesperrter Speicher: die Produktseite beginnt mit der ersten Farbe */ }
+
+    // Erst laden, dann überblenden, sonst stünde die Karte kurz leer da
+    const neu = new Image();
+    neu.src = knopf.dataset.bild;
+    neu.decode().catch(() => { /* Foto fehlt: die Karte zeigt es dann wie jedes andere fehlende Foto */ }).then(() => {
+      if (knopf.getAttribute('aria-pressed') !== 'true') return;   // inzwischen eine andere Farbe angetippt
+      const alt = foto.cloneNode();
+      foto.removeAttribute('srcset');
+      foto.src = knopf.dataset.bild;
+      if (ruhig()) return;
+      alt.className = 'm-foto-alt';
+      foto.after(alt);
+      alt.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'ease-out' }).finished.then(() => alt.remove(), () => alt.remove());
+    });
+  }
+  if (typeof document !== 'undefined') {
+    document.addEventListener('click', (e) => {
+      const knopf = e.target.closest('.m-karte-farben button');
+      if (knopf) waehleFarbe(knopf);
+    });
   }
 
   // ── 2. Warenkorb an der Seite ─────────────────────────────
@@ -199,7 +244,7 @@
     const da = p && p.inStock !== false;
     const link = p ? `/produkte/${esc(p.slug)}.html` : '';
     const zusatz = [farbe && `Farbe: ${esc(farbe.name)}`, e.menge > 1 && `Menge: ${Number(e.menge)}`].filter(Boolean).join(' · ');
-    const foto = `<img class="m-foto" src="${esc(bild((farbe && farbe.image) || (p || e).image)).replace('?w=160', '?w=320')}" alt="" loading="lazy">`;
+    const foto = `<img class="m-foto" src="${esc(bild((farbe && farbe.image) || (p || e).image, 320))}" alt="" loading="lazy">`;
     const schluessel = esc(merkSchluessel(e));
     return `
       <li class="m-merk">
@@ -218,7 +263,41 @@
       </li>`;
   }
 
-  const api = { merkSchluessel, merkeArtikel, merkInKorb, merkZeile, kartenInfo, passend, oeffneKorb };
+  // ── 4. Foto springt in die Tasche ─────────────────────────
+  /**
+   * Eine Kopie des Fotos fliegt zur Tasche, danach läuft fertig() (die Seite zählt dort hoch). Der Artikel muss vorher schon
+   * gespeichert sein: Der Flug ist nur Anzeige. Gibt false zurück, wenn nichts fliegt; dann ruft die Seite fertig() selbst.
+   */
+  function wirfInTasche(foto, tasche, fertig) {
+    if (!foto || !tasche || !foto.animate || ruhig()) return false;
+    const von = foto.getBoundingClientRect();
+    const nach = tasche.getBoundingClientRect();
+    if (!von.width || !nach.width) return false;
+    const flug = new Image();
+    flug.src = foto.currentSrc || foto.src;
+    flug.alt = '';
+    flug.className = 'm-flug';
+    flug.style.cssText = `left:${von.left}px;top:${von.top}px;width:${von.width}px;height:${von.height}px`;
+    document.body.appendChild(flug);
+    const x = nach.left + nach.width / 2 - von.left - von.width / 2;
+    // Klappt der Kopf gerade erst auf, zählt der Platz, an dem die Tasche gleich steht
+    const kopf = tasche.closest('.kopf-band');
+    const eingeklappt = kopf ? Math.min(0, kopf.getBoundingClientRect().top) : 0;
+    const y = nach.top - eingeklappt + nach.height / 2 - von.top - von.height / 2;
+    const ende = () => {
+      flug.remove();
+      fertig();
+      tasche.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.2)' }, { transform: 'scale(1)' }], { duration: 220, easing: 'ease-out' });
+    };
+    flug.animate([
+      { transform: 'none' },
+      { transform: `translate(${x * .45}px, ${y * .75 - 30}px) scale(.45)`, opacity: 1, offset: .55 },
+      { transform: `translate(${x}px, ${y}px) scale(.08)`, opacity: .6 }
+    ], { duration: 440, easing: 'cubic-bezier(.4, 0, .3, 1)' }).finished.then(ende, ende);
+    return true;
+  }
+
+  const api = { merkSchluessel, merkeArtikel, merkInKorb, merkZeile, kartenInfo, farbWahl, gewaehlteFarbe, passend, oeffneKorb, wirfInTasche };
   global.MaiosVerkauf = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

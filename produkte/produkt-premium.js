@@ -262,9 +262,47 @@
       document.querySelectorAll('.m-karten .m-karte-link').forEach((link) => {
         const p = produkte.find((x) => link.getAttribute('href') === `/produkte/${x.slug}.html`);
         const name = link.querySelector('.m-karte-name');
-        if (p && name) name.insertAdjacentHTML('afterend', window.MaiosVerkauf.kartenInfo(p));
+        if (!p || !name) return;
+        name.insertAdjacentHTML('afterend', window.MaiosVerkauf.kartenInfo(p));
+        const farben = window.MaiosVerkauf.farbWahl(p);
+        if (!farben) return;
+        link.insertAdjacentHTML('afterend', farben);
+        link.parentNode.append(link.querySelector('.m-karte-fuss'));   // Preis wieder unter die Farben
       });
     }).catch(() => { /* Karten bleiben ohne Zusatz */ });
+  }
+
+  /* --- „Licht aus“: Lampen mit einem Foto im Dunkeln (Feld „nacht“). Alles außer dem Abschnitt wird dunkel --- */
+  function initNacht() {
+    if (!window.product || !window.__maiosProdukte) return;
+    window.__maiosProdukte.then((produkte) => {
+      const p = produkte.find((x) => Number(x.id) === Number(window.product.id));
+      const vor = document.querySelector('.pp-details');
+      if (!p || !vor || !p.nacht) return;
+      vor.insertAdjacentHTML('beforebegin', `
+        <div class="pp-schleier"></div>
+        <section class="m-abschnitt pp-nacht" aria-labelledby="nacht">
+          <div class="pp-nacht-foto"><img class="pp-nacht-schein" src="/${encodeURI(p.nacht)}" alt="" loading="lazy"><img src="/${encodeURI(p.nacht)}" alt="${p.name} im Dunkeln" width="720" height="720" loading="lazy"></div>
+          <div>
+            <h2 class="m-titel" id="nacht">So wirkt es im Dunkeln</h2>
+            <p>Mach das Licht im Raum aus.</p>
+            <button class="m-knopf m-knopf-rand" type="button">Licht im Raum aus</button>
+          </div>
+        </section>`);
+      const teil = document.querySelector('.pp-nacht');
+      const knopf = teil.querySelector('button');
+      const dunkel = (an) => {
+        document.documentElement.classList.toggle('pp-dunkel', an);
+        knopf.textContent = an ? 'Licht im Raum an' : 'Licht im Raum aus';
+      };
+      const hell = () => { if (document.documentElement.classList.contains('pp-dunkel')) dunkel(false); };
+      knopf.addEventListener('click', () => dunkel(!document.documentElement.classList.contains('pp-dunkel')));
+      // Niemand soll im Dunkeln stehen bleiben: daneben tippen, Escape, wegscrollen oder mit Tab weitergehen macht hell
+      document.querySelector('.pp-schleier').addEventListener('click', hell);
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hell(); }, true);   // Capture: keyboard-shortcuts.js fängt Escape sonst ab
+      document.addEventListener('focusin', (e) => { if (!teil.contains(e.target)) hell(); });
+      new IntersectionObserver((e) => { if (e[e.length - 1].intersectionRatio < .3) hell(); }, { threshold: .3 }).observe(teil);
+    }).catch(() => { /* ohne Produktliste bleibt der Abschnitt weg */ });
   }
 
   /* --- „Schau genauer hin“: Punkte auf dem Foto (Feld „punkte“) --- */
@@ -401,7 +439,8 @@
     initStickyBar();
     initTasche();
     initKarten();
-    initGenauer();
+    initNacht();
+  initGenauer();
     updateCartBadge();
     syncWishlistBtn();
     ensureProductsCached();      // Cache vorwärmen → schneller, synchroner Add

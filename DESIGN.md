@@ -187,7 +187,7 @@ Eine Form (48 px hoch, 4 px Radius, 0 20 px Polsterung, Chivo 500 16 px). Varian
 ### Karten
 Weiß, 1 px Haarlinie, 4 px Radius. Foto oben (quadratisch, 16 px Innenabstand, Trennlinie darunter), dann Mono-Nummer,
 Name (ungekürzt, 15 px 500), ein Merkmal (`kurz` aus `products.json`, 14 px, höchstens 40 Zeichen), bei mehreren Farben
-Punkte mit Anzahl, Fuß mit Preis links und Lieferzeit rechts (Mono 12 px). Merken-Herz als
+antippbare Punkte (Fläche 44 px, das Foto wechselt auf der Karte) mit Anzahl oder gewählter Farbe, Fuß mit Preis links und Lieferzeit rechts (Mono 12 px). Merken-Herz als
 44-px-Symbolknopf rechts neben der Nummer, nie auf dem Foto. Überfahren: Rand wird Tinte, sonst bewegt sich nichts.
 Im Sortiment der Startseite folgt unten eine Zeile mit „In den Warenkorb“ (Text, kein Orange) und dem Symbolknopf für
 die Schnellansicht. Nicht lieferbar: „Zurzeit nicht lieferbar“ statt der Lieferzeit, der Knopf wird zu
@@ -246,7 +246,15 @@ Zeile „Alle Preise inkl. MwSt.“.
 - Eine Kurve für alles: `cubic-bezier(.25, 1, .5, 1)` (sanfter Auslauf, kein Nachfedern). Dauer 160 ms für Druck und
   Farbe, 320 ms für Ein- und Ausblenden.
 - Nur `transform` und `opacity` (und Farben) animieren; nie `width`, `height`, `top`, `margin`; nie `transition: all`.
-- Keine Schleifen (kein Pulsieren, Schimmern, Atmen), keine Bewegung an Fotos.
+- Keine Schleifen (kein Pulsieren, Schimmern, Atmen), keine Bewegung an Fotos außer den folgenden.
+- Fünf Bewegungen auf Nevios Wunsch (23.12.2026), jede zeigt, was gerade passiert:
+  - Das Kartenfoto wächst in die Produktseite (420 ms, Seite blendet in 240 ms über). Freigabe und Skript (`seitenwechsel.js`)
+    stehen im Kopf der Seite, bewegt wird nur mit `transform`.
+  - Nach „In den Warenkorb“ springt das Foto in die Tasche (440 ms), erst danach zählt die Zahl hoch. Nur Startseite.
+  - Ein Farbpunkt auf der Karte blendet das Foto dieser Farbe ein.
+  - Lampen: „Licht im Raum aus“ legt einen dunklen Schleier über die Seite, das Foto (Feld `nacht`) leuchtet. Der unscharfe
+    Schein dahinter ist die einzige Ausnahme vom Verbot „kein Leuchten“. Nur Fotos, auf denen die Lampe sichtbar an ist.
+  - „So liefern wir“: Ein Paket fährt beim Scrollen die Schritte ab, am Handy senkrecht, ab 900 px waagerecht.
 - Einblenden beim Scrollen (Nevios Wunsch, 23.12.2026): Produktkarten und Abschnitte kommen einmal herein, 20 px von unten,
   480 ms, höchstens 180 ms versetzt. Nur was beim Laden noch unter dem Bildschirm liegt, nie Rechtstexte, nie zweimal.
 - Galerie: Wischen folgt dem Finger 1 : 1, beim Loslassen weiter in Wischrichtung (vorhandenes Verhalten bleibt).
@@ -293,7 +301,7 @@ mit `label`. Symbole `aria-hidden`, Symbolknöpfe mit `aria-label`.
 
 ### Don't
 - Keine Streichpreise, Countdowns, „Bestseller“, Besucherzähler, erfundenen Bewertungen, Bestände oder Kundenzahlen.
-- Keine Verläufe, kein Leuchten, kein Glas, keine Schatten, keine Emojis.
+- Keine Verläufe, kein Leuchten (einzige Ausnahme: „Licht im Raum aus“, siehe Bewegung), kein Glas, keine Schatten, keine Emojis.
 - Kein Versal-Text mit Laufweite (außer der Wortmarke), kein Fett über 500 im Fließtext.
 - Den Paketschein nicht als Dekoration verteilen; er hat genau zwei Orte.
 - Keine fremden Marken nachbauen: keine Paketdienst-Farben, keine Logos von DHL, DPD & Co.

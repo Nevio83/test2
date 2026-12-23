@@ -277,6 +277,13 @@ class ImageColorSelection {
         // Markiere erste Farbe visuell OHNE Bildwechsel
         this.selectedColor = this.productData.colors[0];
         this.markiereAuswahl(this.selectedColor);
+
+        // Auf der Produktkarte schon eine Farbe angetippt (verkauf.js)? Dann damit weitermachen
+        let gewaehlt = null;
+        try { gewaehlt = JSON.parse(sessionStorage.getItem('maios_farbe')); } catch (e) { /* gesperrter Speicher */ }
+        if (!gewaehlt || gewaehlt.id !== this.productId) return;
+        const farbe = this.productData.colors.find(c => c.name === gewaehlt.farbe);
+        if (farbe) this.selectColor(farbe);
     }
     
     attachColorEventListeners() {

@@ -65,6 +65,8 @@
 
 
     <!-- Schriften, Symbole, Marke (DESIGN.md) -->
+    <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
+    <script src="/seitenwechsel.js?v=1.0"></script>
     <link rel="stylesheet" href="/schriften/schriften.css">
     <link rel="stylesheet" href="/schriften/bootstrap-icons/bootstrap-icons.min.css">
     <link rel="stylesheet" href="/marke.css">
@@ -246,6 +248,7 @@
         <section class="m-abschnitt" id="ablauf" aria-labelledby="ablaufTitel">
             <h2 class="m-titel" id="ablaufTitel">So liefern wir</h2>
             <p class="vorspann">Alles im Sortiment wird aus einem Lager in Deutschland verschickt.</p>
+            <div class="schritte-weg">
             <ol class="schritte">
                 <li>
                     <span class="m-meta" aria-hidden="true">01</span>
@@ -268,6 +271,9 @@
                     <p>Passt etwas nicht, schick es im Originalzustand zurück. Nach der Prüfung bekommst du dein Geld zurück oder tauschst um.</p>
                 </li>
             </ol>
+            <div class="schritte-linie" aria-hidden="true"></div>
+            <div class="schritte-paket" aria-hidden="true"><svg viewBox="0 0 40 40" width="40" height="40" fill="#fff" stroke="currentColor" stroke-width="1.8"><path d="M5 12h30v22H5zM5 12l5-6h20l5 6M20 6v28M25 27h6"/></svg></div>
+            </div>
             <p class="schritte-links">
                 <a class="m-link" href="/infos/versand.html">Alles zum Versand</a>
                 <a class="m-link" href="/infos/retouren.html">Alles zur Rückgabe</a>
