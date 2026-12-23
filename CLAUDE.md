@@ -70,6 +70,10 @@ Sprache im Repo: Deutsch (Code-Kommentare, UI, Logs). Antworten und Commits auf 
   abgelöst. Was jetzt überflüssig ist, steht in `notizen/Rebrand-Altlasten.md`; gelöscht wurde nichts. Bewusst alt
   geblieben: Admin-Seiten und die Seiten, die `server.js` selbst baut. Prüfwerkzeug und Entwürfe liegen nur lokal
   (`.claude/rebrand-werkzeug/`, `design-entwuerfe/`).
+  **Seit 23.12.2026 abends:** Das Sortiment der Startseite kommt in Schritten (12/16 Karten, dann je 24, `renderAllGrid` in
+  `home.js`), Suche und Regal stehen in der Adresse (`/?suche=…`, `/?category=…`). **Neue Kundenseite:** im Kopf Schrift-Preload und,
+  wenn sie auf Produkte verlinkt, die `speculationrules`-Zeile übernehmen. **Neues Symbol (`bi-…`):** in
+  `schriften/bootstrap-icons/fonts/shop-symbole.woff2` aufnehmen (`schriften/README.md`), der Test meldet fehlende.
 
 - **Live:** **https://maiosshop.com** (Custom-Domain auf Render, `www` leitet auf Apex) +
   Fallback `https://maios-shop.onrender.com`. Free-Plan (schläft nach 15 Min → erster Aufruf
@@ -294,6 +298,9 @@ lautlos wirkt** — jeweils mit einem Test für den real aufgetretenen Fehler:
 | `verkauf.test.js` | jede Zahl im Karten-Merkmal steht in den Produktdaten, Vorschläge im Warenkorb nur lieferbar, Farbe und Menge überleben „Für später speichern“ | Absicherung (12/2026): eine verlorene Farbe hieße falsche Ware, ohne Fehlermeldung |
 | `einblenden.test.js` | „Nach oben“ und Einblenden beim Scrollen (`seiten-zusatz.js`): versteckt wird nur per Skript, nur unter dem Bildschirm, nie bei „Bewegung reduzieren“ | Absicherung (12/2026): ein Fehler ließe Produkte still verschwinden |
 | `beleg-zugang.test.js` | welche `/api/receipt`-Adressen ohne Anmeldung gehen: nur `POST /create` | Absicherung (12/2026) |
+| `sortiment.test.js` | Mischung und Schritte im Sortiment, jedes Produkt genau einmal; andere Wörter in der Suche (`ANDERS`) zeigen auf Wörter, die es gibt | Absicherung (12/2026): ein Produkt, das in keinem Schritt vorkommt, wäre unsichtbar, ohne Fehlermeldung |
+| `ersatz-und-verlauf.test.js` | „Ähnlich und lieferbar“ nur lieferbar und wirklich ähnlich; „Kürzlich angesehen“ wird nur mit Einwilligung gespeichert | Absicherung (12/2026) |
+| `leiste-und-symbole.test.js` | Regeln der Leiste unten stehen in `marke.css`; jedes benutzte Symbol steckt in der kleinen Symbolschrift | ein Symbol, das fehlt, lädt still wieder 130 KB nach |
 
 Faustregel beim Ergänzen: **ein Test, der nur grün werden kann, ist wertlos.** Zu jedem
 behobenen Fehler gehört eine Gegenprobe, die das alte Verhalten nachbildet und belegt, dass
@@ -374,7 +381,7 @@ Antworten auf Kommentare: `npm run marketing:antworten -- --produkt 12 --beitrag
 | `cart.html` / `cart.js` (101 KB) | Warenkorb-Seite + Logik. Aussehen seit dem Rebrand aus `marke.css`; das Bootstrap-Skript ist nur noch wegen eines Tests eingebunden (`notizen/Rebrand-Altlasten.md`). Helper `cartProductHref(id)` für Slug-URLs. |
 | `products.json` | **Single Source of Truth** für Produkte: id, name, **slug**, Preis, SKU, Farben, Bilder, Bundles. Produkte aus einem EU-Lager tragen zusätzlich `lager` (z. B. `"DE"`) und `cjPid`. Bei nur einer Variante ist `sku` die Varianten-SKU, bei mehreren `"CJ"+pid` und die Varianten-SKUs stehen in `colors[].sku`. |
 | `color-image-selection.js` | Farbvarianten-Auswahl auf Produktseiten. |
-| `suche.js` | **Produktsuche für alle Kundenseiten** (seit 23.12.2026): `finde()` ist die eine Suchregel (Name, Stichwörter, Kategorie, Beschreibung, Tippfehler), benutzt von `home.js`, `404.html` und dem Suchfeld, das die Datei auf Unterseiten in den Kopf setzt. Aussehen in `marke.css`. **Neue Kundenseite: Skript einbinden**, der Test `suche.test.js` prüft es. |
+| `suche.js` | **Produktsuche für alle Kundenseiten** (seit 23.12.2026): `finde()` ist die eine Suchregel (Name, Stichwörter, Kategorie, Beschreibung, Tippfehler, andere Wörter aus `ANDERS`), benutzt von `home.js`, `404.html` und dem Suchfeld, das die Datei auf Unterseiten in den Kopf setzt. Aussehen in `marke.css`. **Neue Kundenseite: Skript einbinden**, der Test `suche.test.js` prüft es. |
 | `bundle-images-final.js` | „Passt gut dazu“ auf der Produktseite. Auswahl aus **`passtDazu`** in `products.json` (von Hand gepflegte IDs, mindestens zwei), Rest aus derselben Kategorie. Dasselbe Feld nutzt der Warenkorb für „Noch etwas dazu?“. **Neues Produkt: Feld mitpflegen.** |
 | `stoebern.js` | **Regeln für „Nach Anlass“, Geschenkefinder, „Aus dem Video“ und Vergleich** (`infos/anlaesse.html`, `geschenkefinder.html`, `aus-dem-video.html`, `vergleichen.html`, seit 23.12.2026). Liest aus `products.json` die von Hand gepflegten Felder `anlaesse`, `geschenk` und `imVideo` (Datum des letzten eigenen TikToks). **Neues Produkt oder neues Video: Felder mitpflegen**, `test/stoebern.test.js` prüft die Werte. „Vergleichen“ und „Teilen“ auf den Produktseiten setzt `produkte/produkt-premium.js` ein; der Vergleich liegt nur im Browser (`maios_vergleich`). |
 | `verkauf.js` | **Gemeinsame Bausteine rund ums Kaufen** (seit 23.12.2026): Merkmal + antippbare Farbpunkte auf Produktkarten (die gewählte Farbe geht in den Warenkorb und per sessionStorage `maios_farbe` auf die Produktseite), Foto springt in die Tasche (Feld **`kurz`** in `products.json`, höchstens 40 Zeichen, **bei neuem Produkt mitpflegen**) und der Warenkorb an der Seite (`oeffneKorb`, Ereignis `maios:korb`). Auf Startseite, Produktseiten, Wunschliste und den `stoebern.js`-Seiten eingebunden, immer vor deren Skript. |

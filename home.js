@@ -636,6 +636,7 @@
    * Filtern und Sortieren: Karten, die bleiben, gleiten an ihren neuen Platz, die anderen blenden über. Das macht der
    * Browser (View Transitions). Kann er es nicht oder ist „Bewegung reduzieren“ an, steht die neue Liste sofort da.
    */
+  var letzterLauf = null;
   function mitBewegung(aendern) {
     if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) { aendern(); return; }
     // Kopf und Leisten bekommen eigene Namen, sonst glitten die Karten darüber hinweg
@@ -648,8 +649,9 @@
       });
     }
     benenne(true);
-    var lauf = document.startViewTransition(function () { aendern(); benenne(true); });
-    function fertig() { benenne(false); }
+    var lauf = letzterLauf = document.startViewTransition(function () { aendern(); benenne(true); });
+    // Zweimal schnell getippt: Der abgebrochene Lauf nimmt dem neuen die Namen nicht weg
+    function fertig() { if (letzterLauf === lauf) benenne(false); }
     lauf.finished.then(fertig, fertig);
   }
 
