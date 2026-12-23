@@ -709,14 +709,11 @@ app.use('/a29715347575', requireAdminAuth);
 app.use('/api/cj', requireAdminAuth);
 // Admin-Analytics liegen unter /a29715347575/api/views/* und sind dadurch bereits
 // von der Admin-Auth oben (app.use('/a29715347575', requireAdminAuth)) geschuetzt.
-// /api/receipt: nur Admin-Routen schuetzen, oeffentliche (Checkout + Tracking) freilassen
+// /api/receipt: alles nur fuer den Admin, ausser dem Anlegen nach der Kasse.
+// Kunden fragen ihren Status ueber /api/order-status ab (Bestellnr + E-Mail).
 app.use('/api/receipt', (req, res, next) => {
   const path0 = (req.originalUrl || '').split('?')[0];
-  const isPublic =
-    (req.method === 'POST' && /^\/api\/receipt\/create\/?$/.test(path0)) ||
-    (req.method === 'GET'  && /^\/api\/receipt\/order\/[^/]+\/?$/.test(path0));
-  // /api/receipt/orders/email/:email ist NICHT mehr oeffentlich (Enumeration fremder
-  // Bestellungen). Kundenseitige Statusabfrage laeuft ueber /api/order-status (Bestellnr + E-Mail).
+  const isPublic = req.method === 'POST' && /^\/api\/receipt\/create\/?$/.test(path0);
   if (isPublic) return next();
   return requireAdminAuth(req, res, next);
 });

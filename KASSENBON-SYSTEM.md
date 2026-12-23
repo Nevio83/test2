@@ -110,7 +110,7 @@ Body: {
 }
 ```
 
-### Bestellung abrufen
+### Bestellung abrufen (Admin)
 ```javascript
 GET /api/receipt/order/:orderId
 ```

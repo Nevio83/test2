@@ -6,6 +6,10 @@ tags: [maios, entscheidungen]
 Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in der es umgesetzt ist.
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
+## 2026-12-23
+- **Zugangsregel der Beleg-Adressen auf `main` vorgezogen** (Nevios Ja vom 23.12.): ohne Anmeldung geht nur noch das Anlegen nach der
+  Kasse, wie schon in `rebrand`. Umgesetzt in [[server.js]], geprüft in `test/beleg-zugang.test.js`. Design unverändert.
+
 ## 2026-11-27
 - **Neues Format „Ausbruch“** (TikTok @taki.gpt, 20 Schnitt-Effekte, Anleitung kostenpflichtig – nur die Effekt-Namen genutzt).
   [[Marketing/cgi/spot/ausbruch.html]]: Produkt im Papierrahmen, Ruck-Zoom, bricht nach vorn heraus, Papier-Aufkleber mit Wortlaut aus
