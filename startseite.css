@@ -179,6 +179,31 @@ section[id], #deal, #newsletter { scroll-margin-top: 80px; }
 .schritte-links { display: flex; flex-wrap: wrap; gap: 0 24px; margin: 8px 0 0; }
 .schritte-links .m-link { padding: 10px 0; }
 @media (min-width: 900px) { .schritte { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; } .schritte li { border-top: 1.5px solid var(--m-text); } }
+/* Das Paket fährt beim Scrollen die Schritte entlang: am Handy senkrecht, am Computer waagerecht. Der Browser koppelt es selbst an
+   den Scrollstand, ohne Skript. Kann er das nicht oder ist „Bewegung reduzieren“ an, bleibt die Liste, wie sie war. */
+.schritte-paket, .schritte-linie { display: none; }
+@supports (animation-timeline: view()) and (animation-range: cover 50vh) {
+  @media (prefers-reduced-motion: no-preference) {
+    .schritte-weg { position: relative; margin-top: 24px; view-timeline: --weg; overflow-x: clip; }
+    .schritte { margin: 0; padding-left: 56px; }
+    .schritte-paket, .schritte-linie { display: block; position: absolute; inset: 0 auto 0 0; pointer-events: none; animation: weg-runter linear both; animation-timeline: --weg; animation-range: cover 50vh cover calc(100% - 50vh); }
+    .schritte-weg::before { content: ""; position: absolute; inset: 0 auto 0 19px; border-left: 2px dashed var(--m-text3); }
+    .schritte-linie { left: 19px; width: 2px; background: var(--m-text); transform-origin: 0 0; animation-name: linie-runter; }
+    .schritte-paket svg { display: block; margin-top: -20px; background: var(--m-grund); }
+  }
+  @media (prefers-reduced-motion: no-preference) and (min-width: 900px) {
+    .schritte { padding: 0; }
+    .schritte li { padding-top: 32px; border-top: 0; }
+    .schritte-paket, .schritte-linie { inset: 0 0 auto 0; animation-name: weg-rechts; animation-range: cover 25vh cover 65vh; }
+    .schritte-weg::before { inset: 0 0 auto 0; border: 0; border-top: 2px dashed var(--m-text3); }
+    .schritte-linie { width: auto; height: 2px; animation-name: linie-rechts; }
+    .schritte-paket { right: 40px; }
+  }
+}
+@keyframes weg-runter { from { transform: translateY(20px); } to { transform: translateY(calc(100% - 20px)); } }
+@keyframes linie-runter { from { transform: scaleY(0); } }
+@keyframes weg-rechts { from { transform: none; } to { transform: translateX(100%); } }
+@keyframes linie-rechts { from { transform: scaleX(0); } }
 
 /* ── Fragen, Newsletter, Verlauf ────────────────────────── */
 .fragen-liste { margin-top: 24px; border-top: 1px solid var(--m-rand); }

@@ -192,9 +192,16 @@
   function getCart() {
     try { return JSON.parse(localStorage.getItem('cart')) || []; } catch (e) { return []; }
   }
-  function saveCart(cart) {
+  // foto: von dort fliegt eine Kopie in die Tasche, gezählt wird erst bei der Landung (verkauf.js)
+  function saveCart(cart, foto) {
     localStorage.setItem('cart', JSON.stringify(cart));
-    updateCartUI();
+    // Am Handy in die Tasche der unteren Leiste. Am Computer klappt der Kopf dafür auf, falls er beim Scrollen weg ist
+    var tasche = el('stickyCartBtn');
+    if (!tasche.getBoundingClientRect().width) {
+      tasche = el('cartBtn');
+      el('mainNav').classList.remove('nav-hidden');
+    }
+    if (!window.MaiosVerkauf.wirfInTasche(foto, tasche, updateCartUI)) updateCartUI();
   }
   function cartCount() {
     return getCart().reduce(function (a, c) { return a + (Number(c.quantity) || 1); }, 0);
@@ -203,7 +210,7 @@
     return getCart().reduce(function (a, c) { return a + (Number(c.price) || 0) * (Number(c.quantity) || 1); }, 0);
   }
 
-  function addToCart(product, qty, variant) {
+  function addToCart(product, qty, variant, foto) {
     qty = Math.max(1, Number(qty) || 1);
     var cart = getCart();
     var existing;
@@ -237,16 +244,17 @@
       }
       cart.push(item);
     }
-    saveCart(cart);
+    saveCart(cart, foto);
     showToast(displayName + ' wurde zum Warenkorb hinzugefügt');
   }
 
   // Direkt-Add ohne Variantenwahl (Quick-Add, Karte, Reel, Deal):
   // bei Produkten mit Farben/Modellen wird automatisch die ERSTE Variante gewählt,
   // damit die Warenkorb-Zeile eine konkrete Variante (Preis/SKU/Bild) hat.
-  function quickAdd(p, qty) {
+  // Ausnahme: Auf der Karte ist schon eine Farbe angetippt.
+  function quickAdd(p, qty, foto, farbe) {
     var first = p.colors && p.colors.length ? p.colors[0] : null;
-    addToCart(p, qty || 1, first);
+    addToCart(p, qty || 1, farbe || first, foto);
   }
 
   // ── Wunschliste (app.js-Format) ───────────────────────────
@@ -325,6 +333,7 @@
           '<h3 class="m-karte-name">' + esc(p.name) + '</h3>' +
           window.MaiosVerkauf.kartenInfo(p) +
         '</a>' +
+        window.MaiosVerkauf.farbWahl(p) +
         '<p class="m-karte-fuss"><span class="m-preis">' + eur(p.price) + '</span>' +
           '<span class="m-karte-lz">' + (weg ? 'Zurzeit nicht lieferbar' : lieferzeit(p)) + '</span></p>' +
         '<div class="m-karte-knoepfe">' +
@@ -349,8 +358,10 @@
       // Letzte Absicherung: falls die Kachel aus einem alten Zwischenspeicher
       // stammt, landet Ausverkauftes trotzdem nicht im Warenkorb.
       if (action === 'add' && soldOut(p)) return;
-      if (action === 'add') quickAdd(p, 1);
-      else if (action === 'qv') openQv(p.id);
+      var karte = btn.closest('.m-karte');
+      var farbe = window.MaiosVerkauf.gewaehlteFarbe(karte, p);
+      if (action === 'add') quickAdd(p, 1, karte.querySelector('.m-karte-foto img'), farbe);
+      else if (action === 'qv') openQv(p.id, farbe);
       else if (action === 'wish') toggleWish(p);
     });
   }
@@ -398,7 +409,7 @@
         '</div>' +
       '</div>';
     var add = el('reelAdd');
-    if (add) add.addEventListener('click', function () { quickAdd(p, 1); });
+    if (add) add.addEventListener('click', function () { quickAdd(p, 1, el('reelBody').querySelector('img')); });
     var thumbs = el('reelThumbs').querySelectorAll('[data-scene]');
     thumbs.forEach(function (b) { b.classList.remove('active'); });
     void el('reelThumbs').offsetWidth; // Fortschrittsbalken neu starten
@@ -520,7 +531,7 @@
         '<button class="m-knopf m-knopf-rand schein-quadrat" id="dealQv" type="button" aria-label="Schnellansicht: ' + esc(p.name) + '"><i class="bi bi-eye" aria-hidden="true"></i></button>' +
       '</div>';
     var add = el('dealAdd');
-    if (add) add.addEventListener('click', function () { quickAdd(p, 1); });
+    if (add) add.addEventListener('click', function () { quickAdd(p, 1, panel.querySelector('.schein-foto img')); });
     el('dealQv').addEventListener('click', function () { openQv(p.id); });
   }
   // Springt der Tag um, kommt ohne Neuladen das nächste Produkt.
@@ -687,12 +698,12 @@
   }
 
   // ── Schnellansicht ────────────────────────────────────────
-  function openQv(id) {
+  function openQv(id, farbe) {
     var p = byId(id);
     if (!p) return;
     recordRecent(Number(id));
     if (!qvState) qvVon = document.activeElement;
-    qvState = { product: p, qty: 1, colorIdx: 0 };
+    qvState = { product: p, qty: 1, colorIdx: Math.max(0, (p.colors || []).indexOf(farbe)) };
     el('qvWrap').style.display = 'block';
     renderQv();
     el('qvClose').focus();
@@ -761,7 +772,7 @@
     var qvAddBtn = el('qvAdd');
     if (qvAddBtn) {
       qvAddBtn.addEventListener('click', function () {
-        addToCart(p, qvState.qty, colors[qvState.colorIdx]);
+        addToCart(p, qvState.qty, colors[qvState.colorIdx], el('qvFoto'));
         closeQv();
       });
     }

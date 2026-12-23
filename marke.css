@@ -176,13 +176,19 @@ select.m-feld { padding-right: 40px; -webkit-appearance: none; appearance: none;
 @media (min-width: 900px) { .m-karten { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; } }
 .m-karte { position: relative; container-type: inline-size; display: flex; flex-direction: column; background: var(--m-flaeche); border: 1px solid var(--m-rand); border-radius: var(--m-radius); transition: border-color var(--m-t-schnell) var(--m-kurve); }
 .m-karte-link { display: flex; flex: 1; flex-direction: column; gap: 4px; color: inherit; text-decoration: none; }
-.m-karte-foto { display: block; aspect-ratio: 1; min-height: 0; padding: 16px; border-bottom: 1px solid var(--m-rand); }
+.m-karte-foto { position: relative; display: block; aspect-ratio: 1; min-height: 0; padding: 16px; border-bottom: 1px solid var(--m-rand); }
 .m-karte-foto img { height: 100%; }
 .m-karte-nr { padding: 12px 12px 0; font: 400 12px/1.4 var(--m-mono); color: var(--m-text3); }
 .m-karte-name { margin: 0; padding: 0 12px; font-size: 15px; font-weight: 500; line-height: 1.35; overflow-wrap: break-word; text-wrap: pretty; }
 .m-karte-kurz { padding: 0 12px; color: var(--m-text2); font-size: 14px; line-height: 1.4; }
-.m-karte-farben { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px 12px 0; color: var(--m-text2); font: 400 12px/1.4 var(--m-mono); }
-.m-karte-farben i { width: 14px; height: 14px; border: 1px solid var(--m-feld-rand); border-radius: 50%; }
+/* Farbpunkte sind Knöpfe: 44 px hoch und breit, auf schmalen Karten rücken sie zusammen */
+.m-karte-farben { display: flex; flex-wrap: wrap; align-items: center; padding: 0 12px; color: var(--m-text2); font: 400 12px/1.4 var(--m-mono); }
+.m-karte-farben button { display: grid; flex: 0 1 44px; place-items: center; min-width: 30px; height: 44px; padding: 0; border: 0; background: none; }
+.m-karte-farben button:first-child { margin-left: -12px; }
+.m-karte-farben i { width: 20px; height: 20px; border: 1px solid var(--m-feld-rand); border-radius: 50%; }
+.m-karte-farben [aria-pressed="true"] i { box-shadow: 0 0 0 2px var(--m-flaeche), 0 0 0 3.5px var(--m-text); }
+.m-karte-farben button:focus-visible { outline-offset: -4px; }
+.m-foto-alt { position: absolute; inset: 0; background: var(--m-flaeche); }
 .m-karte-fuss { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 8px; padding: 8px 12px 12px; }
 .m-karte-lz { font: 400 12px/1.4 var(--m-mono); color: var(--m-text2); }
 /* Schmale Karten am Handy: fast jedes Wort passt so in eine Zeile, getrennt werden nur die längsten */
@@ -345,6 +351,15 @@ dialog.drawer::backdrop { background: rgba(23, 25, 28, .55); animation: schleier
 .m-wartet { opacity: 0; }
 .m-kommt { animation: m-kommt 480ms var(--m-kurve) backwards; }
 @keyframes m-kommt { from { opacity: 0; transform: translateY(20px); } }
+/* Foto springt in die Tasche (verkauf.js) */
+.m-flug { position: fixed; z-index: calc(var(--m-z-dialog) + 1); max-width: none; border: 1px solid var(--m-rand); border-radius: var(--m-radius); background: var(--m-flaeche); object-fit: contain; pointer-events: none; }
+/* Seitenwechsel: weich überblenden, das Produktfoto wächst an seinen Platz (seiten-zusatz.js).
+   Seiten mit Produktfotos tragen die Freigabe zusätzlich im Kopf: aus dieser Datei kommt sie dem Browser oft zu spät */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  ::view-transition-group(produktfoto) { animation-duration: 420ms; animation-timing-function: var(--m-kurve); }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 240ms; }
+}
 @media print { .m-wartet { opacity: 1; } #maios-nach-oben { display: none; } }
 
 /* Cookie-Banner (cookie-consent.js/.css) – beide Wahlknöpfe gleich stark */

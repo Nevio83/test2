@@ -101,11 +101,12 @@
           <span class="m-karte-nr">Nr. ${String(p.id).padStart(3, '0')}</span>
           <${ebene} class="m-karte-name">${p.name}</${ebene}>
           ${global.MaiosVerkauf ? global.MaiosVerkauf.kartenInfo(p) : ''}
-          <span class="m-karte-fuss">
-            <span class="m-preis">${euro(p.price)}</span>
-            <span class="m-karte-lz">${lieferzeit(p)}</span>
-          </span>
         </a>
+        ${global.MaiosVerkauf ? global.MaiosVerkauf.farbWahl(p) : ''}
+        <p class="m-karte-fuss">
+          <span class="m-preis">${euro(p.price)}</span>
+          <span class="m-karte-lz">${lieferzeit(p)}</span>
+        </p>
       </article>`;
   }
 

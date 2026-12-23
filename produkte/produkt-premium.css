@@ -12,6 +12,8 @@
 .pp-hero-grid { --pp-luft: 16px; display: grid; gap: 24px; padding-bottom: 48px; }
 .pp-hero-grid > * { min-width: 0; }
 .pp-main-img, .gallery-main-image { border: 1px solid var(--m-rand); border-radius: var(--m-radius); background: var(--m-flaeche); }
+/* Zu diesem Namen wächst das Foto der angetippten Karte (seiten-zusatz.js) */
+.pp-hero-grid .main-product-image { view-transition-name: produktfoto; }
 /* Bis das Skript da ist: gleiche Maße wie die fertige Galerie (Zeile 44 + Abstand 8 + Vorschau 64), damit nichts springt */
 .pp-main-img { display: block; width: 100%; aspect-ratio: 1; margin-bottom: 116px; padding: var(--pp-luft); object-fit: contain; }
 .product-gallery-container { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
@@ -128,3 +130,17 @@
   .pp-sticky ~ .maios-cc-reopen { bottom: calc(82px + env(safe-area-inset-bottom)); }
 }
 @media (min-width: 900px) { .pp-sticky { display: none; } }
+
+/* ── „Licht aus“ bei Lampen: ein Schleier über der Seite, nur dieser Abschnitt bleibt sichtbar ─ */
+.pp-schleier { position: fixed; inset: 0; z-index: calc(var(--m-z-leiste) + 1); background: #0F1012; opacity: 0; visibility: hidden; transition: opacity 480ms var(--m-kurve), visibility 480ms; }
+.pp-nacht { position: relative; display: grid; gap: 24px; align-items: center; transition: color 480ms var(--m-kurve); }
+.pp-nacht p { color: inherit; }
+.pp-nacht-foto { position: relative; width: min(100%, 420px); margin-inline: auto; }
+.pp-nacht-foto img { position: relative; display: block; width: 100%; height: auto; border-radius: var(--m-radius); }
+/* Lichtschein: dasselbe Foto, stark unscharf dahinter, so passt die Farbe zu jeder Lampe */
+.pp-nacht-foto .pp-nacht-schein { position: absolute; inset: 0; height: 100%; filter: blur(40px); opacity: 0; transition: opacity 480ms var(--m-kurve); }
+.pp-dunkel .pp-schleier { opacity: .96; visibility: visible; }
+.pp-dunkel .pp-nacht { z-index: calc(var(--m-z-leiste) + 2); border-color: transparent; color: var(--m-fuss-text); }
+.pp-dunkel .pp-nacht-foto .pp-nacht-schein { opacity: .7; }
+.pp-dunkel .pp-nacht :focus-visible { outline-color: var(--m-fuss-text); }
+@media (min-width: 900px) { .pp-nacht { grid-template-columns: 420px minmax(0, 1fr); gap: 48px; } }

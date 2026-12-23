@@ -7,6 +7,9 @@ Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in d
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
 ## 2026-12-23
+- **Fünf Animationen eingebaut** (Nevio: „alle außer 3 sind cool“, nicht live): Foto wächst in die Produktseite, Foto springt in die Tasche,
+  Farbe auf der Karte antippen, „Licht im Raum aus“ bei drei Lampen (Feld `nacht` in [[products.json]]), Paket fährt beim Scrollen mit. Nicht
+  gebaut: Knopf wird zu − 1 +. Regeln: [[DESIGN.md]], Code: [[verkauf.js]], [[seiten-zusatz.js]]. Test: [[test/verkauf.test.js]].
 - **Wunschliste einfach wie bei Amazon** (Nevio: „einfach sachen für später speichern“, nicht live). [[wishlist.html]] ist jetzt eine Liste mit
   Preis, Lieferzeit, „In den Warenkorb“ und „Entfernen“. Im Warenkorb gibt es „Für später speichern“, die Einträge stehen auch dort unten.
   Farbe und Menge bleiben erhalten. Der Wunschzettel zum Verschicken, am selben Tag gebaut, ist wieder raus. Regeln: [[verkauf.js]], Test: [[test/verkauf.test.js]].
