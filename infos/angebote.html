@@ -201,9 +201,10 @@
     fetch('/products.json').then((r) => r.json()).then((produkte) => {
       angebote = produkte.map((p) => ({ p, ...nachlass(p) })).filter((a) => a.nachlass);
       zeichne();
-      const guenstig = MaiosStoebern.zumAnlass(produkte, 'unter-20').filter(MaiosStoebern.lieferbar);
+      const bis20 = MaiosStoebern.zumAnlass(produkte, 'unter-20');
+      const guenstig = bis20.filter(MaiosStoebern.lieferbar);
       document.getElementById('guenstigGrid').innerHTML = guenstig.slice(0, 8).map((p) => MaiosStoebern.karte(p, 'h3')).join('');
-      document.getElementById('guenstigAlle').textContent = `Alle ${guenstig.length} ansehen`;
+      document.getElementById('guenstigAlle').textContent = `Alle ${bis20.length} ansehen`;
       document.getElementById('guenstig').hidden = !guenstig.length;
     }).catch(() => { document.getElementById('guenstig').hidden = true; /* bleibt bei „keine reduzierten Artikel“ */ });
     kategorie.addEventListener('change', zeichne);
