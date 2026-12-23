@@ -17,11 +17,6 @@
  *     liegen, kommen beim Scrollen einmal sanft herein. Versteckt wird nur per
  *     Skript und nur, was der Besucher noch nicht sieht — ohne JavaScript oder
  *     mit „Bewegung reduzieren“ steht alles sofort da.
- *  6. Foto wächst mit: Beim Wechsel von einer Produktkarte zur Produktseite (und
- *     zurück) gleitet das Foto an seinen Platz. Den Übergang macht der Browser
- *     (@view-transition in marke.css); hier bekommt nur das angetippte Foto den
- *     Namen, den das große Foto auf der Produktseite schon trägt. Browser ohne
- *     diese Funktion wechseln die Seite wie immer.
  *
  * Das Aussehen steht in marke.css (#maios-brotkrumen, #maios-kontakt-knopf,
  * #maios-nach-oben, .m-wartet, .m-kommt).
@@ -211,49 +206,7 @@
     new MutationObserver(suchen).observe(haupt, { childList: true, subtree: true });
   }
 
-  function fotoWaechstMit() {
-    if (!('onpageswap' in window)) return;
-    var name = 'produktfoto';
-    var zuletzt = null;   // angetippter Produktlink
-
-    function fotoZu(link) {
-      var rahmen = link && (link.querySelector('img') ? link : link.closest('.m-karte, .m-schein, .d-dazu, .m-merk'));
-      return rahmen && rahmen.querySelector('img');
-    }
-    function benenne(foto, uebergang) {
-      // Ein Name darf je Seite nur einmal vorkommen, sonst fällt der Übergang aus
-      var gross = document.querySelector('.main-product-image');
-      if (gross) gross.style.viewTransitionName = 'none';
-      foto.style.viewTransitionName = name;
-      function weg() {
-        foto.style.viewTransitionName = '';
-        if (gross) gross.style.viewTransitionName = '';
-      }
-      uebergang.finished.then(weg, weg);
-      uebergang.ready.catch(function () {});   // abgebrochen heißt nur: ohne Bewegung
-    }
-    document.addEventListener('click', function (e) {
-      zuletzt = e.target.closest && e.target.closest('a[href*="/produkte/"]');
-      // Das große Foto schon anfordern, damit es beim Aufbau der Produktseite da ist
-      var foto = fotoZu(zuletzt);
-      if (foto) new Image().src = foto.src.split('?')[0];
-    }, true);
-    window.addEventListener('pageswap', function (e) {
-      var ziel = e.activation && e.activation.entry && e.activation.entry.url;
-      if (!e.viewTransition || !zuletzt || zuletzt.href !== ziel) return;
-      var foto = fotoZu(zuletzt);
-      if (foto) benenne(foto, e.viewTransition);
-    });
-    // Zurück aus dem Zwischenspeicher: Die Seite steht noch, wie man sie verlassen hat
-    window.addEventListener('pagereveal', function (e) {
-      var von = window.navigation && navigation.activation && navigation.activation.from;
-      if (!e.viewTransition || !zuletzt || !von || von.url !== zuletzt.href) return;
-      var foto = fotoZu(zuletzt);
-      if (foto) benenne(foto, e.viewTransition);
-    });
-  }
-
-  function los() { brotkrumen(); kontaktKnopf(); korbZahl(); nachOben(); einblenden(); fotoWaechstMit(); }
+  function los() { brotkrumen(); kontaktKnopf(); korbZahl(); nachOben(); einblenden(); }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', los);
   } else {

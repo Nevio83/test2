@@ -248,7 +248,8 @@ Zeile „Alle Preise inkl. MwSt.“.
 - Nur `transform` und `opacity` (und Farben) animieren; nie `width`, `height`, `top`, `margin`; nie `transition: all`.
 - Keine Schleifen (kein Pulsieren, Schimmern, Atmen), keine Bewegung an Fotos außer den folgenden.
 - Fünf Bewegungen auf Nevios Wunsch (23.12.2026), jede zeigt, was gerade passiert:
-  - Das Kartenfoto wächst in die Produktseite (420 ms, Seite blendet in 240 ms über). Die Freigabe steht im Kopf der Seite.
+  - Das Kartenfoto wächst in die Produktseite (420 ms, Seite blendet in 240 ms über). Freigabe und Skript (`seitenwechsel.js`)
+    stehen im Kopf der Seite, bewegt wird nur mit `transform`.
   - Nach „In den Warenkorb“ springt das Foto in die Tasche (440 ms), erst danach zählt die Zahl hoch. Nur Startseite.
   - Ein Farbpunkt auf der Karte blendet das Foto dieser Farbe ein.
   - Lampen: „Licht im Raum aus“ legt einen dunklen Schleier über die Seite, das Foto (Feld `nacht`) leuchtet. Der unscharfe

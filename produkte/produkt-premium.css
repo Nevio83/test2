@@ -11,11 +11,14 @@
 /* ── Galerie ────────────────────────────────────────────── */
 .pp-hero-grid { --pp-luft: 16px; display: grid; gap: 24px; padding-bottom: 48px; }
 .pp-hero-grid > * { min-width: 0; }
-.pp-main-img, .gallery-main-image { border: 1px solid var(--m-rand); border-radius: var(--m-radius); background: var(--m-flaeche); }
-/* Zu diesem Namen wächst das Foto der angetippten Karte (seiten-zusatz.js) */
+.pp-gallery { position: relative; }
+.pp-gallery:has(> .pp-main-img)::before, .gallery-main-image { border: 1px solid var(--m-rand); border-radius: var(--m-radius); background: var(--m-flaeche); }
+/* Zu diesem Namen wächst das Foto der angetippten Karte (seitenwechsel.js) */
 .pp-hero-grid .main-product-image { view-transition-name: produktfoto; }
-/* Bis das Skript da ist: gleiche Maße wie die fertige Galerie (Zeile 44 + Abstand 8 + Vorschau 64), damit nichts springt */
-.pp-main-img { display: block; width: 100%; aspect-ratio: 1; margin-bottom: 116px; padding: var(--pp-luft); object-fit: contain; }
+/* Bis das Skript da ist: Foto und Rahmen genau wie in der fertigen Galerie (Rahmen 1 + Zeile 44 + Abstand 8 + Vorschau 64).
+   Weicht hier etwas ab, springt das Foto, während es von der Karte hereinwächst */
+.pp-gallery:has(> .pp-main-img)::before { content: ""; position: absolute; inset: 0 0 72px; }
+.pp-main-img { position: relative; display: block; width: calc(100% - 2 * var(--pp-luft) - 2px); aspect-ratio: 1; margin: calc(var(--pp-luft) + 1px) calc(var(--pp-luft) + 1px) calc(var(--pp-luft) + 117px); object-fit: contain; clip-path: inset(.8%); }
 .product-gallery-container { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .gallery-main-image { position: relative; display: grid; grid-template: "bild bild bild bild" auto "zahl vor weiter lupe" 44px / minmax(0, 1fr) 44px 44px 44px; }
 .gallery-image { grid-area: bild; display: block; width: calc(100% - 2 * var(--pp-luft)); aspect-ratio: 1; min-height: 0; margin: var(--pp-luft); object-fit: contain; clip-path: inset(.8%); cursor: zoom-in; transition: opacity var(--m-t-schnell) var(--m-kurve); }

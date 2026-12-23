@@ -353,13 +353,17 @@ dialog.drawer::backdrop { background: rgba(23, 25, 28, .55); animation: schleier
 @keyframes m-kommt { from { opacity: 0; transform: translateY(20px); } }
 /* Foto springt in die Tasche (verkauf.js) */
 .m-flug { position: fixed; z-index: calc(var(--m-z-dialog) + 1); max-width: none; border: 1px solid var(--m-rand); border-radius: var(--m-radius); background: var(--m-flaeche); object-fit: contain; pointer-events: none; }
-/* Seitenwechsel: weich überblenden, das Produktfoto wächst an seinen Platz (seiten-zusatz.js).
+/* Seitenwechsel: weich überblenden, das Produktfoto wächst an seinen Platz (seitenwechsel.js).
    Seiten mit Produktfotos tragen die Freigabe zusätzlich im Kopf: aus dieser Datei kommt sie dem Browser oft zu spät */
 @media (prefers-reduced-motion: no-preference) {
   @view-transition { navigation: auto; }
-  ::view-transition-group(produktfoto) { animation-duration: 420ms; animation-timing-function: var(--m-kurve); }
+  ::view-transition-group(produktfoto) { animation-duration: 420ms; animation-timing-function: var(--m-kurve); transform-origin: 0 0; }
+  /* Das bisherige Foto bleibt darunter stehen, das neue blendet darüber ein: kein heller Moment, auch wenn es noch lädt */
+  ::view-transition-old(produktfoto) { animation: none; mix-blend-mode: normal; }
+  ::view-transition-new(produktfoto) { animation: m-foto-da 240ms var(--m-kurve) both; mix-blend-mode: normal; }
   ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 240ms; }
 }
+@keyframes m-foto-da { from { opacity: 0; } }
 @media print { .m-wartet { opacity: 1; } #maios-nach-oben { display: none; } }
 
 /* Cookie-Banner (cookie-consent.js/.css) – beide Wahlknöpfe gleich stark */

@@ -58,11 +58,16 @@ test('„So wirkt es im Dunkeln“: nur bei Lampen, und jedes Foto ist da', () =
 
 test('Foto wächst in die Produktseite: die Freigabe steht im Kopf jeder Seite mit Produktfotos', () => {
   // Nur aus marke.css kam sie dem Browser oft zu spät, der Übergang fiel dann ohne Meldung aus
-  const frei = (html) => /<style>@media \(prefers-reduced-motion: no-preference\) \{ @view-transition \{ navigation: auto; \} \}<\/style>[\s\S]*<\/head>/.test(html);
+  const frei = (html) => /<style>@media \(prefers-reduced-motion: no-preference\) \{ @view-transition \{ navigation: auto; \} \}<\/style>\s*<script src="\/seitenwechsel\.js[^"]*"><\/script>[\s\S]*<\/head>/.test(html);
   const seiten = ['index.html', 'wishlist.html', ...['anlaesse', 'geschenkefinder', 'aus-dem-video', 'vergleichen'].map((f) => `infos/${f}.html`),
     ...fs.readdirSync(path.join(root, 'produkte')).filter((n) => n.endsWith('.html')).map((n) => 'produkte/' + n)];
   assert.deepStrictEqual(seiten.filter((f) => !frei(lies(f))), []);
   assert.equal(frei('<head><link rel="stylesheet" href="/marke.css"></head>'), false);   // GEGENPROBE
+  // Die Produktseite erscheint erst, wenn Foto und Kaufbereich im HTML angekommen sind, sonst hat das Foto kein Ziel
+  for (const f of seiten.filter((n) => n.startsWith('produkte/'))) {
+    const html = lies(f);
+    assert.ok(html.includes('<link rel="expect" href="#cartBtn" blocking="render">') && html.split('id="cartBtn"').length === 2, f);
+  }
 });
 
 test('Vorschläge im Warenkorb: höchstens zwei, lieferbar, nichts doppelt', () => {

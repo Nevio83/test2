@@ -69,7 +69,8 @@ section[id], #deal, #newsletter { scroll-margin-top: 80px; }
 .held .m-meta { margin: 0; }
 .held-wand { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .held-wand a { display: grid; gap: 4px; min-width: 0; padding: 8px; border: 1px solid var(--m-rand); border-radius: var(--m-radius); background: var(--m-flaeche); color: inherit; font-size: 15px; text-decoration: none; transition: border-color var(--m-t-schnell) var(--m-kurve); }
-.held-wand img { display: block; width: 100%; height: auto; aspect-ratio: 1.12; object-fit: contain; clip-path: inset(1%); }
+/* Quadratisch wie das große Foto der Produktseite, sonst verzerrt es sich beim Hineinwachsen */
+.held-wand img { display: block; width: 89.3%; height: auto; margin: 0 auto; aspect-ratio: 1; object-fit: contain; clip-path: inset(1%); }
 @media (hover: hover) { .held-wand a:hover { border-color: var(--m-text); } }
 .held h1 { max-width: 15ch; margin: 12px 0 16px; font: 500 clamp(36px, 5.4vw, 64px)/1.04 var(--m-titel-schrift); letter-spacing: -.025em; text-wrap: balance; }
 .held-text > p:not(.m-meta) { max-width: 46ch; margin: 0 0 24px; color: var(--m-text2); font-size: 18px; line-height: 1.55; }
