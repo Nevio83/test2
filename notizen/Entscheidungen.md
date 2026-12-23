@@ -7,10 +7,12 @@ Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in d
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
 ## 2026-12-23
+- **Die GbR rechnet mit Mehrwertsteuer** (Nevio: „mit mwst“), nicht als Kleinunternehmer. Endpreise bleiben gleich und enthalten 19 %.
+  Neu: [[mwst.js]], Stripe-Rechnung mit Steuersatz, Beleg mit Steuerbetrag, alle § 19-Hinweise ersetzt. Rechnungen von vor dem
+  23.12. behalten § 19. Offen: Steuernummer oder USt-IdNr. der GbR. Test: [[test/mwst.test.js]].
 - **Maios ist jetzt eine GbR** (Nevio, Gewerbeanmeldung vom 23.12.): „Maios Shop Michelhans GbR“, Gesellschafter Noah und Nevio
   Michelhans. Geändert in Impressum, AGB, Datenschutz, Cookies, Widerruf, [[index.html]] (Strukturdaten), [[mail-look.js]] und
-  [[receipt-generator.js]]. Rechnungen von vor dem 23.12. behalten den alten Aussteller. Der § 19-Hinweis blieb stehen, die
-  Bestätigung für die GbR ist offen. Test: [[test/firmendaten-gbr.test.js]].
+  [[receipt-generator.js]]. Rechnungen von vor dem 23.12. behalten den alten Aussteller. Test: [[test/firmendaten-gbr.test.js]].
   Dazu in Impressum und AGB (Nevio: „mach alles was wichtig ist“): Link zur EU-Streitbeilegung raus (Plattform seit 20.07.2025
   eingestellt), § 5 TMG → § 5 DDG, § 55 RStV → § 18 MStV.
 - **Stil-Menü für Videos** (Anregung: TikTok von @unlimitaid, von Nevio geschickt: „bau das ein wenn nötig“). Im Kundenshop bringt

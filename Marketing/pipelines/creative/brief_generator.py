@@ -230,7 +230,7 @@ Regeln, die NICHT gebrochen werden duerfen:
 - Der erste Skript-Abschnitt endet spaetestens bei 1.5 Sekunden
 - Das Skript endet bei genau {laenge}.0 Sekunden
 - Der Preis wird exakt als {produkt.preis:.2f} EUR genannt oder gar nicht
-- Keine Umsatzsteuer erwaehnen (Kleinunternehmer nach Paragraph 19 UStG)
+- Keine Umsatzsteuer erwaehnen (der genannte Preis ist der Endpreis)
 - Das Wort "Werbung" muss vorkommen
 - Keine Heilversprechen, keine fremden Marken, keine Superlative
 """

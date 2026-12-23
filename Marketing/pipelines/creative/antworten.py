@@ -64,7 +64,7 @@ NICHT_SAGEN = (
     "keine Stückzahlen und keine Knappheit („nur noch 3“) — es gibt nur „lieferbar“ oder „gerade nicht lieferbar“",
     "keine Bewertungen, Sterne, Kundenzahlen oder „x-mal bestellt“",
     "keinen Streichpreis („statt …“) und keine Bundle-Preise",
-    "nichts zu Umsatzsteuer — der Shop ist Kleinunternehmer nach § 19 UStG",
+    "nichts zu Umsatzsteuer — der Preis im Shop ist der Endpreis inkl. MwSt., mehr braucht es nicht",
     "kein PayPal, keine Vorkasse, keinen Mengenrabatt — das bietet die Kasse nicht an",
     "keine Lieferzeiten aus AGB oder Versandseite, nur die vom Produkt",
     "keine Angaben ohne Quelle (Lieferumfang, Lautstärke, Material, Akku) — erst nachsehen",
@@ -169,7 +169,7 @@ def pruefe_text(text: str, produkt: products.Produkt | None, erlaubte_betraege: 
     klein = text.lower()
     gruende = compliance._heilversprechen(klein) + compliance._irrefuehrend(klein) + compliance._fremde_marken(klein)
     zusaetze = compliance.regeln().get("preisangaben", {}).get("verbotene_zusaetze", [])
-    gruende += [f"Umsatzsteuer-Hinweis trotz § 19 UStG: '{z}'" for z in zusaetze if z.lower() in klein]
+    gruende += [f"Umsatzsteuer-Hinweis gehoert nicht in den Text: '{z}'" for z in zusaetze if z.lower() in klein]
     erlaubt = {round(float(b), 2) for b in erlaubte_betraege}
     if produkt is not None:
         erlaubt.add(round(float(produkt.preis), 2))

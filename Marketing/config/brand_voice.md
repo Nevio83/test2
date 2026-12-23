@@ -97,7 +97,6 @@ echten Produktfoto (siehe `style_b_aigen.py`).
 
 - **Werbekennzeichnung** — der eigene Shop ist Werbung, auch ohne Auftraggeber.
 - **Bei Stil B zusätzlich:** Kennzeichnung als KI-generierter Inhalt.
-- **Preis nur korrekt** und aus `products.json`. Kleinunternehmer nach § 19
-  UStG: **kein** Umsatzsteuer-Ausweis, also niemals „zzgl. MwSt." oder
-  „inkl. 19 %".
+- **Preis nur korrekt** und aus `products.json`. Er ist der Endpreis
+  inkl. MwSt., im Text steht aber weder „zzgl. MwSt." noch „inkl. 19 %".
 - **Versandhinweis**, sobald ein Preis genannt wird.

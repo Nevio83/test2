@@ -26,8 +26,8 @@ Sprache im Repo: Deutsch (Code-Kommentare, UI, Logs). Antworten und Commits auf 
   Warenkorb sind angepasst; `test/rechtstexte-kasse.test.js` hält sie gleich.
 - **Preise: ca. 40 % Gewinn auf die Gesamtkosten** (Einkauf × 0,92 €/$, 19 % Einfuhr-USt bzw.
   MwSt., Versand, Klarna 2,99 % + 0,35 €). Formel und alle Zahlen: `excel/Maios Preisanalyse
-  2026-06.xlsx` (nicht im Repo) und `excel/Maios Produkte.csv`. Kleinunternehmer § 19 UStG:
-  Preis-Hinweis „Endpreis, keine MwSt."
+  2026-06.xlsx` (nicht im Repo) und `excel/Maios Produkte.csv`. Seit 23.12.2026 mit
+  MwSt.: Preis-Hinweis „Endpreis inkl. MwSt.", Endpreise unverändert (die Formel rechnet noch ohne abzuführende MwSt.)
 - **Keine Rabatt-Anzeigen mehr:** keine Streichpreise, kein Flash-Sale/Countdown, kein
   Mengenrabatt, keine Besucherzähler, kein „Bestseller", „Passt gut dazu" statt „Häufig zusammen
   gekauft". Gutscheine: WELCOME25 und BUNDLE30 aus, WILLKOMMEN10 aktiv. Zahlarten nur **Karte +
@@ -149,7 +149,7 @@ Sprache im Repo: Deutsch (Code-Kommentare, UI, Logs). Antworten und Commits auf 
 - **Betreiber seit 23.12.2026: Maios Shop Michelhans GbR** (Gesellschafter Noah und Nevio Michelhans), vorher
   Einzelunternehmen. Steht in Impressum, AGB, Datenschutz, Cookies, Widerruf, Mail-Fuß und Beleg
   (Wächter: `test/firmendaten-gbr.test.js`). Rechnungen vor dem 23.12. behalten den alten Aussteller.
-- **Belege rechtskonform:** Kleinunternehmer **§19 UStG** (kein USt-Ausweis + Pflichthinweis),
+- **Belege rechtskonform:** 19 % MwSt. enthalten und ausgewiesen (`mwst.js`, auch auf der Stripe-Rechnung; vor dem 23.12.2026 §19 UStG),
   fortlaufende Rechnungsnummer (`RE-000001`, Postgres-Sequence), echte Firmendaten (ENV),
   **GoBD**-Archiv: Beleg-PDF zusätzlich per Mail an `RECEIPT_ARCHIVE_EMAIL` (Renders FS ist flüchtig).
 - **EU-Widerruf:** `infos/widerruf.html` (Belehrung + Online-Formular), `POST /api/widerruf`,
@@ -357,7 +357,7 @@ Antworten auf Kommentare: `npm run marketing:antworten -- --produkt 12 --beitrag
 | `exchange-rate-service.js` | Live-Wechselkurse, Cache, `convertPrice()`. |
 | `shipping-calculator.js` | Pauschale Versandkosten nach Land + **`LIEFERLAENDER`** — die eine Liste, aus der die Länderauswahl der Stripe-Kasse *und* die Versandangaben in den Strukturdaten kommen (vorher stand die Liste doppelt). |
 | `seo-strukturdaten.js` | **Strukturdaten (JSON-LD) + kanonische Adressen.** Erzeugt für alle 60 Produktseiten den `Product`-Block aus echten Quellen: Preis/Lieferzeit aus `products.json`, Versandkosten und Lieferländer aus `shipping-calculator.js`, die 30-Tage-Rückgabe aus `infos/retouren.html`. Zusätzlich `FESTE_SEITEN` — eine Liste, die **Sitemap, `<link rel="canonical">` und `noindex` gemeinsam** steuert (vorher standen Warenkorb und Merkzettel in der Sitemap, während vier echte Inhaltsseiten fehlten). Lauf: `npm run seo`; `--pruefen` schreibt nichts, `--neu-datieren` setzt `priceValidUntil` neu. **Sternebewertungen stehen bewusst NICHT hier** — die trägt `product-reviews.js` zur Laufzeit aus der Datenbank nach, damit nie erfundene Werte im Markup stehen. Tests: `test/seo-strukturdaten.test.js`. |
-| `receipt-generator.js` | **Rechnung** (PDFKit-PDF + HTML), Kleinunternehmer §19 UStG ohne USt-Ausweis, echte Firmendaten aus ENV. |
+| `receipt-generator.js` | **Rechnung** (PDFKit-PDF + HTML), mit ausgewiesener MwSt., echte Firmendaten aus ENV. |
 | `resend-service.js` | Transaktions-Mails (Bestellbestätigung, Admin-Benachrichtigung, **GoBD-Beleg-Archiv** mit PDF-Anhang) via Resend. |
 | `geolocation-tracker.js` | Standort-/Analytics-Tracking (Backend-Helfer für Dashboard). |
 | `cj-bestellung.js` | **Baut aus einer bezahlten Bestellung die Bestellung bei CJ** (seit 23.09.). SKU → Varianten-Nummer bei CJ nachschlagen, günstigster Versandweg, flache Adressfelder, IOSS (`CJ_IOSS_TYPE`, Standard 3 = CJs IOSS, über 150 € keine Automatik), Bestellnummer `MAIOS-<Stripe-Zahlung>` gegen Doppelbestellungen. **Seit 11/2026 mit Lagern:** Positionen werden nach `lager` getrennt (`nachLager`), je Lager eine Bestellung mit Zusatz `-DE`/`-CN`, ab EU-Lager ohne IOSS. **Bezahlt wird aus dem CJ-Wallet** (payType 2) nur, wenn es die Kosten mit 30 % Steuerpuffer deckt — sonst nur angelegt + Mail „bitte in CJ BEZAHLEN". **Stripe kann CJ nicht bezahlen**; der frühere „Stripe-Split an CJ" (`setup-stripe-cj-split.js`, `CJ_STRIPE_ACCOUNT_ID`) schickte Geld auf ein zweites *eigenes* Stripe-Konto und ist entfernt. Handbuch: `CJ-AUTOMATISIERUNG.md`. Tests: `test/cj-bestellung.test.js`. |

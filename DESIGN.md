@@ -126,7 +126,7 @@ prüfbar und unverwechselbar, und die weißen CJ-Fotos stehen darin in weißen F
 | Text | 16 px | 400 | 1,5 | Fließtext, max. 65 Zeichen |
 | Text groß | 18 px | 400 | 1,55 | Unterzeile der Anzeige |
 | Klein | 14–15 px | 400 | 1,45 | Kartennamen, Fuß |
-| Feld | 13 px Mono | 400 | 1,4 | Beschriftungen, „Nr. 092“, „Endpreis, keine MwSt. (§ 19 UStG)“ |
+| Feld | 13 px Mono | 400 | 1,4 | Beschriftungen, „Nr. 092“, „Endpreis inkl. MwSt.“ |
 | Feld klein | 12 px Mono | 400 | 1,3 | `dt` im Paketschein, Kartennummer |
 
 ### Regeln
@@ -217,7 +217,7 @@ Weiß mit 1,5 px Tinte oben, Preis links, Kaufknopf rechts. Der Kontaktknopf sit
 
 ### Fuß
 Tinte als Fläche, Wortmarke hell, drei Linkgruppen (Shop, Hilfe, Rechtliches) mit Mono-Überschrift, darunter die
-Zeile mit § 19 UStG.
+Zeile „Alle Preise inkl. MwSt.“.
 
 ## Bewegung (nach apple-design)
 - Rückmeldung beim Drücken, nicht beim Loslassen: `:active { transform: scale(.98) }`.

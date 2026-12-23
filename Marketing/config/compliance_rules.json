@@ -51,7 +51,7 @@
   },
 
   "preisangaben": {
-    "_hinweis": "Preise duerfen genannt werden, aber nur korrekt. Kleinunternehmer nach Paragraph 19 UStG: KEIN Umsatzsteuer-Ausweis, deshalb ist 'zzgl. MwSt.' oder 'inkl. 19% MwSt.' schlicht falsch.",
+    "_hinweis": "Preise duerfen genannt werden, aber nur korrekt. Der Preis ist der Endpreis inkl. MwSt. (seit 23.12.2026, vorher Paragraph 19 UStG): 'zzgl. MwSt.' waere falsch, 'inkl. 19% MwSt.' gehoert nicht in Werbetexte.",
     "quelle": "products.json (Wurzel)",
     "verbotene_zusaetze": ["zzgl. mwst", "zzgl mwst", "inkl. 19", "inkl 19", "netto", "umsatzsteuer"],
     "pflicht_bei_preisnennung": "Versandhinweis",

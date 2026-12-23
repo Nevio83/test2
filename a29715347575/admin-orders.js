@@ -351,7 +351,7 @@ class AdminOrdersDashboard {
           ` : ''}
           ${order.tax_amount > 0 ? `
           <tr>
-            <td colspan="4" class="text-end">MwSt. (19%):</td>
+            <td colspan="4" class="text-end">darin MwSt. (19%):</td>
             <td>€ ${order.tax_amount.toFixed(2)}</td>
           </tr>
           ` : ''}
