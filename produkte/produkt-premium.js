@@ -131,10 +131,9 @@
     const p = window.product;
     if (!p) return;
     const w = readWishlist();
-    const idx = w.findIndex(i => Number(i.id) === Number(p.id));
-    if (idx >= 0) {
-      w.splice(idx, 1);
-      localStorage.setItem('wishlist', JSON.stringify(w));
+    const ohne = w.filter(i => Number(i.id) !== Number(p.id));   // vom Warenkorb können zwei Farben gespeichert sein
+    if (ohne.length < w.length) {
+      localStorage.setItem('wishlist', JSON.stringify(ohne));
       showNotif('Von der Wunschliste entfernt');
     } else {
       w.push({
@@ -256,20 +255,6 @@
     });
   }
 
-  /* --- Geschätzter Lieferzeitraum unter dem Preis --- */
-  function initLieferweg() {
-    const p = window.product;
-    const preis = document.querySelector('.pp-price-hint');
-    const wann = p && p.inStock !== false && window.MaiosVerkauf.lieferFenster(p.shippingTime);
-    if (!preis || !wann) return;
-    preis.insertAdjacentHTML('afterend', `
-      <dl class="pp-lieferweg">
-        <div><dt>Bestellt</dt><dd>Heute</dd></div>
-        <div><dt>Ab Lager</dt><dd>Deutschland</dd></div>
-        <div><dt>Geschätzt bei dir</dt><dd>${wann}</dd></div>
-      </dl>`);
-  }
-
   /* --- „Mehr aus …“: Merkmal und Farben auf die fest eingebauten Karten --- */
   function initKarten() {
     if (!window.__maiosProdukte) return;
@@ -280,6 +265,38 @@
         if (p && name) name.insertAdjacentHTML('afterend', window.MaiosVerkauf.kartenInfo(p));
       });
     }).catch(() => { /* Karten bleiben ohne Zusatz */ });
+  }
+
+  /* --- „Schau genauer hin“: Punkte auf dem Foto (Feld „punkte“) --- */
+  function initGenauer() {
+    if (!window.product || !window.__maiosProdukte) return;
+    window.__maiosProdukte.then((produkte) => {
+      const p = produkte.find((x) => Number(x.id) === Number(window.product.id));
+      const vor = document.querySelector('.pp-details');
+      if (!p || !vor || !p.punkte) return;
+      vor.insertAdjacentHTML('beforebegin', `
+        <section class="m-abschnitt pp-genauer" aria-labelledby="genauer">
+          <h2 class="m-titel" id="genauer">Schau genauer hin</h2>
+          <p>Tippe auf einen Punkt.</p>
+          <div class="pp-genauer-innen">
+            <div class="pp-punkte"><img src="${encodeURI('/' + p.image)}?w=640" alt="${p.name}" loading="lazy">${p.punkte.map((q, i) =>
+              `<button type="button" style="left:${q.x}%;top:${q.y}%" aria-label="Punkt ${i + 1}: ${q.titel}" aria-pressed="false"><span>${i + 1}</span></button>`).join('')}</div>
+            <div class="pp-punkt-text" role="status"></div>
+          </div>
+        </section>`);
+      initPunkte(p.punkte);
+    }).catch(() => { /* ohne Produktliste bleibt der Abschnitt weg */ });
+  }
+
+  function initPunkte(punkte) {
+    const knoepfe = [...document.querySelectorAll('.pp-punkte button')];
+    const text = document.querySelector('.pp-punkt-text');
+    const zeige = (n) => {
+      knoepfe.forEach((k, i) => k.setAttribute('aria-pressed', String(i === n)));
+      text.innerHTML = `<span class="m-meta">Punkt ${n + 1}</span><h3>${punkte[n].titel}</h3><p>${punkte[n].text}</p>`;
+    };
+    knoepfe.forEach((k, i) => k.addEventListener('click', () => zeige(i)));
+    zeige(0);
   }
 
   /* --- Tasche im Kopf klappt den Warenkorb auf; mit Strg/Umschalt oder ohne JavaScript bleibt sie ein Link --- */
@@ -377,7 +394,6 @@
   };
 
   /* --- Init --- */
-  initLieferweg();
   initMehr();   // sofort, das Skript steht am Seitenende: sonst rutscht der Paketschein beim Laden nach unten
   document.addEventListener('DOMContentLoaded', function () {
     initQty();
@@ -385,6 +401,7 @@
     initStickyBar();
     initTasche();
     initKarten();
+    initGenauer();
     updateCartBadge();
     syncWishlistBtn();
     ensureProductsCached();      // Cache vorwärmen → schneller, synchroner Add

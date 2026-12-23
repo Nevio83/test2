@@ -88,7 +88,21 @@ test('Links mit fester Auswahl zeigen auf etwas, das es gibt', () => {
   for (const [, id] of lies('index.html').matchAll(/anlaesse\.html\?anlass=([\w-]+)/g)) {
     assert.ok(S.ANLAESSE.some((a) => a.id === id), id);
   }
+  const wand = [...lies('index.html').matchAll(/href="\/produkte\/([\w-]+)\.html" data-wand="(\d+)"/g)];
+  assert.strictEqual(wand.length, 9, 'Produktwand oben auf der Startseite');
+  for (const [, slug, id] of wand) assert.ok(produkte.some((p) => p.slug === slug && p.id === Number(id)), slug);
   const beispiele = [...lies('infos/vergleichen.html').matchAll(/\?ids=([\d,]+)/g)].flatMap((m) => m[1].split(',').map(Number));
   assert.ok(beispiele.length);
   for (const id of beispiele) assert.ok(produkte.some((p) => p.id === id), 'Produkt ' + id);
+});
+
+test('Punkte auf dem Foto: im Bild, mit Text und weit genug auseinander zum Antippen', () => {
+  // 44-px-Knöpfe auf einem 326 px breiten Foto (kleines Handy): ab 13,5 % Abstand überdecken sie sich nicht
+  const zuNah = (punkte) => punkte.some((a, i) => punkte.some((b, j) => j > i && Math.hypot(a.x - b.x, a.y - b.y) < 13.5));
+  for (const p of produkte.filter((x) => x.punkte)) {
+    assert.ok(p.punkte.length >= 2, p.name);
+    for (const q of p.punkte) assert.ok(q.x >= 7 && q.x <= 93 && q.y >= 7 && q.y <= 93 && q.titel && q.text, p.name + ': ' + q.titel);
+    assert.ok(!zuNah(p.punkte), p.name);
+  }
+  assert.ok(zuNah([{ x: 50, y: 50 }, { x: 55, y: 55 }]));
 });

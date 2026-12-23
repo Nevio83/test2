@@ -708,29 +708,18 @@
   function renderQv() {
     if (!qvState) return;
     var wrap = el('qvWrap');
-    // Fokus merken: das Neuzeichnen (Menge, Variante) ersetzt die Knöpfe
-    var aktiv = document.activeElement;
-    var merke = '';
-    if (aktiv && wrap.contains(aktiv)) {
-      if (aktiv.id) merke = '#' + aktiv.id;
-      else if (aktiv.hasAttribute('data-cidx')) merke = '[data-cidx="' + aktiv.getAttribute('data-cidx') + '"]';
-    }
     var p = qvState.product;
     var colors = p.colors || [];
-    var sel = colors[qvState.colorIdx];
-    var vPrice = sel && sel.price != null ? sel.price : p.price;
     var anyMotif = colors.some(function (c) { return !!c.image && !isColorName(c.name); });
     var allMotif = colors.length > 0 && colors.every(function (c) { return !!c.image && !isColorName(c.name); });
     var varLabel = allMotif ? 'Motiv' : anyMotif ? 'Variante' : 'Farbe';
-    var img = sel && sel.image ? sel.image : p.image;
     var weg = soldOut(p);
     // Einheitliche Darstellung pro Produkt: haben ALLE Varianten ein Bild,
     // werden alle als Bild-Thumbnails gezeigt — sonst alle als Farbkreise.
     // (Nie gemischt, unabhängig davon, ob der Name ein Farbwort ist.)
     var allHaveImg = colors.length > 0 && colors.every(function (c) { return !!c.image; });
     var swatches = colors.map(function (c, i) {
-      var isSel = i === qvState.colorIdx;
-      var auswahl = ' type="button" data-cidx="' + i + '" aria-pressed="' + isSel + '" title="' + esc(c.name) + '" aria-label="' + esc(c.name) + '"';
+      var auswahl = ' type="button" data-cidx="' + i + '" title="' + esc(c.name) + '" aria-label="' + esc(c.name) + '"';
       if (allHaveImg) {
         return '<button' + auswahl + '><img class="m-foto" src="' + thumbUrl(c.image) + '" alt="" loading="lazy"></button>';
       }
@@ -740,24 +729,24 @@
       '<div class="qv-overlay" id="qvOverlay">' +
         '<div class="qv" role="dialog" aria-modal="true" aria-labelledby="qvTitel">' +
           '<button class="m-symbol qv-zu" id="qvClose" type="button" aria-label="Schließen"><i class="bi bi-x-lg" aria-hidden="true"></i></button>' +
-          '<div class="qv-foto"><img class="m-foto" src="' + imgUrl(img) + '" alt="' + esc(p.name + (sel && sel.name ? ', ' + sel.name : '')) + '"></div>' +
+          '<div class="qv-foto"><img class="m-foto" id="qvFoto" alt=""></div>' +
           '<div class="qv-info">' +
             '<p class="m-meta">' + lagerNr(p) + ' · ' + esc(katName(p.category)) + '</p>' +
             '<h2 id="qvTitel">' + esc(p.name) + '</h2>' +
-            '<p class="qv-preis m-preis">' + eur(vPrice) + '</p>' +
+            '<p class="qv-preis m-preis" id="qvPreis"></p>' +
             '<p>' + esc(p.description || '') + '</p>' +
             (colors.length
-              ? '<div><p id="qvVarLbl">' + varLabel + ': ' + esc(sel ? sel.name : '') + '</p>' +
+              ? '<div><p id="qvVarLbl">' + varLabel + ': <span id="qvVarName"></span></p>' +
                 '<div class="qv-wahl" role="group" aria-labelledby="qvVarLbl">' + swatches + '</div></div>'
               : '') +
             '<p class="m-meta">' + (weg ? 'Zurzeit nicht lieferbar' : 'Lieferzeit ' + lieferzeit(p)) + '</p>' +
             '<div class="qv-kauf">' +
               '<div class="m-menge" role="group" aria-label="Menge">' +
-                '<button id="qvDec" type="button" aria-label="Weniger">−</button><span id="qvQty">' + qvState.qty + '</span><button id="qvInc" type="button" aria-label="Mehr">+</button>' +
+                '<button id="qvDec" type="button" aria-label="Weniger">−</button><span id="qvQty"></span><button id="qvInc" type="button" aria-label="Mehr">+</button>' +
               '</div>' +
               (weg
                 ? '<a class="m-knopf m-knopf-rand" href="' + productHref(p) + '">Benachrichtigen lassen</a>'
-                : '<button class="m-knopf m-knopf-kauf" id="qvAdd" type="button">In den Warenkorb · ' + eur(vPrice * qvState.qty) + '</button>') +
+                : '<button class="m-knopf m-knopf-kauf" id="qvAdd" type="button"></button>') +
             '</div>' +
             '<a class="m-link" href="' + productHref(p) + '">Zur Produktseite mit allen Details</a>' +
             '<p class="qv-fakten m-meta"><span>Versandkostenfrei</span><span>30 Tage Rückgabe</span><span>Karte oder Klarna</span></p>' +
@@ -766,8 +755,8 @@
       '</div>';
     el('qvOverlay').addEventListener('click', function (e) { if (e.target === el('qvOverlay')) closeQv(); });
     el('qvClose').addEventListener('click', closeQv);
-    el('qvInc').addEventListener('click', function () { qvState.qty++; renderQv(); });
-    el('qvDec').addEventListener('click', function () { qvState.qty = Math.max(1, qvState.qty - 1); renderQv(); });
+    el('qvInc').addEventListener('click', function () { qvState.qty++; zeigeQvWahl(); });
+    el('qvDec').addEventListener('click', function () { qvState.qty = Math.max(1, qvState.qty - 1); zeigeQvWahl(); });
     // Bei ausverkaufter Ware gibt es diesen Knopf nicht — dann auch nichts binden.
     var qvAddBtn = el('qvAdd');
     if (qvAddBtn) {
@@ -777,12 +766,26 @@
       });
     }
     wrap.querySelectorAll('[data-cidx]').forEach(function (b) {
-      b.addEventListener('click', function () { qvState.colorIdx = Number(b.getAttribute('data-cidx')); renderQv(); });
+      b.addEventListener('click', function () { qvState.colorIdx = Number(b.getAttribute('data-cidx')); zeigeQvWahl(); });
     });
-    if (merke) {
-      var ziel = wrap.querySelector(merke);
-      if (ziel) ziel.focus();
-    }
+    zeigeQvWahl();
+  }
+  // Menge und Variante ändern nur diese Stellen. Das ganze Fenster neu zu zeichnen ließ es bei jedem Klick auf + und − neu aufgehen.
+  function zeigeQvWahl() {
+    var p = qvState.product;
+    var sel = (p.colors || [])[qvState.colorIdx];
+    var preis = sel && sel.price != null ? sel.price : p.price;
+    var foto = el('qvFoto');
+    var src = imgUrl(sel && sel.image ? sel.image : p.image);
+    if (foto.getAttribute('src') !== src) foto.src = src;
+    foto.alt = p.name + (sel && sel.name ? ', ' + sel.name : '');
+    el('qvPreis').textContent = eur(preis);
+    el('qvQty').textContent = qvState.qty;
+    if (el('qvVarName')) el('qvVarName').textContent = sel ? sel.name : '';
+    if (el('qvAdd')) el('qvAdd').textContent = 'In den Warenkorb · ' + eur(preis * qvState.qty);
+    el('qvWrap').querySelectorAll('[data-cidx]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(Number(b.getAttribute('data-cidx')) === qvState.colorIdx));
+    });
   }
 
   // ── Kürzlich angesehen ────────────────────────────────────
@@ -876,7 +879,14 @@
     return bis ? von + '–' + bis : '';
   }
   // Lieferzeit und Anzahl aus products.json an jede Stelle, die sie nennt
+  function wandPreise() {
+    document.querySelectorAll('[data-wand]').forEach(function (a) {
+      var p = byId(a.getAttribute('data-wand'));
+      if (p) a.querySelector('.m-preis').textContent = soldOut(p) ? 'Nicht lieferbar' : eur(p.price);
+    });
+  }
   function startStats() {
+    wandPreise();
     var lz = lieferSpanne();
     if (lz) document.querySelectorAll('[data-stat="lieferzeit"]').forEach(function (x) { x.textContent = lz; });
     document.querySelectorAll('[data-stat="anzahl"]').forEach(function (x) { x.textContent = products.length; });

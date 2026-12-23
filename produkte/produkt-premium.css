@@ -65,19 +65,8 @@
 .pp-wish-btn { flex: none; width: 48px; padding: 0; font-size: 20px; }
 
 /* Vergleichen und Teilen (produkt-premium.js) */
-.pp-price-hint:has(+ .pp-lieferweg) { margin-bottom: 16px; }
-.pp-lieferweg { display: grid; grid-template-columns: auto auto 1fr; margin: 0 0 24px; border: 1px solid var(--m-rand); border-radius: var(--m-radius); background: var(--m-flaeche); }
-.pp-lieferweg[hidden] { display: none; }
-.pp-lieferweg > div { padding: 10px 12px; }
-.pp-lieferweg > div + div { border-left: 1px dashed var(--m-text); }
-.pp-lieferweg dt { font: 400 12px/1.4 var(--m-mono); color: var(--m-text3); }
-.pp-lieferweg dd { margin: 0; white-space: nowrap; font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; }
-@media (max-width: 359.98px) { .pp-lieferweg > div { padding-inline: 8px; } }
 /* Einzeilig, damit der Kaufknopf bei 800 px Höhe frei über „Fragen? Schreib uns“ steht */
 @media (min-width: 1280px) {
-  .pp-price-hint:has(+ .pp-lieferweg) { margin-bottom: 12px; }
-  .pp-lieferweg { margin-bottom: 16px; }
-  .pp-lieferweg > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; padding: 8px 10px; }
 }
 .pp-mehr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: -12px 0 20px -12px; }
 .pp-mehr > .m-knopf { min-height: 44px; font-size: 15px; }
@@ -96,6 +85,18 @@
 .pp-blick li + li { border-top: 1px solid var(--m-rand); }
 .pp-blick h3 { margin: 0 0 4px; font-size: 18px; font-weight: 500; line-height: 1.3; overflow-wrap: break-word; text-wrap: balance; -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 16 5 5; }
 .pp-blick p { margin: 0; color: var(--m-text2); }
+.pp-genauer-innen { display: grid; gap: 12px; }
+.pp-genauer-innen > * { min-width: 0; }
+.pp-genauer > p { margin: 4px 0 16px; color: var(--m-text2); }
+.pp-punkte { position: relative; aspect-ratio: 1; max-width: 560px; border: 1px solid var(--m-rand); border-radius: var(--m-radius); background: var(--m-flaeche); }
+.pp-punkte img { display: block; width: 100%; height: 100%; object-fit: contain; clip-path: inset(.8%); }
+.pp-punkte button { position: absolute; display: grid; place-items: center; width: 44px; height: 44px; margin: -22px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--m-text); }
+.pp-punkte span { display: grid; place-items: center; width: 32px; height: 32px; border: 1.5px solid var(--m-text); border-radius: 50%; background: var(--m-flaeche); font-size: 15px; font-weight: 500; transition: transform var(--m-t-schnell) var(--m-kurve); }
+.pp-punkte button:active span { transform: scale(.92); }
+.pp-punkte [aria-pressed="true"] span { outline: 2px solid var(--m-flaeche); background: var(--m-text); color: var(--m-flaeche); }
+.pp-punkt-text { min-height: 112px; padding: 14px 16px; border: 1.5px solid var(--m-text); border-radius: var(--m-radius); background: var(--m-flaeche); }
+.pp-punkt-text h3 { margin: 0 0 4px; font-size: 18px; font-weight: 500; line-height: 1.3; }
+.pp-punkt-text p { margin: 0; color: var(--m-text2); }
 .pp-details { display: grid; gap: 48px; }
 .pp-details section { min-width: 0; }
 .pp-details p { max-width: 65ch; margin: 16px 0 0; color: var(--m-text2); }
@@ -112,6 +113,7 @@
   .pp-blick li { padding: 0 24px; }
   .pp-blick li:first-child { padding-left: 0; }
   .pp-blick li + li { border-top: 0; border-left: 1px solid var(--m-rand); }
+  .pp-genauer-innen { grid-template-columns: 560px minmax(0, 480px); align-items: center; gap: 32px; }
   .pp-details { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 56px; }
 }
 

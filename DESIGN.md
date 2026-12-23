@@ -65,7 +65,7 @@ prüfbar und unverwechselbar, und die weißen CJ-Fotos stehen darin in weißen F
   über den Rand.
 - **DJI:** Fotos als Studio-Kacheln auf Weiß mit Fugen; technische Werte groß und ruhig (Preis 34 px, Gewicht 500);
   Kaufleiste klebt unten.
-- **Uber:** die Hauptaufgabe steht im Titelbereich („Sortiment ansehen“, dazu drei Fotos, die in ein Regal führen); drei Knopfstufen ohne neue Farbe (gefüllt, Rand, Text).
+- **Uber:** die Hauptaufgabe steht im Titelbereich („Sortiment ansehen“, dazu neun Produkte mit Preis); drei Knopfstufen ohne neue Farbe (gefüllt, Rand, Text).
 - **Querschnitt (alle 28 Systeme):** eine Kauffarbe, Foto zuerst, Vertrauen an festen Orten.
 
 **Kennzeichen**
@@ -201,15 +201,14 @@ als zweispaltige Liste: Ab Lager · Lieferzeit · Versand · Rückgabe · Zahlun
 
 Am Computer (ab 1100 px) liegt der „Tipp des Tages“ quer, die Abrisskante steht senkrecht vor dem Kaufknopf.
 
-### Lieferweg (Produktseite, unter dem Preis)
-Drei Felder mit gestrichelten Trennern und 1 px Haarlinie: Bestellt „Heute“, Ab Lager „Deutschland“, „Geschätzt bei dir“ mit
-Zeitraum. Gerechnet aus der Lieferzeit des Produkts, Montag bis Freitag ohne bundesweite Feiertage. Immer „geschätzt“, nie
-als feste Zusage, nie mit Countdown. Nicht lieferbar: entfällt.
-
 ### Warenkorb an der Seite
 `<dialog>` rechts, 420 px, am Handy volle Breite, 1,5 px Tinte links. Klappt auf Produktseiten nach dem Kaufknopf auf, dazu
 über die Tasche im Kopf (auch auf der Startseite). Inhalt: Bestätigung, Artikel mit Menge, höchstens zwei Vorschläge aus
 `passtDazu`, Zwischensumme, „Zur Kasse“ (das eine Orange), „Weiter einkaufen“.
+
+### Wunschliste und „Für später“
+Zeilen in einem weißen Kasten statt Karten: Foto 96 px, Name, Farbe/Menge, Preis, Lieferzeit, darunter „In den Warenkorb“ (Rand) und
+„Entfernen“ (Text). Dieselbe Zeile auf der Wunschliste und unten im Warenkorb. Neueste oben.
 
 ### Felder und Formulare
 48 px hoch, Weiß, 1 px Rand `#5F636A` (6,04 : 1), 4 px Radius, Beschriftung darüber (14 px 500), nie nur Platzhalter.
@@ -226,6 +225,10 @@ jeder Seite im Fuß.
 
 ### Klebende Kaufleiste (Produktseite, nur Handy)
 Weiß mit 1,5 px Tinte oben, Preis links, Kaufknopf rechts. Der Kontaktknopf sitzt darüber.
+
+### Punkte auf dem Foto (Produktseite)
+Kreis 32 px mit Zahl, Tippfläche 44 px, Weiß mit 1,5 px Tinte, gewählt in Tinte. Der Text steht daneben, am Handy darunter, nie auf
+dem Foto. Nur bei Fotos, auf denen man das Teil wirklich sieht.
 
 ### Nach oben
 Rand-Knopf 48 × 48 px mit Pfeil, unten rechts über dem Kontaktknopf bzw. über der unteren Leiste. Erscheint erst nach einer

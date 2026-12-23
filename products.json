@@ -36,6 +36,11 @@
     ],
     "anlaesse": [
       "putzen"
+    ],
+    "punkte": [
+      { "x": 45, "y": 34, "titel": "Dreht von selbst", "text": "Rund 350 Umdrehungen pro Minute." },
+      { "x": 16, "y": 59, "titel": "Kabellos", "text": "1500-mAh-Akku im Griff, Laden per USB." },
+      { "x": 55, "y": 66, "titel": "7 Aufsätze", "text": "Mit einem Handgriff gewechselt." }
     ]
   },
   {
@@ -122,7 +127,13 @@
       "unterwegs",
       "praktisch"
     ],
-    "imVideo": "2026-11-19"
+    "imVideo": "2026-11-19",
+    "punkte": [
+      { "x": 33, "y": 20, "titel": "Dichter Deckel", "text": "Vier Klammern und ein Dichtring halten ihn zu." },
+      { "x": 76, "y": 23, "titel": "Isoliertasche", "text": "Dabei sind auch Löffel und Gabel." },
+      { "x": 42, "y": 68, "titel": "Edelstahleinsatz", "text": "Fasst 1,5 l, dazu kommt eine Zusatzbox mit 0,45 l." },
+      { "x": 9, "y": 60, "titel": "Zwei Kabel", "text": "230 V für zu Hause, 12/24 V für Auto und Lkw." }
+    ]
   },
   {
     "id": 55,
@@ -202,6 +213,12 @@
     ],
     "anlaesse": [
       "putzen"
+    ],
+    "punkte": [
+      { "x": 22, "y": 37, "titel": "Viel Zubehör", "text": "9-teiliges Zubehör ist inklusive." },
+      { "x": 52, "y": 58, "titel": "Wassertank", "text": "Fasst 280 ml. 1000 W machen daraus Dampf mit ca. 3 bar." },
+      { "x": 83, "y": 28, "titel": "Dampfknopf", "text": "Mit Kindersicherung." },
+      { "x": 91, "y": 80, "titel": "Langes Kabel", "text": "2,8 m mit EU-Stecker." }
     ]
   },
   {
@@ -296,6 +313,12 @@
     "geschenk": [
       "erholung",
       "wohlfuehlen"
+    ],
+    "punkte": [
+      { "x": 67, "y": 20, "titel": "Leiser Motor", "text": "Bürstenlos und leise im Betrieb." },
+      { "x": 78, "y": 52, "titel": "Kabellos", "text": "Mit eingebautem Akku." },
+      { "x": 48, "y": 55, "titel": "Digitale Anzeige", "text": "Direkt am Gerät." },
+      { "x": 33, "y": 88, "titel": "4 Aufsätze", "text": "Kugel, flach, Gabel und Spitze." }
     ]
   },
   {
@@ -369,6 +392,11 @@
     ],
     "anlaesse": [
       "bad"
+    ],
+    "punkte": [
+      { "x": 27, "y": 8, "titel": "T-Klinge", "text": "Für Konturen und kurze Längen." },
+      { "x": 56, "y": 36, "titel": "4 Aufsteckkämme", "text": "1,5 / 2 / 3 / 4 mm." },
+      { "x": 26, "y": 85, "titel": "LCD-Anzeige", "text": "Im gravierten Metallgehäuse." }
     ]
   },
   {
@@ -495,7 +523,12 @@
       "unterwegs",
       "praktisch"
     ],
-    "imVideo": "2026-11-17"
+    "imVideo": "2026-11-17",
+    "punkte": [
+      { "x": 54, "y": 44, "titel": "Digitale Druckanzeige", "text": "Die Pumpe stoppt beim Zieldruck." },
+      { "x": 53, "y": 67, "titel": "4 Modi", "text": "Auto, Motorrad, Fahrrad und Ball." },
+      { "x": 90, "y": 20, "titel": "Laden per USB-C", "text": "Mit eingebautem Akku." }
+    ]
   },
   {
     "id": 64,
@@ -536,6 +569,11 @@
     "geschenk": [
       "technik",
       "praktisch"
+    ],
+    "punkte": [
+      { "x": 32, "y": 48, "titel": "Handy", "text": "Lädt mit bis zu 15 W." },
+      { "x": 64, "y": 38, "titel": "Apple Watch", "text": "Lädt mit bis zu 5 W." },
+      { "x": 69, "y": 75, "titel": "Kopfhörer", "text": "Laden mit bis zu 5 W." }
     ]
   },
   {
@@ -660,6 +698,10 @@
     "geschenk": [
       "technik",
       "praktisch"
+    ],
+    "punkte": [
+      { "x": 21, "y": 32, "titel": "EU-Stecker", "text": "100–240 V, auch für Reisen." },
+      { "x": 73, "y": 74, "titel": "7 Anschlüsse", "text": "4× USB-C und 3× USB-A, laut Hersteller bis 15 W je Anschluss." }
     ]
   },
   {
@@ -1466,6 +1508,11 @@
     ],
     "anlaesse": [
       "putzen"
+    ],
+    "punkte": [
+      { "x": 50, "y": 17, "titel": "Edelstahl", "text": "Behälter und Gehäuse, der Behälter fasst 0,8 l." },
+      { "x": 56, "y": 58, "titel": "Anzeige", "text": "Für Zeit und Temperatur, mit Heizfunktion." },
+      { "x": 36, "y": 68, "titel": "18 Zeitstufen", "text": "Von 0 bis 30 Minuten." }
     ]
   },
   {
@@ -1524,6 +1571,12 @@
       "zuhause",
       "praktisch",
       "wohlfuehlen"
+    ],
+    "punkte": [
+      { "x": 50, "y": 20, "titel": "Innen Edelstahl", "text": "Edelstahl 304, 1,7 l Fassungsvermögen." },
+      { "x": 51, "y": 60, "titel": "Thermometer", "text": "An der Front, zeigt die Temperatur." },
+      { "x": 33, "y": 50, "titel": "Doppelwandig", "text": "Außen weniger heiß." },
+      { "x": 50, "y": 84, "titel": "Trockengehschutz", "text": "Mit Strix-Regler." }
     ]
   },
   {
@@ -1602,6 +1655,12 @@
     "geschenk": [
       "kochen",
       "praktisch"
+    ],
+    "punkte": [
+      { "x": 32, "y": 28, "titel": "7 Stufen", "text": "Leistung bis 150 W, auch als Handmixer nutzbar." },
+      { "x": 60, "y": 33, "titel": "Rührbesen", "text": "Sind dabei." },
+      { "x": 70, "y": 70, "titel": "Edelstahlschüssel", "text": "Fasst 1,7 l." },
+      { "x": 38, "y": 78, "titel": "Mit Ständer", "text": "Er hält den Mixer über der Schüssel." }
     ]
   },
   {
@@ -1823,6 +1882,11 @@
     ],
     "anlaesse": [
       "bad"
+    ],
+    "punkte": [
+      { "x": 49, "y": 22, "titel": "Rotations-Scherkopf", "text": "Schwimmend gelagert, mit selbstschärfenden Klingen." },
+      { "x": 86, "y": 34, "titel": "3 Köpfe", "text": "Alle drei sind wechselbar." },
+      { "x": 11, "y": 88, "titel": "USB-Kabel", "text": "Zum Laden." }
     ]
   },
   {
@@ -2293,6 +2357,12 @@
     "geschenk": [
       "basteln",
       "praktisch"
+    ],
+    "punkte": [
+      { "x": 33, "y": 22, "titel": "Schnellspannfutter", "text": "10 mm, mit LED-Licht am Gerät." },
+      { "x": 63, "y": 28, "titel": "Bürstenloser Motor", "text": "Max. 32 Nm, 2 Gänge bis 700 und 1500 U/min." },
+      { "x": 26, "y": 61, "titel": "Zwei Akkus", "text": "Je 1,5 Ah, das Ladegerät ist dabei." },
+      { "x": 22, "y": 84, "titel": "Koffer", "text": "Mit 30 Zubehörteilen." }
     ]
   },
   {
@@ -2370,6 +2440,11 @@
     "geschenk": [
       "katzen",
       "spass"
+    ],
+    "punkte": [
+      { "x": 28, "y": 18, "titel": "10 Flugscheiben", "text": "Alle zehn sind dabei." },
+      { "x": 15, "y": 70, "titel": "Werfer", "text": "Ein Knopfdruck, und die Scheibe fliegt." },
+      { "x": 77, "y": 30, "titel": "Laden über USB", "text": "Mit eingebautem Akku." }
     ]
   },
   {
@@ -2411,6 +2486,11 @@
     "geschenk": [
       "unterwegs",
       "praktisch"
+    ],
+    "punkte": [
+      { "x": 20, "y": 25, "titel": "Kopfband", "text": "Verstellbar." },
+      { "x": 45, "y": 64, "titel": "Zoom-Kopf", "text": "Q5-LED, bis 90° neigbar. Drei Modi: hell, gedimmt, SOS." },
+      { "x": 13, "y": 88, "titel": "Ladekabel", "text": "Ist dabei, der Akku ist eingebaut." }
     ]
   },
   {
