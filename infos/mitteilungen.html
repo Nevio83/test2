@@ -4,17 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Mitteilungen – Maios</title>
-  <meta name="description" content="Mitteilungen bei Maios: aktuelle Hinweise und deine Auswahl, worüber wir dich informieren sollen.">
+  <meta name="description" content="Mitteilungen bei Maios: aktuelle Hinweise und der Weg zum Newsletter mit Neuheiten aus dem Sortiment.">
   <link rel="canonical" href="https://maiosshop.com/infos/mitteilungen.html">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Maios">
   <meta property="og:title" content="Mitteilungen – Maios">
-  <meta property="og:description" content="Mitteilungen bei Maios: aktuelle Hinweise und deine Auswahl, worüber wir dich informieren sollen.">
+  <meta property="og:description" content="Mitteilungen bei Maios: aktuelle Hinweise und der Weg zum Newsletter mit Neuheiten aus dem Sortiment.">
   <meta property="og:url" content="https://maiosshop.com/infos/mitteilungen.html">
   <meta property="og:image" content="https://maiosshop.com/images/vorschau.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Mitteilungen – Maios">
-  <meta name="twitter:description" content="Mitteilungen bei Maios: aktuelle Hinweise und deine Auswahl, worüber wir dich informieren sollen.">
+  <meta name="twitter:description" content="Mitteilungen bei Maios: aktuelle Hinweise und der Weg zum Newsletter mit Neuheiten aus dem Sortiment.">
   <meta name="twitter:image" content="https://maiosshop.com/images/vorschau.jpg">
   <link rel="preload" href="/schriften/chivo-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/schriften/schriften.css">
@@ -22,8 +22,7 @@
   <link rel="stylesheet" href="/marke.css">
   <link rel="stylesheet" href="info.css">
   <style>
-    .info-wuensche { margin-top: 32px; border-top: 0; }
-    .info-liste { border-block: 1px solid var(--m-rand); }
+    .info-newsletter { margin-top: 32px; border-top: 0; }
   </style>
   <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
   <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32.png">
@@ -53,34 +52,16 @@
 
   <main class="m-seite" id="inhalt">
     <h1 class="m-seitentitel">Mitteilungen</h1>
-    <div class="m-leer" id="noNotifications"><p>Zurzeit gibt es keine Mitteilungen.</p></div>
+    <div class="m-leer"><p>Zurzeit gibt es keine Mitteilungen.</p></div>
 
-    <section class="info-abschnitt info-wuensche">
-      <h2>Worüber sollen wir dich informieren?</h2>
+    <section class="info-abschnitt info-newsletter">
+      <h2>Neuigkeiten per E-Mail</h2>
       <div class="info-text">
-        <p>Deine Auswahl wird in diesem Browser gespeichert. Benachrichtigungen verschicken wir zurzeit noch nicht. Für E-Mails gibt es den <a href="/index.html#newsletter">Newsletter</a>.</p>
-        <div class="info-liste">
-          <label class="info-haken">
-            <input type="checkbox" id="notifyOffers" checked>
-            <span><strong>Neue Angebote</strong><br>Wenn es etwas reduziert gibt</span>
-          </label>
-          <label class="info-haken">
-            <input type="checkbox" id="notifyOrders" checked>
-            <span><strong>Bestellupdates</strong><br>Zu deinen Bestellungen und Lieferungen</span>
-          </label>
-          <label class="info-haken">
-            <input type="checkbox" id="notifyProducts" checked>
-            <span><strong>Neue Produkte</strong><br>Wenn neue Artikel ins Sortiment kommen</span>
-          </label>
-          <label class="info-haken">
-            <input type="checkbox" id="notifyNewsletter">
-            <span><strong>Newsletter</strong><br>Neuigkeiten per E-Mail</span>
-          </label>
-        </div>
+        <p>Neuheiten aus dem Sortiment schicken wir dir mit dem Newsletter. Abmelden geht jederzeit über den Link in jeder E-Mail.</p>
+        <p><a class="m-knopf m-knopf-rand" href="/index.html#newsletter">Zum Newsletter</a></p>
       </div>
     </section>
     <p class="info-ende"><a class="m-knopf m-knopf-rand" href="/index.html#sortiment">Weiter einkaufen</a></p>
-    <div class="m-toast" id="wunschHinweis" role="status"></div>
   </main>
 
   <footer class="m-fuss">
@@ -129,22 +110,6 @@
     <p class="m-fuss-zeile"><span>© 2026 Maios</span><span>Alle Preise inkl. MwSt.</span><span>Visa · Mastercard · Klarna</span></p>
   </footer>
 
-  <script>
-    const hinweis = document.getElementById('wunschHinweis');
-    let hinweisUhr;
-    ['notifyOffers', 'notifyOrders', 'notifyProducts', 'notifyNewsletter'].forEach((id) => {
-      const haken = document.getElementById(id);
-      const gemerkt = localStorage.getItem(id);
-      if (gemerkt !== null) haken.checked = gemerkt === 'true';
-      haken.addEventListener('change', () => {
-        localStorage.setItem(id, haken.checked);
-        hinweis.textContent = 'Auswahl gespeichert';
-        hinweis.classList.add('show');
-        clearTimeout(hinweisUhr);
-        hinweisUhr = setTimeout(() => hinweis.classList.remove('show'), 2400);
-      });
-    });
-  </script>
   <script src="../widerruf-button.js?v=1.0" defer></script>
   <script src="../suche.js?v=1.0" defer></script>
   <script src="../seiten-zusatz.js?v=1.0" defer></script>
