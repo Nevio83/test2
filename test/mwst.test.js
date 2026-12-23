@@ -28,7 +28,7 @@ test('Die Steuer wird aus dem Bruttopreis herausgerechnet', () => {
 
 test('Keine Kundenseite und kein Kundenskript nennt noch § 19', () => {
   assert.ok(KUNDENSEITEN.length > 60, 'Zu wenige Seiten gefunden, die Pruefung waere wertlos.');
-  for (const datei of [...KUNDENSEITEN, 'cart.js', 'home.js', 'app.js', 'mail-look.js', 'resend-service.js']) {
+  for (const datei of [...KUNDENSEITEN, 'cart.js', 'home.js', 'app.js', 'suche.js', 'stoebern.js', 'mail-look.js', 'resend-service.js']) {
     assert.doesNotMatch(lies(datei), ALT, datei);
   }
   assert.doesNotMatch(rahmen({ title: 'x', bodyHtml: 'y' }), ALT);

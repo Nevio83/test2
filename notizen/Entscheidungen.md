@@ -10,6 +10,11 @@ Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAU
 - **Die GbR rechnet mit Mehrwertsteuer** (Nevio: „mit mwst“), nicht als Kleinunternehmer. Endpreise bleiben gleich und enthalten 19 %.
   Neu: [[mwst.js]], Stripe-Rechnung mit Steuersatz, Beleg mit Steuerbetrag, alle § 19-Hinweise ersetzt. Rechnungen von vor dem
   23.12. behalten § 19. Offen: Steuernummer oder USt-IdNr. der GbR. Test: [[test/mwst.test.js]].
+- **Fünf Ideen für den Shop eingebaut** (Nevio: „noch ideen von der website“, vor dem Live-Gang, nicht live). Neue Seiten: [[infos/anlaesse.html]],
+  [[infos/geschenkefinder.html]], [[infos/aus-dem-video.html]] (Link fürs TikTok-Profil) und [[infos/vergleichen.html]]. Auf jeder
+  Produktseite stehen „Vergleichen“ und „Teilen“ ([[produkte/produkt-premium.js]]). Regeln in [[stoebern.js]], gepflegt wird in
+  [[products.json]] über `anlaesse`, `geschenk` und `imVideo`. Rasierer, Waage und Zahnbürsten schlägt der Geschenkefinder mit Absicht
+  nicht vor. Test: [[test/stoebern.test.js]].
 - **Maios ist jetzt eine GbR** (Nevio, Gewerbeanmeldung vom 23.12.): „Maios Shop Michelhans GbR“, Gesellschafter Noah und Nevio
   Michelhans. Geändert in Impressum, AGB, Datenschutz, Cookies, Widerruf, [[index.html]] (Strukturdaten), [[mail-look.js]] und
   [[receipt-generator.js]]. Rechnungen von vor dem 23.12. behalten den alten Aussteller. Test: [[test/firmendaten-gbr.test.js]].

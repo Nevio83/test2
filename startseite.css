@@ -205,3 +205,7 @@ section[id], #deal, #newsletter { scroll-margin-top: 80px; }
   #maios-kontakt-knopf { display: none; }
   html .maios-cc-reopen { position: fixed; left: 56px; bottom: calc(4px + env(safe-area-inset-bottom)); z-index: var(--m-z-leiste); border-color: transparent; }
 }
+
+/* Anlässe unter den Regalen */
+.anlass-kopf { margin: 32px 0 12px; }
+.anlass-kopf h3 { margin: 0; font-size: 18px; font-weight: 500; line-height: 1.3; }

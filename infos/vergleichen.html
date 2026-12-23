@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Produkte vergleichen – Maios</title>
+  <meta name="description" content="Bis zu drei Produkte aus dem Maios Shop nebeneinander: Preis, Lieferzeit und Merkmale.">
+  <meta name="robots" content="noindex, follow">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Maios">
+  <meta property="og:title" content="Produkte vergleichen – Maios">
+  <meta property="og:description" content="Bis zu drei Produkte aus dem Maios Shop nebeneinander: Preis, Lieferzeit und Merkmale.">
+  <meta property="og:url" content="https://maiosshop.com/infos/vergleichen.html">
+  <meta property="og:image" content="https://maiosshop.com/images/vorschau.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Produkte vergleichen – Maios">
+  <meta name="twitter:description" content="Bis zu drei Produkte aus dem Maios Shop nebeneinander: Preis, Lieferzeit und Merkmale.">
+  <meta name="twitter:image" content="https://maiosshop.com/images/vorschau.jpg">
+  <link rel="stylesheet" href="/schriften/schriften.css">
+  <link rel="stylesheet" href="/schriften/bootstrap-icons/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/marke.css">
+  <link rel="stylesheet" href="info.css">
+  <style>
+    .wahl { display: grid; gap: 8px; max-width: 560px; margin-bottom: 12px; }
+    .wahl .m-label { margin: 0; }
+    @media (min-width: 480px) { .wahl { grid-template-columns: minmax(0, 1fr) auto; } .wahl .m-label { grid-column: 1 / -1; } }
+    .beispiele { margin: 0 0 32px; color: var(--m-text2); }
+    .beispiele a { display: inline-block; padding: 10px 4px; }
+    .vergleich { overflow-x: auto; margin: 0 -3px 24px; padding: 3px; }
+    .vergleich table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    .vergleich th, .vergleich td { padding: 12px 12px 12px 0; font-weight: 400; text-align: left; vertical-align: top; overflow-wrap: break-word; hyphens: auto; }
+    .vergleich tbody th { padding: 16px 0 0; border-top: 1px solid var(--m-rand); color: var(--m-text3); font: 400 13px/1.4 var(--m-mono); }
+    .vergleich tbody td { padding-top: 4px; padding-bottom: 16px; }
+    .vergleich .foto { display: block; max-width: 220px; aspect-ratio: 1; margin-bottom: 12px; padding: 12px; border: 1px solid var(--m-rand); border-radius: var(--m-radius); background: var(--m-flaeche); }
+    .vergleich .name { color: var(--m-text); font-weight: 500; text-underline-offset: 4px; }
+    .vergleich ul { margin: 0; padding-left: 18px; }
+    .vergleich li + li { margin-top: 6px; }
+    .vergleich .m-knopf-text { min-height: 44px; margin-left: -12px; }
+  </style>
+  <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/images/icon-192.png">
+  <link rel="apple-touch-icon" href="/images/logo.png">
+  <meta name="theme-color" content="#F3F1EA">
+  <link rel="manifest" href="/site.webmanifest">
+</head>
+<body>
+  <a class="m-sprung" href="#inhalt">Zum Inhalt springen</a>
+  <p class="m-hinweis">Ab Lager Deutschland · <span class="m-zeitraum">3–8 Werktage</span><span class="m-hinweis-breit"> · versandkostenfrei</span></p>
+  <div class="m-kopf-band">
+  <header class="m-kopf">
+    <a class="m-marke" href="/index.html" aria-label="Maios, zur Startseite"><svg viewBox="0 0 258 70" width="111" height="30" aria-hidden="true" focusable="false"><rect x="1.5" y="1.5" width="255" height="67" rx="3" fill="none" stroke="currentColor" stroke-width="3"/><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="square" stroke-linejoin="miter"><path transform="translate(18 0)" d="M3 60V10l20 32l20-32v50"/><path transform="translate(73 0)" d="M3 60l20-50l20 50M10 43h26"/><path transform="translate(128 0)" d="M3 10v50"/><path transform="translate(143 0)" d="M45 35a21 25 0 1 1-42 0a21 25 0 1 1 42 0"/><path transform="translate(200 0)" d="M37 19c-3-6-10-9-17-9c-9 0-15 5-15 12c0 14 32 10 32 25c0 8-7 13-17 13c-8 0-14-3-17-9"/></g></svg></a>
+    <nav class="m-nav m-nav-kurz" aria-label="Hauptnavigation">
+      <a href="/index.html#sortiment">Sortiment</a>
+      <a href="/index.html#deal">Tipp des Tages</a>
+      <a href="/index.html#ablauf">So liefern wir</a>
+      <a href="/index.html#fragen">Häufige Fragen</a>
+    </nav>
+    <div class="m-kopf-knoepfe">
+      <a class="m-symbol" href="/wishlist.html" aria-label="Wunschliste"><i class="bi bi-heart" aria-hidden="true"></i></a>
+      <a class="m-symbol" href="/cart.html"><i class="bi bi-bag" aria-hidden="true"></i><span class="m-nur-vorlesen">Warenkorb</span><span class="m-zahl pp-cart-badge" data-korb-zahl hidden></span></a>
+    </div>
+  </header>
+  </div>
+
+  <main class="m-seite" id="inhalt">
+    <h1 class="m-seitentitel">Produkte vergleichen</h1>
+    <p class="info-vorspann">Bis zu drei Produkte nebeneinander. Deine Auswahl bleibt nur in diesem Browser gespeichert.</p>
+    <form class="wahl" id="wahl">
+      <label class="m-label" for="produkt">Produkt dazunehmen</label>
+      <select class="m-feld" id="produkt" required><option value="">Bitte wählen</option></select>
+      <button class="m-knopf m-knopf-rand" type="submit">Dazunehmen</button>
+    </form>
+    <p class="beispiele">Zum Beispiel: <a class="m-link" href="?ids=97,70,96">Powerbanks</a> <a class="m-link" href="?ids=87,83,82">Akku-Lampen</a> <a class="m-link" href="?ids=60,98,99">Rasierer</a></p>
+    <div id="meldung" role="status"><p>Produkte werden geladen …</p></div>
+    <div id="ergebnis"></div>
+    <noscript><p class="m-meldung">Für diese Übersicht muss JavaScript im Browser eingeschaltet sein.</p></noscript>
+  </main>
+
+  <footer class="m-fuss">
+    <div class="m-fuss-innen">
+      <div class="m-fuss-marke">
+        <svg viewBox="0 0 258 70" width="111" height="30" aria-hidden="true" focusable="false"><rect x="1.5" y="1.5" width="255" height="67" rx="3" fill="none" stroke="currentColor" stroke-width="3"/><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="square" stroke-linejoin="miter"><path transform="translate(18 0)" d="M3 60V10l20 32l20-32v50"/><path transform="translate(73 0)" d="M3 60l20-50l20 50M10 43h26"/><path transform="translate(128 0)" d="M3 10v50"/><path transform="translate(143 0)" d="M45 35a21 25 0 1 1-42 0a21 25 0 1 1 42 0"/><path transform="translate(200 0)" d="M37 19c-3-6-10-9-17-9c-9 0-15 5-15 12c0 14 32 10 32 25c0 8-7 13-17 13c-8 0-14-3-17-9"/></g></svg>
+        <p>Maios verschickt aus einem Lager in Deutschland nach Deutschland, Frankreich, Italien, Spanien und Irland. Versandkostenfrei, bezahlt wird mit Karte oder Klarna.</p>
+        <a class="m-fuss-tiktok" href="https://www.tiktok.com/@maiosshop"><i class="bi bi-tiktok" aria-hidden="true"></i> Maios auf TikTok</a>
+      </div>
+      <div class="m-fuss-spalten">
+        <nav aria-labelledby="fuss-1">
+          <h2 id="fuss-1">Shop</h2>
+          <ul>
+            <li><a href="/infos/angebote.html">Angebote</a></li>
+            <li><a href="/infos/neue-produkte.html">Neue Produkte</a></li>
+            <li><a href="/infos/kategorien.html">Kategorien</a></li>
+            <li><a href="/infos/anlaesse.html">Nach Anlass</a></li>
+            <li><a href="/infos/geschenkefinder.html">Geschenkefinder</a></li>
+            <li><a href="/infos/aus-dem-video.html">Aus dem Video</a></li>
+            <li><a href="/gutscheine.html">Gutscheine</a></li>
+          </ul>
+        </nav>
+        <nav aria-labelledby="fuss-2">
+          <h2 id="fuss-2">Hilfe</h2>
+          <ul>
+            <li><a href="/tracking.html">Bestellung verfolgen</a></li>
+            <li><a href="/infos/kontakt.html">Kontakt</a></li>
+            <li><a href="/infos/versand.html">Versand</a></li>
+            <li><a href="/infos/retouren.html">Retouren</a></li>
+            <li><a href="/infos/mitteilungen.html">Mitteilungen</a></li>
+          </ul>
+        </nav>
+        <nav aria-labelledby="fuss-3">
+          <h2 id="fuss-3">Rechtliches</h2>
+          <ul>
+            <li><a href="/infos/impressum.html">Impressum</a></li>
+            <li><a href="/infos/agb.html">AGB</a></li>
+            <li><a href="/infos/widerruf.html">Widerruf</a></li>
+            <li><a href="/infos/datenschutz.html">Datenschutz</a></li>
+            <li><a href="/infos/cookies.html">Cookies</a></li>
+          </ul>
+        </nav>
+      </div>
+    </div>
+    <p class="m-fuss-zeile"><span>© 2026 Maios</span><span>Alle Preise inkl. MwSt.</span><span>Visa · Mastercard · Klarna</span></p>
+  </footer>
+
+  <script src="../stoebern.js?v=1.0"></script>
+  <script>
+    const S = window.MaiosStoebern;
+    const el = (id) => document.getElementById(id);
+    // Ein Link mit ?ids=… zeigt seine Auswahl, die eigene bleibt gespeichert, bis hier etwas geändert wird
+    const ausAdresse = S.putzeIds((new URLSearchParams(location.search).get('ids') || '').split(','));
+    let ids = ausAdresse.length ? ausAdresse : S.vergleich();
+    let produkte = [];
+
+    function setze(neu, ansage) {
+      ids = S.setzeVergleich(neu);
+      history.replaceState(null, '', location.pathname);
+      zeige();
+      el('meldung').textContent = ansage;
+    }
+
+    function zeige() {
+      const wahl = ids.map((id) => produkte.find((p) => Number(p.id) === id)).filter(Boolean);
+      if (!wahl.length) {
+        el('ergebnis').innerHTML = '<p>Noch nichts ausgewählt. Auf jeder Produktseite gibt es den Knopf „Vergleichen“.</p>';
+        return;
+      }
+      const reihe = (name, inhalt) => `<tbody><tr><th colspan="${wahl.length}" scope="rowgroup">${name}</th></tr><tr>${wahl.map((p) => `<td>${inhalt(p)}</td>`).join('')}</tr></tbody>`;
+      el('ergebnis').innerHTML = `
+        <div class="vergleich" role="region" aria-label="Vergleich" tabindex="0">
+          <table style="min-width: ${wahl.length * 140}px">
+            <thead><tr>${wahl.map((p) => `<th scope="col"><span class="foto"><img class="m-foto" src="${S.bild(p, 480)}" alt=""></span><a class="name" href="/produkte/${p.slug}.html">${p.name}</a></th>`).join('')}</tr></thead>
+            ${reihe('Preis', (p) => `<span class="m-preis">${S.euro(p.price)}</span>`)}
+            ${reihe('Lieferzeit', (p) => S.lieferzeit(p))}
+            ${reihe('Merkmale', (p) => `<ul>${(p.features || []).map((f) => `<li>${f}</li>`).join('')}</ul>`)}
+            ${reihe('Farben', (p) => (p.colors || []).map((c) => c.name).join(', ') || 'Eine Ausführung')}
+            ${reihe('Auswahl', (p) => `<button class="m-knopf m-knopf-text" type="button" data-weg="${p.id}" aria-label="${p.name} entfernen">Entfernen</button>`)}
+          </table>
+        </div>`;
+    }
+
+    el('wahl').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = Number(el('produkt').value);
+      if (ids.includes(id)) { el('meldung').textContent = 'Das Produkt ist schon im Vergleich.'; return; }
+      if (ids.length >= S.HOECHSTENS) { el('meldung').textContent = 'Mehr als drei passen nicht nebeneinander. Entferne zuerst eins.'; return; }
+      setze([...ids, id], 'Zum Vergleich dazugenommen.');
+      el('produkt').value = '';
+    });
+    el('ergebnis').addEventListener('click', (e) => {
+      const knopf = e.target.closest('[data-weg]');
+      if (!knopf) return;
+      setze(ids.filter((id) => id !== Number(knopf.dataset.weg)), 'Aus dem Vergleich entfernt.');
+      el('produkt').focus();
+    });
+
+    S.lade(el('meldung'), (liste) => {
+      produkte = liste;
+      const nachName = [...liste].sort((a, b) => a.name.localeCompare(b.name, 'de'));
+      el('produkt').insertAdjacentHTML('beforeend', [...new Set(liste.map((p) => p.category))].map((k) =>
+        `<optgroup label="${k}">${nachName.filter((p) => p.category === k).map((p) => `<option value="${p.id}">${p.name}</option>`).join('')}</optgroup>`).join(''));
+      zeige();
+    });
+  </script>
+  <script src="../widerruf-button.js?v=1.0" defer></script>
+  <script src="../suche.js?v=1.0" defer></script>
+  <script src="../seiten-zusatz.js?v=1.0" defer></script>
+  <script src="../cookie-consent.js?v=1.0" defer></script>
+  <script src="../site-integrations.js?v=1.0" defer></script>
+  <script src="../view-tracker.js?v=1.0" defer></script>
+</body>
+</html>
