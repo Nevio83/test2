@@ -75,7 +75,7 @@
     </form>
     <p class="beispiele">Zum Beispiel: <a class="m-link" href="?ids=97,70,96">Powerbanks</a> <a class="m-link" href="?ids=87,83,82">Akku-Lampen</a> <a class="m-link" href="?ids=60,98,99">Rasierer</a></p>
     <div id="meldung" role="status"><p>Produkte werden geladen …</p></div>
-    <div id="ergebnis"></div>
+    <div class="m-laedt" id="ergebnis"></div>
     <noscript><p class="m-meldung">Für diese Übersicht muss JavaScript im Browser eingeschaltet sein.</p></noscript>
   </main>
 
@@ -177,11 +177,12 @@
       el('produkt').focus();
     });
 
+    if (!ids.length) zeige();   // nichts gewählt: der Hinweis steht sofort da, ohne auf die Liste zu warten
     S.lade(el('meldung'), (liste) => {
       produkte = liste;
       const nachName = [...liste].sort((a, b) => a.name.localeCompare(b.name, 'de'));
       el('produkt').insertAdjacentHTML('beforeend', [...new Set(liste.map((p) => p.category))].map((k) =>
-        `<optgroup label="${k}">${nachName.filter((p) => p.category === k).map((p) => `<option value="${p.id}">${p.name}</option>`).join('')}</optgroup>`).join(''));
+        `<optgroup label="${k.replace(/ und |\//, ' &amp; ')}">${nachName.filter((p) => p.category === k).map((p) => `<option value="${p.id}">${p.name}</option>`).join('')}</optgroup>`).join(''));
       zeige();
     });
   </script>

@@ -68,9 +68,10 @@
       </p>
     </div>
 
-    <section class="m-abschnitt" id="sugBereich" aria-labelledby="sugHead" hidden>
-      <h2 class="m-titel" id="sugHead" role="status"></h2>
-      <div class="m-karten" id="sug"></div>
+    <section class="m-abschnitt" id="sugBereich" aria-labelledby="sugHead">
+      <h2 class="m-titel" id="sugHead">Vielleicht interessiert dich das</h2>
+      <p class="m-nur-vorlesen" id="sugStand" role="status"></p>
+      <div class="m-karten m-laedt" id="sug"></div>
     </section>
   </main>
 
@@ -121,9 +122,7 @@
   </footer>
 
   <script>
-    // Suche und Produktvorschlaege laufen direkt hier auf der Seite — die
-    // Startseite wertet keinen Suchparameter in der Adresse aus, ein Formular
-    // dorthin wuerde also ins Leere fuehren.
+    // Suche und Produktvorschlaege laufen direkt hier auf der Seite, ohne Umweg ueber die Startseite.
     // Klappt das Laden nicht (offline, Serverfehler), bleibt der Bereich leer:
     // die Seite funktioniert auch ohne, alle Links oben sind statisch.
     (function () {
@@ -192,7 +191,9 @@
         if (!input.value.trim()) return vorschlaege();
         var treffer = window.MaiosSuche ? window.MaiosSuche.finde(alle, input.value) : [];
         var wort = ' für „' + input.value.trim() + '“';
-        zeige(treffer.slice(0, 8), treffer.length ? treffer.length + ' Treffer' + wort : 'Nichts gefunden' + wort);
+        var stand = treffer.length ? treffer.length + ' Treffer' + wort : 'Nichts gefunden' + wort;
+        zeige(treffer.slice(0, 8), stand);
+        document.getElementById('sugStand').textContent = stand;
       }
 
       form.addEventListener('submit', function (e) { e.preventDefault(); suchen(); });
@@ -210,7 +211,7 @@
           });
           vorschlaege();
         })
-        .catch(function () { /* Vorschlaege sind Beiwerk */ });
+        .catch(function () { document.getElementById('sugBereich').hidden = true; /* Vorschlaege sind Beiwerk */ });
     })();
   </script>
   <script src="/cookie-consent.js?v=1.0" defer></script>

@@ -1,7 +1,7 @@
 /*
  * startseite.css – nur für index.html + home.js. Werte und Bausteine kommen aus marke.css, Regeln stehen in DESIGN.md.
  * Klassen, an denen home.js hängt: .nav-search, .nav-hidden, .mobile-menu, .qv, .search-hit, .m-regal, .chip,
- * .sort-pill, .reel-thumb, .recent-card, .active, .show.
+ * .sort-pill, .reel-thumb, .active, .show.
  */
 section[id], #deal, #newsletter { scroll-margin-top: 80px; }
 .vorspann { margin: 8px 0 0; max-width: 60ch; color: var(--m-text2); }
@@ -171,6 +171,14 @@ section[id], #deal, #newsletter { scroll-margin-top: 80px; }
 .skel .lines div { height: 12px; background: var(--m-flaeche2); }
 .skel .l1 { width: 35%; } .skel .l2 { width: 85%; } .skel .l3 { width: 55%; } .skel .l4 { width: 40%; }
 #bestGrid .m-leer, #allGrid .m-leer { grid-column: 1 / -1; }
+.m-leer .m-chips { margin: 0; }
+/* Rest des Sortiments: Stand und Knopf nebeneinander, am Handy darunter und in voller Breite */
+.mehr:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 24px; margin-top: 24px; }
+.mehr p { margin: 0; }
+#sortTitel { overflow-wrap: anywhere; }
+#sortTitel:focus { outline: 0; }
+#sucheWeg { margin: -10px -12px -10px 0; }
+@media (max-width: 599.98px) { .mehr:not([hidden]) { display: grid; justify-items: center; } .mehr .m-knopf { width: 100%; } .filter-zeile #gridCount { width: 100%; } #sucheWeg { margin-left: -12px; } }
 
 /* ── So liefern wir ─────────────────────────────────────── */
 .schritte { display: grid; margin: 24px 0 0; padding: 0; list-style: none; }
@@ -218,12 +226,6 @@ section[id], #deal, #newsletter { scroll-margin-top: 80px; }
 .nl-msg.err { color: var(--m-fehler); }
 .nl-msg.ok { color: var(--m-ok); }
 @media (min-width: 900px) { .brief { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; padding: 40px; } }
-.verlauf { display: grid; grid-auto-columns: 160px; grid-auto-flow: column; gap: 12px; overflow-x: auto; padding: 4px; margin: -4px; scroll-snap-type: x proximity; }
-.recent-card { display: flex; flex-direction: column; padding: 0; border: 1px solid var(--m-rand); border-radius: var(--m-radius); background: var(--m-flaeche); text-align: left; scroll-snap-align: start; }
-.recent-card .stage { aspect-ratio: 1; min-height: 0; width: 100%; padding: 12px; border-bottom: 1px solid var(--m-rand); }
-.recent-card .body { display: grid; gap: 4px; padding: 12px; }
-.recent-card .name { display: -webkit-box; overflow: hidden; font-size: 15px; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-@media (hover: hover) { .recent-card:hover { border-color: var(--m-text); } }
 
 /* ── Leiste unten am Handy ──────────────────────────────── */
 .m-leiste { display: none; }

@@ -65,6 +65,16 @@
 
   var currentCat = kategorieAusAdresse();
 
+  // Sortiment in Schritten: Alle 61 Karten am Stück machten die Startseite am Handy 22.000 px lang, die Fragen, den
+  // Newsletter und den Fuß erreichte kaum jemand. Erst zwölf (Computer: 16), dann je 24 mehr.
+  var SCHRITT = window.matchMedia && window.matchMedia('(min-width: 900px)').matches ? 16 : 12;
+  var gezeigt = SCHRITT;
+  // Suche als Ergebnisliste (Eingabetaste, „Alle Treffer ansehen“ oder ?suche=… von einer anderen Seite)
+  var suchwort = sucheAusAdresse();
+  function sucheAusAdresse() {
+    try { return (new URLSearchParams(location.search).get('suche') || '').trim().slice(0, 80); } catch (e) { return ''; }
+  }
+
   /**
    * Springt nach dem Aufbau noch einmal zur Sprungmarke aus der Adresse.
    *
@@ -488,9 +498,7 @@
     }).join('');
     el('catGrid').querySelectorAll('.m-regal').forEach(function (t) {
       t.addEventListener('click', function () {
-        currentCat = t.getAttribute('data-cat');
-        markiereFilter();
-        renderAllGrid();
+        waehleRegal(t.getAttribute('data-cat'));
         var s = el('sortiment');
         window.scrollTo({ top: s.getBoundingClientRect().top + window.pageYOffset - 20, behavior: ruhig() ? 'auto' : 'smooth' });
         // Tastatur: weiter im gefilterten Sortiment statt oben bei den Kacheln
@@ -575,6 +583,18 @@
     { key: 'preis-ab', label: 'Preis <span aria-hidden="true">↓</span><span class="m-nur-vorlesen">absteigend</span>', fn: function (a, b) { return b.price - a.price; } }
   ];
   function auswahlPlatz(p) { var i = BEST_ORDER.indexOf(Number(p.id)); return i < 0 ? BEST_ORDER.length : i; }
+  // Im ganzen Sortiment reihum aus jedem Regal eins. Was direkt darüber unter „Highlights“ steht, kommt zuletzt:
+  // Sonst begann die Liste mit denselben acht Karten noch einmal.
+  function reihum(alle) {
+    var regale = Object.keys(CAT_META).map(function (k) {
+      return alle.filter(function (p) { return p.category === k && auswahlPlatz(p) === BEST_ORDER.length; });
+    });
+    var folge = [];
+    for (var i = 0; regale.some(function (r) { return r.length > i; }); i++) {
+      regale.forEach(function (r) { if (r[i]) folge.push(r[i]); });
+    }
+    return folge.concat(alle.filter(function (p) { return folge.indexOf(p) < 0; }));
+  }
 
   function renderChips() {
     var cats = [{ key: 'alle', label: 'Alle' }]
@@ -588,17 +608,12 @@
       return '<button class="sort-pill" type="button" data-sort="' + o.key + '" aria-pressed="false">' + o.label + '</button>';
     }).join('');
     el('catChips').querySelectorAll('.chip').forEach(function (c) {
-      c.addEventListener('click', function () {
-        currentCat = c.getAttribute('data-cat');
-        markiereFilter();
-        renderAllGrid();
-      });
+      c.addEventListener('click', function () { waehleRegal(c.getAttribute('data-cat')); });
     });
     el('sortPills').querySelectorAll('.sort-pill').forEach(function (b) {
       b.addEventListener('click', function () {
         currentSort = b.getAttribute('data-sort');
-        markiereFilter();
-        renderAllGrid();
+        neueListe();
       });
     });
     markiereFilter();
@@ -606,7 +621,7 @@
   // Nur den Zustand umschalten statt neu zeichnen: So bleibt der Fokus stehen.
   function markiereFilter() {
     el('catChips').querySelectorAll('.chip').forEach(function (c) {
-      var an = c.getAttribute('data-cat') === currentCat;
+      var an = !suchwort && c.getAttribute('data-cat') === currentCat;
       c.classList.toggle('active', an);
       c.setAttribute('aria-pressed', an ? 'true' : 'false');
     });
@@ -617,17 +632,119 @@
     });
   }
 
-  function renderAllGrid() {
-    var list = currentCat === 'alle' ? products.slice() : products.filter(function (p) { return p.category === currentCat; });
-    var sort = SORTS.find(function (s) { return s.key === currentSort; }) || SORTS[0];
-    list.sort(sort.fn);
+  function waehleRegal(cat) {
+    currentCat = cat;
+    suchwort = '';
+    neueListe();
+  }
+  // Andere Auswahl: wieder von vorn, die Adresse zieht mit (zum Teilen, Neuladen und für „Zurück“)
+  function neueListe() {
+    gezeigt = SCHRITT;
+    markiereFilter();
+    renderAllGrid();
+    var u = new URL(location.href);
+    u.searchParams.delete('category');
+    u.searchParams.delete('suche');
+    if (suchwort) u.searchParams.set('suche', suchwort);
+    else if (currentCat !== 'alle') u.searchParams.set('category', currentCat);
+    u.hash = u.search ? 'sortiment' : '';
+    history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+  }
+
+  function auswahl() {
+    var list = suchwort ? window.MaiosSuche.finde(products, suchwort)   // beste Treffer zuerst
+      : currentCat === 'alle' ? products.slice()
+        : products.filter(function (p) { return p.category === currentCat; });
+    if (currentSort !== 'empfohlen' || (!suchwort && currentCat !== 'alle')) {
+      list.sort((SORTS.find(function (s) { return s.key === currentSort; }) || SORTS[0]).fn);
+    } else if (!suchwort) {
+      list = reihum(list);
+    }
     // Ausverkauftes ans Ende — innerhalb beider Gruppen bleibt die gewaehlte
     // Sortierung erhalten. Kunden sollen zuerst sehen, was sie kaufen koennen.
-    list.sort(function (a, b) { return (soldOut(a) ? 1 : 0) - (soldOut(b) ? 1 : 0); });
-    el('gridCount').textContent = list.length + (list.length === 1 ? ' Produkt' : ' Produkte');
-    el('allGrid').innerHTML = list.map(cardHTML).join('');
+    return list.sort(function (a, b) { return (soldOut(a) ? 1 : 0) - (soldOut(b) ? 1 : 0); });
+  }
+
+  function renderAllGrid(mehr) {
+    var list = auswahl();
+    var grid = el('allGrid');
+    var schonDa = mehr ? grid.children.length : 0;
+    if (list.length - gezeigt <= SCHRITT / 2) gezeigt = list.length;   // für eine Handvoll lohnt kein Knopf
+    var karten = list.slice(schonDa, gezeigt).map(cardHTML).join('');
+    // Angehängt statt neu gezeichnet: Die stehenden Karten behalten gewählte Farbe und Foto
+    if (mehr) grid.insertAdjacentHTML('beforeend', karten);
+    else grid.innerHTML = list.length ? karten : nichtsGefunden();
+
+    var offen = list.length > gezeigt;
+    var was = suchwort ? ' Treffer' : list.length === 1 ? ' Produkt' : ' Produkte';
+    el('sortTitel').textContent = suchwort ? 'Treffer für „' + suchwort + '“' : 'Das ganze Sortiment';
+    el('sucheWeg').hidden = !suchwort;
+    el('gridCount').textContent = offen ? gezeigt + ' von ' + list.length + (suchwort ? was : ' Produkten') : list.length + was;
+    el('gridMehr').hidden = !offen;
+    if (offen) {
+      el('mehrStand').textContent = gezeigt + ' von ' + list.length + (suchwort ? was : ' Produkten');
+      el('mehrBtn').textContent = Math.min(24, list.length - gezeigt) + ' weitere anzeigen';
+    }
     updateWishUI();
     pinnwand();
+    return grid.children[schonDa];
+  }
+
+  function nichtsGefunden() {
+    return '<div class="m-leer"><p>Dazu haben wir nichts gefunden. Versuch ein kürzeres Wort oder stöbere hier weiter:</p>' +
+      '<div class="m-chips"><button class="m-chip" type="button" data-alle>Alle Produkte</button>' +
+      '<a class="m-chip" href="/infos/anlaesse.html">Nach Anlass</a>' +
+      '<a class="m-chip" href="/infos/geschenkefinder.html">Geschenkefinder</a></div></div>';
+  }
+
+  function zeigeSuche(q) {
+    q = String(q || '').trim();
+    if (!q) return;
+    suchwort = q.slice(0, 80);
+    currentCat = 'alle';
+    currentSort = 'empfohlen';
+    neueListe();
+    closeMobileMenu();
+    ['searchInputDesk', 'searchInputMobile'].forEach(function (id) { el(id).value = ''; });
+    el('searchDrop').style.display = 'none';
+    el('mobileResults').innerHTML = '';
+    el('searchClear').style.display = 'none';
+    el('sortiment').scrollIntoView({ behavior: 'auto', block: 'start' });
+    el('sortTitel').focus({ preventScroll: true });
+  }
+
+  function bindSortiment() {
+    el('mehrBtn').addEventListener('click', function () {
+      gezeigt += 24;
+      var erste = renderAllGrid(true);
+      // Tastatur und Vorleseprogramm gehen bei der ersten neuen Karte weiter
+      var link = erste && erste.querySelector('a');
+      if (link) link.focus({ preventScroll: true });
+    });
+    el('sucheWeg').addEventListener('click', function () { waehleRegal('alle'); el('sortTitel').focus({ preventScroll: true }); });
+    el('allGrid').addEventListener('click', function (e) { if (e.target.closest('[data-alle]')) waehleRegal('alle'); });
+    window.addEventListener('pagehide', function () {
+      try {
+        // Stelle vom Sortiment aus gemessen: Was darüber steht, kann beim nächsten Laden etwas höher oder niedriger sein
+        sessionStorage.setItem('maios_sortiment', JSON.stringify({ sort: currentSort, gezeigt: gezeigt, ab: Math.round(-el('sortiment').getBoundingClientRect().top) }));
+      } catch (e) { /* gesperrter Speicher: „Zurück“ beginnt dann oben */ }
+    });
+  }
+
+  /**
+   * „Zurück“ von einer Produktseite: gleiche Sortierung, gleich viele Karten, gleiche Stelle. Meist hält der Browser
+   * die Seite selbst bereit, dann läuft das hier gar nicht. Regal und Suche stehen in der Adresse.
+   */
+  function vonVorhin() {
+    var weg = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+    if (!weg || weg.type !== 'back_forward') return null;
+    try {
+      var m = JSON.parse(sessionStorage.getItem('maios_sortiment'));
+      if (!m || typeof m.ab !== 'number') return null;
+      if (SORTS.some(function (s) { return s.key === m.sort; })) currentSort = m.sort;
+      gezeigt = Math.max(SCHRITT, Number(m.gezeigt) || 0);
+      return m;
+    } catch (e) { return null; }
   }
 
   // ── Suche ─────────────────────────────────────────────────
@@ -648,8 +765,11 @@
       if (!q.trim()) { dropEl.style.display = 'none'; dropEl.innerHTML = ''; return; }
       dropEl.style.display = 'block';
       dropEl.innerHTML = hits.length
-        ? hits.map(searchHitHTML).join('')
+        ? hits.map(searchHitHTML).join('') + (treffer.length > hits.length
+          ? '<button class="search-alle" type="button">Alle ' + treffer.length + ' Treffer ansehen</button>' : '')
         : '<div class="search-empty">Keine Treffer. Versuch einen anderen Begriff.</div>';
+      var alle = dropEl.querySelector('.search-alle');
+      if (alle) alle.addEventListener('click', function () { zeigeSuche(q); });
       dropEl.querySelectorAll('.search-hit').forEach(function (h) {
         h.addEventListener('click', function () {
           input.value = '';
@@ -660,6 +780,9 @@
         });
       });
       window.MaiosSuche.merke(q, treffer.length);
+    });
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.isComposing) zeigeSuche(input.value);
     });
     // Mit Tab aus der Suche heraus: Liste zu, sonst liegt sie über dem Nächsten. Zurück im Feld geht sie wieder auf.
     var suche = input.closest('.nav-search');
@@ -800,24 +923,13 @@
   }
 
   // ── Kürzlich angesehen ────────────────────────────────────
+  // Gemerkt wird hier in der Schnellansicht und auf den Produktseiten (produkt-premium.js, initZuletzt)
   function renderRecent() {
     var items = getRecent().map(byId).filter(Boolean).slice(0, 10);
     var sec = el('recentSec');
     if (!items.length) { sec.style.display = 'none'; return; }
     sec.style.display = 'block';
-    el('recentStrip').innerHTML = items.map(function (p) {
-      return '<button class="recent-card" type="button" data-id="' + p.id + '">' +
-        '<span class="stage"><img class="m-foto" src="' + imgUrl(p.image) + '?w=320" alt="" loading="lazy"></span>' +
-        '<span class="body">' +
-          '<span class="m-meta">' + lagerNr(p) + '</span>' +
-          '<span class="name">' + esc(p.name) + '</span>' +
-          '<span class="m-preis">' + eur(p.price) + '</span>' +
-        '</span>' +
-      '</button>';
-    }).join('');
-    el('recentStrip').querySelectorAll('.recent-card').forEach(function (c) {
-      c.addEventListener('click', function () { openQv(Number(c.getAttribute('data-id'))); });
-    });
+    el('recentStrip').innerHTML = items.map(window.MaiosVerkauf.verlaufKarte).join('');
   }
 
   // ── Newsletter (echte Double-Opt-In-API) ──────────────────
@@ -978,6 +1090,7 @@
     updateWishUI();
     attachGridActions(el('bestGrid'));
     attachGridActions(el('allGrid'));
+    bindSortiment();
     setInterval(pruefeTag, 60000);
 
     // Ohne ?v=<Zeit> (Punkt 60): Das haengte jeden Besuch an einen vollen
@@ -995,16 +1108,19 @@
         renderCatTiles();
         renderDeal();
         renderBestsellers();
+        var vorhin = vonVorhin();
         renderChips();
         renderAllGrid();
         renderRecent();
         startStats();
-        springeZurSprungmarke();
+        if (vorhin) window.scrollBy(0, el('sortiment').getBoundingClientRect().top + vorhin.ab);
+        else springeZurSprungmarke();
       })
       .catch(function (e) {
         console.error('❌ products.json laden fehlgeschlagen:', e);
         el('bestGrid').innerHTML = '<div class="m-leer" role="alert"><p>Die Produkte konnten nicht geladen werden. Bitte lade die Seite neu.</p></div>';
         el('allGrid').innerHTML = '';
+        el('sortiment').hidden = true;
         ['deal', 'regale', 'reel'].forEach(function (id) { el(id).hidden = true; });
       });
 

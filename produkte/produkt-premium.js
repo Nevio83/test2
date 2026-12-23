@@ -272,6 +272,30 @@
     }).catch(() => { /* Karten bleiben ohne Zusatz */ });
   }
 
+  /* --- „Kürzlich angesehen“: gemerkt wird nur mit „Alle akzeptieren“ im Cookie-Banner, gezeigt, was schon da ist.
+         Dieselbe Liste wie auf der Startseite (home.js) --- */
+  function initZuletzt() {
+    if (!window.product || !window.__maiosProdukte) return;
+    const id = Number(window.product.id);
+    let ids = [];
+    try { ids = JSON.parse(localStorage.getItem('maios_recent') || '[]'); } catch { /* unlesbar: leer anfangen */ }
+    ids = (Array.isArray(ids) ? ids : []).filter((x) => typeof x === 'number' && x !== id);
+    if (window.MaiosConsent && window.MaiosConsent.allowsTracking()) {
+      try { localStorage.setItem('maios_recent', JSON.stringify([id, ...ids].slice(0, 12))); } catch { /* voll oder gesperrt */ }
+    }
+    const vor = document.querySelector('[aria-labelledby="aehnlich"]');
+    if (!vor || !ids.length) return;
+    window.__maiosProdukte.then((produkte) => {
+      const karten = ids.map((x) => produkte.find((p) => Number(p.id) === x)).filter(Boolean).slice(0, 10);
+      if (!karten.length) return;
+      vor.insertAdjacentHTML('afterend', `
+        <section class="m-abschnitt" aria-labelledby="zuletzt">
+          <div class="m-abschnitt-kopf"><h2 class="m-titel" id="zuletzt">Kürzlich angesehen</h2></div>
+          <div class="verlauf">${karten.map(window.MaiosVerkauf.verlaufKarte).join('')}</div>
+        </section>`);
+    }).catch(() => { /* ohne Produktliste kein Streifen */ });
+  }
+
   /* --- „Licht aus“: Lampen mit einem Foto im Dunkeln (Feld „nacht“). Alles außer dem Abschnitt wird dunkel --- */
   function initNacht() {
     if (!window.product || !window.__maiosProdukte) return;
@@ -440,7 +464,8 @@
     initTasche();
     initKarten();
     initNacht();
-  initGenauer();
+    initGenauer();
+    initZuletzt();
     updateCartBadge();
     syncWishlistBtn();
     ensureProductsCached();      // Cache vorwärmen → schneller, synchroner Add

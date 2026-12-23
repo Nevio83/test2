@@ -16,6 +16,8 @@
   <meta name="twitter:title" content="Angebote – Maios">
   <meta name="twitter:description" content="Aktuelle Angebote bei Maios und wie du mit dem Newsletter 10 % auf deine Bestellung bekommst.">
   <meta name="twitter:image" content="https://maiosshop.com/images/vorschau.jpg">
+  <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
+  <script src="/seitenwechsel.js?v=1.0"></script>
   <link rel="stylesheet" href="/schriften/schriften.css">
   <link rel="stylesheet" href="/schriften/bootstrap-icons/bootstrap-icons.min.css">
   <link rel="stylesheet" href="/marke.css">
@@ -80,6 +82,18 @@
       <a class="m-knopf m-knopf-rand" href="/index.html#sortiment">Alle Produkte ansehen</a>
     </div>
 
+    <!-- Kein Nachlass, sondern der normale Preis: So endet die Seite auch ohne reduzierte Artikel nicht in einer Sackgasse -->
+    <section class="m-abschnitt" id="guenstig" aria-labelledby="guenstigTitel">
+      <div class="m-abschnitt-kopf">
+        <div>
+          <h2 class="m-titel" id="guenstigTitel">Für höchstens 20 €</h2>
+          <p class="m-meta">Ohne Rabatt, das ist der normale Preis.</p>
+        </div>
+        <a class="m-link" id="guenstigAlle" href="/infos/anlaesse.html?anlass=unter-20"></a>
+      </div>
+      <div class="m-karten m-laedt" id="guenstigGrid"></div>
+    </section>
+
     <section class="info-abschnitt newsletter-rabatt">
       <h2>10 % Rabatt mit dem Newsletter</h2>
       <div class="info-text">
@@ -135,6 +149,8 @@
     <p class="m-fuss-zeile"><span>© 2026 Maios</span><span>Alle Preise inkl. MwSt.</span><span>Visa · Mastercard · Klarna</span></p>
   </footer>
 
+  <script src="../verkauf.js?v=1.0"></script>
+  <script src="../stoebern.js?v=1.0"></script>
   <script>
     const euro = (zahl) => zahl.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
 
@@ -182,7 +198,11 @@
     fetch('/products.json').then((r) => r.json()).then((produkte) => {
       angebote = produkte.map((p) => ({ p, ...nachlass(p) })).filter((a) => a.nachlass);
       zeichne();
-    }).catch(() => { /* bleibt bei „keine reduzierten Artikel“ */ });
+      const guenstig = MaiosStoebern.zumAnlass(produkte, 'unter-20').filter(MaiosStoebern.lieferbar);
+      document.getElementById('guenstigGrid').innerHTML = guenstig.slice(0, 8).map((p) => MaiosStoebern.karte(p, 'h3')).join('');
+      document.getElementById('guenstigAlle').textContent = `Alle ${guenstig.length} ansehen`;
+      document.getElementById('guenstig').hidden = !guenstig.length;
+    }).catch(() => { document.getElementById('guenstig').hidden = true; /* bleibt bei „keine reduzierten Artikel“ */ });
     kategorie.addEventListener('change', zeichne);
     richtung.addEventListener('change', zeichne);
   </script>

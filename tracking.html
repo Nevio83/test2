@@ -14,7 +14,8 @@
     .sv-kasten { border: 1px solid var(--m-rand); border-radius: var(--m-radius); background: var(--m-flaeche); }
     .sv-form { display: grid; gap: 16px; padding: 16px; border: 1.5px solid var(--m-text); }
     .sv > p, .sv-form > p { margin: 0; }
-    .sv-form > p { color: var(--m-text2); font-size: 14px; }
+    .sv-form > p, .sv-hilfe { color: var(--m-text2); font-size: 14px; }
+    .sv-hilfe { margin: 6px 0 0; }
     .m-feld-fehler:empty { margin: 0; }
     .sv h2 { margin: 0; padding: 16px; border-bottom: 1px solid var(--m-rand); font-size: 18px; font-weight: 500; line-height: 1.3; }
     .sv dl { margin: 0; padding: 4px 16px; }
@@ -64,7 +65,8 @@
       <form class="sv-kasten sv-form" novalidate onsubmit="trackOrder(); return false">
         <div>
           <label class="m-label" for="order-input">Bestellnummer</label>
-          <input type="text" class="m-feld" id="order-input" autocomplete="off" spellcheck="false" placeholder="ORD-…" aria-describedby="order-fehler">
+          <input type="text" class="m-feld" id="order-input" autocomplete="off" spellcheck="false" placeholder="ORD-…" aria-describedby="order-hilfe order-fehler">
+          <p class="sv-hilfe" id="order-hilfe">Sie steht in deiner Bestätigung per E-Mail und beginnt mit „ORD-“.</p>
           <p class="m-feld-fehler" id="order-fehler"></p>
         </div>
         <div>

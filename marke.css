@@ -3,6 +3,11 @@
  * Werte und Regeln: DESIGN.md. Klassen der Marke beginnen mit „m-“.
  * Die Variablen --m-* nutzen auch Cookie-Banner, Newsletter, Kontakt- und Widerrufsknopf.
  */
+/* Die 48 Symbole der Kundenseiten als eigene kleine Datei (4 KB statt 130 KB). Die ganze Schrift aus bootstrap-icons.min.css
+   lädt der Browser nur noch, wenn eine Seite ein anderes Symbol zeigt. Neues Symbol: geht ohne Weiteres, kleiner wird die
+   Seite erst wieder, wenn es hier und in der Datei steht (schriften/README.md). */
+@font-face { font-family: bootstrap-icons; font-display: block; src: url("/schriften/bootstrap-icons/fonts/shop-symbole.woff2") format("woff2"); unicode-range: U+F117, U+F12F, U+F134, U+F138, U+F148, U+F14D, U+F175, U+F179, U+F1C7, U+F24A, U+F268, U+F26A, U+F26B, U+F26E, U+F272, U+F284, U+F285, U+F290, U+F2EA, U+F30A, U+F32F, U+F333, U+F33B, U+F341, U+F415, U+F417, U+F41F, U+F431, U+F465, U+F470, U+F479, U+F47B, U+F4C4, U+F4F5, U+F4FE, U+F50F, U+F52A, U+F52E, U+F5EA, U+F618, U+F633, U+F64D, U+F659, U+F6CA, U+F6CC, U+F6EE, U+F759, U+F78B; }
+
 :root {
   --m-grund: #F3F1EA;          /* Packpapier: Seitenhintergrund */
   --m-flaeche: #FFFFFF;        /* Karten, Felder, Produktfotos */
@@ -107,8 +112,11 @@ a, button { -webkit-tap-highlight-color: transparent; }
 .search-hit .thumb { width: 48px; height: 48px; }
 .search-hit .name { display: block; font-size: 15px; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; }
 .search-empty { padding: 16px 12px; color: var(--m-text2); }
+/* Mehr Treffer, als in die Liste passen: letzte Zeile führt zur Ergebnisliste */
+.search-alle { display: flex; align-items: center; width: 100%; min-height: 48px; padding: 0 12px; border: 0; background: none; color: var(--m-text); font-size: 15px; font-weight: 500; text-align: left; text-decoration: underline; text-underline-offset: 4px; }
+.search-alle:focus-visible { outline-offset: -3px; }
 .search-empty a { color: var(--m-text); text-underline-offset: 4px; }
-@media (hover: hover) { .search-hit:hover { background: var(--m-flaeche2); } }
+@media (hover: hover) { .search-hit:hover, .search-alle:hover { background: var(--m-flaeche2); } }
 @media (min-width: 900px) {
   .m-symbol.kopf-lupe { display: none; }
   .suche { position: relative; display: block; flex: 0 1 280px; min-width: 0; margin-left: auto; }
@@ -196,6 +204,8 @@ select.m-feld { padding-right: 40px; -webkit-appearance: none; appearance: none;
   .m-karte-nr, .m-karte-name, .m-karte-kurz, .m-karte-farben, .m-karte-fuss { padding-inline: 8px; }
   .m-karte-name { font-size: 14px; -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 18 5 5; }
 }
+/* „In den Warenkorb“ brach auf schmalen Karten in zwei Zeilen um, daneben standen andere Knöpfe einzeilig */
+@container (max-width: 200px) { .m-karte-knoepfe > :first-child { padding-inline: 2px; font-size: 13px; letter-spacing: -.01em; white-space: nowrap; } }
 @container (max-width: 145px) { .m-karte-name { hyphenate-limit-chars: 14 5 5; } }
 /* Handlungen als Formularzeile unter dem Preis: kein Orange im Raster, das gehört dem Kaufknopf der Ansicht */
 .m-karte-knoepfe { display: flex; border-top: 1px solid var(--m-rand); }
@@ -206,6 +216,14 @@ select.m-feld { padding-right: 40px; -webkit-appearance: none; appearance: none;
 /* Herz neben der Nummer, nie auf dem Foto: das Foto ist so hoch, wie die Karte breit ist */
 .m-karte .m-merken { position: absolute; top: 0; top: 100cqw; right: 0; }
 @media (hover: hover) { .m-karte:hover { border-color: var(--m-text); } .m-karte-knoepfe > *:hover { background: var(--m-flaeche2); } }
+
+/* Streifen „Kürzlich angesehen“ (verkauf.js, verlaufKarte): Startseite und Produktseiten, wischbar */
+.verlauf { display: grid; grid-auto-columns: 160px; grid-auto-flow: column; justify-content: start; gap: 12px; overflow-x: auto; padding: 4px; margin: -4px; scroll-snap-type: x proximity; }
+.recent-card { display: flex; flex-direction: column; border: 1px solid var(--m-rand); border-radius: var(--m-radius); background: var(--m-flaeche); color: inherit; text-decoration: none; scroll-snap-align: start; transition: border-color var(--m-t-schnell) var(--m-kurve); }
+.recent-card .stage { aspect-ratio: 1; min-height: 0; padding: 12px; border-bottom: 1px solid var(--m-rand); }
+.recent-card .body { display: grid; flex: 1; grid-template-rows: auto 1fr auto; gap: 4px; padding: 12px; }
+.recent-card .name { display: -webkit-box; overflow: hidden; font-size: 15px; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+@media (hover: hover) { .recent-card:hover { border-color: var(--m-text); } }
 
 /* ── Warenkorb an der Seite (verkauf.js), Fensterkopf auch für Menü und Schnellansicht ─ */
 .drawer { position: fixed; top: 0; bottom: 0; z-index: var(--m-z-dialog); display: flex; flex-direction: column; background: var(--m-flaeche); overscroll-behavior: contain; }
@@ -288,6 +306,8 @@ dialog.drawer::backdrop { background: rgba(23, 25, 28, .55); animation: schleier
 .m-merk-knoepfe > .m-knopf-text:first-child { margin-left: -12px; }
 @media (min-width: 560px) { .m-merk-knoepfe { grid-column: 2; } }
 @media (hover: hover) { .m-merk-name a:hover { text-decoration: underline; text-underline-offset: 4px; } }
+/* Bereich, den erst ein Skript füllt: bis dahin so hoch wie der Bildschirm, sonst steht der Fuß kurz oben und springt weg */
+.m-laedt:empty, p.m-laedt { min-height: 100vh; }
 .m-leer { display: grid; justify-items: start; gap: 16px; padding: 32px 24px; border: 1px dashed var(--m-text); border-radius: var(--m-radius); background: var(--m-flaeche); }
 .m-leer p { margin: 0; font-size: 18px; }
 .m-toast { position: fixed; left: 50%; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: var(--m-z-dialog); display: flex; align-items: center; gap: 10px; padding: 12px 16px; border: 1px solid var(--m-grund); border-radius: var(--m-radius); background: var(--m-text); color: var(--m-grund); font-weight: 500; width: max-content; max-width: calc(100vw - 32px); opacity: 0; pointer-events: none; transform: translate(-50%, 12px); transition: opacity var(--m-t-mittel) var(--m-kurve), transform var(--m-t-mittel) var(--m-kurve); }
@@ -304,6 +324,7 @@ dialog.drawer::backdrop { background: rgba(23, 25, 28, .55); animation: schleier
 .m-fuss-marke p { max-width: 40ch; margin: 16px 0 0; color: var(--m-fuss-text2); font-size: 15px; }
 .m-fuss-tiktok { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 8px; color: var(--m-fuss-text); font-size: 15px; text-underline-offset: 4px; }
 .m-fuss-spalten { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+@media (max-width: 899.98px) { .m-fuss-spalten > :first-child { grid-row: 1 / span 2; } }
 .m-fuss-spalten h2 { margin: 0 0 4px; font: 400 13px/1.4 var(--m-mono); color: var(--m-fuss-text2); }
 .m-fuss-spalten ul { margin: 0; padding: 0; list-style: none; }
 .m-fuss-spalten a { display: inline-block; min-width: 44px; padding: 11px 0; color: var(--m-fuss-text); font-size: 15px; text-decoration: none; }
@@ -334,6 +355,19 @@ dialog.drawer::backdrop { background: rgba(23, 25, 28, .55); animation: schleier
   #maios-kontakt-knopf.m-ueber-leiste { bottom: calc(82px + env(safe-area-inset-bottom)); }
 }
 @media (hover: hover) { #maios-kontakt-knopf:hover { background: var(--m-flaeche2); } }
+
+/* ── Leiste unten am Handy: auf Produktseiten der Kaufknopf (produkt-premium.js), im Warenkorb Summe und Weg zur
+   Bestellung (cart.js). Sichtbar, solange der eigentliche Knopf es nicht ist ─ */
+.pp-sticky { position: fixed; inset: auto 0 0; z-index: var(--m-z-leiste); display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); border-top: 1.5px solid var(--m-text); background: var(--m-flaeche); visibility: hidden; transform: translateY(100%); transition: transform var(--m-t-mittel) var(--m-kurve), visibility 0s var(--m-t-mittel); }
+.pp-sticky.pp-sticky-show { visibility: visible; transform: none; transition-delay: 0s; }
+.pp-sticky .pp-price-current { font-size: 18px; }
+.pp-sticky-btn { flex: 1; max-width: 240px; }
+@media (max-width: 899.98px) {
+  /* Platz unter dem Fuß: Leiste, darüber Kontakt- und Cookie-Knopf */
+  .m-fuss:has(~ .pp-sticky) { padding-bottom: calc(154px + env(safe-area-inset-bottom)); }
+  html .pp-sticky ~ .maios-cc-reopen { bottom: calc(82px + env(safe-area-inset-bottom)); }
+}
+@media (min-width: 900px) { .pp-sticky { display: none; } }
 
 /* Nach oben (seiten-zusatz.js): Rand-Knopf über dem Kontaktknopf, erst nach einer Bildschirmhöhe */
 #maios-nach-oben { position: fixed; right: 16px; bottom: 76px; z-index: 41; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 1.5px solid var(--m-text); border-radius: var(--m-knopf-radius); background: var(--m-flaeche); color: var(--m-text); cursor: pointer; opacity: 0; visibility: hidden; transition: opacity var(--m-t-mittel) var(--m-kurve), transform var(--m-t-schnell) var(--m-kurve), visibility var(--m-t-mittel); }
