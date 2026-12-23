@@ -146,6 +146,9 @@ Sprache im Repo: Deutsch (Code-Kommentare, UI, Logs). Antworten und Commits auf 
   `.github/workflows/keep-alive.yml` (jeder Lauf pingt ~13 Min alle 60 s, gratis da Repo
   öffentlich). GitHub-Cron ist „best effort" → **keine 100%-Garantie**; für „nie wieder
   Cold-Start" zusätzlich externer Pinger (cron-job.org, gratis) oder Render Starter-Plan.
+- **Betreiber seit 23.12.2026: Maios Shop Michelhans GbR** (Gesellschafter Noah und Nevio Michelhans), vorher
+  Einzelunternehmen. Steht in Impressum, AGB, Datenschutz, Cookies, Widerruf, Mail-Fuß und Beleg
+  (Wächter: `test/firmendaten-gbr.test.js`). Rechnungen vor dem 23.12. behalten den alten Aussteller.
 - **Belege rechtskonform:** Kleinunternehmer **§19 UStG** (kein USt-Ausweis + Pflichthinweis),
   fortlaufende Rechnungsnummer (`RE-000001`, Postgres-Sequence), echte Firmendaten (ENV),
   **GoBD**-Archiv: Beleg-PDF zusätzlich per Mail an `RECEIPT_ARCHIVE_EMAIL` (Renders FS ist flüchtig).

@@ -68,7 +68,8 @@ const rahmen = ({ title, bodyHtml, unsubscribeUrl }) => `<!DOCTYPE html>
 ${title ? `<h1 style="margin:0 0 16px;font-size:24px;font-weight:500;line-height:1.2;">${title}</h1>` : ''}${bodyHtml}
 </td></tr>
 <tr><td style="padding:16px 0 0;color:${TEXT3};font-size:13px;line-height:1.5;">
-Maios Shop · <a href="https://maiosshop.com" style="color:${TINTE};">maiosshop.com</a>
+Maios Shop · <a href="https://maiosshop.com" style="color:${TINTE};">maiosshop.com</a><br>
+Maios Shop Michelhans GbR · Gesellschafter: Noah Michelhans, Nevio Michelhans<br>Oberer Burggarten 12, 69221 Dossenheim
 ${unsubscribeUrl ? `<br>Du erhältst diese E-Mail, weil du den Maios-Newsletter abonniert hast.<br>
 <a href="${unsubscribeUrl}" style="display:inline-block;padding:12px 0;color:${TINTE};">Vom Newsletter abmelden</a>` : ''}
 </td></tr>

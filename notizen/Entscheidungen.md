@@ -7,6 +7,10 @@ Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in d
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
 ## 2026-12-23
+- **Maios ist jetzt eine GbR** (Nevio, Gewerbeanmeldung vom 23.12.): „Maios Shop Michelhans GbR“, Gesellschafter Noah und Nevio
+  Michelhans. Geändert in Impressum, AGB, Datenschutz, Cookies, Widerruf, [[index.html]] (Strukturdaten), [[mail-look.js]] und
+  [[receipt-generator.js]]. Rechnungen von vor dem 23.12. behalten den alten Aussteller. Der § 19-Hinweis blieb stehen, die
+  Bestätigung für die GbR ist offen. Test: [[test/firmendaten-gbr.test.js]].
 - **Beleg- und Webhook-Änderungen vom 08. bis 14.12. in `rebrand` übernommen**, bei Mails und Beleg gilt die Fassung im Look
   „Packzettel“. Dazu die Zugangsregel für `/api/receipt` vereinfacht ([[server.js]]), Test: [[test/beleg-zugang.test.js]].
 - **`rebrand` darf auf GitHub** (Nevio: „wenn ja mach“), damit auch ohne laufenden PC daran gearbeitet werden kann. `main` und
