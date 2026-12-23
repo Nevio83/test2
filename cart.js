@@ -466,6 +466,7 @@ function updateCartPage() {
         .sort((a, b) => losnummer(a) - losnummer(b));
 
     const anzahl = cartItems.reduce((summe, item) => summe + item.quantity, 0);
+    const bilder = [...cartContent.querySelectorAll('img')];
     cartContent.innerHTML = cartItems.length
         ? vollerWarenkorb(cartItems, allProducts, frei, anzahl)
         : leererWarenkorb(frei.slice(0, 4), allProducts);
@@ -478,6 +479,11 @@ function updateCartPage() {
             if (feld) feld[art] = wert;
         });
     }
+    // Fertige Bilder weiterbenutzen, sonst blinken sie bei jedem Klick auf + und −
+    cartContent.querySelectorAll('img').forEach(neu => {
+        const i = bilder.findIndex(alt => alt.src === neu.src && alt.className === neu.className);
+        if (i >= 0) neu.replaceWith(bilder.splice(i, 1)[0]);
+    });
     if (fokusId) (document.getElementById(fokusId) || document.querySelector('h1')).focus({ preventScroll: true });
     if (schonGezeichnet) {
         document.getElementById('korbStatus').textContent = cartItems.length ? `${anzahl} Artikel im Warenkorb` : 'Der Warenkorb ist leer';

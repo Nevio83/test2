@@ -3,10 +3,9 @@
  *
  *  1. kartenInfo(p): Merkmal ("kurz" aus products.json) und Farbpunkte unter dem Namen einer Produktkarte.
  *     Benutzt von Startseite, Produktseiten, Wunschliste und den Seiten mit stoebern.js. Neues Produkt: "kurz" mitpflegen.
- *  2. lieferFenster(text, jetzt): aus „3-8 Werktage“ wird ein geschätzter Zeitraum, etwa „29.12.–6.1.“.
- *  3. oeffneKorb(): der Warenkorb, der an der Seite aufklappt, auf Startseite und Produktseiten. Ändert er den
+ *  2. oeffneKorb(): der Warenkorb, der an der Seite aufklappt, auf Startseite und Produktseiten. Ändert er den
  *     Warenkorb, meldet er das als Ereignis "maios:korb" am document; die Seite aktualisiert dann ihre Zahl.
- *  4. merkeArtikel, merkInKorb, merkZeile: Wunschliste und „Für später speichern“ im Warenkorb. Beide Seiten zeigen dieselbe
+ *  3. merkeArtikel, merkInKorb, merkZeile: Wunschliste und „Für später speichern“ im Warenkorb. Beide Seiten zeigen dieselbe
  *     Liste (localStorage 'wishlist'); vom Warenkorb kommen Farbe und Menge mit und beim Zurücklegen wieder heraus.
  *
  * Aussehen: marke.css (.m-merk, .m-karte-kurz, .m-karte-farben, .drawer, .d-item). Tests: test/verkauf.test.js.
@@ -28,46 +27,7 @@
         : '');
   }
 
-  // ── 2. Geschätzter Lieferzeitraum ─────────────────────────
-  const TAG = 24 * 60 * 60 * 1000;
-
-  function ostersonntag(jahr) {   // Gaußsche Osterformel (Fassung von Meeus/Butcher)
-    const a = jahr % 19, b = Math.floor(jahr / 100), c = jahr % 100;
-    const h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
-    const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7;
-    const m = Math.floor((a + 11 * h + 22 * l) / 451);
-    const n = h + l - 7 * m + 114;
-    return Date.UTC(jahr, Math.floor(n / 31) - 1, (n % 31) + 1);
-  }
-
-  // Feiertage, die in ganz Deutschland gelten
-  function istFeiertag(zeit) {
-    const d = new Date(zeit);
-    const fest = ['1-1', '5-1', '10-3', '12-25', '12-26'];
-    if (fest.includes(`${d.getUTCMonth() + 1}-${d.getUTCDate()}`)) return true;
-    return [-2, 1, 39, 50].includes(Math.round((zeit - ostersonntag(d.getUTCFullYear())) / TAG));
-  }
-
-  /** Gezählt wird ab morgen, nur Montag bis Freitag ohne Feiertage. Ohne lesbare Spanne: null. */
-  function lieferFenster(text, jetzt) {
-    const spanne = /(\d+)\s*[-–]\s*(\d+)/.exec(text || '');
-    if (!spanne) return null;
-    const [jahr, monat, tag] = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit' })
-      .format(jetzt || new Date()).split('-').map(Number);
-    const nach = (werktage) => {
-      let zeit = Date.UTC(jahr, monat - 1, tag);
-      for (let n = 0; n < werktage;) {
-        zeit += TAG;
-        const wochentag = new Date(zeit).getUTCDay();
-        if (wochentag !== 0 && wochentag !== 6 && !istFeiertag(zeit)) n++;
-      }
-      const d = new Date(zeit);
-      return `${d.getUTCDate()}.${d.getUTCMonth() + 1}.`;
-    };
-    return `${nach(Number(spanne[1]))}–${nach(Number(spanne[2]))}`;
-  }
-
-  // ── 3. Warenkorb an der Seite ─────────────────────────────
+  // ── 2. Warenkorb an der Seite ─────────────────────────────
   function liesKorb() {
     try {
       const korb = JSON.parse(localStorage.getItem('cart') || '[]');
@@ -128,6 +88,9 @@
     const anzahl = korb.reduce((s, a) => s + menge(a), 0);
     const summe = korb.reduce((s, a) => s + (Number(a.price) || 0) * menge(a), 0);
     const dazu = korb.length ? passend(stand.produkte, korb, stand.zuerst) : [];
+    // Neu gezeichnet wird bei jedem Klick auf + und −: Scrollstand behalten und fertige Bilder weiterbenutzen, damit nichts springt oder blinkt
+    const hoehe = fenster.open ? fenster.querySelector('.items').scrollTop : 0;
+    const bilder = [...fenster.querySelectorAll('img')];
     fenster.innerHTML = `
       <div class="fenster-kopf">
         <h2 id="korbTitel">Warenkorb (${anzahl})</h2>
@@ -144,6 +107,11 @@
         ${korb.length ? '<a class="m-knopf m-knopf-kauf" href="/cart.html">Zur Kasse</a>' : ''}
         <button class="m-knopf m-knopf-text" type="button" data-tun="zu">Weiter einkaufen</button>
       </div>`;
+    fenster.querySelectorAll('img').forEach((neu) => {
+      const i = bilder.findIndex((alt) => alt.src === neu.src);
+      if (i >= 0) neu.replaceWith(bilder.splice(i, 1)[0]);
+    });
+    fenster.querySelector('.items').scrollTop = hoehe;
   }
 
   function klick(e) {
@@ -155,7 +123,7 @@
 
     const korb = liesKorb();
     const artikel = korb[Number(nr)];
-    stand.hinweis = '';
+    if (tun === 'weg') stand.hinweis = '';   // bei + und − bleibt die Zeile stehen, sonst rutscht die Liste unter dem Finger weg
     if (tun === 'dazu') {
       const p = stand.produkte.find((x) => Number(x.id) === Number(nr));
       if (!p) return;
@@ -174,7 +142,7 @@
     zeichne();
     // Das Neuzeichnen ersetzt die Knöpfe: Fokus auf denselben, sonst auf „Schließen“
     const wieder = tun !== 'dazu' && tun !== 'weg' && fenster.querySelector(`[data-tun="${tun}"][data-nr="${nr}"]`);
-    (wieder || fenster.querySelector('[data-tun="zu"]')).focus();
+    (wieder || fenster.querySelector('[data-tun="zu"]')).focus({ preventScroll: true });
     document.dispatchEvent(new CustomEvent('maios:korb'));
   }
 
@@ -195,7 +163,7 @@
     return true;
   }
 
-  // ── 4. Wunschliste und „Für später speichern“ ─────────────
+  // ── 3. Wunschliste und „Für später speichern“ ─────────────
   const merkSchluessel = (e) => `${Number(e.id)}~${e.farbe || ''}`;
   const farbeVon = (e, p) => (e.farbe && (p.colors || []).find((f) => f.name === e.farbe)) || null;
 
@@ -250,7 +218,7 @@
       </li>`;
   }
 
-  const api = { merkSchluessel, merkeArtikel, merkInKorb, merkZeile, kartenInfo, lieferFenster, passend, oeffneKorb };
+  const api = { merkSchluessel, merkeArtikel, merkInKorb, merkZeile, kartenInfo, passend, oeffneKorb };
   global.MaiosVerkauf = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

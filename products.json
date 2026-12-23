@@ -37,7 +37,6 @@
     "anlaesse": [
       "putzen"
     ],
-    "masse": { "b": 9, "h": 19 },
     "punkte": [
       { "x": 45, "y": 34, "titel": "Dreht von selbst", "text": "Rund 350 Umdrehungen pro Minute." },
       { "x": 16, "y": 59, "titel": "Kabellos", "text": "1500-mAh-Akku im Griff, Laden per USB." },
@@ -83,8 +82,7 @@
     "geschenk": [
       "kochen",
       "praktisch"
-    ],
-    "masse": { "b": 35.6, "h": 11 }
+    ]
   },
   {
     "id": 54,
@@ -216,7 +214,6 @@
     "anlaesse": [
       "putzen"
     ],
-    "masse": { "b": 30, "h": 23.5 },
     "punkte": [
       { "x": 22, "y": 37, "titel": "Viel Zubehör", "text": "9-teiliges Zubehör ist inklusive." },
       { "x": 52, "y": 58, "titel": "Wassertank", "text": "Fasst 280 ml. 1000 W machen daraus Dampf mit ca. 3 bar." },
@@ -317,7 +314,6 @@
       "erholung",
       "wohlfuehlen"
     ],
-    "masse": { "b": 17.5, "h": 13.9 },
     "punkte": [
       { "x": 67, "y": 20, "titel": "Leiser Motor", "text": "Bürstenlos und leise im Betrieb." },
       { "x": 78, "y": 52, "titel": "Kabellos", "text": "Mit eingebautem Akku." },
@@ -359,8 +355,7 @@
     ],
     "anlaesse": [
       "erholung"
-    ],
-    "masse": { "b": 26, "h": 26 }
+    ]
   },
   {
     "id": 60,
@@ -398,7 +393,6 @@
     "anlaesse": [
       "bad"
     ],
-    "masse": { "b": 3.2, "h": 15 },
     "punkte": [
       { "x": 27, "y": 8, "titel": "T-Klinge", "text": "Für Konturen und kurze Längen." },
       { "x": 56, "y": 36, "titel": "4 Aufsteckkämme", "text": "1,5 / 2 / 3 / 4 mm." },
@@ -485,8 +479,7 @@
     "geschenk": [
       "auto",
       "praktisch"
-    ],
-    "masse": { "b": 7, "h": 11.8 }
+    ]
   },
   {
     "id": 63,
@@ -622,8 +615,7 @@
     "geschenk": [
       "technik",
       "praktisch"
-    ],
-    "masse": { "b": 9.8, "h": 9.8, "form": "kreis" }
+    ]
   },
   {
     "id": 66,
@@ -746,8 +738,7 @@
       71,
       68,
       88
-    ],
-    "masse": { "b": 8.8, "h": 18.5 }
+    ]
   },
   {
     "id": 70,
@@ -830,8 +821,7 @@
     ],
     "anlaesse": [
       "schreibtisch"
-    ],
-    "masse": { "b": 24, "h": 16.5, "was": "Grundfläche" }
+    ]
   },
   {
     "id": 76,
@@ -911,8 +901,7 @@
     "geschenk": [
       "kochen",
       "praktisch"
-    ],
-    "masse": { "b": 15.5, "h": 21.2 }
+    ]
   },
   {
     "id": 78,
@@ -1036,8 +1025,7 @@
     ],
     "anlaesse": [
       "schreibtisch"
-    ],
-    "masse": { "b": 12, "h": 30 }
+    ]
   },
   {
     "id": 81,
@@ -1118,8 +1106,7 @@
     "geschenk": [
       "zuhause",
       "wohlfuehlen"
-    ],
-    "masse": { "b": 11, "h": 26.5 }
+    ]
   },
   {
     "id": 83,
@@ -1161,8 +1148,7 @@
       "erholung",
       "wohlfuehlen",
       "spass"
-    ],
-    "masse": { "b": 12.7, "h": 32 }
+    ]
   },
   {
     "id": 84,
@@ -1298,8 +1284,7 @@
       "unterwegs",
       "wohlfuehlen",
       "spass"
-    ],
-    "masse": { "b": 15.5, "h": 37 }
+    ]
   },
   {
     "id": 87,
@@ -1355,8 +1340,7 @@
     "geschenk": [
       "zuhause",
       "wohlfuehlen"
-    ],
-    "masse": { "b": 11, "h": 14, "was": "Lampenaufsatz" }
+    ]
   },
   {
     "id": 88,
@@ -1631,8 +1615,7 @@
       "auto",
       "putzen",
       "draussen"
-    ],
-    "masse": { "b": 43, "h": 24 }
+    ]
   },
   {
     "id": 94,
@@ -2132,8 +2115,7 @@
       "technik",
       "zuhause",
       "spass"
-    ],
-    "masse": { "b": 45, "h": 8 }
+    ]
   },
   {
     "id": 105,
@@ -2459,7 +2441,6 @@
       "katzen",
       "spass"
     ],
-    "masse": { "b": 4.7, "h": 13.5, "was": "Werfer" },
     "punkte": [
       { "x": 28, "y": 18, "titel": "10 Flugscheiben", "text": "Alle zehn sind dabei." },
       { "x": 15, "y": 70, "titel": "Werfer", "text": "Ein Knopfdruck, und die Scheibe fliegt." },

@@ -88,29 +88,12 @@ test('Links mit fester Auswahl zeigen auf etwas, das es gibt', () => {
   for (const [, id] of lies('index.html').matchAll(/anlaesse\.html\?anlass=([\w-]+)/g)) {
     assert.ok(S.ANLAESSE.some((a) => a.id === id), id);
   }
+  const wand = [...lies('index.html').matchAll(/href="\/produkte\/([\w-]+)\.html" data-wand="(\d+)"/g)];
+  assert.strictEqual(wand.length, 9, 'Produktwand oben auf der Startseite');
+  for (const [, slug, id] of wand) assert.ok(produkte.some((p) => p.slug === slug && p.id === Number(id)), slug);
   const beispiele = [...lies('infos/vergleichen.html').matchAll(/\?ids=([\d,]+)/g)].flatMap((m) => m[1].split(',').map(Number));
   assert.ok(beispiele.length);
   for (const id of beispiele) assert.ok(produkte.some((p) => p.id === id), 'Produkt ' + id);
-});
-
-/** Maße, die nicht genauso in den technischen Details der Produktseite stehen. */
-function fremdeMasse(p, html) {
-  const zahlen = [...html.matchAll(/<dd>([^<]*(?:cm|mm)\b[^<]*)<\/dd>/g)].flatMap(([, wert]) => {
-    const teiler = /\dmm|mm\b/.test(wert) && !/cm/.test(wert) ? 10 : 1;
-    return (wert.match(/\d+(?:,\d+)?/g) || []).map((z) => Number(z.replace(',', '.')) / teiler);
-  });
-  return [p.masse.b, p.masse.h].filter((z) => !zahlen.includes(z));
-}
-
-test('Größenvergleich: jedes Maß steht auch in den technischen Details der Produktseite', () => {
-  const mit = produkte.filter((p) => p.masse);
-  assert.ok(mit.length);
-  for (const p of mit) {
-    assert.ok(p.masse.b > 0 && p.masse.h > 0, p.name);
-    assert.deepStrictEqual(fremdeMasse(p, lies(`produkte/${p.slug}.html`)), [], p.name);
-  }
-  // GEGENPROBE: ein Zahlendreher fällt auf
-  assert.deepStrictEqual(fremdeMasse({ masse: { b: 9.8, h: 8.9 } }, '<dd>98 mm Durchmesser</dd>'), [8.9]);
 });
 
 test('Punkte auf dem Foto: im Bild, mit Text und weit genug auseinander zum Antippen', () => {

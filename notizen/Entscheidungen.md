@@ -10,9 +10,13 @@ Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAU
 - **Wunschliste einfach wie bei Amazon** (Nevio: „einfach sachen für später speichern“, nicht live). [[wishlist.html]] ist jetzt eine Liste mit
   Preis, Lieferzeit, „In den Warenkorb“ und „Entfernen“. Im Warenkorb gibt es „Für später speichern“, die Einträge stehen auch dort unten.
   Farbe und Menge bleiben erhalten. Der Wunschzettel zum Verschicken, am selben Tag gebaut, ist wieder raus. Regeln: [[verkauf.js]], Test: [[test/verkauf.test.js]].
-- **Größenvergleich und Punkte auf dem Foto eingebaut** (Nevios Auswahl, nicht live). Produktseiten zeigen „Schau genauer hin“
-  (Feld `punkte`) und „So groß ist es wirklich“ (Feld `masse`) aus [[products.json]], gebaut in [[produkte/produkt-premium.js]]. Nicht gebaut:
-  Handy-Check, Geschenkkarte, Durchwischen. Test: [[test/stoebern.test.js]].
+- **Punkte auf dem Foto eingebaut, Größenvergleich und Lieferdatum wieder raus** (Nevio nach dem Ansehen auf dem Laptop, nicht live). „Schau genauer
+  hin“ (Feld `punkte` in [[products.json]]) bleibt, „So groß ist es wirklich“ und die Zeile „Bestellt heute …“ auf der Produktseite sind weg. Die
+  Lieferzeit steht weiter im Paketschein. Ebenfalls nicht gebaut: Handy-Check, Geschenkkarte, Durchwischen.
+- **Oben auf der Startseite stehen neun Produkte mit Preis** statt der drei Fotos (Nevio: „mach da etwas anderes hin“; Auswahl aus drei Entwürfen
+  noch offen). Der Kontaktknopf zeigt überall nur noch sein Symbol, mit Text verdeckte er Fotos und Tabellen. [[index.html]], [[marke.css]].
+- **+ und − setzen kein Fenster mehr zurück** (Nevio: „resetet sich das fenster“): Die Schnellansicht ging bei jedem Klick neu auf, der
+  Warenkorb an der Seite sprang nach oben. [[home.js]], [[verkauf.js]], [[cart.js]].
 - **Vier von sechs neuen Ideen eingebaut** (Nevio: „Bau alles außer 6 und 3“, nicht live): Fotos oben auf der Startseite (der Tipp des
   Tages steht jetzt darunter), Karten mit Merkmal und Farben, Warenkorb an der Seite, geschätztes Lieferdatum. Nicht gebaut: Filter
   nach Preis/Merkmal und große Fotos auf Produktseiten. Gemeinsame Datei: [[verkauf.js]], neues Feld `kurz` in [[products.json]],

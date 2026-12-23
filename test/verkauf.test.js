@@ -1,9 +1,8 @@
 /**
- * Tests für verkauf.js: Merkmal und Farben auf der Karte, geschätztes Lieferdatum, Vorschläge im Warenkorb an der Seite.
+ * Tests für verkauf.js: Merkmal und Farben auf der Karte, Warenkorb an der Seite, Wunschliste.
  *
- * Anlass (23.12.2026): Das Lieferdatum ist eine Zusage, die niemand nachrechnet. Zählt es Sonntage oder Weihnachten mit,
- * verspricht der Shop zu frühe Lieferung, ohne dass irgendwo ein Fehler erscheint. Und ein Merkmal auf der Karte darf
- * nichts behaupten, was nicht in den Produktdaten steht.
+ * Ein Merkmal auf der Karte darf nichts behaupten, was nicht in den Produktdaten steht. Und was der Kunde für später
+ * speichert, muss mit derselben Farbe und Menge wieder im Warenkorb landen.
  */
 const test = require('node:test');
 const assert = require('node:assert');
@@ -13,33 +12,7 @@ const path = require('path');
 const root = path.join(__dirname, '..');
 const lies = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 const produkte = JSON.parse(lies('products.json'));
-const { kartenInfo, lieferFenster, passend, merkeArtikel, merkInKorb, merkSchluessel, merkZeile } = require('../verkauf.js');
-const am = (tag) => new Date(tag + 'T12:00:00+01:00');
-
-test('Lieferzeitraum lässt Wochenenden und Feiertage aus', () => {
-  const faelle = [
-    ['2026-12-23', '3-8 Werktage', '29.12.–6.1.'],   // 25.12. und 1.1. frei
-    ['2027-03-24', '3-8 Werktage', '31.3.–7.4.'],    // Karfreitag 26.3., Ostermontag 29.3.
-    ['2027-05-05', '3-6 Werktage', '11.5.–14.5.'],   // Christi Himmelfahrt 6.5.
-    ['2027-05-14', '3-7 Werktage', '20.5.–26.5.'],   // Pfingstmontag 17.5.
-    ['2027-01-16', '5-8 Werktage', '22.1.–27.1.']    // Bestellung am Samstag: gezählt wird ab Montag
-  ];
-  for (const [tag, text, soll] of faelle) assert.strictEqual(lieferFenster(text, am(tag)), soll, tag);
-  // GEGENPROBE: einfach Tage dazuzählen verspräche den zweiten Weihnachtsfeiertag
-  const einfach = new Date(am('2026-12-23').getTime() + 3 * 864e5);
-  assert.strictEqual(einfach.getUTCDate(), 26);
-});
-
-test('Es gilt der deutsche Kalendertag, nicht der des Servers oder Besuchers', () => {
-  // 23:30 Uhr UTC am 5.1. ist in Berlin schon der 6.1.
-  assert.strictEqual(lieferFenster('3-8 Werktage', new Date('2027-01-05T23:30:00Z')), lieferFenster('3-8 Werktage', am('2027-01-06')));
-});
-
-test('Jedes Produkt hat eine lesbare Lieferzeit, ohne Spanne gibt es kein Datum', () => {
-  for (const p of produkte) assert.ok(lieferFenster(p.shippingTime), `${p.id}: ${p.shippingTime}`);
-  assert.strictEqual(lieferFenster('bald'), null);
-  assert.strictEqual(lieferFenster(undefined), null);
-});
+const { kartenInfo, passend, merkeArtikel, merkInKorb, merkSchluessel, merkZeile } = require('../verkauf.js');
 
 test('Merkmal auf der Karte: jedes Produkt, kurz, und jede Zahl steht in den Produktdaten', () => {
   const ZAHLWORT = { zwei: '2', drei: '3', vier: '4' };
