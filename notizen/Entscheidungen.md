@@ -7,6 +7,11 @@ Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in d
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
 ## 2026-12-23
+- **Wunschzettel, Größenvergleich und Punkte auf dem Foto eingebaut** (Nevio: „1 und 2 und 4 weg und bei 3 eine extra Seite mit Wunschliste
+  und den Rest einbauen“, nicht live). Neue Seite [[infos/wunschzettel.html]]: macht aus der Wunschliste einen Link, Name und Wünsche
+  stehen nur hinter dem `#` und erreichen den Server nicht, deshalb dort auch keine Messdienste. Produktseiten zeigen „Schau genauer hin“
+  (Feld `punkte`) und „So groß ist es wirklich“ (Feld `masse`) aus [[products.json]], gebaut in [[produkte/produkt-premium.js]]. Nicht gebaut:
+  Handy-Check, Geschenkkarte, Durchwischen. Test: [[test/stoebern.test.js]].
 - **Vier von sechs neuen Ideen eingebaut** (Nevio: „Bau alles außer 6 und 3“, nicht live): Fotos oben auf der Startseite (der Tipp des
   Tages steht jetzt darunter), Karten mit Merkmal und Farben, Warenkorb an der Seite, geschätztes Lieferdatum. Nicht gebaut: Filter
   nach Preis/Merkmal und große Fotos auf Produktseiten. Gemeinsame Datei: [[verkauf.js]], neues Feld `kurz` in [[products.json]],

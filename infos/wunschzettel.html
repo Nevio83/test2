@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wunschzettel – Maios</title>
+  <meta name="description" content="Deine Wunschliste als Link: Schick Freunden und Familie einen Wunschzettel mit Produkten von Maios.">
+  <meta name="robots" content="noindex, follow">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Maios">
+  <meta property="og:title" content="Wunschzettel – Maios">
+  <meta property="og:description" content="Deine Wunschliste als Link: Schick Freunden und Familie einen Wunschzettel mit Produkten von Maios.">
+  <meta property="og:url" content="https://maiosshop.com/infos/wunschzettel.html">
+  <meta property="og:image" content="https://maiosshop.com/images/vorschau.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Wunschzettel – Maios">
+  <meta name="twitter:description" content="Deine Wunschliste als Link: Schick Freunden und Familie einen Wunschzettel mit Produkten von Maios.">
+  <meta name="twitter:image" content="https://maiosshop.com/images/vorschau.jpg">
+  <link rel="stylesheet" href="/schriften/schriften.css">
+  <link rel="stylesheet" href="/schriften/bootstrap-icons/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/marke.css">
+  <link rel="stylesheet" href="info.css">
+  <style>
+    .wz-form { display: grid; gap: 16px; max-width: 560px; margin-bottom: 48px; }
+    .wz-form fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+    .wz-form legend { margin-bottom: 8px; padding: 0; font-size: 14px; font-weight: 500; }
+    .wz-zeile { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border: 1px solid var(--m-rand); border-radius: var(--m-radius); background: var(--m-flaeche); cursor: pointer; }
+    .wz-zeile + .wz-zeile { margin-top: 8px; }
+    .wz-zeile input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--m-text); }
+    .wz-zeile img { flex: none; width: 56px; height: 56px; object-fit: contain; }
+    .wz-zeile span { flex: 1; min-width: 0; font-weight: 500; line-height: 1.35; overflow-wrap: break-word; }
+    .wz-wege { display: grid; gap: 12px; }
+    .wz-wege p { margin: 0; color: var(--m-text2); }
+    .wz-ende { display: grid; justify-items: start; gap: 16px; margin: 32px 0 48px; }
+    .wz-ende p { max-width: 65ch; margin: 0; color: var(--m-text2); }
+  </style>
+  <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/images/icon-192.png">
+  <link rel="apple-touch-icon" href="/images/logo.png">
+  <meta name="theme-color" content="#F3F1EA">
+  <link rel="manifest" href="/site.webmanifest">
+</head>
+<body>
+  <a class="m-sprung" href="#inhalt">Zum Inhalt springen</a>
+  <p class="m-hinweis">Ab Lager Deutschland · <span class="m-zeitraum">3–8 Werktage</span><span class="m-hinweis-breit"> · versandkostenfrei</span></p>
+  <div class="m-kopf-band">
+  <header class="m-kopf">
+    <a class="m-marke" href="/index.html" aria-label="Maios, zur Startseite"><svg viewBox="0 0 258 70" width="111" height="30" aria-hidden="true" focusable="false"><rect x="1.5" y="1.5" width="255" height="67" rx="3" fill="none" stroke="currentColor" stroke-width="3"/><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="square" stroke-linejoin="miter"><path transform="translate(18 0)" d="M3 60V10l20 32l20-32v50"/><path transform="translate(73 0)" d="M3 60l20-50l20 50M10 43h26"/><path transform="translate(128 0)" d="M3 10v50"/><path transform="translate(143 0)" d="M45 35a21 25 0 1 1-42 0a21 25 0 1 1 42 0"/><path transform="translate(200 0)" d="M37 19c-3-6-10-9-17-9c-9 0-15 5-15 12c0 14 32 10 32 25c0 8-7 13-17 13c-8 0-14-3-17-9"/></g></svg></a>
+    <nav class="m-nav m-nav-kurz" aria-label="Hauptnavigation">
+      <a href="/index.html#sortiment">Sortiment</a>
+      <a href="/index.html#deal">Tipp des Tages</a>
+      <a href="/index.html#ablauf">So liefern wir</a>
+      <a href="/index.html#fragen">Häufige Fragen</a>
+    </nav>
+    <div class="m-kopf-knoepfe">
+      <a class="m-symbol" href="/wishlist.html" aria-label="Wunschliste"><i class="bi bi-heart" aria-hidden="true"></i></a>
+      <a class="m-symbol" href="/cart.html"><i class="bi bi-bag" aria-hidden="true"></i><span class="m-nur-vorlesen">Warenkorb</span><span class="m-zahl pp-cart-badge" data-korb-zahl hidden></span></a>
+    </div>
+  </header>
+  </div>
+
+  <main class="m-seite" id="inhalt">
+    <h1 class="m-seitentitel" id="titel" tabindex="-1">Wunschzettel verschicken</h1>
+    <p class="info-vorspann" id="vorspann">Aus deiner Wunschliste wird ein Link für Freunde und Familie.</p>
+    <div id="meldung" role="status"><p>Produkte werden geladen …</p></div>
+    <div id="zettel"></div>
+    <noscript><p class="m-meldung">Für den Wunschzettel muss JavaScript im Browser eingeschaltet sein.</p></noscript>
+    <div class="m-toast" id="hinweis" role="status"></div>
+  </main>
+
+  <footer class="m-fuss">
+    <div class="m-fuss-innen">
+      <div class="m-fuss-marke">
+        <svg viewBox="0 0 258 70" width="111" height="30" aria-hidden="true" focusable="false"><rect x="1.5" y="1.5" width="255" height="67" rx="3" fill="none" stroke="currentColor" stroke-width="3"/><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="square" stroke-linejoin="miter"><path transform="translate(18 0)" d="M3 60V10l20 32l20-32v50"/><path transform="translate(73 0)" d="M3 60l20-50l20 50M10 43h26"/><path transform="translate(128 0)" d="M3 10v50"/><path transform="translate(143 0)" d="M45 35a21 25 0 1 1-42 0a21 25 0 1 1 42 0"/><path transform="translate(200 0)" d="M37 19c-3-6-10-9-17-9c-9 0-15 5-15 12c0 14 32 10 32 25c0 8-7 13-17 13c-8 0-14-3-17-9"/></g></svg>
+        <p>Maios verschickt aus einem Lager in Deutschland nach Deutschland, Frankreich, Italien, Spanien und Irland. Versandkostenfrei, bezahlt wird mit Karte oder Klarna.</p>
+        <a class="m-fuss-tiktok" href="https://www.tiktok.com/@maiosshop"><i class="bi bi-tiktok" aria-hidden="true"></i> Maios auf TikTok</a>
+      </div>
+      <div class="m-fuss-spalten">
+        <nav aria-labelledby="fuss-1">
+          <h2 id="fuss-1">Shop</h2>
+          <ul>
+            <li><a href="/infos/angebote.html">Angebote</a></li>
+            <li><a href="/infos/neue-produkte.html">Neue Produkte</a></li>
+            <li><a href="/infos/kategorien.html">Kategorien</a></li>
+            <li><a href="/infos/anlaesse.html">Nach Anlass</a></li>
+            <li><a href="/infos/geschenkefinder.html">Geschenkefinder</a></li>
+            <li><a href="/infos/aus-dem-video.html">Aus dem Video</a></li>
+            <li><a href="/infos/wunschzettel.html">Wunschzettel</a></li>
+            <li><a href="/gutscheine.html">Gutscheine</a></li>
+          </ul>
+        </nav>
+        <nav aria-labelledby="fuss-2">
+          <h2 id="fuss-2">Hilfe</h2>
+          <ul>
+            <li><a href="/tracking.html">Bestellung verfolgen</a></li>
+            <li><a href="/infos/kontakt.html">Kontakt</a></li>
+            <li><a href="/infos/versand.html">Versand</a></li>
+            <li><a href="/infos/retouren.html">Retouren</a></li>
+            <li><a href="/infos/mitteilungen.html">Mitteilungen</a></li>
+          </ul>
+        </nav>
+        <nav aria-labelledby="fuss-3">
+          <h2 id="fuss-3">Rechtliches</h2>
+          <ul>
+            <li><a href="/infos/impressum.html">Impressum</a></li>
+            <li><a href="/infos/agb.html">AGB</a></li>
+            <li><a href="/infos/widerruf.html">Widerruf</a></li>
+            <li><a href="/infos/datenschutz.html">Datenschutz</a></li>
+            <li><a href="/infos/cookies.html">Cookies</a></li>
+          </ul>
+        </nav>
+      </div>
+    </div>
+    <p class="m-fuss-zeile"><span>© 2026 Maios</span><span>Alle Preise inkl. MwSt.</span><span>Visa · Mastercard · Klarna</span></p>
+  </footer>
+
+  <script src="../verkauf.js?v=1.0"></script>
+  <script src="../stoebern.js?v=1.0"></script>
+  <script>
+    // Zwei Ansichten: mit „#83-107&von=Lena“ der fertige Wunschzettel, ohne Anker das Zusammenstellen aus der eigenen
+    // Wunschliste. site-integrations.js fehlt hier mit Absicht: Messdienste könnten sonst die Adresse samt Namen mitlesen.
+    const S = window.MaiosStoebern;
+    const el = (id) => document.getElementById(id);
+    let produkte = [];
+    let uhr;
+    const finde = (ids) => ids.map((id) => produkte.find((p) => Number(p.id) === Number(id))).filter(Boolean);
+
+    function melde(satz) {
+      el('hinweis').textContent = satz;
+      el('hinweis').classList.add('show');
+      clearTimeout(uhr);
+      uhr = setTimeout(() => el('hinweis').classList.remove('show'), 2400);
+    }
+    function kopf(titel, satz) {
+      el('titel').textContent = titel;
+      document.title = titel + ' – Maios';
+      el('vorspann').textContent = satz;
+    }
+
+    function zeigeZettel({ ids, name }) {
+      const da = finde(ids);
+      const weg = ids.length - da.length;
+      kopf(name ? 'Wunschzettel von ' + name : 'Wunschzettel',
+        da.length ? 'Such dir etwas aus. Ein Klick auf das Produkt führt zum Bestellen.' : 'Die Produkte auf diesem Wunschzettel gibt es nicht mehr.');
+      el('zettel').innerHTML = `
+        <div class="m-karten">${da.map((p) => S.karte(p)).join('')}</div>
+        <div class="wz-ende">
+          ${weg && da.length ? `<p>Nicht mehr im Angebot und deshalb nicht dabei: ${weg} ${weg === 1 ? 'Wunsch' : 'Wünsche'}.</p>` : ''}
+          ${da.length ? '<p>Sprecht euch am besten ab: Wir zeigen nicht an, ob schon jemand etwas davon gekauft hat.</p>' : ''}
+          <a class="m-knopf m-knopf-rand" href="/infos/wunschzettel.html">Eigenen Wunschzettel machen</a>
+        </div>`;
+    }
+
+    function zeigeAuswahl() {
+      let gemerkt = [];
+      try { gemerkt = JSON.parse(localStorage.getItem('wishlist')) || []; } catch (e) { /* leer */ }
+      const liste = finde(gemerkt.map((g) => g.id)).slice(0, S.WUENSCHE);
+      kopf('Wunschzettel verschicken', 'Aus deiner Wunschliste wird ein Link für Freunde und Familie.');
+      if (!liste.length) {
+        el('zettel').innerHTML = `
+          <div class="m-leer">
+            <p>Deine Wunschliste ist noch leer. Tippe bei Produkten auf das Herz, dann kannst du sie hier verschicken.</p>
+            <div class="m-knopf-reihe"><a class="m-knopf m-knopf-kauf" href="/index.html#sortiment">Produkte entdecken</a></div>
+          </div>`;
+        return;
+      }
+      el('zettel').innerHTML = `
+        <form class="wz-form" id="form">
+          <div><label class="m-label" for="name">Dein Name (freiwillig)</label><input class="m-feld" id="name" maxlength="30" autocomplete="given-name"></div>
+          <fieldset><legend>Diese Wünsche kommen drauf</legend>${liste.map((p) => `
+            <label class="wz-zeile"><input type="checkbox" value="${p.id}" checked><img src="${S.bild(p, 160)}" alt="" loading="lazy"><span>${p.name}</span></label>`).join('')}
+          </fieldset>
+          <div class="wz-wege">
+            <button class="m-knopf m-knopf-kauf" type="submit">Wunschzettel teilen</button>
+            <div class="m-knopf-reihe" id="wege" hidden>
+              <a class="m-knopf m-knopf-rand" id="whatsapp" target="_blank" rel="noopener noreferrer"><i class="bi bi-whatsapp" aria-hidden="true"></i> WhatsApp</a>
+              <a class="m-knopf m-knopf-rand" id="mail"><i class="bi bi-envelope" aria-hidden="true"></i> E-Mail</a>
+              <button class="m-knopf m-knopf-rand" id="kopieren" type="button"><i class="bi bi-link-45deg" aria-hidden="true"></i> Link kopieren</button>
+            </div>
+            <a class="m-link" id="vorschau">So sehen deine Freunde den Wunschzettel</a>
+            <p>Name und Wünsche stehen nur im Link. Wir speichern sie nicht. Wer den Link hat, kann beides sehen.</p>
+          </div>
+        </form>`;
+      const form = el('form');
+      const stand = () => {
+        const ids = [...form.querySelectorAll('input:checked')].map((x) => x.value);
+        return { ids, url: location.origin + location.pathname + S.wunschAdresse(ids, el('name').value) };
+      };
+      const auffrischen = () => {
+        const { ids, url } = stand();
+        const text = encodeURIComponent('Mein Wunschzettel bei Maios: ' + url);
+        form.querySelector('[type=submit]').disabled = !ids.length;
+        el('vorschau').hidden = !ids.length;
+        if (!ids.length) el('wege').hidden = true;
+        el('vorschau').href = url;
+        el('whatsapp').href = 'https://wa.me/?text=' + text;
+        el('mail').href = 'mailto:?subject=' + encodeURIComponent('Mein Wunschzettel') + '&body=' + text;
+      };
+      form.addEventListener('input', auffrischen);
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const wege = () => { el('wege').hidden = false; el('whatsapp').focus(); };
+        if (!navigator.share || !matchMedia('(pointer: coarse)').matches) { wege(); return; }
+        navigator.share({ title: 'Mein Wunschzettel', url: stand().url }).catch((f) => { if (f.name !== 'AbortError') wege(); });
+      });
+      el('kopieren').addEventListener('click', () => {
+        Promise.resolve().then(() => navigator.clipboard.writeText(stand().url))
+          .then(() => melde('Link kopiert'))
+          .catch(() => melde('Kopieren geht hier nicht. Öffne die Vorschau und nimm die Adresse oben im Browser.'));
+      });
+      auffrischen();
+    }
+
+    function zeige() {
+      const wunsch = S.liesWunsch(location.hash);
+      if (wunsch) zeigeZettel(wunsch); else zeigeAuswahl();
+    }
+    S.lade(el('meldung'), (liste) => {
+      produkte = liste;
+      zeige();
+      window.addEventListener('hashchange', () => {
+        if (location.hash && !S.liesWunsch(location.hash)) return;   // Sprungmarke „Zum Inhalt springen“
+        zeige();
+        window.scrollTo(0, 0);
+        el('titel').focus({ preventScroll: true });
+      });
+    });
+  </script>
+  <script src="../widerruf-button.js?v=1.0" defer></script>
+  <script src="../suche.js?v=1.0" defer></script>
+  <script src="../seiten-zusatz.js?v=1.0" defer></script>
+  <script src="../cookie-consent.js?v=1.0" defer></script>
+  <script src="../view-tracker.js?v=1.0" defer></script>
+</body>
+</html>

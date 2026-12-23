@@ -227,6 +227,11 @@ jeder Seite im Fuß.
 ### Klebende Kaufleiste (Produktseite, nur Handy)
 Weiß mit 1,5 px Tinte oben, Preis links, Kaufknopf rechts. Der Kontaktknopf sitzt darüber.
 
+### Punkte auf dem Foto und Größenvergleich (Produktseite)
+Zwei Abschnitte nebeneinander, am Handy untereinander. Punkte: Kreis 32 px mit Zahl, Tippfläche 44 px, Weiß mit 1,5 px Tinte, gewählt
+in Tinte; der Text steht darunter, nie auf dem Foto. Größe: Produkt als Fläche in Tinte, daneben Bankkarte, Handy oder Blatt A4
+im gleichen Maßstab. Beides nur, wo die Angaben stimmen.
+
 ### Nach oben
 Rand-Knopf 48 × 48 px mit Pfeil, unten rechts über dem Kontaktknopf bzw. über der unteren Leiste. Erscheint erst nach einer
 Bildschirmhöhe, auf allen Kundenseiten außer dem Warenkorb.

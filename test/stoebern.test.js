@@ -92,3 +92,51 @@ test('Links mit fester Auswahl zeigen auf etwas, das es gibt', () => {
   assert.ok(beispiele.length);
   for (const id of beispiele) assert.ok(produkte.some((p) => p.id === id), 'Produkt ' + id);
 });
+
+test('Wunschzettel: Adresse hin und zurück, kaputte Anker ergeben keinen Zettel', () => {
+  const adresse = S.wunschAdresse([83, 107], ' Lena & Tom <b> ');
+  assert.ok(adresse.startsWith('#'), 'der Name darf nur hinter dem # stehen, sonst landet er beim Server');
+  assert.deepStrictEqual(S.liesWunsch(adresse), { ids: [83, 107], name: 'Lena & Tom <b>' });
+  assert.deepStrictEqual(S.liesWunsch(S.wunschAdresse([83], '')), { ids: [83], name: '' });
+  assert.deepStrictEqual(S.liesWunsch('#83-83-0'), { ids: [83], name: '' });
+  for (const kaputt of ['', '#', '#inhalt', '#83-', '#83,107', '#von=Lena', '#0']) assert.strictEqual(S.liesWunsch(kaputt), null, kaputt);
+});
+
+test('Wunschzettel: der Name kommt nie als HTML auf die Seite und nie zu einem Messdienst', () => {
+  const seite = lies('infos/wunschzettel.html');
+  assert.ok(seite.includes("el('titel').textContent = titel"));
+  assert.ok(!/<script[^>]*site-integrations/.test(seite));
+  // GEGENPROBE: die Schwesterseite bindet die Messdienste ein, die Suche oben findet sie dort
+  assert.ok(/<script[^>]*site-integrations/.test(lies('infos/vergleichen.html')));
+});
+
+/** Maße, die nicht genauso in den technischen Details der Produktseite stehen. */
+function fremdeMasse(p, html) {
+  const zahlen = [...html.matchAll(/<dd>([^<]*(?:cm|mm)\b[^<]*)<\/dd>/g)].flatMap(([, wert]) => {
+    const teiler = /\dmm|mm\b/.test(wert) && !/cm/.test(wert) ? 10 : 1;
+    return (wert.match(/\d+(?:,\d+)?/g) || []).map((z) => Number(z.replace(',', '.')) / teiler);
+  });
+  return [p.masse.b, p.masse.h].filter((z) => !zahlen.includes(z));
+}
+
+test('Größenvergleich: jedes Maß steht auch in den technischen Details der Produktseite', () => {
+  const mit = produkte.filter((p) => p.masse);
+  assert.ok(mit.length);
+  for (const p of mit) {
+    assert.ok(p.masse.b > 0 && p.masse.h > 0, p.name);
+    assert.deepStrictEqual(fremdeMasse(p, lies(`produkte/${p.slug}.html`)), [], p.name);
+  }
+  // GEGENPROBE: ein Zahlendreher fällt auf
+  assert.deepStrictEqual(fremdeMasse({ masse: { b: 9.8, h: 8.9 } }, '<dd>98 mm Durchmesser</dd>'), [8.9]);
+});
+
+test('Punkte auf dem Foto: im Bild, mit Text und weit genug auseinander zum Antippen', () => {
+  // 44-px-Knöpfe auf einem 326 px breiten Foto (kleines Handy): ab 13,5 % Abstand überdecken sie sich nicht
+  const zuNah = (punkte) => punkte.some((a, i) => punkte.some((b, j) => j > i && Math.hypot(a.x - b.x, a.y - b.y) < 13.5));
+  for (const p of produkte.filter((x) => x.punkte)) {
+    assert.ok(p.punkte.length >= 2, p.name);
+    for (const q of p.punkte) assert.ok(q.x >= 7 && q.x <= 93 && q.y >= 7 && q.y <= 93 && q.titel && q.text, p.name + ': ' + q.titel);
+    assert.ok(!zuNah(p.punkte), p.name);
+  }
+  assert.ok(zuNah([{ x: 50, y: 50 }, { x: 55, y: 55 }]));
+});

@@ -59,6 +59,7 @@
             <li><a href="/infos/anlaesse.html">Nach Anlass</a></li>
             <li><a href="/infos/geschenkefinder.html">Geschenkefinder</a></li>
             <li><a href="/infos/aus-dem-video.html">Aus dem Video</a></li>
+            <li><a href="/infos/wunschzettel.html">Wunschzettel</a></li>
             <li><a href="/gutscheine.html">Gutscheine</a></li>
           </ul>
         </nav>
@@ -143,6 +144,7 @@
           <p>${liste.length} ${liste.length === 1 ? 'Produkt' : 'Produkte'}</p>
           <div class="m-knopf-reihe">
             ${liste.some((g) => lieferbar(produkt(g.id))) ? '<button type="button" class="m-knopf m-knopf-kauf" id="addAllToCart">Alle in den Warenkorb</button>' : ''}
+            <a class="m-knopf m-knopf-rand" href="/infos/wunschzettel.html"><i class="bi bi-share" aria-hidden="true"></i> Als Wunschzettel verschicken</a>
             <button type="button" class="m-knopf m-knopf-text" id="removeAllFromWishlist">Alle entfernen</button>
           </div>
         </div>

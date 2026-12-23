@@ -282,6 +282,83 @@
     }).catch(() => { /* Karten bleiben ohne Zusatz */ });
   }
 
+  /* --- „Schau genauer hin“: Punkte auf dem Foto (Feld „punkte“) und Größenvergleich (Feld „masse“) --- */
+  // Übliche Maße zum Vergleichen, Breite × Höhe in cm. Je Produkt zwei davon, passend zu seiner Größe.
+  const VERGLEICH = [
+    { name: 'Bankkarte', b: 8.6, h: 5.4 },
+    { name: 'Handy', b: 7.2, h: 14.7 },
+    { name: 'Blatt A4', b: 21, h: 29.7 }
+  ];
+
+  function initGenauer() {
+    if (!window.product || !window.__maiosProdukte) return;
+    window.__maiosProdukte.then((produkte) => {
+      const p = produkte.find((x) => Number(x.id) === Number(window.product.id));
+      const vor = document.querySelector('.pp-details');
+      if (!p || !vor || !(p.punkte || p.masse)) return;
+      vor.insertAdjacentHTML('beforebegin', `
+        <div class="m-abschnitt pp-genauer">
+          ${p.punkte ? `<section aria-labelledby="genauer">
+            <h2 class="m-titel" id="genauer">Schau genauer hin</h2>
+            <p>Tippe auf einen Punkt.</p>
+            <div class="pp-punkte"><img src="${encodeURI('/' + p.image)}?w=640" alt="${p.name}" loading="lazy">${p.punkte.map((q, i) =>
+              `<button type="button" style="left:${q.x}%;top:${q.y}%" aria-label="Punkt ${i + 1}: ${q.titel}" aria-pressed="false"><span>${i + 1}</span></button>`).join('')}</div>
+            <div class="pp-punkt-text" role="status"></div>
+          </section>` : ''}
+          ${p.masse ? `<section aria-labelledby="groesse">
+            <h2 class="m-titel" id="groesse">So groß ist es wirklich</h2>
+            <p>Im gleichen Maßstab gezeichnet.</p>
+            <div class="m-chips" role="group" aria-label="Vergleichen mit"></div>
+            <div class="pp-groesse"></div>
+          </section>` : ''}
+        </div>`);
+      if (p.punkte) initPunkte(p.punkte);
+      if (p.masse) initGroesse(p.masse);
+    }).catch(() => { /* ohne Produktliste bleibt der Abschnitt weg */ });
+  }
+
+  function initPunkte(punkte) {
+    const knoepfe = [...document.querySelectorAll('.pp-punkte button')];
+    const text = document.querySelector('.pp-punkt-text');
+    const zeige = (n) => {
+      knoepfe.forEach((k, i) => k.setAttribute('aria-pressed', String(i === n)));
+      text.innerHTML = `<span class="m-meta">Punkt ${n + 1}</span><h3>${punkte[n].titel}</h3><p>${punkte[n].text}</p>`;
+    };
+    knoepfe.forEach((k, i) => k.addEventListener('click', () => zeige(i)));
+    zeige(0);
+  }
+
+  function initGroesse(m) {
+    const auswahl = Math.max(m.b, m.h) < 20 ? VERGLEICH.slice(0, 2) : VERGLEICH.slice(1);
+    const reihe = document.querySelector('.pp-genauer .m-chips');
+    const bild = document.querySelector('.pp-groesse');
+    const cm = (zahl) => String(zahl).replace('.', ',');
+    const was = m.was || 'Produkt';
+    const mass = m.form === 'kreis' ? `${cm(m.b)} cm Durchmesser` : `${cm(m.b)} × ${cm(m.h)} cm`;
+    const zeige = (n) => {
+      const v = auswahl[n];
+      const s = Math.min(300 / (m.b + v.b), 240 / Math.max(m.h, v.h));   // Bildpunkte je cm
+      const luft = 30;
+      const breite = (m.b + v.b) * s + luft;
+      const links = (380 - breite) / 2;
+      const boden = Math.max(m.h, v.h) * s + 16;
+      const x2 = links + m.b * s + luft;
+      // Beschriftung mittig unter der Form, aber nie über den Rand und nie ineinander
+      const t1 = Math.max(60, links + m.b * s / 2);
+      const t2 = Math.min(320, Math.max(t1 + 130, x2 + v.b * s / 2));
+      const ecke = (x, b, h, klasse) => `<rect class="${klasse}" x="${x}" y="${boden - h * s}" width="${b * s}" height="${h * s}" rx="4"/>`;
+      bild.innerHTML = `<svg viewBox="0 0 380 ${boden + 46}" role="img" aria-label="${was}, ${mass}, neben ${v.name}, ${cm(v.b)} × ${cm(v.h)} cm">
+        ${m.form === 'kreis' ? `<circle class="ist" cx="${links + m.b * s / 2}" cy="${boden - m.b * s / 2}" r="${m.b * s / 2}"/>` : ecke(links, m.b, m.h, 'ist')}
+        ${ecke(x2, v.b, v.h, 'neben')}
+        <text x="${t1}" y="${boden + 20}">${was}</text><text class="mass" x="${t1}" y="${boden + 38}">${cm(m.b)}${m.form === 'kreis' ? '' : ' × ' + cm(m.h)} cm</text>
+        <text x="${t2}" y="${boden + 20}">${v.name}</text><text class="mass" x="${t2}" y="${boden + 38}">${cm(v.b)} × ${cm(v.h)} cm</text></svg>`;
+      [...reihe.children].forEach((k, i) => k.setAttribute('aria-pressed', String(i === n)));
+    };
+    reihe.innerHTML = auswahl.map((v) => `<button class="m-chip" type="button">${v.name}</button>`).join('');
+    [...reihe.children].forEach((k, i) => k.addEventListener('click', () => zeige(i)));
+    zeige(0);
+  }
+
   /* --- Tasche im Kopf klappt den Warenkorb auf; mit Strg/Umschalt oder ohne JavaScript bleibt sie ein Link --- */
   function initTasche() {
     const tasche = document.querySelector('.m-kopf a[href="/cart.html"]');
@@ -385,6 +462,7 @@
     initStickyBar();
     initTasche();
     initKarten();
+    initGenauer();
     updateCartBadge();
     syncWishlistBtn();
     ensureProductsCached();      // Cache vorwärmen → schneller, synchroner Add
