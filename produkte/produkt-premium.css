@@ -64,6 +64,12 @@
 .pp-ctas-row #cartBtn { flex: 1 1 200px; }
 .pp-wish-btn { flex: none; width: 48px; padding: 0; font-size: 20px; }
 
+/* Vergleichen und Teilen (produkt-premium.js) */
+.pp-mehr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: -12px 0 20px -12px; }
+.pp-mehr > .m-knopf { min-height: 44px; font-size: 15px; }
+.pp-zum-vergleich { padding: 10px 12px; font-size: 15px; }
+.pp-teilen { flex-basis: 100%; padding: 4px 0 4px 12px; }
+
 @media (min-width: 900px) {
   .pp-hero-grid { --pp-luft: 24px; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; gap: 56px; padding: 8px 0 56px; }
   .pp-h1 { font-size: clamp(28px, 3.2vw, 38px); }

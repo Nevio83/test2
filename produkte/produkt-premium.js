@@ -170,6 +170,79 @@
     if (wishBtn) wishBtn.addEventListener('click', toggleWishlistAction);
   }
 
+  /* --- Vergleichen und Teilen: eine Zeile unter dem Kaufknopf --- */
+  function initMehr() {
+    const p = window.product;
+    const kauf = document.querySelector('.pp-ctas-row');
+    if (!p || !kauf) return;
+    kauf.insertAdjacentHTML('afterend', `
+      <div class="pp-mehr">
+        <button class="m-knopf m-knopf-text" id="vergleichBtn" type="button" aria-pressed="false"><i class="bi bi-layout-three-columns" aria-hidden="true"></i> <span>Vergleichen</span></button>
+        <button class="m-knopf m-knopf-text" id="teilenBtn" type="button" aria-expanded="false" aria-controls="teilenWege"><i class="bi bi-share" aria-hidden="true"></i> Teilen</button>
+        <a class="m-link pp-zum-vergleich" id="zumVergleich" href="/infos/vergleichen.html" hidden></a>
+        <div class="m-knopf-reihe pp-teilen" id="teilenWege" hidden></div>
+      </div>`);
+    initVergleich(Number(p.id));
+    initTeilen(p.name);
+  }
+
+  // Gleicher Speicher und gleiche Obergrenze wie stoebern.js (infos/vergleichen.html)
+  function initVergleich(id) {
+    const knopf = document.getElementById('vergleichBtn');
+    const link = document.getElementById('zumVergleich');
+    const lies = () => {
+      try {
+        const liste = JSON.parse(localStorage.getItem('maios_vergleich') || '[]');
+        return Array.isArray(liste) ? liste.map(Number) : [];
+      } catch { return []; }
+    };
+    function zeige() {
+      const ids = lies();
+      const drin = ids.includes(id);
+      knopf.setAttribute('aria-pressed', String(drin));
+      knopf.querySelector('span').textContent = drin ? 'Im Vergleich' : 'Vergleichen';
+      link.hidden = !ids.length;
+      link.textContent = `Zum Vergleich (${ids.length})`;
+    }
+    knopf.addEventListener('click', () => {
+      const ids = lies();
+      const drin = ids.includes(id);
+      if (!drin && ids.length >= 3) { showNotif('Im Vergleich sind schon drei Produkte'); return; }
+      try {
+        localStorage.setItem('maios_vergleich', JSON.stringify(drin ? ids.filter((i) => i !== id) : [...ids, id]));
+      } catch { showNotif('Dein Browser speichert die Auswahl nicht'); return; }
+      zeige();
+      showNotif(drin ? 'Aus dem Vergleich entfernt' : 'Zum Vergleich dazugenommen');
+    });
+    window.addEventListener('pageshow', zeige);   // auch nach „Zurück“ von der Vergleichsseite
+    zeige();
+  }
+
+  // Am Handy das Teilen-Menü des Geräts, sonst drei einfache Wege. Geteilt wird die Adresse ohne Parameter.
+  function initTeilen(name) {
+    const knopf = document.getElementById('teilenBtn');
+    const wege = document.getElementById('teilenWege');
+    const url = location.origin + location.pathname;
+    const text = encodeURIComponent(`${name} bei Maios: ${url}`);
+    wege.innerHTML = `
+      <a class="m-knopf m-knopf-rand" href="https://wa.me/?text=${text}" target="_blank" rel="noopener noreferrer"><i class="bi bi-whatsapp" aria-hidden="true"></i> WhatsApp</a>
+      <a class="m-knopf m-knopf-rand" href="mailto:?subject=${encodeURIComponent(name)}&body=${text}"><i class="bi bi-envelope" aria-hidden="true"></i> E-Mail</a>
+      <button class="m-knopf m-knopf-rand" type="button"><i class="bi bi-link-45deg" aria-hidden="true"></i> Link kopieren</button>`;
+    wege.querySelector('button').addEventListener('click', () => {
+      Promise.resolve().then(() => navigator.clipboard.writeText(url))
+        .then(() => showNotif('Link kopiert'))
+        .catch(() => showNotif('Kopieren geht hier nicht, nimm die Adresse oben im Browser'));
+    });
+    const klappen = () => {
+      wege.hidden = !wege.hidden;
+      knopf.setAttribute('aria-expanded', String(!wege.hidden));
+    };
+    knopf.addEventListener('click', () => {
+      if (!navigator.share || !matchMedia('(pointer: coarse)').matches) { klappen(); return; }
+      navigator.share({ title: name, url }).catch((e) => { if (e.name !== 'AbortError') klappen(); });
+    });
+  }
+
   /* --- Kaufleiste am Handy: sichtbar, solange der Kaufknopf der Seite es nicht ist --- */
   function initStickyBar() {
     const bar = document.getElementById('pp-sticky');
@@ -253,6 +326,7 @@
   };
 
   /* --- Init --- */
+  initMehr();   // sofort, das Skript steht am Seitenende: sonst rutscht der Paketschein beim Laden nach unten
   document.addEventListener('DOMContentLoaded', function () {
     initQty();
     bindButtons();
