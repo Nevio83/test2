@@ -13,8 +13,8 @@ Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAU
 - **Punkte auf dem Foto eingebaut, Größenvergleich und Lieferdatum wieder raus** (Nevio nach dem Ansehen auf dem Laptop, nicht live). „Schau genauer
   hin“ (Feld `punkte` in [[products.json]]) bleibt, „So groß ist es wirklich“ und die Zeile „Bestellt heute …“ auf der Produktseite sind weg. Die
   Lieferzeit steht weiter im Paketschein. Ebenfalls nicht gebaut: Handy-Check, Geschenkkarte, Durchwischen.
-- **Oben auf der Startseite stehen neun Produkte mit Preis** statt der drei Fotos (Nevio: „mach da etwas anderes hin“; Auswahl aus drei Entwürfen
-  noch offen). Der Kontaktknopf zeigt überall nur noch sein Symbol, mit Text verdeckte er Fotos und Tabellen. [[index.html]], [[marke.css]].
+- **Oben auf der Startseite stehen neun Produkte mit Preis** statt der drei Fotos (Nevio: „mach da etwas anderes hin“; von ihm aus
+  drei Entwürfen gewählt). Der Kontaktknopf zeigt überall nur noch sein Symbol, mit Text verdeckte er Fotos und Tabellen. [[index.html]], [[marke.css]].
 - **+ und − setzen kein Fenster mehr zurück** (Nevio: „resetet sich das fenster“): Die Schnellansicht ging bei jedem Klick neu auf, der
   Warenkorb an der Seite sprang nach oben. [[home.js]], [[verkauf.js]], [[cart.js]].
 - **Vier von sechs neuen Ideen eingebaut** (Nevio: „Bau alles außer 6 und 3“, nicht live): Fotos oben auf der Startseite (der Tipp des
