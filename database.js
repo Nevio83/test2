@@ -763,13 +763,15 @@ const dbOperations = {
       order_id, receipt_number, customer_email, customer_name, customer_phone,
       shipping_address, billing_address, payment_method, subtotal,
       shipping_cost, tax_amount, total_amount, currency, notes, device, payment_intent_id,
-      utm_campaign
-    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) RETURNING id`;
+      utm_campaign, payment_status
+    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) RETURNING id`;
     const r = await pool.query(sql, [
       o.order_id, o.receipt_number, o.customer_email, o.customer_name, o.customer_phone,
       o.shipping_address, o.billing_address, o.payment_method, o.subtotal,
       o.shipping_cost, o.tax_amount, o.total_amount, o.currency, o.notes, o.device || null,
-      o.payment_intent_id || null, o.utm_campaign || null
+      o.payment_intent_id || null, o.utm_campaign || null,
+      // Umsatz und Produkt-Analyse zaehlen nur 'paid'.
+      o.payment_status || 'pending'
     ]);
     return { id: r.rows[0].id, order_id: o.order_id };
   },
@@ -1229,6 +1231,15 @@ const dbOperations = {
   },
 
   getOrderByOrderId: (order_id) => dbOperations.getOrder(order_id),
+
+  /** Nummern der schon gespeicherten Bestellung zu einer Stripe-Zahlung, sonst null. */
+  getOrderByPaymentIntent: async (payment_intent_id) => {
+    const r = await pool.query(
+      `SELECT order_id, receipt_number FROM orders WHERE payment_intent_id = $1 ORDER BY id LIMIT 1`,
+      [payment_intent_id]
+    );
+    return r.rows[0] || null;
+  },
 
   /**
    * Alle bekannten Stripe-Payment-Intent-IDs seit einem Zeitpunkt — als Set.

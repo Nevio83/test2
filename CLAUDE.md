@@ -261,6 +261,8 @@ lautlos wirkt** — jeweils mit einem Test für den real aufgetretenen Fehler:
 | `csp-stile.test.js` | Auslesen der Stylesheets aus JS | Kommentar mitten in einer CSS-Verkettung ließ 40 Seiten zurückfallen |
 | `cj-stock-sync.test.js` | Bestandsauswertung | `Number(null) === 0` sperrte 3 Produkte fälschlich als ausverkauft |
 | `job-scheduler.test.js` | Fälligkeit zeitgesteuerter Läufe | Neustart setzte den Zeitplan zurück → Wochenlauf lief nie |
+| `stripe-webhook-bezahlt.test.js` | der echte Webhook-Handler mit Stripe- und CJ-Attrappen: nur bezahlte Sitzungen, jede Zahlung einmal, Bestellung als `paid` samt Positionen in der Datenbank; bei Datenbank-Ausfall laufen Rechnung und CJ weiter und die Bestelldaten kommen per Mail | gespeichert hat nur eine Route, die keine Seite aufruft — echte Käufe fehlten in der Bestellübersicht, ohne Fehlermeldung |
+| `admin-bestellungen.test.js` | Bestellansicht im Dashboard: Lieferadresse aus Stripe (`line1`/`postal_code`), Kundeneingaben als Text statt HTML | die Ansicht las `street`/`zip` — Straße und PLZ wären leer geblieben, ohne Fehlermeldung |
 | `seo-strukturdaten.test.js` | Angaben, die Google ausliest | Preis/Frist im Markup kann von der Wahrheit abweichen — **sichtbar nirgends**, nur im Suchergebnis |
 | `geo-tracker.test.js` | was an Google Analytics geht | die IP wurde mitgeschickt und hob das dort gesetzte `anonymize_ip` auf |
 | `bilder-groesse.test.js` | Breitenangaben der Bilder | eine Breite außerhalb der Allowlist wird still ignoriert → Original, sieht aber eingebaut aus |
@@ -423,6 +425,10 @@ Kunde legt in Warenkorb (localStorage)
       → CJ-Bestellung automatisch (cj-dropshipping-api.js)
       → Tracking-Eintrag
 ```
+Seit 14.12.2026 speichert der **Webhook** die Bestellung selbst (`orders` als `paid` + `order_items`), noch vor
+Rechnung und CJ-Bestellung und mit derselben Bestell- und Rechnungsnummer wie auf der Stripe-Rechnung. Fällt die
+Datenbank aus, laufen Rechnung und CJ weiter und die Bestelldaten kommen per Mail (`retteBezahlteBestellung`).
+Bricht ein Lauf ab, macht die nächste Zustellung von Stripe unter denselben Nummern weiter.
 
 ### Production = `server.js` auf Render
 - **`server.js`** = vollständiges Express-Backend (Webhook, DB, CJ, Mails, Retouren, Tracking,

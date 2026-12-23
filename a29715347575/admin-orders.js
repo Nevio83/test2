@@ -1,5 +1,11 @@
 // Admin Orders Dashboard JavaScript
 
+// Name, E-Mail, Telefon und Adresse tippt der Kunde in der Stripe-Kasse ein.
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
 class AdminOrdersDashboard {
   constructor() {
     this.orders = [];
@@ -144,8 +150,8 @@ class AdminOrdersDashboard {
           <span class="text-muted">${order.receipt_number}</span>
         </td>
         <td>
-          <div>${order.customer_name}</div>
-          <small class="text-muted">${order.customer_email}</small>
+          <div>${esc(order.customer_name)}</div>
+          <small class="text-muted">${esc(order.customer_email)}</small>
         </td>
         <td>
           ${new Date(order.created_at).toLocaleDateString('de-DE')}<br>
@@ -286,14 +292,14 @@ class AdminOrdersDashboard {
         <div class="col-md-6">
           <h6 class="text-muted">Kundeninformationen</h6>
           <div class="order-detail-item">
-            <strong>Name:</strong> ${order.customer_name}
+            <strong>Name:</strong> ${esc(order.customer_name)}
           </div>
           <div class="order-detail-item">
-            <strong>E-Mail:</strong> ${order.customer_email}
+            <strong>E-Mail:</strong> ${esc(order.customer_email)}
           </div>
           ${order.customer_phone ? `
             <div class="order-detail-item">
-              <strong>Telefon:</strong> ${order.customer_phone}
+              <strong>Telefon:</strong> ${esc(order.customer_phone)}
             </div>
           ` : ''}
           ${order.shipping_address ? `
@@ -366,10 +372,12 @@ class AdminOrdersDashboard {
 
   formatAddress(addressJson) {
     try {
+      // Stripe liefert line1/line2/postal_code, aeltere Eintraege street/zip.
       const addr = JSON.parse(addressJson);
-      return `${addr.street || ''}<br>${addr.zip || ''} ${addr.city || ''}<br>${addr.country || ''}`;
+      const strasse = [addr.line1 || addr.street, addr.line2].filter(Boolean).map(esc).join('<br>');
+      return `${strasse}<br>${esc(addr.postal_code || addr.zip)} ${esc(addr.city)}<br>${esc(addr.country)}`;
     } catch {
-      return addressJson;
+      return esc(addressJson);
     }
   }
 

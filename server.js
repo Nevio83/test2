@@ -427,11 +427,13 @@ function sendOpsAlert(subject, html) {
 // ── Notausgang fuer bezahlte Bestellungen ────────────────────────────
 //
 // WARUM ES DAS BRAUCHT
-// Die Bestellung wird NICHT vom Stripe-Webhook gespeichert, sondern von
-// `/api/receipt/create` — und den ruft der Browser des Kunden auf, nachdem
-// Stripe zurueckgeleitet hat (checkout-receipt.js). Anders als beim Webhook
-// gibt es dafuer keinen zweiten Versuch: Scheitert der Aufruf, ist das Geld
-// kassiert und die Bestellung existiert nirgends.
+// Gespeichert wird die Bestellung vom Stripe-Webhook (seit dem 14.12.2026) und
+// von `/api/receipt/create`, falls der Browser des Kunden die Route nach der
+// Rueckleitung von Stripe aufruft (checkout-receipt.js). Einen zweiten Versuch
+// gibt es bei beiden nicht: Auch der Webhook laeuft nach einem Datenbankfehler
+// weiter bis zur CJ-Bestellung, und die Zahlung gilt danach als verarbeitet.
+// Ohne diese Funktion waere das Geld kassiert, aber die Bestellung staende
+// nirgends.
 //
 // Genau das ist am 22.09. eingetreten: Die Neon-Datenbank war am Kontingent
 // und verweigerte jede Verbindung. Die Route protokollierte den Fehler und
@@ -1525,11 +1527,36 @@ app.post('/stripe-webhook', express.raw({type: 'application/json'}), async (req,
       const fullSession = await stripe.checkout.sessions.retrieve(session.id, {
         expand: ['line_items.data.price.product', 'customer']
       });
-      
+
+      // Absicherung gegen gefaelschte Ereignisse: Ab hier zaehlt nur die bei
+      // Stripe nachgeladene Sitzung, aus dem Ereignis kommt nur ihre ID. Karte
+      // und Klarna melden sofort, echte Kaeufe kommen hier also immer als 'paid'
+      // an. Kommt je eine verzoegerte Zahlart dazu (SEPA), braucht es zusaetzlich
+      // checkout.session.async_payment_succeeded.
+      if (fullSession.payment_status !== 'paid') {
+        console.warn(`⚠️ Webhook: Sitzung ${fullSession.id} ist nicht bezahlt (${fullSession.payment_status}) – keine Bestellung angelegt.`);
+        return res.status(200).end();
+      }
+
+      // Schon verarbeitet? Stellt Stripe dasselbe Ereignis erneut zu, entstuenden
+      // sonst eine zweite Beleg-Rechnung mit neuer Rechnungsnummer und die Mail
+      // "bitte von Hand bestellen" (CJ lehnt die Bestellnummer als Duplikat ab).
+      // Die Marke setzt der Lauf erst ganz am Ende: Bricht er vorher ab, holt die
+      // naechste Zustellung alles nach.
+      const zahlung = fullSession.payment_intent && await stripe.paymentIntents.retrieve(fullSession.payment_intent);
+      if (zahlung?.metadata?.maios_beleg) {
+        console.log(`ℹ️ Webhook: Zahlung ${zahlung.id} ist schon verarbeitet (${zahlung.metadata.maios_beleg}) – nichts doppelt angelegt.`);
+        return res.status(200).end();
+      }
+
+      // Brach ein frueherer Lauf nach dem Speichern ab, geht es unter denselben
+      // Nummern weiter. Sonst staende die Bestellung doppelt in der Datenbank.
+      const gespeichert = await dbOperations.getOrderByPaymentIntent(fullSession.payment_intent).catch(() => null);
+
       // Erstelle Bestelldaten aus Stripe Session
       const orderData = {
-        order_id: generateOrderId(),
-        receipt_number: await nextReceiptNumber(),
+        order_id: gespeichert?.order_id || generateOrderId(),
+        receipt_number: gespeichert?.receipt_number || await nextReceiptNumber(),
         customer_email: fullSession.customer_details.email,
         customer_name: fullSession.customer_details.name,
         customer_phone: fullSession.customer_details.phone || null,
@@ -1543,8 +1570,8 @@ app.post('/stripe-webhook', express.raw({type: 'application/json'}), async (req,
         tax_amount: (fullSession.total_details?.amount_tax || 0) / 100,
         total_amount: fullSession.amount_total / 100,
         currency: fullSession.currency.toUpperCase(),
-        notes: `Stripe Payment ID: ${session.payment_intent}`,
-        payment_intent_id: session.payment_intent || null,
+        notes: `Stripe Payment ID: ${fullSession.payment_intent}`,
+        payment_intent_id: fullSession.payment_intent || null,
         device: fullSession.metadata?.device || null,
         utm_campaign: fullSession.metadata?.utm_campaign || null,
         items: fullSession.line_items.data.map((item) => {
@@ -1565,9 +1592,30 @@ app.post('/stripe-webhook', express.raw({type: 'application/json'}), async (req,
             total_price: item.amount_total / 100
           };
         }),
-        created_at: new Date(session.created * 1000).toISOString()
+        created_at: new Date(fullSession.created * 1000).toISOString()
       };
-      
+
+      // Zuerst speichern: Der Sendungseintrag der CJ-Bestellung (unten) verweist
+      // auf die Bestellung. Faellt die Datenbank aus, gehen die Daten per Mail an
+      // den Betrieb; Rechnung und CJ-Bestellung laufen trotzdem.
+      if (!gespeichert) {
+        try {
+          await dbOperations.createOrder(orderData);
+          await dbOperations.addOrderItems(orderData.order_id, orderData.items);
+          console.log(`✅ Bestellung gespeichert: ${orderData.order_id}`);
+        } catch (e) {
+          console.error('❌ Bestellung nicht gespeichert:', e.message);
+          await retteBezahlteBestellung({
+            hinweis: 'Es fehlt nur der Eintrag in der Datenbank. Rechnung und CJ-Bestellung laufen weiter. Bei CJ nur von Hand bestellen, wenn dafuer eine eigene Warnmail kommt.',
+            customer: { email: orderData.customer_email },
+            bestellung: orderData
+          }, e);
+        }
+      }
+      // Wer gekauft hat, bekommt keine Warenkorb-Erinnerung mehr.
+      await dbOperations.markAbandonedCartConverted(orderData.customer_email)
+        .catch((e) => console.warn('⚠️ Warenkorb-Erinnerung nicht abgeschaltet:', e.message));
+
       // Erstelle Stripe Invoice
       try {
         // 1. Kunde erstellen oder abrufen
@@ -1596,7 +1644,7 @@ app.post('/stripe-webhook', express.raw({type: 'application/json'}), async (req,
           metadata: {
             order_id: orderData.order_id,
             receipt_number: orderData.receipt_number,
-            payment_intent: session.payment_intent,
+            payment_intent: fullSession.payment_intent,
             paid: 'true'
           }
         });
@@ -1745,7 +1793,7 @@ app.post('/stripe-webhook', express.raw({type: 'application/json'}), async (req,
             let vorbereitet = null;
             try {
               vorbereitet = await cjBestellung.bereiteVor(cjAPI, {
-                zahlungsId: session.payment_intent,
+                zahlungsId: fullSession.payment_intent,
                 bestellId: orderData.order_id,
                 adresse: JSON.parse(orderData.shipping_address || '{}'),
                 name: orderData.shipping_name || orderData.customer_name,
@@ -1820,7 +1868,7 @@ app.post('/stripe-webhook', express.raw({type: 'application/json'}), async (req,
                 `<h2>Bezahlte Bestellung konnte nicht bei CJ angelegt werden</h2>` +
                 `<p><b>Grund:</b> ${f(cjError.message)}</p>` +
                 (gruppen.length > 1 ? `<p><b>Achtung, geteilter Warenkorb:</b> Dieser Teil kommt aus dem Lager ${f(gruppe.lager)}. Die übrigen Teile werden getrennt bestellt und gemeldet.</p>` : '') +
-                `<p><b>Stripe-Zahlung:</b> ${f(session.payment_intent)}<br><b>Betrag:</b> ${f(orderData.total_amount)} ${f(orderData.currency)}</p>` +
+                `<p><b>Stripe-Zahlung:</b> ${f(fullSession.payment_intent)}<br><b>Betrag:</b> ${f(orderData.total_amount)} ${f(orderData.currency)}</p>` +
                 `<p><b>Liefern an:</b><br>${f(orderData.shipping_name || orderData.customer_name)}<br>${f(adr.line1)}${adr.line2 ? '<br>' + f(adr.line2) : ''}<br>${f(adr.postal_code)} ${f(adr.city)}<br>${f(adr.country)}<br>${f(orderData.customer_email)}</p>` +
                 `<p><b>Positionen${teil}:</b></p><ul>${zeilen}</ul>`
               );
@@ -1850,14 +1898,23 @@ app.post('/stripe-webhook', express.raw({type: 'application/json'}), async (req,
       } catch (autoOrderError) {
         console.error('❌ Automatische CJ-Bestellung Fehler:', autoOrderError.message);
       }
+
+      // Marke "verarbeitet" an der Zahlung (siehe oben). Fehlt sie, wird nur eine
+      // erneute Zustellung wieder doppelt angelegt – kein Grund zum Abbruch.
+      try {
+        await stripe.paymentIntents.update(fullSession.payment_intent, { metadata: { maios_beleg: orderData.receipt_number } });
+      } catch (e) {
+        console.warn('⚠️ Zahlung nicht als verarbeitet markiert:', e.message);
+      }
     }
-    
+
     // Handle Payment Intent (Direkte Kartenzahlung)
     if (event.type === 'payment_intent.succeeded') {
       const paymentIntent = event.data.object;
       console.log(`✅ Payment Intent erfolgreich: ${paymentIntent.id}`);
       console.log(`⚠️ Hinweis: Für Payment Intent Rechnungen muss noch Logik implementiert werden`);
       // TODO: Hier könnte man auch eine Rechnung erstellen, wenn man die Bestelldaten hat
+      // Dann zuerst den PaymentIntent bei Stripe nachladen und status === 'succeeded' pruefen, wie oben bei der Sitzung.
     }
     
     res.status(200).end();

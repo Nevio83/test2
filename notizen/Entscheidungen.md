@@ -14,6 +14,22 @@ Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAU
   grün. Das Popup hat jetzt eine sichtbare Beschriftung am Feld und hält den Tastaturfokus. Doku auf [[DESIGN]]
   umgestellt, Altlasten in [[Rebrand-Altlasten]], gelöscht wurde nichts.
 
+## 2026-12-14
+- **Der Stripe-Webhook speichert die Bestellung selbst** (Nevio: „Ja, hier machen“). Bisher tat das nur `/api/receipt/create`, und
+  die ruft keine Seite auf: Echte Käufe fehlten in der Bestellübersicht, Umsatz, Bestellstatus und Retouren hatten keine Daten.
+  Jetzt legt [[server.js]] Bestellung und Positionen ab, bevor Rechnung und CJ-Bestellung laufen, mit derselben Bestell- und
+  Rechnungsnummer wie auf der Stripe-Rechnung. `createOrder` in [[database.js]] schreibt dabei den Zahlstatus mit. Vorher stand jede
+  Bestellung auf `pending`, und der Umsatz im Dashboard wäre bei 0 € geblieben. Keine Änderung am Datenbankschema.
+- **Wenn etwas ausfällt:** Ohne Datenbank laufen Rechnung und CJ-Bestellung weiter, und die vollständigen Bestelldaten kommen per Mail
+  (`retteBezahlteBestellung`). Bricht ein Lauf ab, macht die nächste Zustellung von Stripe unter denselben Nummern weiter, statt die
+  Bestellung doppelt zu speichern.
+- **Bestellansicht im Dashboard** ([[a29715347575/admin-orders.js]]): liest die Adresse auch im Format von Stripe
+  (`line1`/`postal_code`), sonst wären Straße und PLZ leer. Kundeneingaben erscheinen als Text.
+- **Was sich dadurch mit ändert:** Wer gekauft hat, bekommt keine Warenkorb-Erinnerung mehr. Bewertungs-Anfragen verschickt der Shop nur,
+  wenn `REVIEW_REQUEST_ENABLED` auf Render eingeschaltet ist; sie haben ab jetzt echte Bestellungen als Grundlage. Frühere Käufe werden
+  nicht nachgetragen. Der Knopf „Kassenbon“ findet zu diesen Bestellungen kein PDF, die Rechnung liegt bei Stripe.
+  Tests mit Gegenproben: [[test/stripe-webhook-bezahlt.test.js]], [[test/admin-bestellungen.test.js]].
+
 ## 2026-12-13
 - **Rebrand „Packzettel“: alle Kundenseiten umgestellt** (Branch `rebrand`, nicht auf `main`). Startseite, 61 Produktseiten,
   Warenkorb und übrige Shopseiten, 13 Infoseiten, dazu Favicon, App-Icons und ein Teilen-Bild mit echten Shopfotos. Maßgeblich
@@ -33,6 +49,13 @@ Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAU
   Ziel ist nur deaktiviert, nicht gelöscht. Die lokale `.env` trägt noch sein Geheimnis, für den Shop egal.
 - **Berichtigung zum 05.12.:** Das Meta-Tag `cjdropshipping-key` trug nur einen alten 32-stelligen Wert, nicht den
   aktiven API-Schlüssel. Neu ist der Schlüssel trotzdem (seit 08.12.). Stand in [[CLAUDE-CODE.md]] §2.
+- **Stripe-Webhook verarbeitet jede Zahlung nur einmal** (Nevio: „Ja, hier machen“). Stellte Stripe dasselbe Ereignis erneut zu,
+  entstanden bisher eine zweite Beleg-Rechnung mit neuer Rechnungsnummer und die Mail „bitte von Hand bestellen“, weil CJ die
+  Bestellnummer als Duplikat ablehnt. Jetzt setzt [[server.js]] am Ende jedes Laufs eine Marke an der Stripe-Zahlung
+  (Metadaten `maios_beleg` = Rechnungsnummer, im Stripe-Dashboard sichtbar) und überspringt eine schon markierte Zahlung, noch
+  bevor eine Rechnungsnummer vergeben wird. Die Marke kommt erst nach der CJ-Bestellung: Bricht ein Lauf vorher ab, holt die
+  nächste Zustellung alles nach. Bewusst ohne Datenbank, damit der Webhook auch bei einem Datenbank-Ausfall weiterläuft.
+  Zwei gleichzeitige Zustellungen können weiter doppelt durchlaufen (selten). Test: [[test/stripe-webhook-bezahlt.test.js]].
 
 ## 2026-12-08
 - **CJ-Anmeldung auf das apiKey-Verfahren umgestellt** (Nevio: „mach jetzt alles zu Ende“). Mit dem am 08.12. bei CJ
@@ -41,6 +64,14 @@ Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAU
   jetzt als `{"apiKey": …}`, wie es CJs Doku (Authentication 1.1) beschreibt; E-Mail + `CJ_PASSWORD` bleibt nur als
   Rückfall. Der Token gilt laut CJ 180 Tage. Commit `25bcb5f` auf `rebrand`, als `a278310` auf `main` übernommen
   (Nevio: „mach selber“), Prüflauf grün, seit 08.12. live.
+- **Stripe-Webhook: Bestellung nur bei bezahlter Sitzung** (Absicherung gegen gefälschte Ereignisse). In [[server.js]]
+  (`POST /stripe-webhook`, `checkout.session.completed`) geht es nach dem Nachladen der Sitzung nur weiter, wenn Stripe sie
+  als `paid` führt. Sonst: Warnung im Protokoll ohne Kundendaten, Antwort 200, keine Rechnungsnummer, Rechnung oder
+  CJ-Bestellung. Karte und Klarna melden sofort, echte Käufe sind also nicht betroffen. Die Zahlungs-ID für die
+  CJ-Bestellnummer kommt jetzt aus der nachgeladenen Sitzung statt aus dem Ereignis, damit CJ Wiederholungen weiter als
+  Duplikat abweist. `payment_intent.succeeded` schreibt nur eine Logzeile und bleibt, wie er ist (Hinweis im Code).
+  Test mit Gegenprobe, der den echten Handler mit Stripe-Attrappen ausführt: [[test/stripe-webhook-bezahlt.test.js]].
+  Doppelte Zustellung desselben Ereignisses: am 10.12. abgefangen (siehe oben).
 
 ## 2026-12-05
 - **Meta-Tag `cjdropshipping-key` aus der Startseite entfernt, der CJ-API-Schlüssel muss neu** (berichtigt am 10.12.,
