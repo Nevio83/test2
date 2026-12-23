@@ -181,7 +181,9 @@ select.m-feld { padding-right: 40px; -webkit-appearance: none; appearance: none;
 
 /* ── Produktkarte und Raster ────────────────────────────── */
 .m-karten { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
-@media (min-width: 900px) { .m-karten { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; } }
+/* Ab 700 px vier: Auf dem Tablet sind die Karten so groß wie am Handy statt doppelt so groß */
+@media (min-width: 700px) { .m-karten { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 900px) { .m-karten { gap: 16px; } }
 .m-karte { position: relative; container-type: inline-size; display: flex; flex-direction: column; background: var(--m-flaeche); border: 1px solid var(--m-rand); border-radius: var(--m-radius); transition: border-color var(--m-t-schnell) var(--m-kurve); }
 .m-karte-link { display: flex; flex: 1; flex-direction: column; gap: 4px; color: inherit; text-decoration: none; }
 .m-karte-foto { position: relative; display: block; aspect-ratio: 1; min-height: 0; padding: 16px; border-bottom: 1px solid var(--m-rand); }
@@ -309,6 +311,9 @@ dialog.drawer::backdrop { background: rgba(23, 25, 28, .55); animation: schleier
 @media (hover: hover) { .m-merk-name a:hover { text-decoration: underline; text-underline-offset: 4px; } }
 /* Bereich, den erst ein Skript füllt: bis dahin so hoch wie der Bildschirm, sonst steht der Fuß kurz oben und springt weg */
 .m-laedt:empty, p.m-laedt { min-height: 100vh; }
+/* Lässt sich etwas nicht laden (verkauf.js, ladefehler): Satz und „Neu laden“ */
+.m-ladefehler { display: grid; grid-column: 1 / -1; justify-items: start; gap: 16px; }
+.m-ladefehler .m-meldung { margin: 0; }
 .m-leer { display: grid; justify-items: start; gap: 16px; padding: 32px 24px; border: 1px dashed var(--m-text); border-radius: var(--m-radius); background: var(--m-flaeche); }
 .m-leer p { margin: 0; font-size: 18px; }
 .m-toast { position: fixed; left: 50%; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: var(--m-z-dialog); display: flex; align-items: center; gap: 10px; padding: 12px 16px; border: 1px solid var(--m-grund); border-radius: var(--m-radius); background: var(--m-text); color: var(--m-grund); font-weight: 500; width: max-content; max-width: calc(100vw - 32px); opacity: 0; pointer-events: none; transform: translate(-50%, 12px); transition: opacity var(--m-t-mittel) var(--m-kurve), transform var(--m-t-mittel) var(--m-kurve); }

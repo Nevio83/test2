@@ -146,7 +146,8 @@ Kasse, Kaufspalte), erzählen hat Luft (Startseite).
 
 ### Raster
 - Seitenbreite max. 1280 px, Rand 16 px (Handy) bzw. 24 px.
-- Karten: 2 Spalten am Handy, 4 ab 900 px, Abstand 12 bzw. 16 px.
+- Karten: 2 Spalten am Handy, 4 ab 700 px (auf dem Tablet so groß wie am Handy), Abstand 12 bzw. ab 900 px 16 px.
+- Tablet hochkant (700–899 px): Titelbereich, Produktseite und Schaufenster schon zweispaltig, Kopf und Leisten wie am Handy.
 - Produktseite ab 900 px: Galerie 1,15 fr (klebt), Kaufspalte 1 fr, Abstand 56 px.
 
 ### Leerraum
@@ -289,7 +290,7 @@ Zeile „Alle Preise inkl. MwSt.“.
 | Deaktiviert | natives `disabled`, Fläche `#E8E5DB`, Text `#5F636A`, daneben der Grund in einem Satz |
 | Lädt | Knopf behält Größe, Text transparent, Kreisel 18 px; doppelter Klick gesperrt (`aria-busy`) |
 | Leer | gleicher Rahmen wie gefüllt, ein Satz, ein Knopf („Weiter einkaufen“), keine Fehlerfarbe |
-| Fehler | Feld: Rand + Symbol + Satz; Seite: Meldung im Textfluss mit `role="alert"` |
+| Fehler | Feld: Rand + Symbol + Satz; Seite: Meldung im Textfluss mit `role="alert"`; lädt etwas nicht: Satz + Knopf „Neu laden“ (`ladefehler` in `verkauf.js`), nie eine leere Fläche |
 | Bestätigung | kurzer Hinweis auf Tinte mit `role="status"` („In den Warenkorb gelegt“) |
 
 ## Barrierefreiheit

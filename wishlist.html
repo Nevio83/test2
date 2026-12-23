@@ -188,7 +188,7 @@
       .then((antwort) => antwort.json())
       .then((liste) => { produkte = liste; zeichne(); })
       .catch(() => {
-        merkliste.innerHTML = '<p class="m-meldung m-meldung-fehler" role="alert"><i class="bi bi-exclamation-circle" aria-hidden="true"></i>Die Wunschliste konnte gerade nicht geladen werden. Bitte lade die Seite neu.</p>';
+        MaiosVerkauf.ladefehler(merkliste, 'Die Wunschliste lässt sich gerade nicht laden.');
       });
   </script>
   <script src="widerruf-button.js?v=1.0" defer></script>

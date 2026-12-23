@@ -303,7 +303,14 @@
     return true;
   }
 
-  const api = { merkSchluessel, merkeArtikel, merkInKorb, merkZeile, kartenInfo, verlaufKarte, farbWahl, gewaehlteFarbe, passend, oeffneKorb, wirfInTasche };
+  /** Etwas lässt sich nicht laden: ein Satz und ein Knopf statt einer leeren Fläche. */
+  function ladefehler(ort, satz) {
+    ort.innerHTML = '<div class="m-ladefehler" role="alert"><p class="m-meldung m-meldung-fehler"><i class="bi bi-exclamation-circle" aria-hidden="true"></i>' +
+      `<span>${esc(satz)}</span></p><button class="m-knopf m-knopf-rand" type="button">Neu laden</button></div>`;
+    ort.querySelector('button').addEventListener('click', () => location.reload());
+  }
+
+  const api = { merkSchluessel, merkeArtikel, merkInKorb, merkZeile, kartenInfo, verlaufKarte, ladefehler, farbWahl, gewaehlteFarbe, passend, oeffneKorb, wirfInTasche };
   global.MaiosVerkauf = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -518,7 +518,7 @@ async function ladeWarenkorb() {
     await loadProducts();
     if (localStorage.getItem('allProducts') !== vorher) updateCartPage();
     if (!schonGezeichnet) {
-        document.getElementById('cartContent').innerHTML = `<p class="m-meldung m-meldung-fehler" role="alert">${WARNZEICHEN}Der Warenkorb konnte gerade nicht geladen werden. Bitte lade die Seite neu.</p>`;
+        window.MaiosVerkauf.ladefehler(document.getElementById('cartContent'), 'Der Warenkorb lässt sich gerade nicht laden.');
     }
 }
 

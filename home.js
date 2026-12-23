@@ -158,8 +158,8 @@
   // passend verkleinerte Fassung (siehe server.js). Die Breiten muessen zur
   // Liste dort passen; unbekannte Werte liefert der Server unveraendert aus.
   var BILD_BREITEN = [320, 480, 640];
-  // Anzeigegroesse: zwei Karten nebeneinander am Handy, vier ab 900 px.
-  var BILD_SIZES = '(max-width: 899px) 42vw, 270px';
+  // Anzeigegroesse: zwei Karten nebeneinander am Handy, vier ab 700 px.
+  var BILD_SIZES = '(max-width: 699px) 42vw, (max-width: 899px) 20vw, 270px';
   // Paketschein und Schaufenster: ein großes Foto
   var BILD_SIZES_GROSS = '(max-width: 899px) 82vw, 400px';
 
@@ -1141,7 +1141,7 @@
       })
       .catch(function (e) {
         console.error('❌ products.json laden fehlgeschlagen:', e);
-        el('bestGrid').innerHTML = '<div class="m-leer" role="alert"><p>Die Produkte konnten nicht geladen werden. Bitte lade die Seite neu.</p></div>';
+        window.MaiosVerkauf.ladefehler(el('bestGrid'), 'Die Produkte lassen sich gerade nicht laden.');
         el('allGrid').innerHTML = '';
         el('sortiment').hidden = true;
         ['deal', 'regale', 'reel'].forEach(function (id) { el(id).hidden = true; });

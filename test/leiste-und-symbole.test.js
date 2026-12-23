@@ -58,3 +58,14 @@ test('Was ein Skript erst füllt, hält seinen Platz frei – sonst springt der 
     assert.match(lies(f), /class="(m-karten )?m-laedt"/, f);
   }
 });
+
+test('Lässt sich die Produktliste nicht laden: ein Satz und „Neu laden“, der frei gehaltene Platz geht weg', () => {
+  const { ladefehler } = require('../verkauf.js');
+  const ort = { innerHTML: '', querySelector: () => ({ addEventListener() {} }) };
+  ladefehler(ort, 'Fisch & Chips');
+  assert.match(ort.innerHTML, /role="alert"[\s\S]*Fisch &amp; Chips[\s\S]*<button[^>]*>Neu laden</);
+  for (const f of ['stoebern.js', 'cart.js', 'home.js', 'wishlist.html']) assert.match(lies(f), /MaiosVerkauf\.ladefehler\(/, f);
+  // Sonst steht die Meldung unter einer leeren Bildschirmhöhe und niemand sieht sie
+  const fang = lies('stoebern.js').split('function lade(')[1].split('const api')[0];
+  assert.match(fang, /classList\.remove\('m-laedt'\)[\s\S]*ladefehler\(/);
+});

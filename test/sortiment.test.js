@@ -62,3 +62,11 @@ test('„Fön“ ist ein Haartrockner und kein Mikrofon, „Katze“ findet „f
   assert.ok(finde(produkte, 'Katze').some((p) => p.id === 112));
   assert.deepStrictEqual(finde(produkte, 'Bohrer').map((p) => p.id), [110]);
 });
+
+test('Vier Karten nebeneinander gibt es ab der Breite, ab der auch die Bildgröße dafür gilt', () => {
+  const raster = /@media \(min-width: (\d+)px\) \{ \.m-karten \{ grid-template-columns: repeat\(4/.exec(lies('marke.css'));
+  const bilder = /BILD_SIZES = '\(max-width: (\d+)px\) 42vw/.exec(lies('home.js'));
+  assert.ok(raster && bilder);
+  // Auseinander wäre nur am Tablet zu merken: unscharfe Fotos oder viermal so große Dateien wie nötig
+  assert.strictEqual(Number(bilder[1]) + 1, Number(raster[1]));
+});
