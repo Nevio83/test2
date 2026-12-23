@@ -46,7 +46,13 @@
     elektronik: 'technik', elektrogerate: 'technik', smartphone: 'handy', telefon: 'handy',
     computer: 'laptop', notebook: 'laptop', arbeitszimmer: 'schreibtisch', dekoration: 'deko', schlafzimmer: 'nachttisch',
     kosmetik: 'beauty', schonheit: 'beauty', outdoor: 'camping', zelten: 'camping', wandern: 'camping',
-    klimaanlage: 'luftkuhler', staubsauger: 'polsterreiniger', ordnung: 'aufbewahrung', haustier: 'katzen', kater: 'katzen'
+    klimaanlage: 'luftkuhler', staubsauger: 'polsterreiniger', ordnung: 'aufbewahrung', haustier: 'katzen', kater: 'katzen',
+    klima: 'luftkuhler', klimagerat: 'luftkuhler', handstaubsauger: 'polsterreiniger', autowasche: 'hochdruckreiniger', zelt: 'camping',
+    kaffeemaschine: 'kaffeepresse', espresso: 'kaffeepresse', ruhrgerat: 'mixer', hobel: 'gemuseschneider', zerkleinerer: 'gemuseschneider',
+    brotdose: 'lunchbox', einschweissen: 'folienschweissgerat', zahnseide: 'munddusche', epilierer: 'haarentfernung', enthaarung: 'haarentfernung',
+    haarschneidemaschine: 'haarschneider', entspannung: 'massage', abnehmen: 'korperfettwaage', tv: 'fernseher', kino: 'beamer', heimkino: 'beamer',
+    boxen: 'lautsprecher', speaker: 'lautsprecher', funkmikrofon: 'mikrofon', handyhalterung: 'handyhalter', smartwatch: 'watch', uhren: 'uhr',
+    leselampe: 'tischlampe', klemmbausteine: 'bausteine'
   };
 
   // Punkte für ein Suchwort, 0 = kommt nicht vor

@@ -87,7 +87,7 @@
   .pp-hero-grid { --pp-luft: 24px; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; gap: 56px; padding: 8px 0 56px; }
   .pp-h1 { font-size: clamp(28px, 3.2vw, 38px); }
 }
-@media (min-width: 900px) and (min-height: 860px) { .pp-gallery { position: sticky; top: 81px; } }
+@media (min-width: 700px) and (max-width: 899.98px) and (min-height: 760px), (min-width: 900px) and (min-height: 860px) { .pp-gallery { position: sticky; top: 81px; } }
 
 /* ── Auf einen Blick, Beschreibung, Technische Details ──── */
 .pp-blick { display: grid; margin-top: 12px; }
