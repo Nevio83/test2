@@ -285,6 +285,24 @@ select.m-feld { padding-right: 40px; -webkit-appearance: none; appearance: none;
 }
 @media (hover: hover) { #maios-kontakt-knopf:hover { background: var(--m-flaeche2); } }
 
+/* Nach oben (seiten-zusatz.js): Rand-Knopf über dem Kontaktknopf, erst nach einer Bildschirmhöhe */
+#maios-nach-oben { position: fixed; right: 16px; bottom: 76px; z-index: 41; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 1.5px solid var(--m-text); border-radius: var(--m-knopf-radius); background: var(--m-flaeche); color: var(--m-text); cursor: pointer; opacity: 0; visibility: hidden; transition: opacity var(--m-t-mittel) var(--m-kurve), transform var(--m-t-schnell) var(--m-kurve), visibility var(--m-t-mittel); }
+#maios-nach-oben::before { content: "\f148"; font: 400 20px/1 bootstrap-icons; }
+#maios-nach-oben.m-da { opacity: 1; visibility: visible; }
+#maios-nach-oben:active { transform: scale(.98); }
+@media (max-width: 899.98px) {
+  #maios-nach-oben { bottom: calc(16px + env(safe-area-inset-bottom)); }
+  #maios-nach-oben.m-ueber-leiste { bottom: calc(82px + env(safe-area-inset-bottom)); }
+  #maios-nach-oben.m-am-ende { transform: translateY(-60px); }
+}
+@media (hover: hover) { #maios-nach-oben:hover { background: var(--m-flaeche2); } }
+
+/* Einblenden beim Scrollen (seiten-zusatz.js): einmal je Karte und Abschnitt, nur was noch unter dem Bildschirm liegt */
+.m-wartet { opacity: 0; }
+.m-kommt { animation: m-kommt 480ms var(--m-kurve) backwards; }
+@keyframes m-kommt { from { opacity: 0; transform: translateY(20px); } }
+@media print { .m-wartet { opacity: 1; } #maios-nach-oben { display: none; } }
+
 /* Cookie-Banner (cookie-consent.js/.css) – beide Wahlknöpfe gleich stark */
 html .maios-cc-banner { border: 1.5px solid var(--m-text); border-radius: var(--m-radius); background: var(--m-flaeche); color: var(--m-text); box-shadow: none; font-family: var(--m-schrift); transition: transform var(--m-t-mittel) var(--m-kurve), opacity var(--m-t-mittel) var(--m-kurve), visibility var(--m-t-mittel); }
 html .maios-cc-icon { display: none; }

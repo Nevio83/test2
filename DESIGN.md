@@ -212,6 +212,10 @@ jeder Seite im Fuß.
 ### Klebende Kaufleiste (Produktseite, nur Handy)
 Weiß mit 1,5 px Tinte oben, Preis links, Kaufknopf rechts. Der Kontaktknopf sitzt darüber.
 
+### Nach oben
+Rand-Knopf 48 × 48 px mit Pfeil, unten rechts über dem Kontaktknopf bzw. über der unteren Leiste. Erscheint erst nach einer
+Bildschirmhöhe, auf allen Kundenseiten außer dem Warenkorb.
+
 ### Fragen
 `details`/`summary`, Zeilen 56 px hoch, Plus dreht sich um 45° (160 ms), Haarlinie unten.
 
@@ -224,7 +228,9 @@ Zeile „Alle Preise inkl. MwSt.“.
 - Eine Kurve für alles: `cubic-bezier(.25, 1, .5, 1)` (sanfter Auslauf, kein Nachfedern). Dauer 160 ms für Druck und
   Farbe, 320 ms für Ein- und Ausblenden.
 - Nur `transform` und `opacity` (und Farben) animieren; nie `width`, `height`, `top`, `margin`; nie `transition: all`.
-- Keine Schleifen (kein Pulsieren, Schimmern, Atmen), keine Bewegung an Fotos, kein Einfliegen beim Scrollen.
+- Keine Schleifen (kein Pulsieren, Schimmern, Atmen), keine Bewegung an Fotos.
+- Einblenden beim Scrollen (Nevios Wunsch, 23.12.2026): Produktkarten und Abschnitte kommen einmal herein, 20 px von unten,
+  480 ms, höchstens 180 ms versetzt. Nur was beim Laden noch unter dem Bildschirm liegt, nie Rechtstexte, nie zweimal.
 - Galerie: Wischen folgt dem Finger 1 : 1, beim Loslassen weiter in Wischrichtung (vorhandenes Verhalten bleibt).
 - Ein- und Ausgang auf demselben Weg (Menü, Dialog).
 - `prefers-reduced-motion: reduce` setzt alle Dauern auf 0.

@@ -203,6 +203,7 @@ section[id], #deal, #newsletter { scroll-margin-top: 80px; }
   .m-leiste-text { margin-left: 48px; }
   .m-fuss { padding-bottom: 32px; }
   #maios-kontakt-knopf { display: none; }
+  #maios-nach-oben, #maios-nach-oben.m-am-ende { bottom: calc(66px + env(safe-area-inset-bottom)); transform: none; }
   html .maios-cc-reopen { position: fixed; left: 56px; bottom: calc(4px + env(safe-area-inset-bottom)); z-index: var(--m-z-leiste); border-color: transparent; }
 }
 
