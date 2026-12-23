@@ -88,7 +88,8 @@
    * ihm die Seite unter den Fingern wegspringen.
    */
   function springeZurSprungmarke() {
-    var marke = (location.hash || '').slice(1);
+    // Eine Adresse mit Suchwort meint immer die Treffer, auch wenn beim Weiterschicken das „#sortiment“ verloren ging
+    var marke = (location.hash || (suchwort ? '#sortiment' : '')).slice(1);
     if (!marke || window.scrollY > 40) return false;
     var ziel = document.getElementById(marke);
     if (!ziel) return false;

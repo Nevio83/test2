@@ -3,7 +3,6 @@
  * Klassen, an denen home.js hängt: .nav-search, .nav-hidden, .mobile-menu, .qv, .search-hit, .m-regal, .chip,
  * .sort-pill, .reel-thumb, .active, .show.
  */
-section[id], #deal, #newsletter { scroll-margin-top: 80px; }
 .vorspann { margin: 8px 0 0; max-width: 60ch; color: var(--m-text2); }
 
 /* ── Hinweisband und Kopf ───────────────────────────────── */
