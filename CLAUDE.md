@@ -205,6 +205,7 @@ npm run preischeck           # jedes CJ-Produkt live bei CJ abfragen (Preis, Var
 npm run spot -- neu 11       # Motion-Spot-Gerüst aus products.json, wechselnde Form (--form entdecken|vorkauf|gruende|duell|mischen|raetsel|suche)
 npm run spot -- neu 11 --ki  # Texte schreibt FreeLLMAPI (Gratis-Modelle) oder Ollama, mit harter Prüfung; Rest bleibt HIER_
 npm run spot -- 11           # Motion-Spot fertig rendern, ohne KI: Prüfung (Preis/Fotos/Platzhalter) → Bild → Musik → Ton → Marketing/videos/geschnitten/
+npm run stilmenue            # Stil-Menü der Videos auffrischen (Produktliste + fehlende Vorschau-Clips), ansehen: Marketing/cgi/stilmenue/index.html
 npm run spot -- 11 --stills  # nur Standbilder + Übersicht · `npm run spot -- liste` zeigt alle Konfigurationen
 node Marketing/cgi/pruefung/text_check.mjs <cfg.json> --seite Marketing/cgi/spot/<vorlage>.html   # Text im Spot prüfen (Sperrzonen, Größe, Lesezeit)
 py Marketing/cgi/pruefung/video_check.py <video.mp4> --ohne-musik <..._ohne_musik.mp4>             # fertiges Video technisch prüfen

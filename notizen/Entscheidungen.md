@@ -7,6 +7,10 @@ Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in d
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
 ## 2026-12-23
+- **Stil-Menü für Videos** (Anregung: TikTok von @unlimitaid, von Nevio geschickt: „bau das ein wenn nötig“). Im Kundenshop bringt
+  die Idee nichts, für die Maios-Videos schon: [[Marketing/cgi/stilmenue/index.html]] zeigt 16 Stile als bewegte Karten, filtert nach
+  Produkt und Zweck und schreibt den Auftrag an Claude. Nur eigene Clips aus den vorhandenen Vorlagen, nichts gekauft. Stil `real`
+  fehlt mit Absicht: kein Produkt hat zurzeit fünf Farben mit Foto. Test: [[test/stilmenue.test.js]].
 - **Suche und Empfehlungen verbessert** (Nevio: „ja“ zu den Vorschlägen 1 bis 3, nur `rebrand`, nicht live). Die Suche liest jetzt auch
   Stichwörter und Beschreibung und verzeiht Tippfehler, und sie steht im Kopf jeder Kundenseite ([[suche.js]]). „Passt gut dazu“ und
   „Noch etwas dazu?“ richten sich nach dem neuen Feld `passtDazu` in [[products.json]]. Test: [[test/suche.test.js]].
