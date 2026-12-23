@@ -7,6 +7,9 @@ Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in d
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
 ## 2026-12-23
+- **Drei Hauptfotos ohne englischen Text** (Nevio: „ja“ zum Vorschlag, nicht live): Ladepad (65), Akku-Tischlampe (82), Ansteckmikrofon (103).
+  Ausschnitte aus den vorhandenen Fotos, Schrift und Banner entfernt, neue Dateien im jeweiligen Galerieordner. Die alten Hauptfotos bleiben liegen, bei
+  Ladepad und Tischlampe stehen sie weiter an zweiter Stelle in der Galerie. Umgestellt in [[products.json]] und auf den Produktseiten.
 - **Eine Stunde Shop verbessert** (Nevio: „bau jetzt 1 ganze stunde durch“, nicht live, eigener PR nach `rebrand`). Funktionen, Preise,
   Adressen, Kasse und Rechtstexte unverändert, keine neue Abhängigkeit. Regeln: [[DESIGN.md]].
   - Startseite: Sortiment in Schritten statt 61 Karten am Stück, reihum aus allen Regalen; Suche mit Ergebnisliste und Adresse
