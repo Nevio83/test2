@@ -665,12 +665,6 @@ function vollerWarenkorb(cartItems, allProducts, frei, anzahl) {
                             </label>
                         </div>
                         <p class="m-feld-fehler" id="agbCheckbox-fehler"></p>
-                        <div class="agb-check">
-                            <input type="checkbox" id="newsletterCheckbox">
-                            <label for="newsletterCheckbox">
-                                Ich bin einverstanden, dass MAIOS meine Daten für personalisierte Werbung und zur Verbesserung der Services nutzt. Dies umfasst auch die Weitergabe an Marketing-Partner.
-                            </label>
-                        </div>
                         <p class="kasse-hinweis">
                             Weitere Informationen:
                             <a href="infos/datenschutz.html" target="_blank">Datenschutzerklärung</a> ·

@@ -6,6 +6,10 @@ tags: [maios, entscheidungen]
 Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in der es umgesetzt ist.
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
+## 2026-12-24
+- **Häkchen zur Datenweitergabe aus dem Warenkorb entfernt** (Nevio: „ja“, nicht live). Es fragte nach Werbung und Weitergabe an Marketing-Partner,
+  wurde aber nirgends ausgewertet oder gespeichert. AGB-Häkchen und Warenkorb-Erinnerung bleiben, die Datenschutzerklärung erwähnte es nicht. Datei: [[cart.js]].
+
 ## 2026-12-23
 - **Drei Hauptfotos ohne englischen Text** (Nevio: „ja“ zum Vorschlag, nicht live): Ladepad (65), Akku-Tischlampe (82), Ansteckmikrofon (103).
   Ausschnitte aus den vorhandenen Fotos, Schrift und Banner entfernt, neue Dateien im jeweiligen Galerieordner. Die alten Hauptfotos bleiben liegen, bei
