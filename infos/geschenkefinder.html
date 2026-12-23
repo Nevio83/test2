@@ -69,7 +69,7 @@
       <button class="m-knopf m-knopf-kauf" type="submit">Geschenke zeigen</button>
     </form>
     <div id="meldung" role="status"></div>
-    <div class="m-laedt" id="ergebnis"></div>
+    <div id="ergebnis"></div>
     <noscript><p class="m-meldung">Für diese Übersicht muss JavaScript im Browser eingeschaltet sein.</p></noscript>
   </main>
 
@@ -160,7 +160,10 @@
       history.replaceState(null, '', location.pathname + '?' + (p.toString() || 'alle'));
       S.lade(el('meldung'), (produkte) => zeige(produkte, true));
     });
-    if (['mag', 'art', 'bis', 'alle'].some((k) => start.has(k))) S.lade(el('meldung'), (produkte) => zeige(produkte, false));
+    if (['mag', 'art', 'bis', 'alle'].some((k) => start.has(k))) {
+      el('ergebnis').className = 'm-laedt';   // hält nur dann Platz frei, wenn gleich ein Ergebnis kommt
+      S.lade(el('meldung'), (produkte) => zeige(produkte, false));
+    }
   </script>
   <script src="../widerruf-button.js?v=1.0" defer></script>
   <script src="../suche.js?v=1.0" defer></script>

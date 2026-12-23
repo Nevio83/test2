@@ -53,10 +53,12 @@ test('Kleine Symbolschrift: vorhanden, klein, dieselbe Liste in marke.css und in
 
 test('Was ein Skript erst füllt, hält seinen Platz frei – sonst springt der Fuß beim Laden', () => {
   assert.match(lies('marke.css'), /\.m-laedt:empty, p\.m-laedt \{ min-height: 100vh; \}/);
-  for (const f of ['infos/neue-produkte.html', 'infos/angebote.html', 'infos/anlaesse.html', 'infos/geschenkefinder.html',
+  for (const f of ['infos/neue-produkte.html', 'infos/angebote.html', 'infos/anlaesse.html',
     'infos/aus-dem-video.html', 'infos/vergleichen.html', 'wishlist.html', '404.html']) {
     assert.match(lies(f), /class="(m-karten )?m-laedt"/, f);
   }
+  // Im Geschenkefinder lädt erst etwas nach den Antworten. Vorher stünde zwischen Formular und Fuß eine leere Bildschirmhöhe
+  assert.doesNotMatch(lies('infos/geschenkefinder.html'), /class="m-laedt"/);
 });
 
 test('Lässt sich die Produktliste nicht laden: ein Satz und „Neu laden“, der frei gehaltene Platz geht weg', () => {
