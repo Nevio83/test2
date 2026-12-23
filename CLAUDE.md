@@ -58,27 +58,18 @@ Sprache im Repo: Deutsch (Code-Kommentare, UI, Logs). Antworten und Commits auf 
   (`dateiGesperrteIds` in `server.js`), zusätzlich zum CJ-Abgleich aus der Datenbank.
 - **Offene Punkte:** Registrierungen für Elektrogeräte und Batterien (ElektroG/stiftung ear, BattDG) und
   Verpackung (LUCID) prüfen, bevor die neuen Elektro-Produkte in größerer Zahl verkauft werden.
-- **Rebrand (Branch `rebrand`, seit 03.12.2026, nicht auf `main`):** Die Startseite gibt es seit 04.12. in drei Designs
-  zum Testen, jedes mit eigenem Aufbau: `/?design=mischung|galerie|pinnwand` (ohne Angabe Mischung). **Mischung** =
-  Schaufenster trifft Feed (am Handy Story-Karte, Story-Kreise und Feed; am Rechner ab 1024 px die Bühne über die ganze
-  Breite, links Überschrift mit zwei Wegen, rechts die Story-Karte, Highlights als Raster 4 × 2; nur hier die zwei Wege,
-  Klasse `.nur-mischung`), **Galerie** = nach Apple (zentriert, helle Kacheln, schwarze Bänder, Karussell bis an den
-  Rand), **Pinnwand** = nach Pinterest (versetztes Raster, große Suche, Kategorie-Collagen, Merken-Knopf). Seit 05.12.
-  haben alle drei unter dem Schaufenster die Leiste mit dem Versprechen, dazu „So liefern wir“ und „Häufige Fragen“, je im
-  eigenen Look (Pinnwand: Zettel mit Reißzwecke); „Gut zu wissen“ ist überall entfallen. Prinzipien aus
-  VoltAgent/awesome-design-md, keine Marke nachgebaut. Ein Markup in `index.html` und `home.js` (bis zu drei Bilder je
-  Kategorie, Text „Schnellansicht“ im Augen-Knopf, Masonry-Messung nur in der Pinnwand), das Aussehen kommt aus
-  `design-<name>.css`, die gemeinsame Mechanik (Ebenen, Fokus, Tippflächen, Farben von Cookie-Banner, Newsletter,
-  Kontakt- und Widerruf-Knopf über `--m-*`) aus `design-basis.css`, die Wahl trifft `design-wahl.js`. Produktfotos nie
-  mit `mix-blend-mode: multiply` einfärben (verfälscht die Produktfarbe), sondern auf weiße Flächen stellen. Am Handy
-  sitzen Kontakt- und Cookie-Knopf in der Leiste unten (darüber verdeckten sie den Kaufknopf und den Widerruf-Link), die
-  Design-Auswahl steht dort im Menü; unter 620 px Höhe entfällt der Rabatt-Hinweis ganz oben, damit der Kaufknopf im
-  Karussell über der Leiste bleibt. Das Karussell dreht 7 s je Produkt und bleibt stehen, sobald jemand selbst
-  blättert. Schriften aus `/schriften/`: Mischung Gabarito + Manrope + Chivo Mono, Galerie
-  Inter, Pinnwand Figtree (SIL OFL, Lizenztext in `schriften/OFL.txt`). Die sechs früheren Designs vom 03./04.12.
-  (`design-schaufenster|feed|kariert|datenblatt|katalog|buehne.css`) sind nirgends mehr eingebunden, liegen aber noch
-  im Ordner. Produkt-, Warenkorb- und Infoseiten tragen noch den alten Look; die Entwürfe der Phase 2 liegen nur lokal
-  in `design-entwuerfe/` (gitignored).
+- **Rebrand „Packzettel“ (Branch `rebrand`, fertig seit 23.12.2026, nicht auf `main`, nicht live):** Alle Kundenseiten,
+  Mails und Beleg tragen einen gemeinsamen hellen Look: Packpapier, Tinte, ein Signalorange nur zum Kaufen, Schriften Chivo
+  und Chivo Mono. **Maßgeblich ist `DESIGN.md`** (Werte, Bausteine, Regeln, Verbote), umgesetzt in `marke.css` (`--m-*`,
+  `m-*`), das jede Kundenseite lädt. Dazu je Seitengruppe eine Datei: `startseite.css`, `produkte/produkt-premium.css`,
+  `infos/info.css`, `gutscheine.css`, `success.css`; Mails und Beleg nehmen `mail-look.js`. Cookie-Banner und
+  Newsletter-Popup laden weiter ihre eigene CSS-Datei, das Aussehen überschreibt `marke.css` (`html .maios-cc-*`,
+  `html .mn-*`), auch deren alte `:hover`-Farben, die am Handy nach dem Antippen hängen blieben. Tastaturfokus: `html` hat
+  oben und unten 80 px `scroll-padding`, damit nichts hinter Kopf oder festen Leisten hält. Funktionen, Adressen, Preise,
+  Kasse und Rechtstexte sind unverändert. Die drei Startseiten-Designs vom 04.12. (`design-*.css`, `?design=`) sind
+  abgelöst. Was jetzt überflüssig ist, steht in `notizen/Rebrand-Altlasten.md`; gelöscht wurde nichts. Bewusst alt
+  geblieben: Admin-Seiten und die Seiten, die `server.js` selbst baut. Prüfwerkzeug und Entwürfe liegen nur lokal
+  (`.claude/rebrand-werkzeug/`, `design-entwuerfe/`).
 
 - **Live:** **https://maiosshop.com** (Custom-Domain auf Render, `www` leitet auf Apex) +
   Fallback `https://maios-shop.onrender.com`. Free-Plan (schläft nach 15 Min → erster Aufruf
@@ -366,9 +357,9 @@ Antworten auf Kommentare: `npm run marketing:antworten -- --produkt 12 --beitrag
 ### Frontend (statisch)
 | Datei | Zweck |
 |---|---|
-| `index.html` + `home.js` | Startseite. Seit dem Rebrand (Branch `rebrand`) neutrales Markup ohne Gestaltung; das Aussehen kommt aus `design-<name>.css` (drei Designs: Mischung, Galerie, Pinnwand; Wahl über `?design=` in `design-wahl.js`), die gemeinsame Mechanik aus `design-basis.css`. |
+| `index.html` + `home.js` | Startseite. Aussehen aus `marke.css` + `startseite.css` (Look „Packzettel“, Branch `rebrand`), Regeln in `DESIGN.md`. |
 | `app.js` (56 KB) | Frontend-Logik der **Produktseiten**: Produkte laden, in den Warenkorb legen, Merkzettel, Bildplatzhalter. Helper `productHref(id)` baut Slug-URLs. **Seit 2026-08-06 nur noch 1.798 statt 4.430 Zeilen** — die Kategorie-, Bestseller-, Such-, Sortier- und Scrollleisten-Maschinerie ist raus. Sie sprach **sieben Raster** an (`technikGrid`, `bestsellerGrid`, `productGrid` …), die in **keiner** Seite mehr vorkommen: die Startseite läuft seit ihrem Umbau auf `home.js` und lädt `app.js` nicht einmal, ein Suchfeld gibt es nur in `404.html` — die `app.js` ebenfalls nicht einbindet. **Nicht anfassen:** `addProductToCart` (die Produktseiten rufen sie über `window.addProductToCart([], id)` auf) und der `loadProducts()`-Aufruf beim Start — daraus zieht sie ihre Produktdaten. |
-| `cart.html` / `cart.js` (101 KB) | Warenkorb-Seite + Logik. Nutzt **Bootstrap**; die Styles stehen seit dem „Editorial Dark"-Umbau in einem `<style>`-Block in `cart.html` (die frühere `cart.css` war dadurch tot und ist entfernt). Helper `cartProductHref(id)` für Slug-URLs. |
+| `cart.html` / `cart.js` (101 KB) | Warenkorb-Seite + Logik. Aussehen seit dem Rebrand aus `marke.css`; das Bootstrap-Skript ist nur noch wegen eines Tests eingebunden (`notizen/Rebrand-Altlasten.md`). Helper `cartProductHref(id)` für Slug-URLs. |
 | `products.json` | **Single Source of Truth** für Produkte: id, name, **slug**, Preis, SKU, Farben, Bilder, Bundles. Produkte aus einem EU-Lager tragen zusätzlich `lager` (z. B. `"DE"`) und `cjPid`. Bei nur einer Variante ist `sku` die Varianten-SKU, bei mehreren `"CJ"+pid` und die Varianten-SKUs stehen in `colors[].sku`. |
 | `color-image-selection.js` | Farbvarianten-Auswahl auf Produktseiten. |
 | `bundle-images-final.js` | Bundle-/Set-Bildlogik. |
@@ -397,7 +388,7 @@ Antworten auf Kommentare: `npm run marketing:antworten -- --produkt 12 --beitrag
 | `wishlist.html/.css`, `success.html/.css`, `tracking.html` | Weitere Seiten. |
 | `geolocation-tracker.js` | Ermittelt das Land des Besuchers (einwilligungspflichtig, `window.MaiosConsent`). **Einziger echter Abnehmer ist `view-tracker.js`**, das `localStorage.userCountry` ausliest. Die frühere Übersichtsseite `location-analytics-dashboard.html` ist **entfernt** — sie war öffentlich erreichbar, von nirgends verlinkt und zeigte nur die Daten des Browsers, der sie gerade öffnete. Mit ihr sind zwei Altlasten weg: die 50er-Standortliste im Browser (`locationStats`, hatte nach dem Wegfall keinen Leser mehr) und ein Versandbetrag in `localStorage`, der nie gelesen wurde und der echten Tabelle widersprach. **Die IP geht nicht mehr an Google Analytics** — sie hebelte das dort gesetzte `anonymize_ip` aus. Test: `test/geo-tracker.test.js`. |
 | `styles.css` (219 KB) | Globale Styles (zusätzlich zu Tailwind/Bootstrap — viel Overlap). |
-| `schriften/` | **Schriften und Icons, selbst ausgeliefert** (seit 20.10.). `schriften.css` definiert Inter, Outfit, Manrope und Marcellus (je `latin` + `latin-ext`, variable Schriften → eine Datei je Zeichensatz), seit 04.12. (Branch `rebrand`) dazu Besley (auch kursiv), Libre Franklin, Chivo, Chivo Mono, Gabarito und Figtree für die Startseiten-Designs; `OFL.txt` trägt Lizenztext und Copyright-Zeilen aller Familien. `bootstrap-icons/` ist Bootstrap Icons 1.11.3 unverändert. Vorher kamen beide von `fonts.googleapis.com` und jsdelivr: zwei fremde, render-blockierende Verbindungen, und Google sah die Adresse jedes Besuchers. Google ist seitdem auch aus der CSP raus. Bootstrap selbst und `chart.js` kommen weiter von jsdelivr. Herkunft und Neubau: `schriften/README.md`. |
+| `schriften/` | **Schriften und Icons, selbst ausgeliefert** (seit 20.10.). `schriften.css` definiert Inter, Outfit, Manrope und Marcellus (je `latin` + `latin-ext`, variable Schriften → eine Datei je Zeichensatz), seit 04.12. (Branch `rebrand`) dazu Besley (auch kursiv), Libre Franklin, Chivo, Chivo Mono, Gabarito und Figtree; benutzt werden seit „Packzettel“ nur **Chivo und Chivo Mono**; `OFL.txt` trägt Lizenztext und Copyright-Zeilen aller Familien. `bootstrap-icons/` ist Bootstrap Icons 1.11.3 unverändert. Vorher kamen beide von `fonts.googleapis.com` und jsdelivr: zwei fremde, render-blockierende Verbindungen, und Google sah die Adresse jedes Besuchers. Google ist seitdem auch aus der CSP raus. Bootstrap selbst und `chart.js` kommen weiter von jsdelivr. Herkunft und Neubau: `schriften/README.md`. |
 | `produkte/<slug>.html` | 60 einzelne Produktseiten mit **sprechenden Slug-Dateinamen** (aus `products.json`). Jede trägt `<body data-product-id="NN">`. Nutzen **Bootstrap** + Kategorie-CSS (`elektronik.css`, `haushalt-kueche.css`, `beleuchtung.css`, `koerperpflege-wellness.css`). |
 | `infos/` | Statische Seiten: AGB, Datenschutz, Impressum, Versand, Retouren, Kontakt, Kategorien, Cookies, **Widerruf**. |
 | `a29715347575/` | Admin-Dashboards (orders, Gutscheine, **produkt-analyse**, **markt-insights** = Marktforschung, **newsletter** = Abonnenten + Werbe-Mail-Versand). Per **HTTP Basic Auth** geschützt (`requireAdminAuth` in `server.js`, ENV `ADMIN_USER`/`ADMIN_PASSWORD`). |

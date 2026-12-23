@@ -1,9 +1,23 @@
 # CLAUDE-DESIGN.md — UI/UX, Design-System, Accessibility & SEO
 
 Alles fürs Design des Maios-Shops. Technik/Architektur stehen in `CLAUDE.md`, Code-Backlog in
-`CLAUDE-CODE.md`. Sprache überall **Deutsch**. Stand: 2026-06-24.
+`CLAUDE-CODE.md`. Sprache überall **Deutsch**. Stand: 2026-12-23.
 
-## Design-Kontext (wo was liegt)
+> **Maßgeblich ist `DESIGN.md`** (Marke „Packzettel“, Branch `rebrand`, noch nicht auf `main`). Der Abschnitt „Stand nach
+> dem Rebrand“ unten gilt; alles ab „TL;DR“ ist die alte Bestandsaufnahme vom 24.06.2026 und nur noch Geschichte.
+
+## Stand nach dem Rebrand (23.12.2026)
+
+- **Ein Design-System** statt zwei: `marke.css` auf allen Kundenseiten, Werte nur als Variable (`--m-*`).
+- **Geprüft** auf allen 61 Produktseiten, der Startseite, den Shopseiten und den 13 Infoseiten in 390 und 1440 px: Kontrast,
+  Überschriften, Beschriftungen, doppelte ids, Überlauf, Konsole und ein ganzer Rundgang mit der Tab-Taste (Ring sichtbar,
+  nichts verdeckt), dazu Tippflächen am Handy. Ausnahme laut Regel: Links mitten im Satz dürfen kleiner als 44 px sein.
+- **Erledigt aus der alten Liste:** Zoom frei, Icons und Teilen-Bild, Strukturdaten, Skip-Links, Fokus, `prefers-reduced-motion`,
+  einheitlicher Kopf und Fuß, leere Zustände, Du-Ansprache auf der Startseite.
+- **Offen:** Cookie-Banner spricht mit „Sie“, der Shop mit „du“ (Text bewusst nicht geändert); Altlasten in
+  [[notizen/Rebrand-Altlasten]]; Admin-Seiten und die von `server.js` gebauten Seiten.
+
+## Design-Kontext vor dem Rebrand (wo was lag)
 
 - **Startseite** `index.html`: nutzt **Tailwind (CDN)**, eigenes Dark-/Neon-Theme (Violett
   `#8b5cf6`, Cyan `#22d3ee`, Pink `#f472b6`, Glow-Shadows, Glas-Effekte), Fonts Inter + Outfit.
@@ -26,13 +40,13 @@ Alles fürs Design des Maios-Shops. Technik/Architektur stehen in `CLAUDE.md`, C
 - **KI-Look aufräumen (seit 16.11.2026):** Skill `unslop` (`.claude/skills/unslop/`, heydamir,
   CC BY 4.0). Findet die typischen KI-Merkmale (Lila-Verläufe, Glow, Verlaufstext, Emoji-Labels,
   pulsierende Elemente, ungleiche Abstände) und richtet die Seite in 9 Durchgängen an der Marke aus.
-  Richtung ist immer „Editorial Dark“; erst Audit zeigen, dann umbauen. Erste Funde (16.11., nur
+  Richtung ist immer „Packzettel“ (`DESIGN.md`); erst Audit zeigen, dann umbauen. Erste Funde (16.11., nur
   gezählt, nicht umgebaut): `styles.css` hat noch die typischen Lila-Glows (`#667eea`/`#764ba2` als
   `rgba(102,126,234)`/`rgba(118,75,162)`), 12 Seiten tragen Emojis wie ✨🔥🚀.
 
 ---
 
-## TL;DR
+## TL;DR (Stand 24.06.2026, überholt)
 
 - 🔴 **Zwei Design-Systeme parallel** (Tailwind-Landing vs. Bootstrap-Produktseiten) → Markenbruch.
 - 🟠 **SEO teilweise:** Meta-Description, Open Graph & Canonical sind jetzt **40/40 ✓** — es fehlt nur noch **Product-JSON-LD (0/40)** für Rich Snippets.

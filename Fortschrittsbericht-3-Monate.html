@@ -619,6 +619,14 @@
           <p><strong>Die erste echte Vorschau</strong> (nach deiner Freigabe am 20.10.) fand für den Gemüseschneider, die Flasche mit Pumpe und die Aroma-Pads je drei Kandidaten und für die Espressomaschine zwei — Trefferwert 0,67 bis 1,00, geladen wurde nichts, Index und Planzustand blieben unberührt. Dann endete die Sitzung mitten im Lauf. <strong>Und damit war das Ergebnis weg:</strong> <code>vorschau.json</code> entstand erst am Ende, die 14 Kandidaten standen nur noch im Protokoll. Jetzt wird nach jedem Kandidaten gespeichert (<code>vollstaendig: false</code>, am Ende <code>true</code>). Dazu sagt die Ablage-Zeile in der Vorschau, dass kein Ordner angelegt wird — vorher stand dort ein Pfad, den es nie gab.<br><br><strong>Die Anleitung</strong> steht jetzt an zwei Stellen: als Abschnitt 2a in <code>CLAUDE.md</code> und als <code>Marketing/videos/ANLEITUNG.txt</code> — drei Schritte mit allen Befehlen: Herunterladen, Schneiden, Veröffentlichen.<br><br><strong>Veröffentlichen per Zuruf:</strong> <code>/veroeffentlichen 12_a</code> — oder einfach „veröffentliche das Video vom Gemüseschneider". Der neue Befehl sucht das Video im Render-Ordner und in <code>geschnitten/</code>, prüft Format (1080×1920, H.264) und Herkunft, baut den Text aus der Begleitdatei der Fassung, lädt über das eingeloggte Chrome hoch und postet nach einem „ja" — mit „direkt posten" ohne Rückfrage. Was draußen ist, steht in <code>gepostet.txt</code>; nichts geht doppelt raus. Bereit liegt im Moment ein fertiges Video: <code>brief_11_stil_a.mp4</code> (19,7 s, 1080×1920).</p>
         </div>
       </div>
+
+      <div class="tl-entry">
+        <div class="tl-date">23. Dez</div>
+        <div class="tl-body">
+          <h3>Der ganze Shop bekommt ein Gesicht: „Packzettel“ <span class="tl-tag tag-neu">Neu</span></h3>
+          <p><strong>Nachtrag.</strong> Zwischen dem 21.&nbsp;Oktober und heute wurde dieser Bericht nicht fortgeschrieben; was in der Zeit entschieden wurde, steht in <code>notizen/Entscheidungen.md</code>, die Kennzahlen oben sind Stand 21.10. <strong>Der Rebrand ist fertig</strong>, liegt aber nur im Branch <code>rebrand</code> und ist nicht live: Startseite, 61 Produktseiten, Warenkorb und Shopseiten, 13 Infoseiten, Icons, Mails und Beleg tragen denselben hellen Look, die Regeln stehen in <code>DESIGN.md</code>. Funktionen, Preise, Kasse und Rechtstexte sind unverändert.<br><br><strong>Die Abschlussprüfung fand noch vier Fehler:</strong> Am Handy hielt der Tastaturfokus auf der Startseite bei über 40 Knöpfen hinter der festen Leiste, die Suchliste blieb beim Weitergehen mit Tab offen, der Datenschutz-Link im Cookie-Banner führte auf jeder Produktseite ins Leere, und der Anmelden-Knopf im Newsletter-Fenster wurde nach dem Antippen grün. Alle vier behoben und nachgemessen. Nicht mehr gebrauchte Dateien sind in <code>notizen/Rebrand-Altlasten.md</code> gelistet, gelöscht wurde nichts.</p>
+        </div>
+      </div>
     </div>
 
     <blockquote class="merke">
@@ -1139,7 +1147,7 @@
   </div>
 
   <footer>
-    Interner Fortschrittsbericht · Zeitraum 7. Juni – 21. Oktober 2026 · Stand 21.10.2026.<br>
+    Interner Fortschrittsbericht · Zeitraum 7. Juni – 21. Oktober 2026 · Stand 21.10.2026, Nachtrag zum Rebrand 23.12.2026.<br>
     Grundlage: <code>git log</code> auf <code>main</code>, <code>npm test</code> (644 Prüfungen — darin die 357 des Bots aus <code>bot/tiktok-video-sync.test.js</code> und <code>kontaktbogen.test.js</code>), <code>py -m pytest Marketing/tests</code> (362, mit Datenbank) sowie die Messungen in <code>CLAUDE.md</code>, <code>Marketing/FORTSCHRITT.md</code> und <code>bot/TIKTOK-VIDEO-SYNC.md</code>.<br>
     Wird nach jedem abgeschlossenen Punkt fortgeschrieben. <strong>Nicht öffentlich:</strong> seit dem 7.&nbsp;September blockt die Datei-Freigabe interne HTML-Dokumente im Wurzelverzeichnis — diese Seite ist unter <code>maiosshop.com</code> nicht abrufbar.<br>
     Vorgänger: <code>Fortschrittsbericht.html</code> (19. Juni – 16. August 2026).

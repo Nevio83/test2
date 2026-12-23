@@ -6,6 +6,14 @@ tags: [maios, entscheidungen]
 Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in der es umgesetzt ist.
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
+## 2026-12-23
+- **Rebrand „Packzettel“ abgeschlossen** (Branch `rebrand`, nicht auf `main`, nicht gepusht). Mails und Beleg kamen am 14.12.
+  dazu, jetzt die Abschlussprüfung. Dabei behoben: Tastaturfokus lag hinter festen Leisten und dem Kontaktknopf
+  (`marke.css`), die Suchliste blieb bei Tab offen (`home.js`), der Datenschutz-Link im Cookie-Banner führte auf
+  Produktseiten ins Leere (`cookie-consent.js`), der Anmelden-Knopf im Newsletter-Popup wurde am Handy nach dem Antippen
+  grün. Das Popup hat jetzt eine sichtbare Beschriftung am Feld und hält den Tastaturfokus. Doku auf [[DESIGN]]
+  umgestellt, Altlasten in [[Rebrand-Altlasten]], gelöscht wurde nichts.
+
 ## 2026-12-13
 - **Rebrand „Packzettel“: alle Kundenseiten umgestellt** (Branch `rebrand`, nicht auf `main`). Startseite, 61 Produktseiten,
   Warenkorb und übrige Shopseiten, 13 Infoseiten, dazu Favicon, App-Icons und ein Teilen-Bild mit echten Shopfotos. Maßgeblich
