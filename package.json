@@ -23,6 +23,7 @@
     "marketing:rueckschau": "node Marketing/run-local.js --rueckschau",
     "marketing:antworten": "node Marketing/run-local.js --antworten",
     "spot": "node Marketing/cgi/spot/spot.mjs",
+    "stilmenue": "node Marketing/cgi/stilmenue/vorschau_bauen.mjs",
     "tiktok": "node bot/tiktok-video-sync.js --interaktiv",
     "tiktok:status": "node bot/tiktok-video-sync.js --status",
     "tiktok:finden": "node bot/tiktok-video-sync.js --fund",

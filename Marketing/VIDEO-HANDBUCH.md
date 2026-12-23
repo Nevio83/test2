@@ -142,6 +142,7 @@ Hashtags: keine Trend-Tags ohne Produktbezug. Kommentar-Frage ohne Belohnung/Bed
 | Pfad | Zweck |
 |---|---|
 | `Marketing/cgi/real/gal.py`, `common.py`, `mix.sh`, `fonts/` | `real`-Galerie (Pillow, Poppins OFL); `mix.sh` in Git Bash |
+| `Marketing/cgi/stilmenue/` | (23.12.) **Stil-Menü:** `index.html` per Doppelklick öffnen, Stile in Bewegung ansehen, auswählen, Auftrag kopieren. Neuer Stil oder neues Format: Eintrag in `stile.js`, dann `npm run stilmenue -- <id>` (rendert den Vorschau-Clip). Nach Änderungen am Sortiment `npm run stilmenue` (schreibt `produkte.js`) |
 | `Marketing/cgi/spot/spot.html` | Motion-Spot-Vorlage (Szenen per JSON, deterministisch) |
 | `Marketing/cgi/spot/render_spot.mjs` | rendert HTML mit installiertem Chrome + ffmpeg, keine Pakete, Node ≥ 22; `--seite <html>` für andere Vorlagen mit derselben Schnittstelle |
 | `Marketing/cgi/spot/vision.html` + `vision_maios.json` | Vision-Edit (Marken-Video, Figurenreihe, Drop, Kategorien). Drop im Ton: Musik der ersten 2 Takte per ffmpeg-Tiefpass dämpfen, ab dem Drop voll + tiefer Schlag (Befehl im vorrat-Abschnitt Mi 18.11. 12 Uhr) |

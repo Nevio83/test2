@@ -1,5 +1,5 @@
-// Passt gut dazu — Amazon-Style FBT Section. Die Auswahl richtet sich nach
-// Kategorie und Produkt-ID, nicht nach echten Bestellungen. Deshalb steht hier
+// Passt gut dazu — Amazon-Style FBT Section. Die Auswahl ist von Hand gepflegt
+// ("passtDazu" in products.json), nicht aus echten Bestellungen. Deshalb steht hier
 // NICHT "Häufig zusammen gekauft": das wäre eine erfundene Angabe.
 console.log('🎁 Bundle Images Final (FBT) geladen');
 
@@ -19,34 +19,31 @@ window.renderBundlesWithImages = async function () {
   // Produkte laden (aus Cache oder products.json)
   let all = [];
   try {
-    const cached = JSON.parse(localStorage.getItem('allProducts') || '[]');
-    if (cached.length) {
-      all = cached;
-    } else {
-      // Punkt 60: das gemeinsame Versprechen aus app.js, sonst wie bisher selbst holen.
+    // Punkt 60: das gemeinsame Versprechen aus app.js (die Seite hat die Liste schon geladen), sonst selbst holen.
+    // Der Zwischenspeicher ist nur der Ersatz: Er kann von einem früheren Besuch stammen, ohne „passtDazu“.
+    try {
       all = window.maiosProdukte
         ? await window.maiosProdukte()
         : await fetch('/products.json').then((r) => r.json());
       localStorage.setItem('allProducts', JSON.stringify(all));
+    } catch (e) {
+      all = JSON.parse(localStorage.getItem('allProducts') || '[]');
     }
   } catch (e) {
     console.warn('⚠️ FBT: products.json konnte nicht geladen werden', e);
     return;
   }
 
-  // 2 verwandte Produkte wählen: zuerst gleiche Kategorie, dann anderen
+  // Kandidaten:
   // ALI-Produkte (werden im Shop gefiltert) und nicht lieferbare Produkte ausschließen
   const others  = all.filter(p => Number(p.id) !== Number(current.id) && !(p.sku && p.sku.startsWith('ALI')) && p.inStock !== false);
-  const sameCat = others.filter(p => p.category === current.category);
-  const pool    = sameCat.length >= 2 ? sameCat : others;
-  if (pool.length < 1) return;
+  // Zwei Vorschläge: erst "passtDazu" in seiner Reihenfolge, fehlt einer, aus derselben Kategorie auffüllen
+  const eintrag = all.find(p => Number(p.id) === Number(current.id)) || {};
+  const gewaehlt = (eintrag.passtDazu || []).map(id => others.find(p => Number(p.id) === Number(id))).filter(Boolean);
+  const reserve = others.filter(p => p.category === current.category && !gewaehlt.includes(p));
+  const picks = [current, ...gewaehlt.concat(reserve).slice(0, 2)];
+  if (picks.length < 2) return;
 
-  // Deterministisch aber variabel (basierend auf Produkt-ID)
-  const seed = Number(current.id);
-  const rel1 = pool[seed % pool.length];
-  const rel2 = pool[(seed + Math.max(1, Math.floor(pool.length / 3))) % pool.length];
-
-  const picks = rel2 && rel2.id !== rel1.id ? [current, rel1, rel2] : [current, rel1];
   // Ist das Produkt dieser Seite selbst gerade nicht lieferbar, bleibt es aus dem Set
   if (all.some(p => Number(p.id) === Number(current.id) && p.inStock === false)) picks.shift();
 

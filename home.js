@@ -283,31 +283,6 @@
     renderRecent();
   }
 
-  // ── Such-Tracking (anonym, consent-gated — wie app.js) ────
-  var searchTrackTimer = null;
-  function queueSearchTracking(term, count) {
-    term = (term || '').trim();
-    if (term.length < 2) return;
-    clearTimeout(searchTrackTimer);
-    searchTrackTimer = setTimeout(function () { trackSearch(term, count); }, 1200);
-  }
-  function trackSearch(term, resultCount) {
-    try {
-      var level = null;
-      if (window.MaiosConsent && typeof window.MaiosConsent.level === 'function') level = window.MaiosConsent.level();
-      if (!level) { try { level = localStorage.getItem('maios_cookie_consent'); } catch (e) { /* ignore */ } }
-      if (level !== 'all' && level !== 'essential') return;
-      var sid = null;
-      try { sid = level === 'all' ? localStorage.getItem('maios_vid') : sessionStorage.getItem('maios_sid'); } catch (e) { /* ignore */ }
-      fetch(apiUrl('/api/track/search'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        keepalive: true,
-        body: JSON.stringify({ term: term.slice(0, 120), results_count: typeof resultCount === 'number' ? resultCount : null, consent_level: level, session_id: sid })
-      }).catch(function () { /* Tracking stört nie */ });
-    } catch (e) { /* ignore */ }
-  }
-
   // ── UI: Badges / Toast ────────────────────────────────────
   function updateCartUI() {
     var n = cartCount();
@@ -646,11 +621,6 @@
   }
 
   // ── Suche ─────────────────────────────────────────────────
-  function searchProducts(q) {
-    q = q.trim().toLowerCase();
-    if (!q) return [];
-    return products.filter(function (p) { return (p.name + ' ' + p.category).toLowerCase().indexOf(q) !== -1; }).slice(0, 6);
-  }
   function searchHitHTML(p) {
     return '<button class="search-hit" type="button" data-id="' + p.id + '">' +
       '<span class="thumb"><img class="m-foto" src="' + thumbUrl(p.image) + '" alt="" loading="lazy"></span>' +
@@ -662,7 +632,8 @@
     if (!input) return;
     input.addEventListener('input', function () {
       var q = input.value;
-      var hits = searchProducts(q);
+      var treffer = window.MaiosSuche.finde(products, q);   // suche.js
+      var hits = treffer.slice(0, 8);
       if (clearBtn) clearBtn.style.display = q.trim() ? 'flex' : 'none';
       if (!q.trim()) { dropEl.style.display = 'none'; dropEl.innerHTML = ''; return; }
       dropEl.style.display = 'block';
@@ -678,7 +649,7 @@
           openQv(Number(h.getAttribute('data-id')));
         });
       });
-      queueSearchTracking(q, hits.length);
+      window.MaiosSuche.merke(q, treffer.length);
     });
     // Mit Tab aus der Suche heraus: Liste zu, sonst liegt sie über dem Nächsten. Zurück im Feld geht sie wieder auf.
     var suche = input.closest('.nav-search');

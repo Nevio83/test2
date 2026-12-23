@@ -1,0 +1,96 @@
+{
+ "_hinweis": "Nur für die Vorschau im Stil-Menü: vision_maios.json mit Fotos aus dem heutigen Sortiment.",
+ "schlag": 0.4876,
+ "wort": "Maios Shop",
+ "hook": [
+  "JEDER HAT EIN ZUHAUSE.",
+  "DRAUSSEN WIRD ES DUNKEL."
+ ],
+ "uhr": {
+  "klein": "HEUTE",
+  "zeiten": [
+   "16:58",
+   "16:59",
+   "17:00"
+  ]
+ },
+ "vision": [
+  "UNSERE VISION",
+  "JEDES ZUHAUSE",
+  "EIN STÜCK BESSER."
+ ],
+ "kategorien": [
+  {
+   "name": "LICHT IM HAUS",
+   "icon": "lampe",
+   "fotos": [
+    {
+     "src": "produkt bilder/Akku-Tischlampe mit Stoffschirm.jpg",
+     "schlaege": 1,
+     "produkt": 82
+    },
+    {
+     "src": "produkt bilder/Akku-Pilzlampe mit Wasserwellen-Licht.jpg",
+     "schlaege": 1,
+     "produkt": 83
+    },
+    {
+     "src": "produkt bilder/Solar-Wandleuchte mit Bewegungsmelder.jpg",
+     "schlaege": 1,
+     "produkt": 79
+    },
+    {
+     "src": "produkt bilder/LED-Flaschenlampe, 2er-Set.jpg",
+     "schlaege": 1,
+     "produkt": 87
+    }
+   ]
+  },
+  {
+   "name": "IN DER KÜCHE",
+   "icon": "tasse",
+   "fotos": [
+    {
+     "src": "produkt bilder/Elektrische Kaffee- und Gewürzmühle.jpg",
+     "schlaege": 2,
+     "produkt": 55
+    },
+    {
+     "src": "produkt bilder/Retro-Wasserkocher 1,7 l mit Thermometer.jpg",
+     "schlaege": 2,
+     "produkt": 92
+    }
+   ]
+  },
+  {
+   "name": "PFLEGE",
+   "icon": "funkeln",
+   "fotos": [
+    {
+     "src": "produkt bilder/Schallzahnbürste mit 2 Modi.jpg",
+     "schlaege": 2,
+     "produkt": 90
+    }
+   ]
+  },
+  {
+   "name": "UNTERWEGS",
+   "icon": "pin",
+   "fotos": [
+    {
+     "src": "produkt bilder/Akku-Reifenpumpe mit Display.jpg",
+     "schlaege": 2,
+     "produkt": 63,
+     "_hinweis": "nicht Bild 05: auf dem Reifen steht ein fremder Markenschriftzug (zweiter Prüfer 16.11.)"
+    }
+   ]
+  }
+ ],
+ "ende": {
+  "satz": "FÜR JEDES ZUHAUSE.",
+  "marke": "MAIOS",
+  "zeile1": "maiosshop.com · Link im Profil",
+  "zeile2": "Versandkostenfrei in Deutschland",
+  "schlaege": 6
+ }
+}
