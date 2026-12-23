@@ -945,7 +945,7 @@ async function handleRedirectCheckout(methodName) {
         checkoutSection.innerHTML = `
             <div class="text-center p-5">
                 <div class="spinner-border text-primary" role="status"></div>
-                <h4 class="mt-3">Sie werden zu ${methodName} weitergeleitet...</h4>
+                <h4 class="mt-3">Du wirst zu ${methodName} weitergeleitet …</h4>
             </div>`;
     }
     
@@ -1217,7 +1217,7 @@ function setupStripeForm() {
             console.error('Zahlungsfehler:', error);
             const errorElement = document.getElementById('card-errors');
             if (errorElement) {
-                errorElement.textContent = error.message || 'Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut.';
+                errorElement.textContent = error.message || 'Ein Fehler ist aufgetreten. Bitte versuch es noch einmal.';
             }
             
             // Button wieder aktivieren

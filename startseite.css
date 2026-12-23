@@ -172,6 +172,9 @@ section[id], #deal, #newsletter { scroll-margin-top: 80px; }
 .skel .l1 { width: 35%; } .skel .l2 { width: 85%; } .skel .l3 { width: 55%; } .skel .l4 { width: 40%; }
 #bestGrid .m-leer, #allGrid .m-leer { grid-column: 1 / -1; }
 .m-leer .m-chips { margin: 0; }
+/* Filtern und Sortieren (home.js, mitBewegung) */
+#allGrid .m-karte { view-transition-class: karte; }
+::view-transition-group(.karte) { animation-duration: 320ms; animation-timing-function: var(--m-kurve); }
 /* Rest des Sortiments: Stand und Knopf nebeneinander, am Handy darunter und in voller Breite */
 .mehr:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 24px; margin-top: 24px; }
 .mehr p { margin: 0; }

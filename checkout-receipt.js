@@ -39,7 +39,7 @@ class CheckoutReceipt {
           <i class="bi bi-check-circle-fill"></i> Bestellung erfolgreich!
         </h3>
         <p style="margin: 10px 0; color: #155724;">
-          Ihre Bestellung wurde erfolgreich aufgenommen und der Kassenbon wurde erstellt.
+          Deine Bestellung ist aufgenommen und der Kassenbon erstellt.
         </p>
         <div class="receipt-details" style="background: white; padding: 15px; border-radius: 5px; margin: 15px 0;">
           <p style="margin: 5px 0;"><strong>Bestellnummer:</strong> <span id="order-id"></span></p>
@@ -58,7 +58,7 @@ class CheckoutReceipt {
           </button>
         </div>
         <p style="margin: 15px 0 0 0; color: #666; font-size: 14px;">
-          <i class="bi bi-envelope"></i> Der Kassenbon wurde auch an Ihre E-Mail-Adresse gesendet.
+          <i class="bi bi-envelope"></i> Der Kassenbon geht auch an deine E-Mail-Adresse.
         </p>
       </div>
     `;

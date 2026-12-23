@@ -608,12 +608,12 @@
       return '<button class="sort-pill" type="button" data-sort="' + o.key + '" aria-pressed="false">' + o.label + '</button>';
     }).join('');
     el('catChips').querySelectorAll('.chip').forEach(function (c) {
-      c.addEventListener('click', function () { waehleRegal(c.getAttribute('data-cat')); });
+      c.addEventListener('click', function () { mitBewegung(function () { waehleRegal(c.getAttribute('data-cat')); }); });
     });
     el('sortPills').querySelectorAll('.sort-pill').forEach(function (b) {
       b.addEventListener('click', function () {
         currentSort = b.getAttribute('data-sort');
-        neueListe();
+        mitBewegung(neueListe);
       });
     });
     markiereFilter();
@@ -630,6 +630,27 @@
       b.classList.toggle('active', an);
       b.setAttribute('aria-pressed', an ? 'true' : 'false');
     });
+  }
+
+  /**
+   * Filtern und Sortieren: Karten, die bleiben, gleiten an ihren neuen Platz, die anderen blenden über. Das macht der
+   * Browser (View Transitions). Kann er es nicht oder ist „Bewegung reduzieren“ an, steht die neue Liste sofort da.
+   */
+  function mitBewegung(aendern) {
+    if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) { aendern(); return; }
+    // Kopf und Leisten bekommen eigene Namen, sonst glitten die Karten darüber hinweg
+    var fest = Array.prototype.filter.call(document.body.children, function (e) { return /fixed|sticky/.test(getComputedStyle(e).position); });
+    function benenne(an) {
+      fest.forEach(function (e, i) { e.style.viewTransitionName = an ? 'fest-' + i : ''; });
+      document.querySelectorAll('#allGrid .m-karte').forEach(function (k) {
+        var r = k.getBoundingClientRect();
+        k.style.viewTransitionName = an && r.bottom > 0 && r.top < innerHeight ? 'karte-' + k.querySelector('.m-merken').getAttribute('data-id') : '';
+      });
+    }
+    benenne(true);
+    var lauf = document.startViewTransition(function () { aendern(); benenne(true); });
+    function fertig() { benenne(false); }
+    lauf.finished.then(fertig, fertig);
   }
 
   function waehleRegal(cat) {
