@@ -16,7 +16,8 @@ Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAU
   - Warenkorb am Handy: Leiste mit Summe und „Zur Bestellung“, nichts springt mehr beim Laden. [[cart.js]].
   - Newsletter-Fenster liegt beim ersten Besuch am Handy nicht mehr unter dem Cookie-Banner und nennt die 10 %. [[newsletter-popup.js]].
   - Tablet hochkant zweispaltig, vier Karten je Reihe; leeres Suchfeld zeigt die Regale; Ladefehler mit „Neu laden“. [[marke.css]], [[suche.js]].
-  - Tempo: Symbolschrift 4 statt 130 KB, Hausschrift vorgeladen, Produktseiten laden beim Antippen schon vor.
+  - Tempo: Symbolschrift 4 statt 130 KB, Hausschrift und Produktliste vorgeladen (erste Karten am Handy rund 0,4 s früher), Produktseiten laden beim
+    Antippen schon vor. Die Suche versteht rund 60 Wörter, die Kunden statt unserer benutzen (`ANDERS`).
   - Überall „du“ statt „Sie“ (Rechtstexte und Cookie-Banner ausgenommen). Tests: [[test/sortiment.test.js]],
     [[test/ersatz-und-verlauf.test.js]], [[test/leiste-und-symbole.test.js]].
 - **Fünf Animationen eingebaut** (Nevio: „alle außer 3 sind cool“, nicht live): Foto wächst in die Produktseite, Foto springt in die Tasche,

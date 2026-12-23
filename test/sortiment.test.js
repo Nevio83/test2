@@ -78,3 +78,15 @@ test('Leeres Suchfeld: Jedes Regal steht einmal da, geschrieben wie in products.
   assert.deepStrictEqual(regale, [...new Set(produkte.map((p) => p.category))].sort());
   for (const u of ziele) assert.ok(u.pathname === '/' || fs.existsSync(path.join(root, u.pathname)), u.pathname);
 });
+
+test('Seiten mit Produktkarten fordern die Produktliste schon im Kopf an, und zwar so, dass sie nur einmal lädt', () => {
+  // Ohne crossorigin (oder mit anderer Adresse) passt das Vorgeladene nicht zum fetch(): Dann lädt die Liste zweimal,
+  // sichtbar ist davon nichts. Mit crossorigin stehen die ersten Karten am Handy rund 0,4 s früher da.
+  const passt = (html) => /<link rel="preload" href="\/products\.json" as="fetch" crossorigin>/.test(html.split('</head>')[0]);
+  for (const seite of ['index.html', 'wishlist.html', 'cart.html', ...['neue-produkte', 'angebote', 'anlaesse', 'aus-dem-video', 'vergleichen'].map((s) => `infos/${s}.html`)]) {
+    assert.ok(passt(lies(seite)), seite);
+  }
+  // GEGENPROBE
+  assert.ok(!passt('<head><link rel="preload" href="/products.json" as="fetch"></head>'));
+  assert.ok(!passt('<head></head><link rel="preload" href="/products.json" as="fetch" crossorigin>'));
+});

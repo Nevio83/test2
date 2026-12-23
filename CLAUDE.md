@@ -72,7 +72,8 @@ Sprache im Repo: Deutsch (Code-Kommentare, UI, Logs). Antworten und Commits auf 
   (`.claude/rebrand-werkzeug/`, `design-entwuerfe/`).
   **Seit 23.12.2026 abends:** Das Sortiment der Startseite kommt in Schritten (12/16 Karten, dann je 24, `renderAllGrid` in
   `home.js`), Suche und Regal stehen in der Adresse (`/?suche=…`, `/?category=…`). **Neue Kundenseite:** im Kopf Schrift-Preload und,
-  wenn sie auf Produkte verlinkt, die `speculationrules`-Zeile übernehmen. **Neues Symbol (`bi-…`):** in
+  wenn sie auf Produkte verlinkt, die `speculationrules`-Zeile übernehmen; zeigt sie
+  Produktkarten, auch das Preload von `/products.json` (mit `crossorigin`, sonst lädt die Liste zweimal). **Neues Symbol (`bi-…`):** in
   `schriften/bootstrap-icons/fonts/shop-symbole.woff2` aufnehmen (`schriften/README.md`), der Test meldet fehlende.
 
 - **Live:** **https://maiosshop.com** (Custom-Domain auf Render, `www` leitet auf Apex) +
@@ -299,7 +300,7 @@ lautlos wirkt** — jeweils mit einem Test für den real aufgetretenen Fehler:
 | `verkauf.test.js` | jede Zahl im Karten-Merkmal steht in den Produktdaten, Vorschläge im Warenkorb nur lieferbar, Farbe und Menge überleben „Für später speichern“ | Absicherung (12/2026): eine verlorene Farbe hieße falsche Ware, ohne Fehlermeldung |
 | `einblenden.test.js` | „Nach oben“ und Einblenden beim Scrollen (`seiten-zusatz.js`): versteckt wird nur per Skript, nur unter dem Bildschirm, nie bei „Bewegung reduzieren“ | Absicherung (12/2026): ein Fehler ließe Produkte still verschwinden |
 | `beleg-zugang.test.js` | welche `/api/receipt`-Adressen ohne Anmeldung gehen: nur `POST /create` | Absicherung (12/2026) |
-| `sortiment.test.js` | Mischung und Schritte im Sortiment, jedes Produkt genau einmal; andere Wörter in der Suche (`ANDERS`) zeigen auf Wörter, die es gibt | Absicherung (12/2026): ein Produkt, das in keinem Schritt vorkommt, wäre unsichtbar, ohne Fehlermeldung |
+| `sortiment.test.js` | Mischung und Schritte im Sortiment, jedes Produkt genau einmal; andere Wörter in der Suche (`ANDERS`) zeigen auf Wörter, die es gibt; Listenseiten laden `products.json` im Kopf vor, und nur einmal | Absicherung (12/2026): ein Produkt, das in keinem Schritt vorkommt, wäre unsichtbar, ohne Fehlermeldung |
 | `ersatz-und-verlauf.test.js` | „Ähnlich und lieferbar“ nur lieferbar und wirklich ähnlich; „Kürzlich angesehen“ wird nur mit Einwilligung gespeichert | Absicherung (12/2026) |
 | `newsletter-fenster.test.js` | das Newsletter-Fenster wartet, wenn der Cookie-Banner auf seinem Knopf läge, und kommt danach sicher; Fenster und Startseite versprechen dasselbe | beim ersten Besuch am Handy lagen zwei Fenster übereinander, „Jetzt anmelden“ war verdeckt |
 | `leiste-und-symbole.test.js` | Regeln der Leiste unten stehen in `marke.css`; jedes benutzte Symbol steckt in der kleinen Symbolschrift | ein Symbol, das fehlt, lädt still wieder 130 KB nach |
