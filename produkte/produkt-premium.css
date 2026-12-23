@@ -73,6 +73,12 @@
 .pp-lieferweg dt { font: 400 12px/1.4 var(--m-mono); color: var(--m-text3); }
 .pp-lieferweg dd { margin: 0; white-space: nowrap; font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; }
 @media (max-width: 359.98px) { .pp-lieferweg > div { padding-inline: 8px; } }
+/* Einzeilig, damit der Kaufknopf bei 800 px Höhe frei über „Fragen? Schreib uns“ steht */
+@media (min-width: 1280px) {
+  .pp-price-hint:has(+ .pp-lieferweg) { margin-bottom: 12px; }
+  .pp-lieferweg { margin-bottom: 16px; }
+  .pp-lieferweg > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; padding: 8px 10px; }
+}
 .pp-mehr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: -12px 0 20px -12px; }
 .pp-mehr > .m-knopf { min-height: 44px; font-size: 15px; }
 .pp-zum-vergleich { padding: 10px 12px; font-size: 15px; }
