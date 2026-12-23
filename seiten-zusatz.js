@@ -1,6 +1,6 @@
 /**
- * seiten-zusatz.js — Brotkrumen (sichtbar + Strukturdaten), Kontakt-Knopf und
- * die Warenkorb-Zahl im Kopf
+ * seiten-zusatz.js — Brotkrumen (sichtbar + Strukturdaten), Kontakt-Knopf,
+ * die Warenkorb-Zahl im Kopf, „Nach oben“ und das Einblenden beim Scrollen
  *
  * Wird von allen Kundenseiten außer dem Warenkorb eingebunden.
  *  1. Brotkrumen „Start › Seitenname" unter der Kopfleiste, dazu ein
@@ -12,8 +12,14 @@
  *     der Regel innerhalb von 24 Stunden (steht so auch auf der Kontaktseite).
  *  3. Die Zahl am Warenkorb im Kopf ([data-korb-zahl]), gerechnet wie auf der
  *     Startseite: Summe der Mengen aus localStorage 'cart'.
+ *  4. „Nach oben“: erscheint, sobald man eine Bildschirmhöhe gescrollt hat.
+ *  5. Einblenden: Produktkarten und Abschnitte, die noch unter dem Bildschirm
+ *     liegen, kommen beim Scrollen einmal sanft herein. Versteckt wird nur per
+ *     Skript und nur, was der Besucher noch nicht sieht — ohne JavaScript oder
+ *     mit „Bewegung reduzieren“ steht alles sofort da.
  *
- * Das Aussehen steht in marke.css (#maios-brotkrumen, #maios-kontakt-knopf).
+ * Das Aussehen steht in marke.css (#maios-brotkrumen, #maios-kontakt-knopf,
+ * #maios-nach-oben, .m-wartet, .m-kommt).
  */
 (function () {
   'use strict';
@@ -128,7 +134,79 @@
     ziel.hidden = n === 0;
   }
 
-  function los() { brotkrumen(); kontaktKnopf(); korbZahl(); }
+  function ruhig() { return matchMedia('(prefers-reduced-motion: reduce)').matches; }
+
+  function nachOben() {
+    var b = document.createElement('button');
+    b.id = 'maios-nach-oben';
+    b.type = 'button';
+    b.setAttribute('aria-label', 'Nach oben');
+    b.title = 'Nach oben';
+    if (document.getElementById('pp-sticky')) b.className = 'm-ueber-leiste';
+    b.addEventListener('click', function () {
+      window.scrollTo({ top: 0, behavior: ruhig() ? 'auto' : 'smooth' });
+      // Der Knopf verschwindet gleich: Tastaturfokus oben weiterführen
+      var oben = document.querySelector('.m-kopf a');
+      if (oben) oben.focus({ preventScroll: true });
+    });
+    document.body.appendChild(b);
+
+    function zeigen() { b.classList.toggle('m-da', window.pageYOffset > window.innerHeight); }
+    window.addEventListener('scroll', zeigen, { passive: true });
+    zeigen();
+
+    // Am Handy steht am Seitenende der Kontaktknopf an derselben Stelle: darüber rücken
+    var fuss = document.querySelector('.m-fuss');
+    if (fuss && 'IntersectionObserver' in window) {
+      new IntersectionObserver(function (e) {
+        b.classList.toggle('m-am-ende', e[e.length - 1].isIntersecting);
+      }).observe(fuss);
+    }
+  }
+
+  function einblenden() {
+    var haupt = document.querySelector('main');
+    if (!haupt || ruhig() || !('IntersectionObserver' in window)) return;
+    var bekannt = new WeakSet();
+
+    // Nach oben offen: Was übersprungen wurde (Sprungmarke, Ende-Taste), gilt als gesehen
+    var waechter = new IntersectionObserver(function (eintraege) {
+      var reihe = 0;
+      eintraege.forEach(function (e) {
+        var el = e.target;
+        if (!e.isIntersecting) {
+          if (e.boundingClientRect.top >= window.innerHeight) el.classList.add('m-wartet');
+          return;
+        }
+        waechter.unobserve(el);
+        if (!el.classList.contains('m-wartet')) return;   // stand schon im Bild
+        el.style.animationDelay = Math.min(reihe++, 3) * 60 + 'ms';
+        el.classList.add('m-kommt');
+        el.classList.remove('m-wartet');
+      });
+    }, { rootMargin: '100000px 0px -6% 0px' });
+
+    haupt.addEventListener('animationend', function (e) {
+      if (e.animationName !== 'm-kommt') return;
+      e.target.classList.remove('m-kommt');
+      e.target.style.animationDelay = '';
+    });
+
+    function suchen() {
+      haupt.querySelectorAll('.m-karte, .m-abschnitt > *').forEach(function (el) {
+        if (bekannt.has(el)) return;
+        // Kartenraster nicht als Ganzes, sondern Karte für Karte; leere Raster füllen sich noch
+        if (!el.classList.contains('m-karte') && (!el.childElementCount || el.querySelector('.m-karte'))) return;
+        bekannt.add(el);
+        waechter.observe(el);
+      });
+    }
+    suchen();
+    // Karten kommen auf vielen Seiten erst nach dem Laden der Produktliste
+    new MutationObserver(suchen).observe(haupt, { childList: true, subtree: true });
+  }
+
+  function los() { brotkrumen(); kontaktKnopf(); korbZahl(); nachOben(); einblenden(); }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', los);
   } else {

@@ -7,6 +7,9 @@ Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in d
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
 ## 2026-12-23
+- **„Nach oben“ und Einblenden beim Scrollen eingebaut** (Nevios Wunsch nach dem TikTok von @saraevuploads, nicht live). Der Knopf kommt
+  nach einer Bildschirmhöhe, Karten und Abschnitte kommen einmal sanft herein. Die Regel „kein Einfliegen“ in [[DESIGN.md]] ist damit
+  ersetzt. Umgesetzt in [[seiten-zusatz.js]] und [[marke.css]]. Test: [[test/einblenden.test.js]].
 - **Die GbR rechnet mit Mehrwertsteuer** (Nevio: „mit mwst“), nicht als Kleinunternehmer. Endpreise bleiben gleich und enthalten 19 %.
   Neu: [[mwst.js]], Stripe-Rechnung mit Steuersatz, Beleg mit Steuerbetrag, alle § 19-Hinweise ersetzt. Rechnungen von vor dem
   23.12. behalten § 19. Offen: Steuernummer oder USt-IdNr. der GbR. Test: [[test/mwst.test.js]].
