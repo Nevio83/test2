@@ -70,3 +70,11 @@ test('Vier Karten nebeneinander gibt es ab der Breite, ab der auch die Bildgrö�
   // Auseinander wäre nur am Tablet zu merken: unscharfe Fotos oder viermal so große Dateien wie nötig
   assert.strictEqual(Number(bilder[1]) + 1, Number(raster[1]));
 });
+
+test('Leeres Suchfeld: Jedes Regal steht einmal da, geschrieben wie in products.json, und jede Seite gibt es', () => {
+  const { STOEBERN } = require('../suche.js');
+  const ziele = [...STOEBERN.matchAll(/href="([^"]+)"/g)].map((t) => new URL(t[1], 'https://maiosshop.com'));
+  const regale = ziele.filter((u) => u.searchParams.has('category')).map((u) => u.searchParams.get('category')).sort();
+  assert.deepStrictEqual(regale, [...new Set(produkte.map((p) => p.category))].sort());
+  for (const u of ziele) assert.ok(u.pathname === '/' || fs.existsSync(path.join(root, u.pathname)), u.pathname);
+});

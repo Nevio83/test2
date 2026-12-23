@@ -199,7 +199,8 @@ geht auf die erste neue. Kein endloses Nachladen: Der Fuß bleibt erreichbar. Re
 Adresse; wer vom Produkt zurückkommt, landet bei derselben Karte.
 
 ### Suche und Ergebnisliste
-Die Liste unter dem Feld zeigt höchstens acht Treffer, darunter „Alle 14 Treffer ansehen“. Enter zeigt die Treffer im
+Leeres Feld angetippt: die vier Regale, „Nach Anlass“ und „Geschenkefinder“ als Knöpfe (`STOEBERN` in `suche.js`), auf Unterseiten am
+Handy ist das zugleich das Menü. Die Liste unter dem Feld zeigt höchstens acht Treffer, darunter „Alle 14 Treffer ansehen“. Enter zeigt die Treffer im
 Sortiment, Überschrift „Treffer für „lampe““, daneben „Suche aufheben“. Keine Treffer: ein Satz, dazu „Alle Produkte“, „Nach
 Anlass“ und „Geschenkefinder“, nie eine leere Fläche. Andere Wörter für dieselbe Sache stehen in `ANDERS` in `suche.js`.
 

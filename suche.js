@@ -143,8 +143,14 @@
     } catch (e) { /* Auswertung stört nie */ }
   }
 
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { finde: finde, ANDERS: ANDERS }; return; }
-  window.MaiosSuche = { finde: finde, merke: merke };
+  // Feld noch leer: Regale und Abkürzungen statt nichts. Am Handy ist das auf Unterseiten zugleich das Menü.
+  var STOEBERN = '<div class="suche-stoebern"><p class="m-meta">Oder stöbern</p><div class="m-chips">' +
+    [['Haushalt & Küche', 'Haushalt und Küche'], ['Körperpflege & Wellness', 'Körperpflege/Wellness'], ['Technik & Gadgets', 'Technik/Gadgets'], ['Beleuchtung', 'Beleuchtung']]
+      .map(function (r) { return '<a class="m-chip" href="/?category=' + encodeURIComponent(r[1]) + '#sortiment">' + r[0].replace('&', '&amp;') + '</a>'; }).join('') +
+    '<a class="m-chip" href="/infos/anlaesse.html">Nach Anlass</a><a class="m-chip" href="/infos/geschenkefinder.html">Geschenkefinder</a></div></div>';
+
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { finde: finde, ANDERS: ANDERS, STOEBERN: STOEBERN }; return; }
+  window.MaiosSuche = { finde: finde, merke: merke, STOEBERN: STOEBERN };
 
   // ── Suchfeld im Kopf der Unterseiten ──────────────────────
   var MAX = 8;
@@ -231,11 +237,19 @@
       });
     }
 
+    // Nur auf Antippen: Wer mit Tab durch den Kopf geht, soll nicht sechs Ziele mehr überspringen müssen
+    function stoebern() {
+      if (feld.value.trim()) return;
+      liste.innerHTML = STOEBERN;
+      liste.hidden = false;
+    }
+
     lupe.addEventListener('click', function () {
       var offen = !box.classList.contains('offen');
       auf(offen);
-      if (offen) feld.focus();
+      if (offen) { feld.focus(); stoebern(); }
     });
+    feld.addEventListener('click', stoebern);
     feld.addEventListener('input', zeige);
     feld.addEventListener('focus', function () { if (feld.value.trim() && liste.innerHTML) liste.hidden = false; });
     feld.addEventListener('keydown', function (e) {
@@ -245,7 +259,7 @@
       var hits = liste.hidden ? [] : liste.querySelectorAll('.search-hit');
       location.href = hits.length === 1 ? hits[0].href : alleAdresse(q);
     });
-    leeren.addEventListener('click', function () { feld.value = ''; zeige(); feld.focus(); });
+    leeren.addEventListener('click', function () { feld.value = ''; zeige(); feld.focus(); stoebern(); });
     box.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
       e.stopPropagation();

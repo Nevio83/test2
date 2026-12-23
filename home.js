@@ -810,6 +810,21 @@
     // Mit Tab aus der Suche heraus: Liste zu, sonst liegt sie über dem Nächsten. Zurück im Feld geht sie wieder auf.
     var suche = input.closest('.nav-search');
     if (!suche) return;
+    // Angetippt und noch leer: Regale und Abkürzungen (suche.js). Im Handy-Menü stehen sie schon darunter.
+    input.addEventListener('click', function () {
+      if (input.value.trim()) return;
+      dropEl.innerHTML = window.MaiosSuche.STOEBERN;
+      dropEl.style.display = 'block';
+    });
+    dropEl.addEventListener('click', function (e) {
+      var regal = e.target.closest('a[href^="/?category="]');
+      if (!regal || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault();   // wir sind schon auf der Startseite
+      dropEl.style.display = 'none';
+      waehleRegal(new URL(regal.href).searchParams.get('category'));
+      el('sortiment').scrollIntoView({ behavior: 'auto', block: 'start' });
+      el('sortTitel').focus({ preventScroll: true });
+    });
     suche.addEventListener('focusout', function (e) {
       if (e.relatedTarget && !suche.contains(e.relatedTarget)) dropEl.style.display = 'none';
     });
