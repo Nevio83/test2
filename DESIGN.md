@@ -146,7 +146,8 @@ Kasse, Kaufspalte), erzählen hat Luft (Startseite).
 
 ### Raster
 - Seitenbreite max. 1280 px, Rand 16 px (Handy) bzw. 24 px.
-- Karten: 2 Spalten am Handy, 4 ab 900 px, Abstand 12 bzw. 16 px.
+- Karten: 2 Spalten am Handy, 4 ab 700 px (auf dem Tablet so groß wie am Handy), Abstand 12 bzw. ab 900 px 16 px.
+- Tablet hochkant (700–899 px): Titelbereich, Produktseite und Schaufenster schon zweispaltig, Kopf und Leisten wie am Handy.
 - Produktseite ab 900 px: Galerie 1,15 fr (klebt), Kaufspalte 1 fr, Abstand 56 px.
 
 ### Leerraum
@@ -169,10 +170,8 @@ Flach. **Keine Schatten** außer dem Fokusring. Tiefe entsteht nur durch Weiß a
 - Rahmen 1 px Haarlinie; das Foto selbst bekommt keinen Radius, keinen Schatten, keine Bewegung beim Überfahren.
 - Kein Text auf Fotos. Viele CJ-Fotos tragen eigene Schrift; dagegen hilft nur ein ruhiges Umfeld.
 - Bildbeschriftung („Nr. 092 · Bild 1 von 5“) steht im weißen Rand unten links in Mono, nie auf dem Motiv.
-- Szenenfotos (Produkt in einer Umgebung) nur in der Galerie und im Titelbereich der Startseite, nicht als Kartenbild,
-  wenn ein weißes Foto existiert.
-- Titelbereich (Nevios Wunsch, 23.12.2026): drei Szenenfotos „Küche“, „Licht“, „Basteln“ als Raster, randlos beschnitten,
-  ohne Schrift im Bild, Beschriftung als Rand-Schild unten links. Dateien `images/start-*.jpg`, aus vorhandenen Produktfotos.
+- Szenenfotos (Produkt in einer Umgebung) nur in der Galerie, nicht als Kartenbild, wenn ein weißes Foto existiert.
+- Titelbereich der Startseite (Nevios Wahl, 23.12.2026): neun Produkte mit Preis, keine Szenenfotos.
 
 ## Components
 
@@ -192,6 +191,18 @@ antippbare Punkte (Fläche 44 px, das Foto wechselt auf der Karte) mit Anzahl od
 Im Sortiment der Startseite folgt unten eine Zeile mit „In den Warenkorb“ (Text, kein Orange) und dem Symbolknopf für
 die Schnellansicht. Nicht lieferbar: „Zurzeit nicht lieferbar“ statt der Lieferzeit, der Knopf wird zu
 „Benachrichtigen lassen“.
+
+### Sortiment in Schritten (Startseite)
+Zuerst 12 Karten am Handy, 16 am Computer, reihum aus allen vier Regalen, die neun Produkte aus dem Titelbereich zuletzt.
+Darunter Stand („12 von 61 Produkten“) und der Rand-Knopf „24 weitere anzeigen“; neue Karten kommen darunter dazu, der Fokus
+geht auf die erste neue. Kein endloses Nachladen: Der Fuß bleibt erreichbar. Regal, Sortierung und Suche stehen in der
+Adresse; wer vom Produkt zurückkommt, landet bei derselben Karte.
+
+### Suche und Ergebnisliste
+Leeres Feld angetippt: die vier Regale, „Nach Anlass“ und „Geschenkefinder“ als Knöpfe (`STOEBERN` in `suche.js`), auf Unterseiten am
+Handy ist das zugleich das Menü. Die Liste unter dem Feld zeigt höchstens acht Treffer, darunter „Alle 14 Treffer ansehen“. Enter zeigt die Treffer im
+Sortiment, Überschrift „Treffer für „lampe““, daneben „Suche aufheben“. Keine Treffer: ein Satz, dazu „Alle Produkte“, „Nach
+Anlass“ und „Geschenkefinder“, nie eine leere Fläche. Andere Wörter für dieselbe Sache stehen in `ANDERS` in `suche.js`.
 
 ### Paketschein (Signatur)
 Weiß, 1,5 px Tinte. Kopfzeile in Mono („Tipp des Tages · Nr. 056“), Foto, Felder als Raster (`dl`, Beschriftung Mono
@@ -223,8 +234,14 @@ Unterkante; auf Produktseiten steht dort keine Lieferzeit, weil jedes Produkt se
 Startseite hat am Handy unten eine feste Leiste: Kontakt, Tipp des Tages, Warenkorb. „Vertrag widerrufen“ steht auf
 jeder Seite im Fuß.
 
-### Klebende Kaufleiste (Produktseite, nur Handy)
-Weiß mit 1,5 px Tinte oben, Preis links, Kaufknopf rechts. Der Kontaktknopf sitzt darüber.
+### Klebende Leiste unten (Produktseite und Warenkorb, nur Handy)
+Weiß mit 1,5 px Tinte oben, Preis links, Kaufknopf rechts. Der Kontaktknopf sitzt darüber. Im Warenkorb steht links die
+Summe, rechts „Zur Bestellung“; die Leiste geht weg, sobald der Bestellbereich im Bild ist. Regeln in `marke.css`.
+
+### Ersatz und „Kürzlich angesehen“
+Ausverkauft: unter dem Hinweis ein lieferbares, ähnliches Produkt als Zeile mit Foto, Name, Preis („Ähnlich und lieferbar“),
+nie eine Sackgasse. „Kürzlich angesehen“ (kleine Karten, seitlich zu schieben) steht auf der Startseite nach den Fakten und
+auf der Produktseite nach „Mehr aus …“, gespeichert nur im Browser und nur nach „Alle akzeptieren“.
 
 ### Punkte auf dem Foto (Produktseite)
 Kreis 32 px mit Zahl, Tippfläche 44 px, Weiß mit 1,5 px Tinte, gewählt in Tinte. Der Text steht daneben, am Handy darunter, nie auf
@@ -255,6 +272,8 @@ Zeile „Alle Preise inkl. MwSt.“.
   - Lampen: „Licht im Raum aus“ legt einen dunklen Schleier über die Seite, das Foto (Feld `nacht`) leuchtet. Der unscharfe
     Schein dahinter ist die einzige Ausnahme vom Verbot „kein Leuchten“. Nur Fotos, auf denen die Lampe sichtbar an ist.
   - „So liefern wir“: Ein Paket fährt beim Scrollen die Schritte ab, am Handy senkrecht, ab 900 px waagerecht.
+- Regal oder Sortierung gewechselt: Karten gleiten in 320 ms an ihren neuen Platz (View Transition, nur sichtbare Karten).
+  Ohne Unterstützung im Browser oder bei „Bewegung reduzieren“ wechselt die Liste sofort.
 - Einblenden beim Scrollen (Nevios Wunsch, 23.12.2026): Produktkarten und Abschnitte kommen einmal herein, 20 px von unten,
   480 ms, höchstens 180 ms versetzt. Nur was beim Laden noch unter dem Bildschirm liegt, nie Rechtstexte, nie zweimal.
 - Galerie: Wischen folgt dem Finger 1 : 1, beim Loslassen weiter in Wischrichtung (vorhandenes Verhalten bleibt).
@@ -272,7 +291,7 @@ Zeile „Alle Preise inkl. MwSt.“.
 | Deaktiviert | natives `disabled`, Fläche `#E8E5DB`, Text `#5F636A`, daneben der Grund in einem Satz |
 | Lädt | Knopf behält Größe, Text transparent, Kreisel 18 px; doppelter Klick gesperrt (`aria-busy`) |
 | Leer | gleicher Rahmen wie gefüllt, ein Satz, ein Knopf („Weiter einkaufen“), keine Fehlerfarbe |
-| Fehler | Feld: Rand + Symbol + Satz; Seite: Meldung im Textfluss mit `role="alert"` |
+| Fehler | Feld: Rand + Symbol + Satz; Seite: Meldung im Textfluss mit `role="alert"`; lädt etwas nicht: Satz + Knopf „Neu laden“ (`ladefehler` in `verkauf.js`), nie eine leere Fläche |
 | Bestätigung | kurzer Hinweis auf Tinte mit `role="status"` („In den Warenkorb gelegt“) |
 
 ## Barrierefreiheit
@@ -288,6 +307,11 @@ mit `label`. Symbole `aria-hidden`, Symbolknöpfe mit `aria-label`.
   `linie` → `--m-rand`, `tinte` → `--m-text`, `text-2`/`text-3` → `--m-text2`/`--m-text3`, `akzent` → `--m-akzent`,
   `akzent-tief` → `--m-akzent-hover`, `fuss` → `--m-fuss`, Kurve und Dauer → `--m-kurve`, `--m-t-schnell`, `--m-t-mittel`.
 - Werte nie als Zahl in Seiten-CSS wiederholen, immer die Variable nehmen.
+- **Nichts springt beim Laden:** Bereiche, die ein Skript füllt, halten vorher Platz (`m-laedt`), Fotos haben `width`/`height`
+  oder `aspect-ratio`. Die Hausschrift wird im Kopf jeder Seite vorgeladen.
+- **Symbole:** `schriften/bootstrap-icons/fonts/shop-symbole.woff2` enthält nur die benutzten Zeichen (4 statt 130 KB). Neues
+  Symbol: Zeichen in die Datei aufnehmen (`schriften/README.md`), sonst lädt der Browser wieder die ganze Schrift.
+  `test/leiste-und-symbole.test.js` meldet fehlende.
 - Kein Framework für neue Teile. Bootstrap bleibt nur dort geladen, wo bestehendes JS es braucht; das Aussehen kommt
   trotzdem aus `marke.css`.
 

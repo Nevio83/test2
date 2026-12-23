@@ -18,6 +18,9 @@
   <meta name="twitter:image" content="https://maiosshop.com/images/vorschau.jpg">
   <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
   <script src="/seitenwechsel.js?v=1.0"></script>
+  <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/produkte/*"},"eagerness":"moderate"}]}</script>
+  <link rel="preload" href="/schriften/chivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/products.json" as="fetch" crossorigin>
   <link rel="stylesheet" href="/schriften/schriften.css">
   <link rel="stylesheet" href="/schriften/bootstrap-icons/bootstrap-icons.min.css">
   <link rel="stylesheet" href="/marke.css">
@@ -25,6 +28,8 @@
   <style>
     .anlass-chips { margin-bottom: 32px; }
     .info-ende { margin-top: 24px; }
+    /* Übersicht am Handy: zwei Produkte je Anlass, sonst ist die Seite 11.000 px lang. Der Rest steht hinter „Alle … Produkte“ */
+    @media (max-width: 699.98px) { .anlass-vorschau .m-karte:nth-child(n + 3) { display: none; } }
   </style>
   <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
   <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32.png">
@@ -56,7 +61,7 @@
     <h1 class="m-seitentitel" id="titel">Einkaufen nach Anlass</h1>
     <p class="info-vorspann" id="vorspann">Wofür suchst du etwas? Manche Produkte stehen bei mehreren Anlässen.</p>
     <nav class="m-chips anlass-chips" id="anlaesse" aria-label="Anlässe"></nav>
-    <div id="ergebnis"></div>
+    <div class="m-laedt" id="ergebnis"></div>
     <div id="meldung" role="status"><p>Produkte werden geladen …</p></div>
     <p class="info-ende"><a class="m-knopf m-knopf-rand" href="/infos/geschenkefinder.html">Geschenk gesucht? Zum Geschenkefinder</a></p>
     <noscript><p class="m-meldung">Für diese Übersicht muss JavaScript im Browser eingeschaltet sein.</p></noscript>
@@ -134,9 +139,9 @@
         return `<section class="m-abschnitt" aria-labelledby="a-${a.id}">
           <div class="m-abschnitt-kopf">
             <h2 class="m-titel" id="a-${a.id}">${a.name}</h2>
-            ${passend.length > 4 ? `<a class="m-link" href="${adresse(a.id)}">Alle ${passend.length} Produkte<span class="m-nur-vorlesen">: ${a.name}</span></a>` : ''}
+            ${passend.length > 2 ? `<a class="m-link" href="${adresse(a.id)}">Alle ${passend.length} Produkte<span class="m-nur-vorlesen">: ${a.name}</span></a>` : ''}
           </div>
-          <div class="m-karten">${passend.slice(0, 4).map((p) => S.karte(p, 'h3')).join('')}</div>
+          <div class="m-karten anlass-vorschau">${passend.slice(0, 4).map((p) => S.karte(p, 'h3')).join('')}</div>
         </section>`;
       }).join('');
     });

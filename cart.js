@@ -485,10 +485,30 @@ function updateCartPage() {
         if (i >= 0) neu.replaceWith(bilder.splice(i, 1)[0]);
     });
     if (fokusId) (document.getElementById(fokusId) || document.querySelector('h1')).focus({ preventScroll: true });
+    zeichneLeiste();
     if (schonGezeichnet) {
         document.getElementById('korbStatus').textContent = cartItems.length ? `${anzahl} Artikel im Warenkorb` : 'Der Warenkorb ist leer';
     }
     schonGezeichnet = true;
+}
+
+// Am Handy steht die Bestellung unter allen Artikeln. Bis sie im Bild ist, zeigt eine Leiste unten Summe und Weg dorthin.
+let bestellungImBlick = null;
+function zeichneLeiste() {
+    const leiste = document.getElementById('pp-sticky');
+    const bestellung = document.getElementById('bestellung');
+    if (bestellungImBlick) bestellungImBlick.disconnect();
+    if (!leiste || !('IntersectionObserver' in window)) return;
+    if (!bestellung) { leiste.classList.remove('pp-sticky-show'); return; }
+    leiste.querySelector('.checkout-total').textContent = bestellung.querySelector('.checkout-total').textContent;
+    leiste.querySelector('button').onclick = () => {
+        bestellung.scrollIntoView({ block: 'start' });
+        bestellung.focus({ preventScroll: true });   // Tastatur und Vorleseprogramm gehen dort weiter
+    };
+    bestellungImBlick = new IntersectionObserver(sicht => {
+        leiste.classList.toggle('pp-sticky-show', !sicht[sicht.length - 1].isIntersecting);
+    }, { rootMargin: '0px 0px -80px 0px' });   // 80 px: so hoch ist die Leiste selbst
+    bestellungImBlick.observe(bestellung);
 }
 
 // Sofort aus dem Zwischenspeicher zeichnen, dann noch einmal, falls Preise, Bestand oder Sortiment neuer sind
@@ -498,7 +518,7 @@ async function ladeWarenkorb() {
     await loadProducts();
     if (localStorage.getItem('allProducts') !== vorher) updateCartPage();
     if (!schonGezeichnet) {
-        document.getElementById('cartContent').innerHTML = `<p class="m-meldung m-meldung-fehler" role="alert">${WARNZEICHEN}Der Warenkorb konnte gerade nicht geladen werden. Bitte lade die Seite neu.</p>`;
+        window.MaiosVerkauf.ladefehler(document.getElementById('cartContent'), 'Der Warenkorb lässt sich gerade nicht laden.');
     }
 }
 
@@ -585,7 +605,7 @@ function vollerWarenkorb(cartItems, allProducts, frei, anzahl) {
                 </ul>
             </section>
 
-            <section class="korb-kasten checkout-section" aria-labelledby="bestellungTitel">
+            <section class="korb-kasten checkout-section" id="bestellung" tabindex="-1" aria-labelledby="bestellungTitel">
                 <div class="korb-kopf"><h2 id="bestellungTitel">Bestellung</h2></div>
 
                 <div class="kasse-teil" id="gutscheinPlatz"></div>
@@ -925,7 +945,7 @@ async function handleRedirectCheckout(methodName) {
         checkoutSection.innerHTML = `
             <div class="text-center p-5">
                 <div class="spinner-border text-primary" role="status"></div>
-                <h4 class="mt-3">Sie werden zu ${methodName} weitergeleitet...</h4>
+                <h4 class="mt-3">Du wirst zu ${methodName} weitergeleitet …</h4>
             </div>`;
     }
     
@@ -1197,7 +1217,7 @@ function setupStripeForm() {
             console.error('Zahlungsfehler:', error);
             const errorElement = document.getElementById('card-errors');
             if (errorElement) {
-                errorElement.textContent = error.message || 'Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut.';
+                errorElement.textContent = error.message || 'Ein Fehler ist aufgetreten. Bitte versuch es noch einmal.';
             }
             
             // Button wieder aktivieren

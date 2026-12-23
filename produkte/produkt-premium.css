@@ -78,11 +78,16 @@
 .pp-zum-vergleich { padding: 10px 12px; font-size: 15px; }
 .pp-teilen { flex-basis: 100%; padding: 4px 0 4px 12px; }
 
+/* Tablet hochkant: Foto und Kaufbereich nebeneinander, sonst liegt der Preis unter dem ersten Bildschirm */
+@media (min-width: 700px) {
+  .pp-hero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .gallery-thumbnails { margin-right: -5px; padding-right: 5px; }
+}
 @media (min-width: 900px) {
   .pp-hero-grid { --pp-luft: 24px; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; gap: 56px; padding: 8px 0 56px; }
   .pp-h1 { font-size: clamp(28px, 3.2vw, 38px); }
 }
-@media (min-width: 900px) and (min-height: 860px) { .pp-gallery { position: sticky; top: 81px; } }
+@media (min-width: 700px) and (max-width: 899.98px) and (min-height: 760px), (min-width: 900px) and (min-height: 860px) { .pp-gallery { position: sticky; top: 81px; } }
 
 /* ── Auf einen Blick, Beschreibung, Technische Details ──── */
 .pp-blick { display: grid; margin-top: 12px; }
@@ -113,26 +118,19 @@
 .pp-daten dt { color: var(--m-text3); font: 400 13px/1.5 var(--m-mono); overflow-wrap: anywhere; }
 .pp-daten dd { margin: 0; overflow-wrap: anywhere; }
 .pp-similar-img { height: 100%; }
-@media (min-width: 900px) {
+@media (min-width: 700px) {
   .pp-blick { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 24px; }
-  .pp-blick li { padding: 0 24px; }
+  .pp-blick li { padding: 0 16px; }
   .pp-blick li:first-child { padding-left: 0; }
   .pp-blick li + li { border-top: 0; border-left: 1px solid var(--m-rand); }
-  .pp-genauer-innen { grid-template-columns: 560px minmax(0, 480px); align-items: center; gap: 32px; }
-  .pp-details { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 56px; }
+  .pp-genauer-innen { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: center; gap: 24px; }
+  .pp-details { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 32px; }
 }
-
-/* ── Kaufleiste am Handy: sichtbar, sobald der Kaufknopf der Seite es nicht ist ─ */
-.pp-sticky { position: fixed; inset: auto 0 0; z-index: var(--m-z-leiste); display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); border-top: 1.5px solid var(--m-text); background: var(--m-flaeche); visibility: hidden; transform: translateY(100%); transition: transform var(--m-t-mittel) var(--m-kurve), visibility 0s var(--m-t-mittel); }
-.pp-sticky.pp-sticky-show { visibility: visible; transform: none; transition-delay: 0s; }
-.pp-sticky .pp-price-current { font-size: 18px; }
-.pp-sticky-btn { flex: 1; max-width: 240px; }
-@media (max-width: 899.98px) {
-  /* Platz unter dem Fuß: Leiste, darüber Kontakt- und Cookie-Knopf */
-  .m-fuss { padding-bottom: calc(154px + env(safe-area-inset-bottom)); }
-  .pp-sticky ~ .maios-cc-reopen { bottom: calc(82px + env(safe-area-inset-bottom)); }
+@media (min-width: 900px) {
+  .pp-blick li { padding: 0 24px; }
+  .pp-genauer-innen { grid-template-columns: 560px minmax(0, 480px); gap: 32px; }
+  .pp-details { gap: 56px; }
 }
-@media (min-width: 900px) { .pp-sticky { display: none; } }
 
 /* ── „Licht aus“ bei Lampen: ein Schleier über der Seite, nur dieser Abschnitt bleibt sichtbar ─ */
 .pp-schleier { position: fixed; inset: 0; z-index: calc(var(--m-z-leiste) + 1); background: #0F1012; opacity: 0; visibility: hidden; transition: opacity 480ms var(--m-kurve), visibility 480ms; }
@@ -146,4 +144,5 @@
 .pp-dunkel .pp-nacht { z-index: calc(var(--m-z-leiste) + 2); border-color: transparent; color: var(--m-fuss-text); }
 .pp-dunkel .pp-nacht-foto .pp-nacht-schein { opacity: .7; }
 .pp-dunkel .pp-nacht :focus-visible { outline-color: var(--m-fuss-text); }
+@media (min-width: 700px) { .pp-nacht { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 @media (min-width: 900px) { .pp-nacht { grid-template-columns: 420px minmax(0, 1fr); gap: 48px; } }

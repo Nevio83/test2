@@ -18,6 +18,8 @@
   <meta name="twitter:image" content="https://maiosshop.com/images/vorschau.jpg">
   <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
   <script src="/seitenwechsel.js?v=1.0"></script>
+  <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/produkte/*"},"eagerness":"moderate"}]}</script>
+  <link rel="preload" href="/schriften/chivo-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/schriften/schriften.css">
   <link rel="stylesheet" href="/schriften/bootstrap-icons/bootstrap-icons.min.css">
   <link rel="stylesheet" href="/marke.css">
@@ -158,7 +160,10 @@
       history.replaceState(null, '', location.pathname + '?' + (p.toString() || 'alle'));
       S.lade(el('meldung'), (produkte) => zeige(produkte, true));
     });
-    if (['mag', 'art', 'bis', 'alle'].some((k) => start.has(k))) S.lade(el('meldung'), (produkte) => zeige(produkte, false));
+    if (['mag', 'art', 'bis', 'alle'].some((k) => start.has(k))) {
+      el('ergebnis').className = 'm-laedt';   // hält nur dann Platz frei, wenn gleich ein Ergebnis kommt
+      S.lade(el('meldung'), (produkte) => zeige(produkte, false));
+    }
   </script>
   <script src="../widerruf-button.js?v=1.0" defer></script>
   <script src="../suche.js?v=1.0" defer></script>

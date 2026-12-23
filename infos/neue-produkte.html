@@ -16,6 +16,11 @@
   <meta name="twitter:title" content="Neue Produkte – Maios">
   <meta name="twitter:description" content="Neu im Maios Shop: die zuletzt ins Sortiment gekommenen Produkte, das Neueste zuerst.">
   <meta name="twitter:image" content="https://maiosshop.com/images/vorschau.jpg">
+  <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
+  <script src="/seitenwechsel.js?v=1.0"></script>
+  <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/produkte/*"},"eagerness":"moderate"}]}</script>
+  <link rel="preload" href="/schriften/chivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/products.json" as="fetch" crossorigin>
   <link rel="stylesheet" href="/schriften/schriften.css">
   <link rel="stylesheet" href="/schriften/bootstrap-icons/bootstrap-icons.min.css">
   <link rel="stylesheet" href="/marke.css">
@@ -66,7 +71,7 @@
         </select>
       </div>
     </div>
-    <div class="m-karten" id="newGrid"></div>
+    <div class="m-karten m-laedt" id="newGrid"></div>
     <div id="newMeldung" role="status"><p>Produkte werden geladen …</p></div>
     <noscript><p class="m-meldung">Für diese Übersicht muss JavaScript im Browser eingeschaltet sein.</p></noscript>
     <p class="info-ende"><a class="m-knopf m-knopf-rand" href="/index.html#sortiment">Alle Produkte ansehen</a></p>
@@ -118,24 +123,9 @@
     <p class="m-fuss-zeile"><span>© 2026 Maios</span><span>Alle Preise inkl. MwSt.</span><span>Visa · Mastercard · Klarna</span></p>
   </footer>
 
+  <script src="../verkauf.js?v=1.0"></script>
+  <script src="../stoebern.js?v=1.0"></script>
   <script>
-    const euro = (zahl) => zahl.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
-
-    function karte(p, preis, unten) {
-      return `
-        <article class="m-karte">
-          <a class="m-karte-link" href="/produkte/${p.slug}.html">
-            <span class="m-karte-foto"><img src="${encodeURI('/' + p.image)}?w=480" alt="" loading="lazy" onerror="this.hidden = true"></span>
-            <span class="m-karte-nr">Nr. ${String(p.id).padStart(3, '0')}</span>
-            <h2 class="m-karte-name">${p.name}</h2>
-            <span class="m-karte-fuss">
-              <span class="m-preis">${euro(preis)}</span>
-              <span class="m-karte-lz">${p.inStock === false ? 'Zurzeit nicht lieferbar' : p.shippingTime.replace('-', '–')}</span>
-            </span>
-          </a>${unten || ''}
-        </article>`;
-    }
-
     const kategorie = document.getElementById('newCategory');
     let produkte = [];
 
@@ -145,16 +135,10 @@
         .filter((p) => kategorie.value === 'Alle' || p.category === kategorie.value)
         .sort((a, b) => b.id - a.id)
         .slice(0, 12)
-        .map((p) => karte(p, p.price)).join('');
+        .map((p) => MaiosStoebern.karte(p)).join('');
     }
 
-    fetch('/products.json').then((r) => r.json()).then((liste) => {
-      produkte = liste;
-      document.getElementById('newMeldung').textContent = '';
-      zeichne();
-    }).catch(() => {
-      document.getElementById('newMeldung').innerHTML = '<p class="m-meldung m-meldung-fehler"><i class="bi bi-exclamation-circle" aria-hidden="true"></i><span>Die Produkte lassen sich gerade nicht laden. Bitte lade die Seite neu.</span></p>';
-    });
+    MaiosStoebern.lade(document.getElementById('newMeldung'), (liste) => { produkte = liste; zeichne(); });
     kategorie.addEventListener('change', zeichne);
   </script>
   <script src="../widerruf-button.js?v=1.0" defer></script>

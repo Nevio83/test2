@@ -79,8 +79,9 @@
         '<div class="mn-content">' +
           '<div class="mn-head">' +
             '<span class="mn-badge">Maios Newsletter</span>' +
-            '<h2 class="mn-title">Nichts mehr verpassen</h2>' +
-            '<p class="mn-sub">Melde dich für unseren Newsletter an und erhalte Neuigkeiten, neue Produkte und Aktionen direkt in dein Postfach.</p>' +
+            // Gleiches Versprechen wie im Abschnitt „Newsletter“ der Startseite
+            '<h2 class="mn-title">10 % Rabatt mit dem Newsletter</h2>' +
+            '<p class="mn-sub">Trag dich ein und bestätige den Link in der E-Mail, die wir dir schicken. Danach bekommst du deinen Code, dazu Neuheiten aus dem Sortiment.</p>' +
           '</div>' +
           '<div class="mn-body">' +
             '<div class="mn-field">' +
@@ -219,14 +220,22 @@
   }
 
   // ── Start ───────────────────────────────────────────────────────
-  // Einfaches, verlaessliches Timeout: nach SHOW_DELAY_MS zeigen. Die kurze
-  // Verzoegerung reicht, damit der Cookie-Banner (unten) zuerst da ist; beide
-  // koennen aber problemlos koexistieren.
+  // Am Handy liegt der Cookie-Banner auf dem Knopf „Jetzt anmelden“, dann waren zwei Fenster offen und keins bedienbar.
+  function bannerImWeg() {
+    var banner = document.querySelector('.maios-cc-banner.maios-cc-show');
+    if (!banner) return false;
+    return banner.getBoundingClientRect().top < build().querySelector('.mn-modal').getBoundingClientRect().bottom;
+  }
+
+  // Einfaches, verlaessliches Timeout: nach SHOW_DELAY_MS zeigen. Liegt dann der Cookie-Banner im Weg,
+  // kommt das Fenster kurz nach der Entscheidung; haben beide Platz, stehen sie wie bisher nebeneinander.
   function scheduleShow() {
     if (!shouldShow()) return;
     injectCss();
+    function zeigen() { if (shouldShow()) show(); }
     setTimeout(function () {
-      if (shouldShow()) show();
+      if (bannerImWeg()) window.addEventListener('maios:consent', function () { setTimeout(zeigen, 1500); }, { once: true });
+      else zeigen();
     }, SHOW_DELAY_MS);
   }
 

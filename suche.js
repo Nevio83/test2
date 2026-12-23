@@ -19,7 +19,8 @@
       .replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .replace(/([aou])e/g, '$1');
   }
-  function woerter(s) { return norm(s).split(/[^a-z0-9]+/).filter(Boolean); }
+  // „Fön“ schreibt fast jeder ohne h, gemeint ist der Haartrockner und nicht das „Mikrofon“
+  function woerter(s) { return norm(s).split(/[^a-z0-9]+/).filter(Boolean).map(function (w) { return w === 'fon' ? 'fohn' : w; }); }
 
   // Endungen für Mehrzahl und Beugung: „Lampen“ → „lamp“, „Rasierers“ → „rasierer“
   function stamm(w) {
@@ -39,6 +40,21 @@
   function beginnt(liste, w) { return liste.some(function (x) { return x.indexOf(w) === 0; }); }
   function enthaelt(liste, w) { return liste.some(function (x) { return x.indexOf(w) !== -1; }); }
 
+  // Was Kunden sagen und wie es bei uns heißt. Zählt nur, wenn das Wort selbst nichts findet. Rechts steht immer ein Wort
+  // aus products.json; welche Suchen leer ausgehen, zeigt markt-insights.html unter „Suchen ohne Treffer“.
+  var ANDERS = {
+    elektronik: 'technik', elektrogerate: 'technik', smartphone: 'handy', telefon: 'handy',
+    computer: 'laptop', notebook: 'laptop', arbeitszimmer: 'schreibtisch', dekoration: 'deko', schlafzimmer: 'nachttisch',
+    kosmetik: 'beauty', schonheit: 'beauty', outdoor: 'camping', zelten: 'camping', wandern: 'camping',
+    klimaanlage: 'luftkuhler', staubsauger: 'polsterreiniger', ordnung: 'aufbewahrung', haustier: 'katzen', kater: 'katzen',
+    klima: 'luftkuhler', klimagerat: 'luftkuhler', handstaubsauger: 'polsterreiniger', autowasche: 'hochdruckreiniger', zelt: 'camping',
+    kaffeemaschine: 'kaffeepresse', espresso: 'kaffeepresse', ruhrgerat: 'mixer', hobel: 'gemuseschneider', zerkleinerer: 'gemuseschneider',
+    brotdose: 'lunchbox', einschweissen: 'folienschweissgerat', zahnseide: 'munddusche', epilierer: 'haarentfernung', enthaarung: 'haarentfernung',
+    haarschneidemaschine: 'haarschneider', entspannung: 'massage', abnehmen: 'korperfettwaage', tv: 'fernseher', kino: 'beamer', heimkino: 'beamer',
+    boxen: 'lautsprecher', speaker: 'lautsprecher', funkmikrofon: 'mikrofon', handyhalterung: 'handyhalter', smartwatch: 'watch', uhren: 'uhr',
+    leselampe: 'tischlampe', klemmbausteine: 'bausteine'
+  };
+
   // Punkte für ein Suchwort, 0 = kommt nicht vor
   function punkte(f, w) {
     if (beginnt(f.name, w)) return 10;
@@ -49,7 +65,13 @@
     if (f.text.indexOf(w) !== -1) return 2;
     var s = stamm(w);
     if (s !== w && enthaelt(f.kern, s)) return 1;
-    return 0;
+    // Im Fließtext zählt auch die Mehrzahl: „Katze“ findet „für Katzen“, „Bohrer“ aber nicht „ohne Bohren“
+    return f.text.some(function (x) {
+      return x.length >= 4 && Math.abs(x.length - w.length) <= 2 && (x.indexOf(w) === 0 || w.indexOf(x) === 0);
+    }) ? 1 : 0;
+  }
+  function punkteAnders(f, w) {
+    return punkte(f, w) || (Object.prototype.hasOwnProperty.call(ANDERS, w) ? punkte(f, ANDERS[w]) : 0);
   }
 
   // Tippfehler: Zahl der Änderungen zwischen zwei Wörtern, vertauschte Nachbarn zählen einmal
@@ -99,6 +121,7 @@
       }).map(function (t) { return t.p; });
     }
     var treffer = lauf(punkte);
+    if (!treffer.length) treffer = lauf(punkteAnders);
     return treffer.length ? treffer : lauf(punkteUngenau);
   }
 
@@ -126,8 +149,14 @@
     } catch (e) { /* Auswertung stört nie */ }
   }
 
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { finde: finde }; return; }
-  window.MaiosSuche = { finde: finde, merke: merke };
+  // Feld noch leer: Regale und Abkürzungen statt nichts. Am Handy ist das auf Unterseiten zugleich das Menü.
+  var STOEBERN = '<div class="suche-stoebern"><p class="m-meta">Oder stöbern</p><div class="m-chips">' +
+    [['Haushalt & Küche', 'Haushalt und Küche'], ['Körperpflege & Wellness', 'Körperpflege/Wellness'], ['Technik & Gadgets', 'Technik/Gadgets'], ['Beleuchtung', 'Beleuchtung']]
+      .map(function (r) { return '<a class="m-chip" href="/?category=' + encodeURIComponent(r[1]) + '#sortiment">' + r[0].replace('&', '&amp;') + '</a>'; }).join('') +
+    '<a class="m-chip" href="/infos/anlaesse.html">Nach Anlass</a><a class="m-chip" href="/infos/geschenkefinder.html">Geschenkefinder</a></div></div>';
+
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { finde: finde, ANDERS: ANDERS, STOEBERN: STOEBERN }; return; }
+  window.MaiosSuche = { finde: finde, merke: merke, STOEBERN: STOEBERN };
 
   // ── Suchfeld im Kopf der Unterseiten ──────────────────────
   var MAX = 8;
@@ -192,6 +221,8 @@
       lupe.setAttribute('aria-expanded', String(offen));
       if (!offen) liste.hidden = true;
     }
+    // Alle Treffer stehen auf der Startseite im Sortiment (home.js liest ?suche=…)
+    function alleAdresse(q) { return '/?suche=' + encodeURIComponent(q) + '#sortiment'; }
     function zeige() {
       var q = feld.value.trim();
       leeren.hidden = !q;
@@ -200,7 +231,8 @@
         if (feld.value.trim() !== q) return;   // inzwischen weitergetippt
         var treffer = finde(alle.filter(function (p) { return String(p.sku || '').indexOf('ALI') !== 0; }), q);
         liste.innerHTML = treffer.length
-          ? treffer.slice(0, MAX).map(trefferHTML).join('')
+          ? treffer.slice(0, MAX).map(trefferHTML).join('') + (treffer.length > MAX
+            ? '<a class="search-alle" href="' + esc(alleAdresse(q)) + '">Alle ' + treffer.length + ' Treffer ansehen</a>' : '')
           : '<div class="search-empty">Keine Treffer. Versuch einen anderen Begriff oder <a href="/index.html#sortiment">sieh dir das Sortiment an</a>.</div>';
         status.textContent = treffer.length === 1 ? '1 Treffer' : treffer.length ? treffer.length + ' Treffer' : 'Keine Treffer';
         liste.hidden = false;
@@ -211,19 +243,29 @@
       });
     }
 
+    // Nur auf Antippen: Wer mit Tab durch den Kopf geht, soll nicht sechs Ziele mehr überspringen müssen
+    function stoebern() {
+      if (feld.value.trim()) return;
+      liste.innerHTML = STOEBERN;
+      liste.hidden = false;
+    }
+
     lupe.addEventListener('click', function () {
       var offen = !box.classList.contains('offen');
       auf(offen);
-      if (offen) feld.focus();
+      if (offen) { feld.focus(); stoebern(); }
     });
+    feld.addEventListener('click', stoebern);
     feld.addEventListener('input', zeige);
     feld.addEventListener('focus', function () { if (feld.value.trim() && liste.innerHTML) liste.hidden = false; });
     feld.addEventListener('keydown', function (e) {
-      if (e.key !== 'Enter' || e.isComposing) return;
-      var erster = !liste.hidden && liste.querySelector('.search-hit');
-      if (erster) location.href = erster.href;
+      var q = feld.value.trim();
+      if (e.key !== 'Enter' || e.isComposing || !q) return;
+      // Ein einziger Treffer: gleich zum Produkt. Sonst entscheidet der Kunde in der Ergebnisliste.
+      var hits = liste.hidden ? [] : liste.querySelectorAll('.search-hit');
+      location.href = hits.length === 1 ? hits[0].href : alleAdresse(q);
     });
-    leeren.addEventListener('click', function () { feld.value = ''; zeige(); feld.focus(); });
+    leeren.addEventListener('click', function () { feld.value = ''; zeige(); feld.focus(); stoebern(); });
     box.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
       e.stopPropagation();

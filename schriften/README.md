@@ -40,6 +40,13 @@ Umstellung.
   daneben `fonts/` mit `.woff2` und `.woff` (die relativen Verweise im CSS
   zeigen dorthin).
 
+- `bootstrap-icons/fonts/shop-symbole.woff2` (seit 23.12.2026): nur die 48 Symbole, die auf Kundenseiten vorkommen,
+  4 KB statt 130 KB. Eingebunden in `marke.css` mit `unicode-range`; für jedes andere Symbol holt der Browser von
+  selbst die ganze Datei. Neu bauen, wenn ein Symbol dazukommt (einmalig, nichts davon gehört ins Projekt):
+  `pip install fonttools brotli`, dann im Ordner `bootstrap-icons/fonts/`
+  `pyftsubset bootstrap-icons.woff2 --unicodes=<Liste aus marke.css + neues Symbol> --flavor=woff2 --no-hinting --desubroutinize --output-file=shop-symbole.woff2`
+  und die Liste in `marke.css` ergänzen.
+
 ## Lizenzen
 
 - Alle zehn Familien: **SIL Open Font License 1.1**. In den Metadaten jeder

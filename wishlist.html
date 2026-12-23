@@ -8,6 +8,9 @@
   <meta name="robots" content="noindex, follow">
   <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
   <script src="/seitenwechsel.js?v=1.0"></script>
+  <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/produkte/*"},"eagerness":"moderate"}]}</script>
+  <link rel="preload" href="/schriften/chivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/products.json" as="fetch" crossorigin>
   <link rel="stylesheet" href="/schriften/schriften.css">
   <link rel="stylesheet" href="/schriften/bootstrap-icons/bootstrap-icons.min.css">
   <link rel="stylesheet" href="/marke.css">
@@ -42,7 +45,7 @@
 
   <main class="m-seite" id="inhalt">
     <h1 class="m-seitentitel" tabindex="-1">Wunschliste</h1>
-    <div id="merkliste"><p>Wunschliste wird geladen …</p></div>
+    <div id="merkliste"><p class="m-laedt">Wunschliste wird geladen …</p></div>
     <noscript><p class="m-meldung">Für die Wunschliste muss JavaScript im Browser eingeschaltet sein.</p></noscript>
     <div class="m-toast" id="merkHinweis" role="status"></div>
   </main>
@@ -186,7 +189,7 @@
       .then((antwort) => antwort.json())
       .then((liste) => { produkte = liste; zeichne(); })
       .catch(() => {
-        merkliste.innerHTML = '<p class="m-meldung m-meldung-fehler" role="alert"><i class="bi bi-exclamation-circle" aria-hidden="true"></i>Die Wunschliste konnte gerade nicht geladen werden. Bitte lade die Seite neu.</p>';
+        MaiosVerkauf.ladefehler(merkliste, 'Die Wunschliste lässt sich gerade nicht laden.');
       });
   </script>
   <script src="widerruf-button.js?v=1.0" defer></script>

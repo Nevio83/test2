@@ -56,8 +56,10 @@
         ],
         "areaServed": [
           "DE",
-          "AT",
-          "CH"
+          "FR",
+          "IT",
+          "ES",
+          "IE"
         ]
       }
     }
@@ -67,6 +69,9 @@
     <!-- Schriften, Symbole, Marke (DESIGN.md) -->
     <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
     <script src="/seitenwechsel.js?v=1.0"></script>
+    <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/produkte/*"},"eagerness":"moderate"}]}</script>
+    <link rel="preload" href="/schriften/chivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/products.json" as="fetch" crossorigin>
     <link rel="stylesheet" href="/schriften/schriften.css">
     <link rel="stylesheet" href="/schriften/bootstrap-icons/bootstrap-icons.min.css">
     <link rel="stylesheet" href="/marke.css">
@@ -98,7 +103,7 @@
             </nav>
             <div class="suche nav-search" role="search">
                 <i class="bi bi-search" aria-hidden="true"></i>
-                <input class="m-feld" id="searchInputDesk" type="text" placeholder="Produkte suchen" aria-label="Produkte suchen" autocomplete="off">
+                <input class="m-feld" id="searchInputDesk" type="text" enterkeyhint="search" placeholder="Produkte suchen" aria-label="Produkte suchen" autocomplete="off">
                 <button class="m-symbol" id="searchClear" type="button" aria-label="Suche leeren" style="display:none;"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
                 <div class="suche-liste" id="searchDrop" style="display:none;"></div>
             </div>
@@ -129,7 +134,7 @@
             </div>
             <div class="menue-suche" role="search">
                 <label class="m-label" for="searchInputMobile">Produkte suchen</label>
-                <input class="m-feld" id="searchInputMobile" type="text" autocomplete="off">
+                <input class="m-feld" id="searchInputMobile" type="text" enterkeyhint="search" autocomplete="off">
                 <div id="mobileResults"></div>
             </div>
             <nav aria-label="Bereiche">
@@ -181,6 +186,12 @@
                 <div><dt>Rückgabe</dt><dd>30 Tage</dd><dd>ab Erhalt der Ware</dd></div>
                 <div><dt>Zahlung</dt><dd>Karte oder Klarna</dd><dd>über Stripe</dd></div>
             </dl>
+        </section>
+
+        <!-- Kürzlich angesehen -->
+        <section class="m-abschnitt" id="recentSec" style="display:none" aria-labelledby="recentTitel">
+            <div class="m-abschnitt-kopf"><h2 class="m-titel" id="recentTitel">Kürzlich angesehen</h2></div>
+            <div class="verlauf" id="recentStrip"></div>
         </section>
 
         <!-- Tipp des Tages als Paketschein -->
@@ -282,7 +293,10 @@
 
         <!-- Sortiment -->
         <section class="m-abschnitt" id="sortiment" aria-labelledby="sortTitel">
-            <div class="m-abschnitt-kopf"><h2 class="m-titel" id="sortTitel">Das ganze Sortiment</h2></div>
+            <div class="m-abschnitt-kopf">
+                <h2 class="m-titel" id="sortTitel" tabindex="-1">Das ganze Sortiment</h2>
+                <button class="m-knopf m-knopf-text" id="sucheWeg" type="button" hidden>Suche aufheben</button>
+            </div>
             <div class="filter">
                 <div class="filter-chips" id="catChips" role="group" aria-label="Nach Kategorie filtern"></div>
                 <div class="filter-zeile">
@@ -298,6 +312,10 @@
                 <div class="skel"><div class="img"></div><div class="lines"><div class="l1"></div><div class="l2"></div><div class="l3"></div><div class="l4"></div></div></div>
                 <div class="skel"><div class="img"></div><div class="lines"><div class="l1"></div><div class="l2"></div><div class="l3"></div><div class="l4"></div></div></div>
                 <div class="skel"><div class="img"></div><div class="lines"><div class="l1"></div><div class="l2"></div><div class="l3"></div><div class="l4"></div></div></div>
+            </div>
+            <div class="mehr" id="gridMehr" hidden>
+                <p class="m-meta" id="mehrStand"></p>
+                <button class="m-knopf m-knopf-rand" id="mehrBtn" type="button"></button>
             </div>
         </section>
 
@@ -352,12 +370,6 @@
                 <div class="nl-msg" id="nlMsg" role="status" aria-live="polite"></div>
                 <p class="m-meta">Kein Spam. Abmelden geht jederzeit über den Link in jeder E-Mail.</p>
             </div>
-        </section>
-
-        <!-- Kürzlich angesehen -->
-        <section class="m-abschnitt" id="recentSec" style="display:none;border-top:0;" aria-labelledby="recentTitel">
-            <div class="m-abschnitt-kopf"><h2 class="m-titel" id="recentTitel">Kürzlich angesehen</h2></div>
-            <div class="verlauf" id="recentStrip"></div>
         </section>
 
     </main>

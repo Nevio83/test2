@@ -118,7 +118,9 @@
         .catch((e) => { global.__maiosProdukte = null; throw e; });
     }
     global.__maiosProdukte.then((liste) => { meldung.textContent = ''; dann(liste); }).catch(() => {
-      meldung.innerHTML = '<p class="m-meldung m-meldung-fehler"><i class="bi bi-exclamation-circle" aria-hidden="true"></i><span>Die Produkte lassen sich gerade nicht laden. Bitte lade die Seite neu.</span></p>';
+      // Der frei gehaltene Platz schob die Meldung sonst unter den Bildschirm
+      document.querySelectorAll('.m-laedt').forEach((e) => e.classList.remove('m-laedt'));
+      global.MaiosVerkauf.ladefehler(meldung, 'Die Produkte lassen sich gerade nicht laden.');
     });
   }
 

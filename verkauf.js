@@ -27,6 +27,12 @@
     return p.kurz ? `<span class="m-karte-kurz">${esc(p.kurz)}</span>` : '';
   }
 
+  /** Kleine Karte im Streifen „Kürzlich angesehen“ (localStorage 'maios_recent'), Startseite und Produktseiten. */
+  function verlaufKarte(p) {
+    return `<a class="recent-card" href="/produkte/${esc(p.slug)}.html"><span class="stage"><img class="m-foto" src="${esc(bild(p.image, 320))}" alt="" loading="lazy"></span>` +
+      `<span class="body"><span class="m-meta">Nr. ${String(p.id).padStart(3, '0')}</span><span class="name">${esc(p.name)}</span><span class="m-preis">${euro(p.price)}</span></span></a>`;
+  }
+
   /** Farbpunkte als Knöpfe. Gehören neben den Link der Karte, nicht hinein. */
   function farbWahl(p) {
     const farben = p.colors || [];
@@ -297,7 +303,14 @@
     return true;
   }
 
-  const api = { merkSchluessel, merkeArtikel, merkInKorb, merkZeile, kartenInfo, farbWahl, gewaehlteFarbe, passend, oeffneKorb, wirfInTasche };
+  /** Etwas lässt sich nicht laden: ein Satz und ein Knopf statt einer leeren Fläche. */
+  function ladefehler(ort, satz) {
+    ort.innerHTML = '<div class="m-ladefehler" role="alert"><p class="m-meldung m-meldung-fehler"><i class="bi bi-exclamation-circle" aria-hidden="true"></i>' +
+      `<span>${esc(satz)}</span></p><button class="m-knopf m-knopf-rand" type="button">Neu laden</button></div>`;
+    ort.querySelector('button').addEventListener('click', () => location.reload());
+  }
+
+  const api = { merkSchluessel, merkeArtikel, merkInKorb, merkZeile, kartenInfo, verlaufKarte, ladefehler, farbWahl, gewaehlteFarbe, passend, oeffneKorb, wirfInTasche };
   global.MaiosVerkauf = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

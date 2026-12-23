@@ -7,6 +7,22 @@ Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in d
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
 ## 2026-12-23
+- **Drei Hauptfotos ohne englischen Text** (Nevio: „ja“ zum Vorschlag, nicht live): Ladepad (65), Akku-Tischlampe (82), Ansteckmikrofon (103).
+  Ausschnitte aus den vorhandenen Fotos, Schrift und Banner entfernt, neue Dateien im jeweiligen Galerieordner. Die alten Hauptfotos bleiben liegen, bei
+  Ladepad und Tischlampe stehen sie weiter an zweiter Stelle in der Galerie. Umgestellt in [[products.json]] und auf den Produktseiten.
+- **Eine Stunde Shop verbessert** (Nevio: „bau jetzt 1 ganze stunde durch“, nicht live, eigener PR nach `rebrand`). Funktionen, Preise,
+  Adressen, Kasse und Rechtstexte unverändert, keine neue Abhängigkeit. Regeln: [[DESIGN.md]].
+  - Startseite: Sortiment in Schritten statt 61 Karten am Stück, reihum aus allen Regalen; Suche mit Ergebnisliste und Adresse
+    (`/?suche=…`); „Zurück“ landet wieder bei derselben Karte; Karten gleiten beim Sortieren. [[home.js]], [[suche.js]].
+  - Produktseite: „Ähnlich und lieferbar“ bei Ausverkauftem, „Kürzlich angesehen“ (nur mit Einwilligung), Links aus dem Paketschein.
+    [[product-availability.js]], [[produkte/produkt-premium.js]].
+  - Warenkorb am Handy: Leiste mit Summe und „Zur Bestellung“, nichts springt mehr beim Laden. [[cart.js]].
+  - Newsletter-Fenster liegt beim ersten Besuch am Handy nicht mehr unter dem Cookie-Banner und nennt die 10 %. [[newsletter-popup.js]].
+  - Tablet hochkant zweispaltig, vier Karten je Reihe; leeres Suchfeld zeigt die Regale; Ladefehler mit „Neu laden“. [[marke.css]], [[suche.js]].
+  - Tempo: Symbolschrift 4 statt 130 KB, Hausschrift und Produktliste vorgeladen (erste Karten am Handy rund 0,4 s früher), Produktseiten laden beim
+    Antippen schon vor. Die Suche versteht rund 60 Wörter, die Kunden statt unserer benutzen (`ANDERS`).
+  - Überall „du“ statt „Sie“ (Rechtstexte und Cookie-Banner ausgenommen). Tests: [[test/sortiment.test.js]],
+    [[test/ersatz-und-verlauf.test.js]], [[test/leiste-und-symbole.test.js]].
 - **Fünf Animationen eingebaut** (Nevio: „alle außer 3 sind cool“, nicht live): Foto wächst in die Produktseite, Foto springt in die Tasche,
   Farbe auf der Karte antippen, „Licht im Raum aus“ bei drei Lampen (Feld `nacht` in [[products.json]]), Paket fährt beim Scrollen mit. Nicht
   gebaut: Knopf wird zu − 1 +. Nach Nevios Test auf dem Laptop ruckelt

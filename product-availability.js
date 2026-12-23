@@ -30,6 +30,9 @@
       '.pa-notice i{flex:none;font-size:18px;line-height:24px}' +
       '.pa-notice strong{font-weight:500}' +
       '.pa-notice small{display:block;color:var(--m-text2);font-size:14px}' +
+      '.pa-ersatz{display:grid;flex:1 0 100%;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:12px;margin:0 0 16px;padding:8px 12px 8px 8px;border:1.5px solid var(--m-text);border-radius:var(--m-radius);background:var(--m-flaeche);color:inherit;text-decoration:none}' +
+      '.pa-ersatz .m-foto{height:64px}.pa-ersatz strong,.pa-ersatz .m-meta{display:block}.pa-ersatz strong{font-weight:500;overflow-wrap:anywhere}' +
+      '@media (hover:hover){.pa-ersatz:hover strong{text-decoration:underline;text-underline-offset:4px}}' +
       // Vormerkung
       '.pa-notify{margin:0 0 16px}' +
       '.pa-notify-row{display:flex;flex-wrap:wrap;gap:8px}' +
@@ -53,7 +56,40 @@
     }, true);
   }
 
-  function markUnavailable() {
+  /**
+   * Das ähnlichste lieferbare Produkt: gleiche Kategorie, mindestens zwei gemeinsame Stichwörter (tags in products.json).
+   * Mit nur einem gemeinsamen Wort wäre „ähnlich“ geraten, dann steht hier nichts.
+   */
+  function ersatz(p, prods) {
+    var gleich = function (x) { return (x.tags || []).filter(function (t) { return (p.tags || []).indexOf(t) !== -1; }).length; };
+    return prods.filter(function (x) {
+      return x.inStock !== false && x.id !== p.id && x.category === p.category && gleich(x) >= 2;
+    }).sort(function (a, b) { return gleich(b) - gleich(a) || Math.abs(a.price - p.price) - Math.abs(b.price - p.price); })[0];
+  }
+
+  function baueErsatz(x) {
+    var a = document.createElement('a');
+    a.className = 'pa-ersatz';
+    a.href = '/produkte/' + x.slug + '.html';
+    var img = document.createElement('img');
+    img.className = 'm-foto';
+    img.src = encodeURI('/' + x.image) + '?w=160';
+    img.alt = '';
+    var text = document.createElement('span');
+    var zeile = document.createElement('span');
+    zeile.className = 'm-meta';
+    zeile.textContent = 'Ähnlich und lieferbar';
+    var name = document.createElement('strong');
+    name.textContent = x.name;
+    text.append(zeile, name);
+    var preis = document.createElement('span');
+    preis.className = 'm-preis';
+    preis.textContent = Number(x.price).toFixed(2).replace('.', ',') + ' €';
+    a.append(img, text, preis);
+    return a;
+  }
+
+  function markUnavailable(anderes) {
     injectStyles();
 
     var notice = document.createElement('div');
@@ -69,6 +105,7 @@
     var cartBtn = document.getElementById('cartBtn');
     if (cartBtn && cartBtn.parentElement) {
       cartBtn.parentElement.insertBefore(notice, cartBtn);
+      if (anderes) cartBtn.parentElement.insertBefore(baueErsatz(anderes), cartBtn);
       cartBtn.parentElement.insertBefore(vormerkung, cartBtn);
     } else {
       var box = document.querySelector('.pp-buybox');
@@ -197,7 +234,7 @@
       var p = prods.find(function (x) { return Number(x.id) === pid; });
       // Nur bei ausdruecklichem false sperren. Fehlt das Feld, bleibt alles wie bisher.
       if (!p || p.inStock !== false) return;
-      whenReady(markUnavailable);
+      whenReady(function () { markUnavailable(ersatz(p, prods)); });
     })
     .catch(function () { /* im Zweifel nicht sperren — Server blockt ohnehin */ });
 })();

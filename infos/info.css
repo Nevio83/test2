@@ -5,6 +5,8 @@
  */
 /* Dieselbe Datei wie im <link> der Seiten, lädt also nur einmal. test/icons-eine-version.test.js liest diesen Import. */
 @import url('/schriften/bootstrap-icons/bootstrap-icons.min.css');
+/* Dieselbe Zeile wie in marke.css: Das @import darüber käme sonst zuletzt, und die ganze Symbolschrift würde wieder geladen */
+@font-face { font-family: bootstrap-icons; font-display: block; src: url("/schriften/bootstrap-icons/fonts/shop-symbole.woff2") format("woff2"); unicode-range: U+F117, U+F12F, U+F134, U+F138, U+F148, U+F14D, U+F175, U+F179, U+F1C7, U+F24A, U+F268, U+F26A, U+F26B, U+F26E, U+F272, U+F284, U+F285, U+F290, U+F2EA, U+F30A, U+F32F, U+F333, U+F33B, U+F341, U+F415, U+F417, U+F41F, U+F431, U+F465, U+F470, U+F479, U+F47B, U+F4C4, U+F4F5, U+F4FE, U+F50F, U+F52A, U+F52E, U+F5EA, U+F618, U+F633, U+F64D, U+F659, U+F6CA, U+F6CC, U+F6EE, U+F759, U+F78B; }
 
 .info-vorspann { max-width: 60ch; margin: -8px 0 32px; color: var(--m-text2); font-size: 18px; line-height: 1.55; }
 .info-stand { margin: -8px 0 32px; }
