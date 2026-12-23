@@ -11,6 +11,13 @@ Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAU
   Michelhans. Geändert in Impressum, AGB, Datenschutz, Cookies, Widerruf, [[index.html]] (Strukturdaten), [[mail-look.js]] und
   [[receipt-generator.js]]. Rechnungen von vor dem 23.12. behalten den alten Aussteller. Der § 19-Hinweis blieb stehen, die
   Bestätigung für die GbR ist offen. Test: [[test/firmendaten-gbr.test.js]].
+- **Stil-Menü für Videos** (Anregung: TikTok von @unlimitaid, von Nevio geschickt: „bau das ein wenn nötig“). Im Kundenshop bringt
+  die Idee nichts, für die Maios-Videos schon: [[Marketing/cgi/stilmenue/index.html]] zeigt 16 Stile als bewegte Karten, filtert nach
+  Produkt und Zweck und schreibt den Auftrag an Claude. Nur eigene Clips aus den vorhandenen Vorlagen, nichts gekauft. Stil `real`
+  fehlt mit Absicht: kein Produkt hat zurzeit fünf Farben mit Foto. Test: [[test/stilmenue.test.js]].
+- **Suche und Empfehlungen verbessert** (Nevio: „ja“ zu den Vorschlägen 1 bis 3, nur `rebrand`, nicht live). Die Suche liest jetzt auch
+  Stichwörter und Beschreibung und verzeiht Tippfehler, und sie steht im Kopf jeder Kundenseite ([[suche.js]]). „Passt gut dazu“ und
+  „Noch etwas dazu?“ richten sich nach dem neuen Feld `passtDazu` in [[products.json]]. Test: [[test/suche.test.js]].
 - **Beleg- und Webhook-Änderungen vom 08. bis 14.12. in `rebrand` übernommen**, bei Mails und Beleg gilt die Fassung im Look
   „Packzettel“. Dazu die Zugangsregel für `/api/receipt` vereinfacht ([[server.js]]), Test: [[test/beleg-zugang.test.js]].
 - **`rebrand` darf auf GitHub** (Nevio: „wenn ja mach“), damit auch ohne laufenden PC daran gearbeitet werden kann. `main` und

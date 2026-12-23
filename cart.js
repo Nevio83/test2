@@ -527,11 +527,13 @@ function leererWarenkorb(vorschlaege) {
 }
 
 function vollerWarenkorb(cartItems, allProducts, frei, anzahl) {
-    // Ein Vorschlag je Kategorie im Warenkorb, höchstens zwei
-    const addonProducts = [...new Set(cartItems.map(item => item.category))]
-        .map(kategorie => frei.find(p => p.category === kategorie))
-        .filter(Boolean)
-        .slice(0, 2);
+    // Höchstens zwei Vorschläge: je Artikel der erste freie aus "passtDazu" (products.json), sonst einer je Kategorie
+    const passend = cartItems.map(item => {
+        const produkt = allProducts.find(p => Number(p.id) === Number(item.id));
+        return (produkt && produkt.passtDazu || []).map(id => frei.find(p => Number(p.id) === Number(id))).find(Boolean);
+    });
+    const ausKategorie = cartItems.map(item => frei.find(p => p.category === item.category));
+    const addonProducts = [...new Set((passend.some(Boolean) ? passend : ausKategorie).filter(Boolean))].slice(0, 2);
 
     // Preise umrechnen für Anzeige
     const subtotal = cartItems.reduce((sum, item) => sum + (convertPrice(item.price, currentCurrency.code) * item.quantity), 0);

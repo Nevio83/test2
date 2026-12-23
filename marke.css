@@ -87,9 +87,40 @@ a, button { -webkit-tap-highlight-color: transparent; }
 .m-kopf-knoepfe { display: flex; gap: 4px; margin: 0 -12px 0 auto; }
 @media (min-width: 900px) { .m-nav { display: flex; } }
 @media (min-width: 1100px) { .m-nav { gap: 28px; margin-left: 32px; } }
-@media (max-width: 359.98px) { .m-kopf { gap: 12px; } }
+@media (max-width: 379.98px) { .m-kopf { gap: 8px; } .m-kopf-knoepfe { gap: 0; } }
 /* Unterseiten am Handy: nur „Sortiment“ passt neben Wortmarke, Merkzettel und Warenkorb */
 @media (max-width: 899.98px) { .m-nav-kurz { display: flex; margin-left: 0; } .m-nav-kurz a:not(:first-child) { display: none; } }
+@media (max-width: 349.98px) { .m-nav-kurz { display: none; } }
+
+/* ── Suche im Kopf (suche.js, Startseite: home.js) ─────────
+   Am Rechner ein Feld im Kopf, am Handy klappt es über die Lupe unter dem Kopf auf (Startseite: im Menü). */
+.suche { display: none; }
+.suche > i { position: absolute; left: 14px; top: 22px; color: var(--m-text3); transform: translateY(-50%); pointer-events: none; }
+.suche .m-feld { min-height: 44px; padding: 0 44px 0 40px; }
+.suche .m-feld:placeholder-shown { padding-right: 12px; }
+.suche > .m-symbol { position: absolute; top: 0; right: 0; font-size: 16px; }
+.suche > [hidden] { display: none; }
+.suche-liste { position: absolute; top: calc(100% + 4px); right: 0; width: 400px; max-height: min(70vh, 520px); overflow-y: auto; border: 1.5px solid var(--m-text); border-radius: var(--m-radius); background: var(--m-flaeche); }
+.search-hit { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; padding: 8px 12px; border: 0; border-bottom: 1px solid var(--m-rand); background: none; color: var(--m-text); text-align: left; text-decoration: none; }
+.search-hit:last-child { border-bottom: 0; }
+.search-hit:focus-visible { outline-offset: -3px; }
+.search-hit .thumb { width: 48px; height: 48px; }
+.search-hit .name { display: block; font-size: 15px; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; }
+.search-empty { padding: 16px 12px; color: var(--m-text2); }
+.search-empty a { color: var(--m-text); text-underline-offset: 4px; }
+@media (hover: hover) { .search-hit:hover { background: var(--m-flaeche2); } }
+@media (min-width: 900px) {
+  .m-symbol.kopf-lupe { display: none; }
+  .suche { position: relative; display: block; flex: 0 1 280px; min-width: 0; margin-left: auto; }
+  .suche + .m-kopf-knoepfe { margin-left: 0; }
+}
+@media (max-width: 899.98px) {
+  .m-kopf { position: relative; }
+  .suche.offen { position: absolute; top: 100%; left: 0; right: 0; display: block; padding: 0 var(--m-rand-seite) 12px; border-bottom: 1px solid var(--m-rand); background: var(--m-grund); }
+  .suche.offen > i { left: calc(var(--m-rand-seite) + 14px); }
+  .suche.offen > .m-symbol { right: var(--m-rand-seite); }
+  .suche.offen .suche-liste { top: calc(100% - 8px); left: var(--m-rand-seite); right: var(--m-rand-seite); width: auto; max-height: 50vh; max-height: 50dvh; }
+}
 
 /* ── Knöpfe: eine Form, Varianten nur über Füllung und Rand ─ */
 .m-knopf { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border: 1.5px solid transparent; border-radius: var(--m-knopf-radius); font: 500 16px/1.2 var(--m-schrift); text-align: center; text-decoration: none; cursor: pointer; transition: transform var(--m-t-schnell) var(--m-kurve), background-color var(--m-t-schnell) var(--m-kurve), border-color var(--m-t-schnell) var(--m-kurve); }
