@@ -203,6 +203,7 @@ eingeben.“), `aria-invalid` und `aria-describedby`.
 
 ### Navigation
 Kopf 64 px auf Packpapier: Wortmarke links, Textlinks (ab 900 px), Suche, Merkzettel, Warenkorb (mit Zahl in Tinte).
+Die Suche ist ab 900 px ein Feld im Kopf; darunter öffnet die Lupe sie unter dem Kopf (Startseite: im Menü).
 Darüber das Hinweisband in Mono („Ab Lager Deutschland · 3–8 Werktage · versandkostenfrei“) mit gestrichelter
 Unterkante; auf Produktseiten steht dort keine Lieferzeit, weil jedes Produkt seine eigene Spanne nennt. Nur die
 Startseite hat am Handy unten eine feste Leiste: Kontakt, Tipp des Tages, Warenkorb. „Vertrag widerrufen“ steht auf

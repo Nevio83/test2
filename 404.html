@@ -185,15 +185,8 @@
       }
 
       function suchen() {
-        var q = input.value.trim().toLowerCase();
-        if (!q) return vorschlaege();
-        var treffer = alle.filter(function (p) {
-          var heu = [p.name, p.category, p.description]
-            .concat(Array.isArray(p.tags) ? p.tags : [])
-            .join(' ').toLowerCase();
-          // Alle Suchwoerter muessen vorkommen -> "led lampe" findet nur beides.
-          return q.split(/\s+/).every(function (w) { return heu.indexOf(w) !== -1; });
-        });
+        if (!input.value.trim()) return vorschlaege();
+        var treffer = window.MaiosSuche ? window.MaiosSuche.finde(alle, input.value) : [];
         var wort = ' für „' + input.value.trim() + '“';
         zeige(treffer.slice(0, 8), treffer.length ? treffer.length + ' Treffer' + wort : 'Nichts gefunden' + wort);
       }
@@ -218,6 +211,7 @@
   </script>
   <script src="/cookie-consent.js?v=1.0" defer></script>
   <script src="/widerruf-button.js?v=1.0" defer></script>
+  <script src="/suche.js?v=1.0" defer></script>
   <script src="/seiten-zusatz.js?v=1.0" defer></script>
 </body>
 </html>
