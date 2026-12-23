@@ -42,17 +42,21 @@ function catchZweigDerBelegRoute() {
 test('die Rettung wird im catch-Zweig der Beleg-Route aufgerufen', () => {
   const zweig = catchZweigDerBelegRoute();
   assert.match(
-    zweig, /await retteBezahlteBestellung\(req\.body, error\)/,
+    zweig, /await retteBezahlteBestellung\(\{ sessionId, bestellung: orderData \}, error\)/,
     'Der catch-Zweig muss die Nutzdaten retten — sonst ist eine bezahlte Bestellung weg.'
   );
 });
 
 test('die Rettung bekommt die VOLLSTAENDIGEN Nutzdaten, nicht nur die Mailadresse', () => {
   const zweig = catchZweigDerBelegRoute();
-  // req.body traegt cart, customer, payment, shipping. Wer hier nur die
-  // E-Mail weiterreicht, kann die Bestellung hinterher nicht nachbauen.
-  assert.match(zweig, /retteBezahlteBestellung\(req\.body/,
-    'Es muss req.body uebergeben werden, nicht ein Ausschnitt daraus.');
+  // Seit dem 10.12.2026 traegt req.body nur noch die Stripe-Sitzungs-ID.
+  // Positionen, Adresse, Betraege und E-Mail baut die Route aus der bei Stripe
+  // geprueften Sitzung in orderData. Wer hier nur die E-Mail weiterreicht,
+  // kann die Bestellung hinterher nicht nachbauen. Dass orderData dabei
+  // wirklich vollstaendig ankommt, prueft test/beleg-nur-bezahlt.test.js am
+  // laufenden Handler.
+  assert.match(zweig, /retteBezahlteBestellung\(\{ sessionId, bestellung: orderData \}/,
+    'Es muessen Sitzungs-ID und die ganzen Bestelldaten uebergeben werden, nicht ein Ausschnitt daraus.');
 });
 
 test('die Rettung kann selbst nicht werfen', () => {

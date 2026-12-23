@@ -93,24 +93,15 @@ test2/
 ```javascript
 POST /api/receipt/create
 Body: {
-  cart: [...],
-  customer: {
-    name: "Max Mustermann",
-    email: "max@example.com",
-    phone: "0123456789"
-  },
-  shipping: {
-    cost: 0,
-    address: {...}
-  },
-  payment: {
-    method: "card",
-    status: "pending"
-  }
+  sessionId: "cs_live_..."   // aus success.html?session_id=…
 }
 ```
+Seit 10.12.2026 legt die Route Bestellung, Beleg und Mails nur an, wenn Stripe die
+Checkout-Sitzung als `paid` führt. Positionen, Beträge und E-Mail kommen aus der
+Sitzung, jede Sitzung wird nur einmal zur Bestellung (wiederholter Aufruf:
+`{ success: true, bereitsAngelegt: true }`), höchstens 10 Aufrufe je 15 Minuten.
 
-### Bestellung abrufen
+### Bestellung abrufen (Admin)
 ```javascript
 GET /api/receipt/order/:orderId
 ```

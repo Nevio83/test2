@@ -468,7 +468,7 @@ async function retteBezahlteBestellung(nutzdaten, urspruenglicherFehler) {
     }
 
     // 2. Mail — der dauerhafte Weg, weil Renders Dateisystem fluechtig ist.
-    const email = nutzdaten?.customer?.email || '(unbekannt)';
+    const email = nutzdaten?.bestellung?.customer_email || '(unbekannt)';
     const flucht = (s) => String(s).replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]));
     const versandt = await sendOpsAlert(
       `🛟 BEZAHLT, aber nicht gespeichert — ${email}`,
@@ -711,14 +711,11 @@ app.use('/a29715347575', requireAdminAuth);
 app.use('/api/cj', requireAdminAuth);
 // Admin-Analytics liegen unter /a29715347575/api/views/* und sind dadurch bereits
 // von der Admin-Auth oben (app.use('/a29715347575', requireAdminAuth)) geschuetzt.
-// /api/receipt: nur Admin-Routen schuetzen, oeffentliche (Checkout + Tracking) freilassen
+// /api/receipt: alles nur fuer den Admin, ausser dem Anlegen nach der Kasse.
+// Kunden fragen ihren Status ueber /api/order-status ab (Bestellnr + E-Mail).
 app.use('/api/receipt', (req, res, next) => {
   const path0 = (req.originalUrl || '').split('?')[0];
-  const isPublic =
-    (req.method === 'POST' && /^\/api\/receipt\/create\/?$/.test(path0)) ||
-    (req.method === 'GET'  && /^\/api\/receipt\/order\/[^/]+\/?$/.test(path0));
-  // /api/receipt/orders/email/:email ist NICHT mehr oeffentlich (Enumeration fremder
-  // Bestellungen). Kundenseitige Statusabfrage laeuft ueber /api/order-status (Bestellnr + E-Mail).
+  const isPublic = req.method === 'POST' && /^\/api\/receipt\/create\/?$/.test(path0);
   if (isPublic) return next();
   return requireAdminAuth(req, res, next);
 });
@@ -1397,7 +1394,8 @@ app.post('/api/create-checkout-session', async (req, res) => {
       // payment_method_types bzw. die Dashboard-Einstellungen.
       line_items,
       mode: 'payment',
-      success_url: `${process.env.REPL_URL || 'https://maiosshop.com'}/success.html`,
+      // Stripe setzt die ID ein; damit legt /api/receipt/create den Beleg nur zu dieser bezahlten Sitzung an.
+      success_url: `${process.env.REPL_URL || 'https://maiosshop.com'}/success.html?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${process.env.REPL_URL || 'https://maiosshop.com'}/cart.html`,
       billing_address_collection: 'required',
       shipping_address_collection: {
@@ -2726,67 +2724,107 @@ app.get('/api/cj/methods', (req, res) => {
 // KASSENBON SYSTEM API ROUTES
 // ==========================================
 
-// Neue Bestellung mit Kassenbon erstellen
-app.post('/api/receipt/create', async (req, res) => {
+// Neue Bestellung mit Kassenbon erstellen — nur zu einer BEZAHLTEN Stripe-Sitzung.
+//
+// Der Browser schickt nach der Rueckleitung von Stripe nur die Sitzungs-ID
+// (success_url ?session_id=…, checkout-receipt.js). Positionen, Betraege,
+// Zahlstatus und E-Mail kommen aus der bei Stripe nachgeladenen Sitzung, nie
+// aus der Anfrage.
+// Stand 10.12.2026 bindet success.html checkout-receipt.js noch nicht ein.
+//
+// shortcut: die Sperre gegen gleichzeitige Doppelaufrufe gilt nur im Prozess; reicht fuer die eine Render-Instanz, bei mehreren Instanzen eindeutigen Index auf orders.payment_intent_id.
+const belegeInArbeit = new Set();
+
+app.post('/api/receipt/create', rateLimit('receipt-create', { windowMs: 15 * 60 * 1000, max: 10 }), async (req, res) => {
+  if (!stripe) {
+    return res.status(503).json({ error: 'Zahlungssystem nicht konfiguriert' });
+  }
+  const sessionId = req.body && req.body.sessionId;
+  if (typeof sessionId !== 'string' || !/^cs_(test|live)_[A-Za-z0-9]{10,250}$/.test(sessionId)) {
+    return res.status(400).json({ error: 'Checkout-Sitzung fehlt oder ist ungueltig' });
+  }
+
+  let session;
   try {
-    const { cart, customer, payment, shipping } = req.body;
-    
+    session = await stripe.checkout.sessions.retrieve(sessionId);
+  } catch (e) {
+    if (e && e.statusCode === 404) {
+      return res.status(404).json({ error: 'Checkout-Sitzung nicht gefunden' });
+    }
+    console.error('❌ Stripe-Sitzung fuer den Beleg nicht abrufbar:', e.message);
+    return res.status(502).json({ error: 'Zahlung konnte gerade nicht geprueft werden' });
+  }
+  // Vor der Rechnungsnummer pruefen, damit fuer eine unbezahlte Sitzung keine verbraucht wird.
+  if (session.payment_status !== 'paid') {
+    console.warn(`⚠️ Beleg abgelehnt: Sitzung ${session.id} ist nicht bezahlt (${session.payment_status}).`);
+    return res.status(402).json({ error: 'Checkout-Sitzung ist nicht bezahlt' });
+  }
+  if (belegeInArbeit.has(session.id)) {
+    return res.status(409).json({ error: 'Bestellung wird bereits verarbeitet' });
+  }
+  belegeInArbeit.add(session.id);
+
+  let orderData = null;
+  try {
+    // Eigene Abfrage: ueber expand liefert Stripe nur die ersten 10 Positionen.
+    const positionen = await stripe.checkout.sessions.listLineItems(session.id, { limit: 100, expand: ['data.price.product'] });
+    if (positionen.has_more) throw new Error(`Sitzung ${session.id} hat mehr als 100 Positionen`);
+    const kunde = session.customer_details || {};
+    orderData = {
+      customer_email: kunde.email,
+      customer_name: kunde.name,
+      customer_phone: kunde.phone || null,
+      shipping_address: JSON.stringify(lieferadresseAusSession(session)),
+      shipping_name: lieferNameAusSession(session),
+      billing_address: JSON.stringify(kunde.address || {}),
+      payment_method: 'card',
+      payment_status: 'paid',
+      subtotal: session.amount_subtotal / 100, // Stripe rechnet in Cent
+      shipping_cost: (session.total_details?.amount_shipping || 0) / 100,
+      // Kleinunternehmer § 19 UStG -> keine Umsatzsteuer ausweisen.
+      tax_amount: 0,
+      total_amount: session.amount_total / 100,
+      currency: session.currency.toUpperCase(),
+      notes: `Stripe-Sitzung: ${session.id}`,
+      payment_intent_id: session.payment_intent,
+      device: session.metadata?.device || null,
+      utm_campaign: session.metadata?.utm_campaign || null,
+      // Produkt-ID, SKU und Farbe haengen am Stripe-Produkt (cjMetadaten in der Kasse).
+      items: positionen.data.map((item) => {
+        const m = (item.price && typeof item.price.product === 'object' && item.price.product.metadata) || {};
+        return {
+          product_id: m.product_id ? Number(m.product_id) : null,
+          product_name: item.description,
+          product_sku: m.sku || null,
+          product_image: null,
+          color: m.farbe || null,
+          quantity: item.quantity,
+          unit_price: item.price.unit_amount / 100,
+          total_price: item.amount_subtotal / 100
+        };
+      }),
+      created_at: new Date().toISOString()
+    };
+
+    // Jede Sitzung wird nur einmal zur Bestellung (neu geladene Erfolgsseite,
+    // zweiter Aufruf). Die Antwort nennt bewusst keine Bestellnummer.
+    const bekannt = await dbOperations.getPaymentIntentIdsSince(
+      new Date(session.created * 1000 - 24 * 60 * 60 * 1000).toISOString()
+    );
+    if (bekannt.has(session.payment_intent)) {
+      return res.json({ success: true, bereitsAngelegt: true, message: 'Bestellung ist bereits aufgenommen' });
+    }
+
     // Generiere eindeutige IDs
     const orderId = generateOrderId();
     const receiptNumber = await nextReceiptNumber();
     const receiptId = uuidv4();
-    
-    // Berechne Summen
-    let subtotal = 0;
-    const orderItems = cart.map(item => {
-      const itemTotal = item.price * item.quantity;
-      subtotal += itemTotal;
-      
-      return {
-        product_id: item.id,
-        product_name: item.name,
-        product_sku: item.sku || null,
-        product_image: item.image || null,
-        color: item.color || null,
-        quantity: item.quantity,
-        unit_price: item.price,
-        total_price: itemTotal
-      };
-    });
-    
-    const shippingCost = shipping?.cost || 0;
-    // Kleinunternehmer § 19 UStG -> keine Umsatzsteuer ausweisen.
-    const taxAmount = 0;
-    const totalAmount = subtotal + shippingCost;
-    
-    // Ermittle Währung basierend auf Lieferland
-    const shippingCountry = shipping?.address?.country || customer.country || 'DE';
-    const currency = getCurrencyByCountry(shippingCountry);
-    
-    // Erstelle Bestelldaten
-    const orderData = {
-      order_id: orderId,
-      receipt_number: receiptNumber,
-      customer_email: customer.email,
-      customer_name: customer.name,
-      customer_phone: customer.phone || null,
-      shipping_address: JSON.stringify(shipping?.address || {}),
-      billing_address: JSON.stringify(customer.billingAddress || shipping?.address || {}),
-      payment_method: payment?.method || 'card',
-      payment_status: payment?.status || 'pending',
-      subtotal: subtotal,
-      shipping_cost: shippingCost,
-      tax_amount: taxAmount,
-      total_amount: totalAmount,
-      currency: currency,
-      notes: null,
-      items: orderItems,
-      created_at: new Date().toISOString()
-    };
-    
+    orderData.order_id = orderId;
+    orderData.receipt_number = receiptNumber;
+
     // Speichere Bestellung in Datenbank
     await dbOperations.createOrder(orderData);
-    await dbOperations.addOrderItems(orderId, orderItems);
+    await dbOperations.addOrderItems(orderId, orderData.items);
 
     // Warenkorb-Abbrecher: nach erfolgreichem Kauf keine Erinnerung mehr (best effort).
     try {
@@ -2833,16 +2871,18 @@ app.post('/api/receipt/create', async (req, res) => {
       receiptNumber: receiptNumber,
       receiptUrl: pdfResult.relativePath,
       trackingUrl: `/tracking/${orderId}`,
+      totalAmount: orderData.total_amount,
       message: 'Bestellung erfolgreich erstellt und Kassenbon generiert'
     });
-    
+
   } catch (error) {
     console.error('Kassenbon-Erstellung Fehler:', error);
 
-    // An dieser Stelle ist bereits BEZAHLT worden — der Browser ruft diese
-    // Route erst nach der Rueckleitung von Stripe auf. Die Nutzdaten duerfen
-    // deshalb nicht verlorengehen, nur weil die Datenbank gerade nicht kann.
-    const rettung = await retteBezahlteBestellung(req.body, error);
+    // An dieser Stelle ist bereits BEZAHLT worden — Stripe fuehrt die Sitzung
+    // oben als bezahlt. Die Bestelldaten duerfen deshalb nicht verlorengehen,
+    // nur weil die Datenbank gerade nicht kann. Die Anfrage selbst traegt nur
+    // die Sitzungs-ID; vollstaendig sind die aus der Sitzung gebauten Daten.
+    const rettung = await retteBezahlteBestellung({ sessionId, bestellung: orderData }, error);
 
     // 500 bleibt bewusst stehen: Es IST ein Serverfehler, und der
     // Fehlerzaehler oben soll ihn sehen und Alarm schlagen.
@@ -2859,6 +2899,8 @@ app.post('/api/receipt/create', async (req, res) => {
         + 'Nur die Beleg-Erstellung hat gerade nicht geklappt. '
         + 'Wir melden uns per E-Mail — bitte NICHT noch einmal bestellen.'
     });
+  } finally {
+    belegeInArbeit.delete(session.id);
   }
 });
 

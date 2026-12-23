@@ -7,6 +7,10 @@ Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in d
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
 ## 2026-12-23
+- **Beleg- und Webhook-Änderungen vom 08. bis 14.12. in `rebrand` übernommen**, bei Mails und Beleg gilt die Fassung im Look
+  „Packzettel“. Dazu die Zugangsregel für `/api/receipt` vereinfacht ([[server.js]]), Test: [[test/beleg-zugang.test.js]].
+- **`rebrand` darf auf GitHub** (Nevio: „wenn ja mach“), damit auch ohne laufenden PC daran gearbeitet werden kann. `main` und
+  der Live-Shop bleiben dabei unverändert.
 - **Rebrand „Packzettel“ abgeschlossen** (Branch `rebrand`, nicht auf `main`, nicht gepusht). Mails und Beleg kamen am 14.12.
   dazu, jetzt die Abschlussprüfung. Dabei behoben: Tastaturfokus lag hinter festen Leisten und dem Kontaktknopf
   (`marke.css`), die Suchliste blieb bei Tab offen (`home.js`), der Datenschutz-Link im Cookie-Banner führte auf
@@ -56,6 +60,12 @@ Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAU
   bevor eine Rechnungsnummer vergeben wird. Die Marke kommt erst nach der CJ-Bestellung: Bricht ein Lauf vorher ab, holt die
   nächste Zustellung alles nach. Bewusst ohne Datenbank, damit der Webhook auch bei einem Datenbank-Ausfall weiterläuft.
   Zwei gleichzeitige Zustellungen können weiter doppelt durchlaufen (selten). Test: [[test/stripe-webhook-bezahlt.test.js]].
+- **Beleg-Route `POST /api/receipt/create`** ([[server.js]], [[checkout-receipt.js]]): Der Browser schickt nur noch die
+  Stripe-Sitzungs-ID, `success_url` trägt dafür `?session_id={CHECKOUT_SESSION_ID}`. Alle Bestelldaten kommen aus der bezahlten
+  Sitzung, jede Sitzung wird nur einmal zur Bestellung. Test mit Gegenproben: [[test/beleg-nur-bezahlt.test.js]].
+- **Offen, Entscheidung Nevio:** Der Shop ruft die Route heute nirgends auf, gespeichert wird seit dem 14.12. über den Webhook. Wird
+  sie auf der Erfolgsseite eingeschaltet, bekommt jeder Kauf neben der Stripe-Rechnung einen zweiten Beleg mit eigener
+  Rechnungsnummer. Der eigene Beleg zeigt außerdem keinen Rabatt-Posten und Klarna als „Kreditkarte“.
 
 ## 2026-12-08
 - **CJ-Anmeldung auf das apiKey-Verfahren umgestellt** (Nevio: „mach jetzt alles zu Ende“). Mit dem am 08.12. bei CJ

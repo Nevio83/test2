@@ -91,32 +91,6 @@ class CheckoutReceipt {
         button.addEventListener('click', (e) => this.handleCheckout(e));
       }
     });
-
-    // Überwache auch Stripe-Integration
-    if (window.stripe) {
-      this.attachStripeListener();
-    }
-  }
-
-  attachStripeListener() {
-    // Überwache Stripe Payment Success
-    const originalFetch = window.fetch;
-    window.fetch = async (...args) => {
-      const response = await originalFetch(...args);
-      
-      // Prüfe ob es ein Stripe-Success ist
-      if (args[0] && args[0].includes('/api/create-checkout-session')) {
-        const clonedResponse = response.clone();
-        const data = await clonedResponse.json();
-        
-        if (data.id) {
-          // Stripe-Session erstellt, bereite Kassenbon vor
-          this.prepareReceiptData();
-        }
-      }
-      
-      return response;
-    };
   }
 
   async handleCheckout(e) {
@@ -124,23 +98,10 @@ class CheckoutReceipt {
     const form = e.target.closest('form');
     if (form) {
       e.preventDefault();
-      
-      // Sammle Formulardaten
-      const formData = new FormData(form);
-      const customerData = {
-        name: formData.get('name') || formData.get('firstname') + ' ' + formData.get('lastname'),
-        email: formData.get('email'),
-        billingAddress: {
-          street: formData.get('address') || formData.get('street'),
-          city: formData.get('city'),
-          zip: formData.get('zip') || formData.get('postal'),
-          country: formData.get('country') || 'DE'
-        }
-      };
 
       // Erstelle Kassenbon
-      await this.createReceipt(customerData);
-      
+      await this.createReceipt();
+
       // Fahre mit normalem Checkout fort
       setTimeout(() => {
         form.submit();
@@ -148,53 +109,13 @@ class CheckoutReceipt {
     }
   }
 
-  prepareReceiptData() {
-    // Sammle Warenkorb-Daten
-    const cart = JSON.parse(localStorage.getItem('cart') || '[]');
-    const shippingCost = this.calculateShipping();
-    
-    this.orderData = {
-      cart: cart,
-      shipping: {
-        cost: shippingCost,
-        address: this.getShippingAddress()
-      },
-      payment: {
-        method: 'card',
-        status: 'pending'
-      }
-    };
-  }
+  async createReceipt() {
+    // Der Server legt Bestellung und Beleg nur zu einer bei Stripe BEZAHLTEN
+    // Sitzung an und nimmt alle Daten aus ihr. Der Browser schickt deshalb nur
+    // die Sitzungs-ID, die Stripe beim Zurueckleiten anhaengt (?session_id=…).
+    const sessionId = new URLSearchParams(window.location.search).get('session_id');
+    if (!sessionId) return null;
 
-  calculateShipping() {
-    // Berechne Versandkosten basierend auf Land
-    const country = document.querySelector('[name="country"]')?.value || 'DE';
-    const europeanCountries = ['DE', 'AT', 'CH', 'FR', 'IT', 'ES', 'NL', 'BE', 'GB'];
-    
-    const cart = JSON.parse(localStorage.getItem('cart') || '[]');
-    const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-    
-    // Kostenloser Versand ab 50€ in Europa
-    if (europeanCountries.includes(country) && subtotal >= 50) {
-      return 0;
-    }
-    
-    // Sonst: Europa 0€, Rest 4.99€
-    return europeanCountries.includes(country) ? 0 : 4.99;
-  }
-
-  getShippingAddress() {
-    return {
-      street: document.querySelector('[name="address"]')?.value || 
-              document.querySelector('[name="street"]')?.value || '',
-      city: document.querySelector('[name="city"]')?.value || '',
-      zip: document.querySelector('[name="zip"]')?.value || 
-            document.querySelector('[name="postal"]')?.value || '',
-      country: document.querySelector('[name="country"]')?.value || 'DE'
-    };
-  }
-
-  async createReceipt(customerData) {
     // Zeige Status
     const statusDiv = document.getElementById('receipt-status');
     const progressBar = statusDiv?.querySelector('.progress-bar');
@@ -206,16 +127,6 @@ class CheckoutReceipt {
     }
 
     try {
-      // Bereite Daten vor
-      if (!this.orderData) {
-        this.prepareReceiptData();
-      }
-
-      const receiptData = {
-        ...this.orderData,
-        customer: customerData || this.getCustomerData()
-      };
-
       this.updateProgress(30, 'Kassenbon wird generiert...');
 
       // Sende an Backend
@@ -224,7 +135,7 @@ class CheckoutReceipt {
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify(receiptData)
+        body: JSON.stringify({ sessionId })
       });
 
       this.updateProgress(60, 'E-Mails werden versendet...');
@@ -253,7 +164,14 @@ class CheckoutReceipt {
       }
 
       const result = await response.json();
-      
+
+      // Neu geladene Erfolgsseite: Die Bestellung steht schon, der Server legt
+      // keine zweite an und nennt aus Datenschutzgruenden keine Nummer.
+      if (result.bereitsAngelegt) {
+        this.updateProgress(100, 'Deine Bestellung ist bereits bei uns eingegangen. Die Bestätigung kam per E-Mail.');
+        return result;
+      }
+
       this.updateProgress(90, 'Fast fertig...');
 
       // Speichere Ergebnis
@@ -277,16 +195,6 @@ class CheckoutReceipt {
       this.showError(error.message);
       return null;
     }
-  }
-
-  getCustomerData() {
-    // Fallback: Sammle Kundendaten aus dem Formular
-    return {
-      name: document.querySelector('[name="name"]')?.value || 
-            (document.querySelector('[name="firstname"]')?.value + ' ' + 
-             document.querySelector('[name="lastname"]')?.value) || '',
-      email: document.querySelector('[name="email"]')?.value || ''
-    };
   }
 
   updateProgress(percent, message) {
@@ -313,11 +221,8 @@ class CheckoutReceipt {
       
       if (orderId) orderId.textContent = data.orderId;
       if (receiptNumber) receiptNumber.textContent = data.receiptNumber;
-      if (totalAmount) {
-        const cart = JSON.parse(localStorage.getItem('cart') || '[]');
-        const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-        totalAmount.textContent = total.toFixed(2);
-      }
+      // Der bezahlte Betrag aus der Stripe-Sitzung (mit Gutschein), nicht aus dem Warenkorb
+      if (totalAmount) totalAmount.textContent = Number(data.totalAmount || 0).toFixed(2);
       
       // Zeige Success
       successDiv.style.display = 'block';
