@@ -48,6 +48,10 @@ if (!fs.existsSync(receiptsDir)) {
   fs.mkdirSync(receiptsDir);
 }
 
+// Seit dem 23.12.2026 ist Maios eine GbR. Aeltere Rechnungen hat noch das
+// Einzelunternehmen ausgestellt und behalten beim erneuten Senden dessen Namen.
+const GBR_SEIT = new Date('2026-12-23T00:00:00+01:00');
+
 class ReceiptGenerator {
   constructor() {
     // Echte Firmendaten (Impressum). Maios ist Kleinunternehmer gemaess § 19 UStG
@@ -56,8 +60,8 @@ class ReceiptGenerator {
     // sie nicht im Repo steht.
     // Werte aus ENV (Render-Dashboard) mit den echten Impressum-Daten als Default.
     this.companyInfo = {
-      name: process.env.COMPANY_NAME || 'Maios',
-      owner: process.env.COMPANY_OWNER || 'Noah Michelhans',
+      name: process.env.COMPANY_NAME || 'Maios Shop Michelhans GbR',
+      owner: process.env.COMPANY_OWNER || 'Noah Michelhans, Nevio Michelhans',
       address: process.env.COMPANY_ADDRESS || 'Oberer Burggarten 12',
       city: process.env.COMPANY_CITY || '69221 Dossenheim',
       country: process.env.COMPANY_COUNTRY || 'Deutschland',
@@ -74,6 +78,14 @@ class ReceiptGenerator {
     this.smallBusinessNote = 'Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.';
   }
 
+  // Absender passend zum Rechnungsdatum. Die Steuernummer aus der ENV gehoert der
+  // GbR und steht deshalb nicht auf den alten Rechnungen.
+  aussteller(orderData) {
+    return new Date(orderData.created_at) < GBR_SEIT
+      ? { ...this.companyInfo, name: 'Maios', owner: 'Noah Michelhans', ownerLabel: 'Inhaber', taxNumber: '' }
+      : { ...this.companyInfo, ownerLabel: 'Gesellschafter' };
+  }
+
   generateReceipt(orderData) {
     return new Promise((resolve, reject) => {
       try {
@@ -86,7 +98,7 @@ class ReceiptGenerator {
           margin: 50,
           info: {
             Title: `Kassenbon ${orderData.receipt_number}`,
-            Author: this.companyInfo.name,
+            Author: this.aussteller(orderData).name,
             Subject: `Bestellung ${orderData.order_id}`,
             Keywords: 'kassenbon, rechnung, bestellung'
           }
@@ -129,10 +141,10 @@ class ReceiptGenerator {
     doc.restore();
 
     // Absender (echte Maios-Daten)
-    const c = this.companyInfo;
+    const c = this.aussteller(orderData);
     const links = schreibe(doc, [
       c.name,
-      c.owner && `Inhaber: ${c.owner}`,
+      c.owner && `${c.ownerLabel}: ${c.owner}`,
       c.address,
       `${c.city}, ${c.country}`,
       c.phone && `Tel: ${c.phone}`,
@@ -305,7 +317,7 @@ class ReceiptGenerator {
 
   // HTML-Version für E-Mail
   generateHTMLReceipt(orderData) {
-    const c = this.companyInfo;
+    const c = this.aussteller(orderData);
     const datum = new Date(orderData.created_at);
     const a = this.parseAddress(orderData.billing_address || orderData.shipping_address);
     const empfaenger = [orderData.customer_name, ...(a ? [a.street, a.line2, `${a.zip} ${a.city}`.trim(), a.country] : [])]
@@ -320,7 +332,7 @@ class ReceiptGenerator {
       title: 'Rechnung',
       bodyHtml:
         `<p style="margin:0 0 24px;">${escHtml(c.name)}<br>` +
-        klein(`${c.owner ? `Inhaber: ${escHtml(c.owner)}<br>` : ''}${escHtml(c.address)}, ${escHtml(c.city)}<br>` +
+        klein(`${c.owner ? `${c.ownerLabel}: ${escHtml(c.owner)}<br>` : ''}${escHtml(c.address)}, ${escHtml(c.city)}<br>` +
           `${c.phone ? `Tel: ${escHtml(c.phone)}<br>` : ''}E-Mail: ${escHtml(c.email)}` +
           `${c.taxNumber ? `<br>Steuernummer: ${escHtml(c.taxNumber)}` : ''}`) + '</p>' +
         felder([
