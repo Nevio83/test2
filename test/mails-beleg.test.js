@@ -22,7 +22,7 @@ const { betrag } = require('../mail-look');
 
 const bestellung = (anzahl, name = 'Łukasz Đorđević') => ({
   order_id: 'ORD-TEST', receipt_number: `TEST-${process.pid}-${anzahl}`, customer_name: name, customer_email: 'kundin@example.org',
-  created_at: '2026-12-14T12:00:00.000Z', payment_method: 'card', payment_status: 'paid',
+  created_at: '2026-12-24T12:00:00.000Z', payment_method: 'card', payment_status: 'paid',
   shipping_address: JSON.stringify({ line1: 'Musterweg 1', postal_code: '10115', city: 'Berlin', country: 'DE' }),
   subtotal: 10 * anzahl, shipping_cost: 0, total_amount: 10 * anzahl,
   items: Array.from({ length: anzahl }, () => ({
@@ -65,7 +65,7 @@ test('GEGENPROBE: Text unter dem Seitenrand legt eine neue Seite an', async () =
 
 test('Beleg: Namen mit fremden Zeichen bleiben lesbar, Pflichtangaben stehen drin', async () => {
   const t = text(await beleg(bestellung(1)));
-  for (const teil of ['Lukasz Dordevic', 'Musterweg 1', '10115 Berlin', 'Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.', 'Bezahlt', `TEST-${process.pid}-1`]) {
+  for (const teil of ['Lukasz Dordevic', 'Musterweg 1', '10115 Berlin', 'Enthält 19 % MwSt.: ', 'Bezahlt', `TEST-${process.pid}-1`]) {
     assert.ok(t.includes(teil), `Im PDF fehlt: ${teil}`);
   }
 });

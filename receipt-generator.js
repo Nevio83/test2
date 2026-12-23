@@ -2,6 +2,7 @@ const PDFDocument = require('pdfkit');
 const fs = require('fs');
 const path = require('path');
 const { TINTE, TEXT3, KLEIN, escHtml, betrag, abschnitt, felder, posten, rahmen } = require('./mail-look');
+const { SATZ, enthalteneMwst } = require('./mwst');
 
 // ── Look des PDFs (DESIGN.md) ───────────────────────────────────────────
 // Zwei Spalten mit festen linken Kanten, Trennung nur ueber Linien, Betraege rechtsbuendig.
@@ -54,9 +55,8 @@ const GBR_SEIT = new Date('2026-12-23T00:00:00+01:00');
 
 class ReceiptGenerator {
   constructor() {
-    // Echte Firmendaten (Impressum). Maios ist Kleinunternehmer gemaess § 19 UStG
-    // -> KEINE Umsatzsteuer ausweisen, KEINE USt-IdNr. Die Steuernummer ist
-    // optional (Pflicht erst bei Rechnungen > 250 €) und kommt aus der ENV, damit
+    // Echte Firmendaten (Impressum). Die GbR weist Mehrwertsteuer aus.
+    // Die Steuernummer ist Pflicht bei Rechnungen > 250 € und kommt aus der ENV, damit
     // sie nicht im Repo steht.
     // Werte aus ENV (Render-Dashboard) mit den echten Impressum-Daten als Default.
     this.companyInfo = {
@@ -68,14 +68,17 @@ class ReceiptGenerator {
       email: process.env.COMPANY_EMAIL || 'maioscorporation@gmail.com',
       phone: process.env.COMPANY_PHONE || '',
       website: process.env.COMPANY_WEBSITE || 'maiosshop.com',
-      // Steuernummer (optional, Pflicht erst bei Rechnungen > 250 €). Kleinunternehmer
-      // hat KEINE USt-IdNr. -> nur Steuernummer. COMPANY_TAX_ID als Alt-Name akzeptiert.
+      // COMPANY_TAX_ID als Alt-Name akzeptiert.
       taxNumber: process.env.COMPANY_TAX_NUMBER || process.env.COMPANY_TAX_ID || '',
-      smallBusiness: true, // Kleinunternehmer § 19 UStG
       logo: null // Logo-Pfad kann später hinzugefügt werden
     };
-    // Pflicht-Hinweis fuer Kleinunternehmer auf jedem Beleg.
-    this.smallBusinessNote = 'Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.';
+  }
+
+  // Das Einzelunternehmen war Kleinunternehmer, die GbR weist die Steuer aus.
+  steuerHinweis(orderData) {
+    if (new Date(orderData.created_at) < GBR_SEIT) return 'Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.';
+    const steuer = enthalteneMwst(orderData.total_amount);
+    return `Enthält ${SATZ} % MwSt.: ${betrag(steuer)} (netto ${betrag(orderData.total_amount - steuer)})`;
   }
 
   // Absender passend zum Rechnungsdatum. Die Steuernummer aus der ENV gehoert der
@@ -263,13 +266,13 @@ class ReceiptGenerator {
     if (orderData.shipping_cost > 0) y = zeile(doc, 'Versandkosten', betrag(orderData.shipping_cost), y);
     linie(doc, y + 5, { von: MITTE });
 
-    // Gesamtsumme (= Endbetrag). Kleinunternehmer § 19 UStG -> KEINE Umsatzsteuer ausweisen.
+    // Gesamtsumme (= Endbetrag). Die MwSt. steckt schon darin.
     y += 14;
     schreibe(doc, 'Gesamtbetrag', MITTE, y + 3, { groesse: 12 });
     y = schreibe(doc, betrag(orderData.total_amount), MITTE, y, { groesse: 16, width: SPALTE, align: 'right' });
 
-    // Pflicht-Hinweis Kleinunternehmer
-    schreibe(doc, this.smallBusinessNote, MITTE, y + 6, { groesse: 9, farbe: TEXT3, width: SPALTE });
+    // Steuersatz und Steuerbetrag
+    schreibe(doc, this.steuerHinweis(orderData), MITTE, y + 6, { groesse: 9, farbe: TEXT3, width: SPALTE });
   }
 
   addFooter(doc, orderData) {
@@ -285,7 +288,7 @@ class ReceiptGenerator {
     // Rechtliche Hinweise
     schreibe(doc, [
       'Vielen Dank für Ihren Einkauf!',
-      `Diese Rechnung dient als Kaufbeleg und ist 10 Jahre aufzubewahren. ${this.smallBusinessNote}`,
+      `Diese Rechnung dient als Kaufbeleg und ist 10 Jahre aufzubewahren.`,
       `Erstellt am ${new Date().toLocaleString('de-DE')} | ${this.companyInfo.name} | ${this.companyInfo.website}`
     ].join('\n'), LINKS, Math.max(links, rechts) + 12, { groesse: 8, farbe: TEXT3, width: RECHTS - LINKS });
   }
@@ -355,7 +358,7 @@ class ReceiptGenerator {
           ]),
           ...summen
         ], ['Gesamtbetrag', betrag(orderData.total_amount)]) +
-        `<p style="${KLEIN}">${this.smallBusinessNote}</p>` +
+        `<p style="${KLEIN}">${this.steuerHinweis(orderData)}</p>` +
         abschnitt('Zahlung') +
         felder([
           ['Zahlungsmethode', escHtml(this.getPaymentMethodText(orderData.payment_method))],
@@ -363,7 +366,7 @@ class ReceiptGenerator {
         ]) +
         `<p style="margin:24px 0 0;">Vielen Dank für Ihren Einkauf!<br>Verfolgen Sie Ihre Bestellung online:<br>` +
         `<a href="${escHtml(trackingUrl)}" style="color:${TINTE};overflow-wrap:anywhere;">${escHtml(trackingUrl.replace('https://', ''))}</a></p>` +
-        `<p style="${KLEIN}">Diese Rechnung dient als Kaufbeleg und ist 10 Jahre aufzubewahren. ${this.smallBusinessNote}</p>`
+        `<p style="${KLEIN}">Diese Rechnung dient als Kaufbeleg und ist 10 Jahre aufzubewahren.</p>`
     });
   }
 }

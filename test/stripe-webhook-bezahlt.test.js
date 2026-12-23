@@ -36,6 +36,7 @@ const path = require('path');
 // Verbindung entstehen, auch wenn der Rechner eine DATABASE_URL gesetzt hat.
 delete process.env.DATABASE_URL;
 const { db, dbOperations } = require('../database');
+const { enthalteneMwst, stripeSteuersatz } = require('../mwst');
 
 const QUELLE = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
 const KUNDIN = { email: 'kundin@example.org', name: 'Erika Mustermann' };
@@ -139,7 +140,10 @@ async function rufeWebhook(quelle, ev, sitzung, zahlung = zahlungBeiStripe(), da
         voidInvoice: merke('invoices.voidInvoice', {}),
       },
       invoiceItems: { create: merke('invoiceItems.create', {}) },
+      taxRates: { list: merke('taxRates.list', { data: [] }), create: merke('taxRates.create', { id: 'txr_1' }) },
     },
+    enthalteneMwst, stripeSteuersatz,
+    receiptGenerator: { companyInfo: { taxNumber: '11/222/33333' } },
     generateOrderId: () => 'ORD-TEST',
     nextReceiptNumber: merke('nextReceiptNumber', 'RE-000001'),
     lieferadresseAusSession: () => ADRESSE,
@@ -177,6 +181,8 @@ async function rufeWebhook(quelle, ev, sitzung, zahlung = zahlungBeiStripe(), da
     zahlungsIdFuerCj: aufrufe.find((a) => a.name === 'cj.bereiteVor')?.args[1].zahlungsId,
     marke: aufrufe.find((a) => a.name === 'paymentIntents.update')?.args,
     rechnung: aufrufe.find((a) => a.name === 'invoices.create')?.args[0],
+    posten: aufrufe.filter((a) => a.name === 'invoiceItems.create').map((a) => a.args[0]),
+    steuersatz: aufrufe.find((a) => a.name === 'taxRates.create')?.args[0],
     gerettet: aufrufe.filter((a) => a.name === 'retteBezahlteBestellung').map((a) => a.args[0]),
     tabellen,
     log: zeilen.join('\n'),
@@ -196,6 +202,16 @@ test('bezahlte Sitzung: Rechnung und CJ-Bestellung wie bisher, danach die Marke'
   // naechste Zustellung alles nach.
   assert.equal(r.namen[r.namen.length - 1], 'paymentIntents.update', `Die Marke muss der letzte Schritt sein. ${r.bericht}`);
   assert.deepEqual(r.marke, ['pi_echt', { metadata: { maios_beleg: 'RE-000001' } }], r.bericht);
+});
+
+test('Stripe-Rechnung weist 19 % MwSt. aus, im Preis enthalten, mit Steuernummer', async () => {
+  const r = await rufeWebhook(QUELLE, behauptet('pi_echt'), sitzungBeiStripe('paid'));
+  assert.equal(r.steuersatz.percentage, 19, r.bericht);
+  // inclusive: false wuerde die Steuer auf den bezahlten Preis draufschlagen
+  assert.equal(r.steuersatz.inclusive, true);
+  assert.ok(r.posten.length > 0, r.bericht);
+  for (const p of r.posten) assert.deepEqual(p.tax_rates, ['txr_1'], `Position ohne Steuersatz: ${p.description}`);
+  assert.match(r.rechnung.footer, /Steuernummer: 11\/222\/33333/);
 });
 
 for (const zahlstatus of ['unpaid', 'no_payment_required']) {

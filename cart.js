@@ -587,7 +587,7 @@ function vollerWarenkorb(cartItems, allProducts, frei, anzahl) {
                     <div class="summary-row" id="voucherDiscountRow" hidden><span></span><span class="m-preis"></span></div>
                     <div class="summary-row"><span>Versand</span><span class="m-preis" id="versandKosten">${shipping === 0 ? 'Kostenlos' : geld(shipping)}</span></div>
                     <div class="summary-row total"><span>Gesamt</span><span class="m-preis checkout-total">${geld(subtotal + shipping)}</span></div>
-                    <p class="m-meta">Endpreis, keine MwSt. <span class="m-zeitraum">(§ 19 UStG)</span></p>
+                    <p class="m-meta">Endpreis inkl. MwSt.</p>
                 </div>
 
                 <form id="stripe-form" class="payment-form" novalidate onsubmit="handleCheckout(); return false">

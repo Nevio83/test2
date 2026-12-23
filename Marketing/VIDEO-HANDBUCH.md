@@ -25,7 +25,7 @@
    Knappheit, Preisangaben) und Markenstimme `Marketing/config/brand_voice.md` vor jedem Text prüfen.
    Seit 11/2026 im ganzen Shop: keine Streichpreise, kein Countdown, kein „Bestseller“, kein Mengenrabatt, keine Besucherzähler.
 3. **Preis im Bild ⇒ Versandhinweis** im Bild und in der Caption („Versandkostenfrei in Deutschland“; Versand DE = 0 € laut
-   `shipping-calculator.js`). Kein „zzgl./inkl. MwSt.“ (Kleinunternehmer § 19 UStG).
+   `shipping-calculator.js`). Kein „zzgl./inkl. MwSt.“ (der Preis ist der Endpreis).
 4. **Keine fremden Clips, Bilder, Texte, Marken, Logos** im Video. Fremde TikToks nur als Referenz
    (`Marketing/data/tiktok-quellen/`, gitignored, `rechte_geprueft: false`). Fotos aus `produkt bilder/`, eigene Clips aus
    `Marketing/videos/rohmaterial/eigenes/`.

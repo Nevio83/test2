@@ -101,6 +101,7 @@ async function convertPrice(priceInEUR, targetCurrency) {
 // Initialize Receipt System
 const { dbOperations } = require('./database');
 const ReceiptGenerator = require('./receipt-generator');
+const { enthalteneMwst, stripeSteuersatz } = require('./mwst');
 const emailService = require('./resend-service'); // Resend E-Mail Service
 const { v4: uuidv4 } = require('uuid');
 const { runDatabaseBackup } = require('./db-backup');
@@ -1565,7 +1566,7 @@ app.post('/stripe-webhook', express.raw({type: 'application/json'}), async (req,
         payment_status: 'paid',
         subtotal: fullSession.amount_subtotal / 100, // Stripe gibt Cents zurück
         shipping_cost: (fullSession.total_details?.amount_shipping || 0) / 100,
-        tax_amount: (fullSession.total_details?.amount_tax || 0) / 100,
+        tax_amount: enthalteneMwst(fullSession.amount_total / 100),
         total_amount: fullSession.amount_total / 100,
         currency: fullSession.currency.toUpperCase(),
         notes: `Stripe Payment ID: ${fullSession.payment_intent}`,
@@ -1631,6 +1632,9 @@ app.post('/stripe-webhook', express.raw({type: 'application/json'}), async (req,
           });
         }
         
+        const tax_rates = [await stripeSteuersatz(stripe)];
+        const steuernummer = receiptGenerator.companyInfo.taxNumber;
+
         // 2. Erstelle Invoice zuerst
         const invoice = await stripe.invoices.create({
           customer: customer.id,
@@ -1638,7 +1642,7 @@ app.post('/stripe-webhook', express.raw({type: 'application/json'}), async (req,
           collection_method: 'send_invoice',
           days_until_due: 0,
           description: `Bestellung ${orderData.order_id}`,
-          footer: `Vielen Dank für Ihren Einkauf!\n\nBestellnummer: ${orderData.order_id}\nRechnungs-Nr: ${orderData.receipt_number}\n\nDiese Rechnung wurde bereits bezahlt.`,
+          footer: `Vielen Dank für Ihren Einkauf!\n\nBestellnummer: ${orderData.order_id}\nRechnungs-Nr: ${orderData.receipt_number}${steuernummer ? `\nSteuernummer: ${steuernummer}` : ''}\n\nDiese Rechnung wurde bereits bezahlt.`,
           metadata: {
             order_id: orderData.order_id,
             receipt_number: orderData.receipt_number,
@@ -1654,6 +1658,7 @@ app.post('/stripe-webhook', express.raw({type: 'application/json'}), async (req,
             invoice: invoice.id,
             amount: Math.round(item.total_price * 100), // Gesamtpreis in Cents
             currency: orderData.currency.toLowerCase(),
+            tax_rates,
             description: `${item.quantity}x ${item.product_name}${item.color ? ` (${item.color})` : ''} - je ${item.unit_price.toFixed(2)}€`,
             metadata: {
               product_id: item.product_id,
@@ -1671,6 +1676,7 @@ app.post('/stripe-webhook', express.raw({type: 'application/json'}), async (req,
             invoice: invoice.id,
             amount: Math.round(orderData.shipping_cost * 100),
             currency: orderData.currency.toLowerCase(),
+            tax_rates,
             description: 'Versandkosten',
             metadata: {
               order_id: orderData.order_id
@@ -2781,8 +2787,7 @@ app.post('/api/receipt/create', rateLimit('receipt-create', { windowMs: 15 * 60 
       payment_status: 'paid',
       subtotal: session.amount_subtotal / 100, // Stripe rechnet in Cent
       shipping_cost: (session.total_details?.amount_shipping || 0) / 100,
-      // Kleinunternehmer § 19 UStG -> keine Umsatzsteuer ausweisen.
-      tax_amount: 0,
+      tax_amount: enthalteneMwst(session.amount_total / 100),
       total_amount: session.amount_total / 100,
       currency: session.currency.toUpperCase(),
       notes: `Stripe-Sitzung: ${session.id}`,

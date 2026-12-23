@@ -84,7 +84,7 @@ def test_richtiger_preis_kommt_durch():
 
 
 def test_umsatzsteuer_hinweis_blockiert():
-    """Kleinunternehmer nach Paragraph 19 UStG weist KEINE Umsatzsteuer aus."""
+    """Der genannte Preis ist der Endpreis, ein Steuerhinweis gehoert nicht in den Text."""
     produkt = products.nach_id(24)
     brief = _brief(skript=f"Kostet {produkt.preis:.2f} EUR inkl. 19% MwSt. Versand frei. Werbung.")
     befund = compliance.pruefe(brief, produkt=produkt, stil="A")

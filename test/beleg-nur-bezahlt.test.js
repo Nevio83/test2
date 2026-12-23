@@ -95,6 +95,7 @@ function baueHandler(quelle, { sitzung = sitzungBeiStripe(), stripeFehler = null
       saveReceipt: merke('db.beleg'),
       updateEmailStatus: merke('db.mailstatus'),
     },
+    enthalteneMwst: require('../mwst').enthalteneMwst,
     generateOrderId: () => 'ORD-TEST',
     nextReceiptNumber: merke('rechnungsnummer', 'RE-000001'),
     uuidv4: () => 'beleg-1',
@@ -146,6 +147,7 @@ test('bezahlte Sitzung: Bestellung, Beleg und Mails mit den Daten aus der Sitzun
   assert.equal(bestellung.payment_intent_id, 'pi_echt');
   assert.equal(bestellung.subtotal, 29.9);
   assert.equal(bestellung.total_amount, 26.91, 'Bezahlt wurde der Betrag mit Gutschein.');
+  assert.equal(bestellung.tax_amount, 4.3, 'Die MwSt. steckt im bezahlten Betrag, nicht im Preis vor dem Gutschein.');
   assert.deepEqual(bestellung.items, [{
     product_id: 52, product_name: 'Kabelloses Ladepad', product_sku: 'CJ-TEST', product_image: null,
     color: 'Schwarz', quantity: 1, unit_price: 29.9, total_price: 29.9,

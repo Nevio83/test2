@@ -107,9 +107,9 @@ def _preisangaben(text: str, produkt: Produkt | None) -> tuple[list[str], list[s
       1. Ein Preis, den es nicht gibt. Genau das waere mit der alten
          Marketing-Produktliste passiert (11 von 17 Preisen falsch, einer um
          17 Euro zu niedrig).
-      2. Ein Umsatzsteuer-Hinweis. Dieser Shop ist Kleinunternehmer nach
-         Paragraph 19 UStG und weist KEINE Umsatzsteuer aus — "inkl. 19 %"
-         waere schlicht falsch.
+      2. Ein Umsatzsteuer-Hinweis. Der genannte Preis ist der Endpreis inkl.
+         MwSt. "zzgl." und "netto" waeren falsch, "inkl. 19 %" ist Werbung
+         mit einer Selbstverstaendlichkeit.
     """
     r = regeln().get("preisangaben", {})
     gruende: list[str] = []
@@ -117,7 +117,7 @@ def _preisangaben(text: str, produkt: Produkt | None) -> tuple[list[str], list[s
 
     for zusatz in r.get("verbotene_zusaetze", []):
         if zusatz.lower() in text:
-            gruende.append(f"Umsatzsteuer-Hinweis trotz Paragraph 19 UStG: '{zusatz}'")
+            gruende.append(f"Umsatzsteuer-Hinweis gehoert nicht in den Text: '{zusatz}'")
 
     genannte = re.findall(r"(\d{1,4})[,.](\d{2})\s*(?:€|eur|euro)", text)
     if not genannte:
