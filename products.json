@@ -32,6 +32,9 @@
       56,
       101,
       117
+    ],
+    "anlaesse": [
+      "putzen"
     ]
   },
   {
@@ -65,6 +68,13 @@
       77,
       76,
       54
+    ],
+    "anlaesse": [
+      "kochen"
+    ],
+    "geschenk": [
+      "kochen",
+      "praktisch"
     ]
   },
   {
@@ -99,7 +109,17 @@
       53,
       77,
       62
-    ]
+    ],
+    "anlaesse": [
+      "auto",
+      "unterwegs"
+    ],
+    "geschenk": [
+      "auto",
+      "unterwegs",
+      "praktisch"
+    ],
+    "imVideo": "2026-11-19"
   },
   {
     "id": 55,
@@ -132,7 +152,15 @@
       92,
       77,
       86
-    ]
+    ],
+    "anlaesse": [
+      "kochen"
+    ],
+    "geschenk": [
+      "kochen",
+      "praktisch"
+    ],
+    "imVideo": "2026-11-16"
   },
   {
     "id": 56,
@@ -166,6 +194,9 @@
       52,
       101,
       100
+    ],
+    "anlaesse": [
+      "putzen"
     ]
   },
   {
@@ -214,7 +245,11 @@
     "passtDazu": [
       84,
       81
-    ]
+    ],
+    "anlaesse": [
+      "bad"
+    ],
+    "imVideo": "2026-11-13"
   },
   {
     "id": 58,
@@ -247,6 +282,13 @@
       89,
       106,
       59
+    ],
+    "anlaesse": [
+      "erholung"
+    ],
+    "geschenk": [
+      "erholung",
+      "wohlfuehlen"
     ]
   },
   {
@@ -279,6 +321,9 @@
     "passtDazu": [
       106,
       58
+    ],
+    "anlaesse": [
+      "erholung"
     ]
   },
   {
@@ -312,6 +357,9 @@
       98,
       84,
       81
+    ],
+    "anlaesse": [
+      "bad"
     ]
   },
   {
@@ -345,6 +393,13 @@
       62,
       63,
       105
+    ],
+    "anlaesse": [
+      "auto"
+    ],
+    "geschenk": [
+      "auto",
+      "praktisch"
     ]
   },
   {
@@ -378,6 +433,13 @@
       61,
       63,
       105
+    ],
+    "anlaesse": [
+      "auto"
+    ],
+    "geschenk": [
+      "auto",
+      "praktisch"
     ]
   },
   {
@@ -411,7 +473,17 @@
       93,
       113,
       62
-    ]
+    ],
+    "anlaesse": [
+      "auto",
+      "draussen"
+    ],
+    "geschenk": [
+      "auto",
+      "unterwegs",
+      "praktisch"
+    ],
+    "imVideo": "2026-11-17"
   },
   {
     "id": 64,
@@ -444,6 +516,13 @@
       68,
       70,
       62
+    ],
+    "anlaesse": [
+      "schreibtisch"
+    ],
+    "geschenk": [
+      "technik",
+      "praktisch"
     ]
   },
   {
@@ -477,6 +556,13 @@
       68,
       70,
       62
+    ],
+    "anlaesse": [
+      "schreibtisch"
+    ],
+    "geschenk": [
+      "technik",
+      "praktisch"
     ]
   },
   {
@@ -512,6 +598,9 @@
       71,
       65,
       95
+    ],
+    "anlaesse": [
+      "schreibtisch"
     ]
   },
   {
@@ -547,6 +636,14 @@
       65,
       64,
       96
+    ],
+    "anlaesse": [
+      "unterwegs",
+      "schreibtisch"
+    ],
+    "geschenk": [
+      "technik",
+      "praktisch"
     ]
   },
   {
@@ -617,6 +714,14 @@
       68,
       62,
       65
+    ],
+    "anlaesse": [
+      "unterwegs"
+    ],
+    "geschenk": [
+      "technik",
+      "unterwegs",
+      "praktisch"
     ]
   },
   {
@@ -652,6 +757,9 @@
       65,
       68,
       95
+    ],
+    "anlaesse": [
+      "schreibtisch"
     ]
   },
   {
@@ -684,6 +792,13 @@
       77,
       85,
       53
+    ],
+    "anlaesse": [
+      "kochen"
+    ],
+    "geschenk": [
+      "kochen",
+      "praktisch"
     ]
   },
   {
@@ -716,6 +831,13 @@
       94,
       53,
       76
+    ],
+    "anlaesse": [
+      "kochen"
+    ],
+    "geschenk": [
+      "kochen",
+      "praktisch"
     ]
   },
   {
@@ -748,6 +870,9 @@
       110,
       113,
       93
+    ],
+    "anlaesse": [
+      "werkstatt"
     ]
   },
   {
@@ -780,6 +905,9 @@
       110,
       93,
       113
+    ],
+    "anlaesse": [
+      "draussen"
     ]
   },
   {
@@ -828,6 +956,9 @@
       71,
       68,
       82
+    ],
+    "anlaesse": [
+      "schreibtisch"
     ]
   },
   {
@@ -860,6 +991,14 @@
       99,
       84,
       60
+    ],
+    "anlaesse": [
+      "unterwegs",
+      "bad"
+    ],
+    "geschenk": [
+      "unterwegs",
+      "praktisch"
     ]
   },
   {
@@ -892,6 +1031,13 @@
       87,
       83,
       68
+    ],
+    "anlaesse": [
+      "abend"
+    ],
+    "geschenk": [
+      "zuhause",
+      "wohlfuehlen"
     ]
   },
   {
@@ -924,6 +1070,15 @@
       82,
       87,
       114
+    ],
+    "anlaesse": [
+      "abend"
+    ],
+    "geschenk": [
+      "zuhause",
+      "erholung",
+      "wohlfuehlen",
+      "spass"
     ]
   },
   {
@@ -972,6 +1127,10 @@
       90,
       98,
       81
+    ],
+    "anlaesse": [
+      "unterwegs",
+      "bad"
     ]
   },
   {
@@ -1004,6 +1163,13 @@
       76,
       77,
       53
+    ],
+    "anlaesse": [
+      "kochen"
+    ],
+    "geschenk": [
+      "kochen",
+      "praktisch"
     ]
   },
   {
@@ -1036,6 +1202,16 @@
       92,
       55,
       113
+    ],
+    "anlaesse": [
+      "unterwegs",
+      "kochen"
+    ],
+    "geschenk": [
+      "kochen",
+      "unterwegs",
+      "wohlfuehlen",
+      "spass"
     ]
   },
   {
@@ -1084,6 +1260,13 @@
       82,
       83,
       114
+    ],
+    "anlaesse": [
+      "abend"
+    ],
+    "geschenk": [
+      "zuhause",
+      "wohlfuehlen"
     ]
   },
   {
@@ -1116,6 +1299,13 @@
       104,
       83,
       114
+    ],
+    "anlaesse": [
+      "abend"
+    ],
+    "geschenk": [
+      "technik",
+      "spass"
     ]
   },
   {
@@ -1148,6 +1338,13 @@
       58,
       106,
       83
+    ],
+    "anlaesse": [
+      "erholung"
+    ],
+    "geschenk": [
+      "erholung",
+      "wohlfuehlen"
     ]
   },
   {
@@ -1196,6 +1393,9 @@
       84,
       98,
       99
+    ],
+    "anlaesse": [
+      "bad"
     ]
   },
   {
@@ -1228,6 +1428,9 @@
       95,
       52,
       56
+    ],
+    "anlaesse": [
+      "putzen"
     ]
   },
   {
@@ -1276,6 +1479,15 @@
       86,
       55,
       94
+    ],
+    "anlaesse": [
+      "kochen"
+    ],
+    "geschenk": [
+      "kochen",
+      "zuhause",
+      "praktisch",
+      "wohlfuehlen"
     ]
   },
   {
@@ -1308,6 +1520,11 @@
       111,
       105,
       52
+    ],
+    "anlaesse": [
+      "auto",
+      "putzen",
+      "draussen"
     ]
   },
   {
@@ -1340,6 +1557,13 @@
       77,
       76,
       53
+    ],
+    "anlaesse": [
+      "kochen"
+    ],
+    "geschenk": [
+      "kochen",
+      "praktisch"
     ]
   },
   {
@@ -1388,6 +1612,14 @@
       107,
       108,
       91
+    ],
+    "anlaesse": [
+      "schreibtisch",
+      "werkstatt"
+    ],
+    "geschenk": [
+      "basteln",
+      "praktisch"
     ]
   },
   {
@@ -1450,6 +1682,14 @@
       68,
       65,
       62
+    ],
+    "anlaesse": [
+      "unterwegs"
+    ],
+    "geschenk": [
+      "technik",
+      "unterwegs",
+      "praktisch"
     ]
   },
   {
@@ -1498,6 +1738,14 @@
       68,
       103,
       62
+    ],
+    "anlaesse": [
+      "unterwegs"
+    ],
+    "geschenk": [
+      "technik",
+      "unterwegs",
+      "praktisch"
     ]
   },
   {
@@ -1530,6 +1778,9 @@
       60,
       90,
       84
+    ],
+    "anlaesse": [
+      "bad"
     ]
   },
   {
@@ -1562,6 +1813,9 @@
       115,
       81,
       90
+    ],
+    "anlaesse": [
+      "bad"
     ]
   },
   {
@@ -1594,6 +1848,9 @@
       52,
       56,
       101
+    ],
+    "anlaesse": [
+      "putzen"
     ]
   },
   {
@@ -1626,6 +1883,10 @@
       52,
       56,
       100
+    ],
+    "anlaesse": [
+      "auto",
+      "putzen"
     ]
   },
   {
@@ -1658,6 +1919,14 @@
       62,
       61,
       104
+    ],
+    "anlaesse": [
+      "auto"
+    ],
+    "geschenk": [
+      "technik",
+      "auto",
+      "praktisch"
     ]
   },
   {
@@ -1690,6 +1959,10 @@
       97,
       70,
       71
+    ],
+    "geschenk": [
+      "technik",
+      "spass"
     ]
   },
   {
@@ -1722,6 +1995,14 @@
       88,
       102,
       114
+    ],
+    "anlaesse": [
+      "abend"
+    ],
+    "geschenk": [
+      "technik",
+      "zuhause",
+      "spass"
     ]
   },
   {
@@ -1754,6 +2035,13 @@
       63,
       62,
       93
+    ],
+    "anlaesse": [
+      "auto"
+    ],
+    "geschenk": [
+      "auto",
+      "praktisch"
     ]
   },
   {
@@ -1786,6 +2074,13 @@
       58,
       59,
       89
+    ],
+    "anlaesse": [
+      "erholung"
+    ],
+    "geschenk": [
+      "erholung",
+      "spass"
     ]
   },
   {
@@ -1818,6 +2113,15 @@
       108,
       95,
       109
+    ],
+    "anlaesse": [
+      "werkstatt"
+    ],
+    "geschenk": [
+      "zuhause",
+      "basteln",
+      "wohlfuehlen",
+      "spass"
     ]
   },
   {
@@ -1850,6 +2154,13 @@
       107,
       109,
       95
+    ],
+    "anlaesse": [
+      "werkstatt"
+    ],
+    "geschenk": [
+      "basteln",
+      "spass"
     ]
   },
   {
@@ -1882,6 +2193,13 @@
       107,
       108,
       82
+    ],
+    "anlaesse": [
+      "werkstatt"
+    ],
+    "geschenk": [
+      "basteln",
+      "spass"
     ]
   },
   {
@@ -1914,6 +2232,13 @@
       78,
       113,
       111
+    ],
+    "anlaesse": [
+      "werkstatt"
+    ],
+    "geschenk": [
+      "basteln",
+      "praktisch"
     ]
   },
   {
@@ -1946,6 +2271,14 @@
       93,
       105,
       78
+    ],
+    "anlaesse": [
+      "auto",
+      "werkstatt"
+    ],
+    "geschenk": [
+      "auto",
+      "praktisch"
     ]
   },
   {
@@ -1977,6 +2310,10 @@
     "passtDazu": [
       107,
       108
+    ],
+    "geschenk": [
+      "katzen",
+      "spass"
     ]
   },
   {
@@ -2009,6 +2346,14 @@
       63,
       78,
       86
+    ],
+    "anlaesse": [
+      "unterwegs",
+      "draussen"
+    ],
+    "geschenk": [
+      "unterwegs",
+      "praktisch"
     ]
   },
   {
@@ -2041,6 +2386,13 @@
       104,
       88,
       83
+    ],
+    "anlaesse": [
+      "abend"
+    ],
+    "geschenk": [
+      "zuhause",
+      "spass"
     ]
   },
   {
@@ -2089,6 +2441,9 @@
       99,
       81,
       89
+    ],
+    "anlaesse": [
+      "bad"
     ]
   },
   {
@@ -2153,6 +2508,9 @@
       116,
       52,
       56
+    ],
+    "anlaesse": [
+      "bad"
     ]
   }
 ]

@@ -163,6 +163,14 @@ select.m-feld { padding-right: 40px; -webkit-appearance: none; appearance: none;
 .m-meldung-fehler { color: var(--m-fehler); }
 .m-meldung-ok { color: var(--m-ok); }
 
+/* ── Auswahlreihe: Links (Anlässe) oder Radioknöpfe (Geschenkefinder) ─ */
+.m-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.m-chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--m-feld-rand); border-radius: var(--m-radius); background: var(--m-flaeche); color: var(--m-text); font-size: 15px; font-weight: 500; line-height: 1.3; text-decoration: none; cursor: pointer; transition: background-color var(--m-t-schnell) var(--m-kurve); }
+.m-chip input { width: 18px; height: 18px; margin: 0 10px 0 0; accent-color: var(--m-text); }
+.m-chip[aria-current], .m-chip:has(:checked) { border-color: var(--m-text); box-shadow: inset 0 0 0 1px var(--m-text); }
+.m-chip:active { background: var(--m-flaeche2); }
+@media (hover: hover) { .m-chip:hover { background: var(--m-flaeche2); } }
+
 /* ── Produktkarte und Raster ────────────────────────────── */
 .m-karten { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
 @media (min-width: 900px) { .m-karten { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; } }

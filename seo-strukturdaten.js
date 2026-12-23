@@ -52,6 +52,9 @@ const FESTE_SEITEN = [
   { pfad: '/infos/kategorien.html', datei: 'infos/kategorien.html', gewicht: '0.5', takt: 'weekly' },
   { pfad: '/infos/angebote.html', datei: 'infos/angebote.html', gewicht: '0.5', takt: 'weekly' },
   { pfad: '/infos/neue-produkte.html', datei: 'infos/neue-produkte.html', gewicht: '0.5', takt: 'weekly' },
+  { pfad: '/infos/anlaesse.html', datei: 'infos/anlaesse.html', gewicht: '0.5', takt: 'weekly' },
+  { pfad: '/infos/geschenkefinder.html', datei: 'infos/geschenkefinder.html', gewicht: '0.5', takt: 'weekly' },
+  { pfad: '/infos/aus-dem-video.html', datei: 'infos/aus-dem-video.html', gewicht: '0.4', takt: 'weekly' },
   { pfad: '/infos/mitteilungen.html', datei: 'infos/mitteilungen.html', gewicht: '0.4', takt: 'monthly' },
   { pfad: '/infos/versand.html', datei: 'infos/versand.html', gewicht: '0.4', takt: 'monthly' },
   { pfad: '/infos/retouren.html', datei: 'infos/retouren.html', gewicht: '0.4', takt: 'monthly' },
@@ -74,6 +77,7 @@ const NICHT_INDEXIEREN = [
   'wishlist.html',
   'success.html',
   'tracking.html',
+  'infos/vergleichen.html',
   'infos/datenschutz-anfrage.html'
 ];
 
