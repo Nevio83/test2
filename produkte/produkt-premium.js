@@ -94,8 +94,21 @@
     updateCartBadge();
     setTimeout(updateCartBadge, 150);
     setTimeout(updateCartBadge, 500);
-    showNotif('In den Warenkorb gelegt');
+    zeigeKorb('In den Warenkorb gelegt');
   }
+
+  /* --- Warenkorb an der Seite (verkauf.js); kann der Browser das nicht, nur der kurze Hinweis --- */
+  function zeigeKorb(hinweis) {
+    const p = window.product;
+    return ensureProductsCached().then(() => {
+      let produkte = [];
+      try { produkte = JSON.parse(localStorage.getItem('allProducts') || '[]'); } catch { /* ohne Vorschläge */ }
+      const offen = window.MaiosVerkauf.oeffneKorb({ produkte, zuerst: p && p.id, hinweis });
+      if (!offen && hinweis) showNotif(hinweis);
+      return offen;
+    });
+  }
+  window.zeigeKorb = zeigeKorb;
 
   function addToCartAction(qty) {
     qty = Math.max(1, qty || 1);
@@ -243,6 +256,44 @@
     });
   }
 
+  /* --- Geschätzter Lieferzeitraum unter dem Preis --- */
+  function initLieferweg() {
+    const p = window.product;
+    const preis = document.querySelector('.pp-price-hint');
+    const wann = p && p.inStock !== false && window.MaiosVerkauf.lieferFenster(p.shippingTime);
+    if (!preis || !wann) return;
+    preis.insertAdjacentHTML('afterend', `
+      <dl class="pp-lieferweg">
+        <div><dt>Bestellt</dt><dd>Heute</dd></div>
+        <div><dt>Ab Lager</dt><dd>Deutschland</dd></div>
+        <div><dt>Geschätzt bei dir</dt><dd>${wann}</dd></div>
+      </dl>`);
+  }
+
+  /* --- „Mehr aus …“: Merkmal und Farben auf die fest eingebauten Karten --- */
+  function initKarten() {
+    if (!window.__maiosProdukte) return;
+    window.__maiosProdukte.then((produkte) => {
+      document.querySelectorAll('.m-karten .m-karte-link').forEach((link) => {
+        const p = produkte.find((x) => link.getAttribute('href') === `/produkte/${x.slug}.html`);
+        const name = link.querySelector('.m-karte-name');
+        if (p && name) name.insertAdjacentHTML('afterend', window.MaiosVerkauf.kartenInfo(p));
+      });
+    }).catch(() => { /* Karten bleiben ohne Zusatz */ });
+  }
+
+  /* --- Tasche im Kopf klappt den Warenkorb auf; mit Strg/Umschalt oder ohne JavaScript bleibt sie ein Link --- */
+  function initTasche() {
+    const tasche = document.querySelector('.m-kopf a[href="/cart.html"]');
+    if (!tasche) return;
+    tasche.addEventListener('click', (e) => {
+      if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      zeigeKorb('').then((offen) => { if (!offen) location.href = tasche.href; });
+    });
+    document.addEventListener('maios:korb', updateCartBadge);
+  }
+
   /* --- Kaufleiste am Handy: sichtbar, solange der Kaufknopf der Seite es nicht ist --- */
   function initStickyBar() {
     const bar = document.getElementById('pp-sticky');
@@ -326,11 +377,14 @@
   };
 
   /* --- Init --- */
+  initLieferweg();
   initMehr();   // sofort, das Skript steht am Seitenende: sonst rutscht der Paketschein beim Laden nach unten
   document.addEventListener('DOMContentLoaded', function () {
     initQty();
     bindButtons();
     initStickyBar();
+    initTasche();
+    initKarten();
     updateCartBadge();
     syncWishlistBtn();
     ensureProductsCached();      // Cache vorwärmen → schneller, synchroner Add

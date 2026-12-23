@@ -7,6 +7,10 @@ Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in d
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
 ## 2026-12-23
+- **Vier von sechs neuen Ideen eingebaut** (Nevio: „Bau alles außer 6 und 3“, nicht live): Fotos oben auf der Startseite (der Tipp des
+  Tages steht jetzt darunter), Karten mit Merkmal und Farben, Warenkorb an der Seite, geschätztes Lieferdatum. Nicht gebaut: Filter
+  nach Preis/Merkmal und große Fotos auf Produktseiten. Gemeinsame Datei: [[verkauf.js]], neues Feld `kurz` in [[products.json]],
+  Regeln in [[DESIGN.md]]. Test: [[test/verkauf.test.js]].
 - **„Nach oben“ und Einblenden beim Scrollen eingebaut** (Nevios Wunsch nach dem TikTok von @saraevuploads, nicht live). Der Knopf kommt
   nach einer Bildschirmhöhe, Karten und Abschnitte kommen einmal sanft herein. Die Regel „kein Einfliegen“ in [[DESIGN.md]] ist damit
   ersetzt. Umgesetzt in [[seiten-zusatz.js]] und [[marke.css]]. Test: [[test/einblenden.test.js]].

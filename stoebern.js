@@ -100,6 +100,7 @@
           <span class="m-karte-foto"><img src="${bild(p, 480)}" alt="" loading="lazy" onerror="this.hidden = true"></span>
           <span class="m-karte-nr">Nr. ${String(p.id).padStart(3, '0')}</span>
           <${ebene} class="m-karte-name">${p.name}</${ebene}>
+          ${global.MaiosVerkauf ? global.MaiosVerkauf.kartenInfo(p) : ''}
           <span class="m-karte-fuss">
             <span class="m-preis">${euro(p.price)}</span>
             <span class="m-karte-lz">${lieferzeit(p)}</span>

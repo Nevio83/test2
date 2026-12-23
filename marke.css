@@ -180,11 +180,14 @@ select.m-feld { padding-right: 40px; -webkit-appearance: none; appearance: none;
 .m-karte-foto img { height: 100%; }
 .m-karte-nr { padding: 12px 12px 0; font: 400 12px/1.4 var(--m-mono); color: var(--m-text3); }
 .m-karte-name { margin: 0; padding: 0 12px; font-size: 15px; font-weight: 500; line-height: 1.35; overflow-wrap: break-word; text-wrap: pretty; }
+.m-karte-kurz { padding: 0 12px; color: var(--m-text2); font-size: 14px; line-height: 1.4; }
+.m-karte-farben { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px 12px 0; color: var(--m-text2); font: 400 12px/1.4 var(--m-mono); }
+.m-karte-farben i { width: 14px; height: 14px; border: 1px solid var(--m-feld-rand); border-radius: 50%; }
 .m-karte-fuss { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 8px; padding: 8px 12px 12px; }
 .m-karte-lz { font: 400 12px/1.4 var(--m-mono); color: var(--m-text2); }
 /* Schmale Karten am Handy: fast jedes Wort passt so in eine Zeile, getrennt werden nur die längsten */
 @container (max-width: 190px) {
-  .m-karte-nr, .m-karte-name, .m-karte-fuss { padding-inline: 8px; }
+  .m-karte-nr, .m-karte-name, .m-karte-kurz, .m-karte-farben, .m-karte-fuss { padding-inline: 8px; }
   .m-karte-name { font-size: 14px; -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 18 5 5; }
 }
 @container (max-width: 145px) { .m-karte-name { hyphenate-limit-chars: 14 5 5; } }
@@ -197,6 +200,37 @@ select.m-feld { padding-right: 40px; -webkit-appearance: none; appearance: none;
 /* Herz neben der Nummer, nie auf dem Foto: das Foto ist so hoch, wie die Karte breit ist */
 .m-karte .m-merken { position: absolute; top: 0; top: 100cqw; right: 0; }
 @media (hover: hover) { .m-karte:hover { border-color: var(--m-text); } .m-karte-knoepfe > *:hover { background: var(--m-flaeche2); } }
+
+/* ── Warenkorb an der Seite (verkauf.js), Fensterkopf auch für Menü und Schnellansicht ─ */
+.drawer { position: fixed; top: 0; bottom: 0; z-index: var(--m-z-dialog); display: flex; flex-direction: column; background: var(--m-flaeche); overscroll-behavior: contain; }
+.drawer { right: 0; width: min(420px, 100vw); border-left: 1.5px solid var(--m-text); animation: von-rechts var(--m-t-mittel) var(--m-kurve); }
+@keyframes schleier-auf { from { opacity: 0; } }
+@keyframes von-rechts { from { transform: translateX(100%); } }
+.fenster-kopf { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; padding: 8px 4px 8px 16px; border-bottom: 1.5px solid var(--m-text); }
+.fenster-kopf h2 { margin: 0; font-size: 18px; font-weight: 500; }
+.drawer .items { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px; }
+.drawer .empty { padding: 24px 0; color: var(--m-text2); }
+.d-item { display: grid; grid-template-columns: 72px minmax(0, 1fr) 44px; gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--m-rand); }
+.d-item .thumb { height: 72px; border: 1px solid var(--m-rand); border-radius: var(--m-radius-klein); }
+.d-item > .m-symbol { margin-right: -12px; }
+.d-item .name { margin-bottom: 8px; font-size: 15px; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }
+.d-item .qtyrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.drawer-fuss { display: grid; gap: 8px; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); border-top: 1.5px solid var(--m-text); }
+.subrow { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; font-size: 18px; }
+.drawer-fuss .m-meta { margin: 0 0 8px; }
+/* <dialog>: die Vorgaben des Browsers aufheben */
+dialog.drawer { left: auto; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border-width: 0 0 0 1.5px; color: var(--m-text); }
+dialog.drawer:not([open]) { display: none; }
+dialog.drawer::backdrop { background: rgba(23, 25, 28, .55); animation: schleier-auf var(--m-t-schnell) var(--m-kurve); }
+.d-hinweis { display: flex; gap: 8px; margin: 0; padding: 12px 0; border-bottom: 1px dashed var(--m-text); font-weight: 500; }
+.d-hinweis:empty { padding: 0; border: 0; }
+.d-dazu-titel { margin: 24px 0 8px; font-size: 16px; font-weight: 500; }
+.d-dazu { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--m-rand); font-size: 15px; line-height: 1.35; }
+.d-dazu .m-foto { height: 56px; border: 1px solid var(--m-rand); border-radius: var(--m-radius-klein); background: var(--m-flaeche); }
+.d-dazu > a:not(.m-knopf) { color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+.d-dazu .m-preis { display: block; }
+.d-dazu .m-knopf { min-height: 44px; padding: 0 16px; }
+@media (hover: hover) { .d-dazu > a:not(.m-knopf):hover { text-decoration: underline; text-underline-offset: 4px; } }
 
 /* ── Regale (Kategorien): Knopf auf der Startseite, Link auf der Kategorienseite ─ */
 .m-regal-liste { display: grid; gap: 12px; }

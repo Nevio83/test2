@@ -65,8 +65,7 @@ prüfbar und unverwechselbar, und die weißen CJ-Fotos stehen darin in weißen F
   über den Rand.
 - **DJI:** Fotos als Studio-Kacheln auf Weiß mit Fugen; technische Werte groß und ruhig (Preis 34 px, Gewicht 500);
   Kaufleiste klebt unten.
-- **Uber:** die Hauptaufgabe steht im Titelbereich (der Paketschein mit „In den Warenkorb“ statt eines reinen
-  Stimmungsbilds); drei Knopfstufen ohne neue Farbe (gefüllt, Rand, Text).
+- **Uber:** die Hauptaufgabe steht im Titelbereich („Sortiment ansehen“, dazu drei Fotos, die in ein Regal führen); drei Knopfstufen ohne neue Farbe (gefüllt, Rand, Text).
 - **Querschnitt (alle 28 Systeme):** eine Kauffarbe, Foto zuerst, Vertrauen an festen Orten.
 
 **Kennzeichen**
@@ -170,7 +169,10 @@ Flach. **Keine Schatten** außer dem Fokusring. Tiefe entsteht nur durch Weiß a
 - Rahmen 1 px Haarlinie; das Foto selbst bekommt keinen Radius, keinen Schatten, keine Bewegung beim Überfahren.
 - Kein Text auf Fotos. Viele CJ-Fotos tragen eigene Schrift; dagegen hilft nur ein ruhiges Umfeld.
 - Bildbeschriftung („Nr. 092 · Bild 1 von 5“) steht im weißen Rand unten links in Mono, nie auf dem Motiv.
-- Szenenfotos (Produkt in einer Umgebung) nur in der Galerie, nicht als Kartenbild, wenn ein weißes Foto existiert.
+- Szenenfotos (Produkt in einer Umgebung) nur in der Galerie und im Titelbereich der Startseite, nicht als Kartenbild,
+  wenn ein weißes Foto existiert.
+- Titelbereich (Nevios Wunsch, 23.12.2026): drei Szenenfotos „Küche“, „Licht“, „Basteln“ als Raster, randlos beschnitten,
+  ohne Schrift im Bild, Beschriftung als Rand-Schild unten links. Dateien `images/start-*.jpg`, aus vorhandenen Produktfotos.
 
 ## Components
 
@@ -184,7 +186,8 @@ Eine Form (48 px hoch, 4 px Radius, 0 20 px Polsterung, Chivo 500 16 px). Varian
 
 ### Karten
 Weiß, 1 px Haarlinie, 4 px Radius. Foto oben (quadratisch, 16 px Innenabstand, Trennlinie darunter), dann Mono-Nummer,
-Name (ungekürzt, 15 px 500), Fuß mit Preis links und Lieferzeit rechts (Mono 12 px). Merken-Herz als
+Name (ungekürzt, 15 px 500), ein Merkmal (`kurz` aus `products.json`, 14 px, höchstens 40 Zeichen), bei mehreren Farben
+Punkte mit Anzahl, Fuß mit Preis links und Lieferzeit rechts (Mono 12 px). Merken-Herz als
 44-px-Symbolknopf rechts neben der Nummer, nie auf dem Foto. Überfahren: Rand wird Tinte, sonst bewegt sich nichts.
 Im Sortiment der Startseite folgt unten eine Zeile mit „In den Warenkorb“ (Text, kein Orange) und dem Symbolknopf für
 die Schnellansicht. Nicht lieferbar: „Zurzeit nicht lieferbar“ statt der Lieferzeit, der Knopf wird zu
@@ -195,6 +198,18 @@ Weiß, 1,5 px Tinte. Kopfzeile in Mono („Tipp des Tages · Nr. 056“), Foto, 
 12 px, Wert Chivo 500), gestrichelte Abrisslinie mit zwei halben Lochungen, darunter die Handlung. Auf der Produktseite
 als zweispaltige Liste: Ab Lager · Lieferzeit · Versand · Rückgabe · Zahlung, alle Werte aus `products.json`,
 `shipping-calculator.js` und den Rechtstexten.
+
+Am Computer (ab 1100 px) liegt der „Tipp des Tages“ quer, die Abrisskante steht senkrecht vor dem Kaufknopf.
+
+### Lieferweg (Produktseite, unter dem Preis)
+Drei Felder mit gestrichelten Trennern und 1 px Haarlinie: Bestellt „Heute“, Ab Lager „Deutschland“, „Geschätzt bei dir“ mit
+Zeitraum. Gerechnet aus der Lieferzeit des Produkts, Montag bis Freitag ohne bundesweite Feiertage. Immer „geschätzt“, nie
+als feste Zusage, nie mit Countdown. Nicht lieferbar: entfällt.
+
+### Warenkorb an der Seite
+`<dialog>` rechts, 420 px, am Handy volle Breite, 1,5 px Tinte links. Klappt auf Produktseiten nach dem Kaufknopf auf, dazu
+über die Tasche im Kopf (auch auf der Startseite). Inhalt: Bestätigung, Artikel mit Menge, höchstens zwei Vorschläge aus
+`passtDazu`, Zwischensumme, „Zur Kasse“ (das eine Orange), „Weiter einkaufen“.
 
 ### Felder und Formulare
 48 px hoch, Weiß, 1 px Rand `#5F636A` (6,04 : 1), 4 px Radius, Beschriftung darüber (14 px 500), nie nur Platzhalter.

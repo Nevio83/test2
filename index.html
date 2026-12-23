@@ -147,7 +147,7 @@
 
     <main class="m-seite" id="inhalt">
 
-        <!-- Titelbereich mit dem Tipp des Tages als Paketschein -->
+        <!-- Titelbereich mit drei Fotos aus dem Sortiment -->
         <section class="held" aria-labelledby="heroTitel">
             <div class="held-text">
                 <p class="m-meta"><span data-stat="anzahl">61</span> Produkte · 4 Regale · Lager Deutschland</p>
@@ -158,12 +158,10 @@
                     <a class="m-knopf m-knopf-rand" href="#ablauf">So liefern wir</a>
                 </div>
             </div>
-            <div class="held-schein" id="deal">
-                <article class="m-schein" id="dealPanel" aria-label="Tipp des Tages">
-                    <div class="m-schein-kopf"><span>Tipp des Tages</span></div>
-                    <div class="schein-foto"></div>
-                    <div class="schein-text" style="min-height:220px;"></div>
-                </article>
+            <div class="held-fotos">
+                <a class="held-foto" href="/?category=Haushalt%20und%20K%C3%BCche#sortiment"><img src="images/start-kueche.jpg" width="420" height="679" alt="" fetchpriority="high"><span>Küche <i class="bi bi-arrow-right" aria-hidden="true"></i></span></a>
+                <a class="held-foto" href="/?category=Beleuchtung#sortiment"><img src="images/start-licht.jpg" width="640" height="640" alt=""><span>Licht <i class="bi bi-arrow-right" aria-hidden="true"></i></span></a>
+                <a class="held-foto" href="/infos/anlaesse.html?anlass=werkstatt"><img src="images/start-basteln.jpg" width="720" height="720" alt=""><span>Basteln <i class="bi bi-arrow-right" aria-hidden="true"></i></span></a>
             </div>
         </section>
 
@@ -175,6 +173,15 @@
                 <div><dt>Rückgabe</dt><dd>30 Tage</dd><dd>ab Erhalt der Ware</dd></div>
                 <div><dt>Zahlung</dt><dd>Karte oder Klarna</dd><dd>über Stripe</dd></div>
             </dl>
+        </section>
+
+        <!-- Tipp des Tages als Paketschein -->
+        <section class="m-abschnitt" id="deal" aria-label="Tipp des Tages">
+            <article class="m-schein tipp" id="dealPanel" aria-label="Tipp des Tages">
+                <div class="m-schein-kopf"><span>Tipp des Tages</span></div>
+                <div class="schein-foto"></div>
+                <div class="schein-text"></div>
+            </article>
         </section>
 
         <!-- Kategorien -->
@@ -389,23 +396,6 @@
     </footer>
 
     <!-- Warenkorb-Schublade -->
-    <div id="drawerWrap" style="display:none;">
-        <div class="schleier" id="drawerOverlay"></div>
-        <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitel">
-            <div class="fenster-kopf">
-                <h2 id="drawerTitel">Warenkorb <span id="drawerCount">(0)</span></h2>
-                <button class="m-symbol" id="drawerClose" type="button" aria-label="Schließen"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
-            </div>
-            <div class="items" id="drawerItems"></div>
-            <div class="drawer-fuss">
-                <div class="subrow"><span>Zwischensumme</span><span class="m-preis" id="drawerSubtotal">0,00 €</span></div>
-                <p class="m-meta">Endpreis inkl. MwSt.<br>Versandkostenfrei nach DE, FR, IT, ES, IE</p>
-                <a class="m-knopf m-knopf-kauf" href="/cart.html">Zur Kasse</a>
-                <button class="m-knopf m-knopf-text" id="drawerContinue" type="button">Weiter einkaufen</button>
-            </div>
-        </aside>
-    </div>
-
     <!-- Schnellansicht -->
     <div id="qvWrap" style="display:none;"></div>
 
@@ -424,6 +414,7 @@
 
     <!-- Startseiten-Logik -->
     <script src="suche.js?v=1.0" defer></script>
+    <script src="verkauf.js?v=1.0" defer></script>
     <script src="home.js?v=1.0" defer></script>
 
     <!-- Bestehende Shop-Infrastruktur (Tracking, DSGVO, Recht) -->
