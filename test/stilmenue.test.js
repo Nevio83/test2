@@ -28,7 +28,7 @@ test('jeder Stil hat Konfiguration, Vorlage, Clip und Standbild', () => {
         path.join(MENUE, 'vorschau', s.id + '.mp4'),
         path.join(MENUE, 'vorschau', s.id + '.jpg')
     ]).filter((p) => !fs.existsSync(p));
-    assert.deepStrictEqual(fehlt, []);
+    assert.strictEqual(fehlt.join('\n'), '');
 });
 
 test('Produktliste stimmt mit products.json überein (sonst: npm run stilmenue)', () => {
@@ -44,5 +44,5 @@ test('empfohlene Produkt-IDs gibt es noch', () => {
     const daten = require('../products.json');
     const ids = new Set((Array.isArray(daten) ? daten : daten.products).map((p) => p.id));
     const weg = STILE.flatMap((s) => (Array.isArray(s.passt) ? s.passt : [])).filter((id) => !ids.has(id));
-    assert.deepStrictEqual(weg, []);
+    assert.strictEqual(weg.join('\n'), '');
 });
