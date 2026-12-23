@@ -210,6 +210,7 @@ select.m-feld { padding-right: 40px; -webkit-appearance: none; appearance: none;
 }
 /* „In den Warenkorb“ brach auf schmalen Karten in zwei Zeilen um, daneben standen andere Knöpfe einzeilig */
 @container (max-width: 200px) { .m-karte-knoepfe > button:first-child { padding-inline: 2px; font-size: 13px; letter-spacing: -.01em; white-space: nowrap; } }
+@container (max-width: 155px) { .m-karte-knoepfe > button:first-child { white-space: normal; } }
 @container (max-width: 145px) { .m-karte-name { hyphenate-limit-chars: 14 5 5; } }
 /* Handlungen als Formularzeile unter dem Preis: kein Orange im Raster, das gehört dem Kaufknopf der Ansicht */
 .m-karte-knoepfe { display: flex; border-top: 1px solid var(--m-rand); }
