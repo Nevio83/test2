@@ -78,7 +78,6 @@ const NICHT_INDEXIEREN = [
   'success.html',
   'tracking.html',
   'infos/vergleichen.html',
-  'infos/wunschzettel.html',
   'infos/datenschutz-anfrage.html'
 ];
 

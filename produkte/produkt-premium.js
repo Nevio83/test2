@@ -131,10 +131,9 @@
     const p = window.product;
     if (!p) return;
     const w = readWishlist();
-    const idx = w.findIndex(i => Number(i.id) === Number(p.id));
-    if (idx >= 0) {
-      w.splice(idx, 1);
-      localStorage.setItem('wishlist', JSON.stringify(w));
+    const ohne = w.filter(i => Number(i.id) !== Number(p.id));   // vom Warenkorb können zwei Farben gespeichert sein
+    if (ohne.length < w.length) {
+      localStorage.setItem('wishlist', JSON.stringify(ohne));
       showNotif('Von der Wunschliste entfernt');
     } else {
       w.push({

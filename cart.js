@@ -468,7 +468,7 @@ function updateCartPage() {
     const anzahl = cartItems.reduce((summe, item) => summe + item.quantity, 0);
     cartContent.innerHTML = cartItems.length
         ? vollerWarenkorb(cartItems, allProducts, frei, anzahl)
-        : leererWarenkorb(frei.slice(0, 4));
+        : leererWarenkorb(frei.slice(0, 4), allProducts);
 
     if (cartItems.length) {
         addColorSelectorsToCart(cartItems, allProducts);
@@ -496,7 +496,7 @@ async function ladeWarenkorb() {
     }
 }
 
-function leererWarenkorb(vorschlaege) {
+function leererWarenkorb(vorschlaege, allProducts) {
     return `
         <div class="m-leer">
             <p>Dein Warenkorb ist leer.</p>
@@ -505,6 +505,7 @@ function leererWarenkorb(vorschlaege) {
                 ${geleert ? '<button type="button" class="m-knopf m-knopf-text" onclick="korbZurueck()">Rückgängig machen</button>' : ''}
             </div>
         </div>
+        ${gespeichertes(allProducts)}
         <section class="korb-sortiment" aria-labelledby="sortimentTitel">
             <h2 class="m-titel" id="sortimentTitel">Aus dem Sortiment</h2>
             <div class="m-karten">
@@ -572,6 +573,7 @@ function vollerWarenkorb(cartItems, allProducts, frei, anzahl) {
                                 <button type="button" class="m-symbol remove-btn" id="weg-${zeile}" data-artikel="${item.id}" data-zeile="${zeile}" onclick="removeFromCart(Number(this.dataset.artikel), Number(this.dataset.zeile))" aria-label="Entfernen: ${item.name}"><i class="bi bi-trash3" aria-hidden="true"></i></button>
                                 <p class="cart-item-price">${item.quantity > 1 ? `<span class="m-meta">${item.quantity} × ${geld(preis)}</span> ` : ''}<span class="m-preis">${geld(preis * item.quantity)}</span></p>
                             </div>
+                            ${produkt && item.isBundle !== true ? `<button type="button" class="m-knopf m-knopf-text korb-spaeter" id="spaeter-${zeile}" data-artikel="${item.id}" data-zeile="${zeile}" onclick="fuerSpaeter(Number(this.dataset.artikel), Number(this.dataset.zeile))">Für später speichern<span class="m-nur-vorlesen">: ${item.name}</span></button>` : ''}
                         </li>
                     `;}).join('')}
                 </ul>
@@ -684,8 +686,26 @@ function vollerWarenkorb(cartItems, allProducts, frei, anzahl) {
                 </ul>
             </section>
             ` : ''}
+
+            ${gespeichertes(allProducts)}
         </div>
     `;
+}
+
+// „Für später“: dieselbe Liste wie auf wishlist.html, hier die fünf neuesten
+function gespeichertes(allProducts) {
+    const liste = liesMerkliste();
+    if (!liste.length) return '';
+    return `
+        <section class="korb-kasten spaeter-section" aria-labelledby="spaeterTitel">
+            <div class="korb-kopf"><h2 id="spaeterTitel">Für später (${liste.length})</h2><a class="m-knopf m-knopf-text" href="/wishlist.html">Alle zeigen</a></div>
+            <ul class="m-liste">
+                ${[...liste].reverse().slice(0, 5).map(eintrag => {
+                    const produkt = allProducts.find(p => Number(p.id) === Number(eintrag.id));
+                    return MaiosVerkauf.merkZeile(eintrag, produkt, produkt && geld(convertPrice(produkt.price, currentCurrency.code)), 'h3');
+                }).join('')}
+            </ul>
+        </section>`;
 }
 
 // ── Kasse: Fehler stehen im Textfluss, mit Symbol und Satz ───────────
@@ -925,6 +945,40 @@ function removeFromCart(productId, zeile) {
     const menge = (getCart()[zeile] || {}).quantity;
     changeQuantity(productId, -menge, zeile);
 }
+
+function liesMerkliste() {
+    try {
+        const liste = JSON.parse(localStorage.getItem('wishlist'));
+        return Array.isArray(liste) ? liste : [];
+    } catch (e) { return []; }
+}
+
+// Vom Warenkorb auf die Wunschliste, samt Farbe und Menge
+function fuerSpaeter(productId, zeile) {
+    const cart = getCart();
+    const produkt = JSON.parse(localStorage.getItem('allProducts')).find(p => Number(p.id) === productId);
+    if (produkt && cart[zeile] && Number(cart[zeile].id) === productId) {
+        localStorage.setItem('wishlist', JSON.stringify(MaiosVerkauf.merkeArtikel(liesMerkliste(), cart[zeile], produkt)));
+        cart.splice(zeile, 1);
+        localStorage.setItem('cart', JSON.stringify(cart));
+    }
+    updateCartPage();
+}
+
+document.getElementById('cartContent').addEventListener('click', event => {
+    const knopf = event.target.closest('[data-merk]');
+    if (!knopf) return;
+    const dieser = eintrag => MaiosVerkauf.merkSchluessel(eintrag) === knopf.dataset.eintrag;
+    const liste = liesMerkliste();
+    const eintrag = liste.find(dieser);
+    const produkt = eintrag && JSON.parse(localStorage.getItem('allProducts')).find(p => Number(p.id) === Number(eintrag.id));
+    if (knopf.dataset.merk === 'korb' && produkt) {
+        localStorage.setItem('cart', JSON.stringify(MaiosVerkauf.merkInKorb(getCart(), eintrag, produkt)));
+    }
+    localStorage.setItem('wishlist', JSON.stringify(liste.filter(e => !dieser(e))));
+    updateCartPage();
+    document.querySelector('h1').focus({ preventScroll: true });
+});
 
 // Stand vor „Warenkorb leeren“, für „Rückgängig machen“
 let geleert = null;

@@ -93,23 +93,6 @@ test('Links mit fester Auswahl zeigen auf etwas, das es gibt', () => {
   for (const id of beispiele) assert.ok(produkte.some((p) => p.id === id), 'Produkt ' + id);
 });
 
-test('Wunschzettel: Adresse hin und zurück, kaputte Anker ergeben keinen Zettel', () => {
-  const adresse = S.wunschAdresse([83, 107], ' Lena & Tom <b> ');
-  assert.ok(adresse.startsWith('#'), 'der Name darf nur hinter dem # stehen, sonst landet er beim Server');
-  assert.deepStrictEqual(S.liesWunsch(adresse), { ids: [83, 107], name: 'Lena & Tom <b>' });
-  assert.deepStrictEqual(S.liesWunsch(S.wunschAdresse([83], '')), { ids: [83], name: '' });
-  assert.deepStrictEqual(S.liesWunsch('#83-83-0'), { ids: [83], name: '' });
-  for (const kaputt of ['', '#', '#inhalt', '#83-', '#83,107', '#von=Lena', '#0']) assert.strictEqual(S.liesWunsch(kaputt), null, kaputt);
-});
-
-test('Wunschzettel: der Name kommt nie als HTML auf die Seite und nie zu einem Messdienst', () => {
-  const seite = lies('infos/wunschzettel.html');
-  assert.ok(seite.includes("el('titel').textContent = titel"));
-  assert.ok(!/<script[^>]*site-integrations/.test(seite));
-  // GEGENPROBE: die Schwesterseite bindet die Messdienste ein, die Suche oben findet sie dort
-  assert.ok(/<script[^>]*site-integrations/.test(lies('infos/vergleichen.html')));
-});
-
 /** Maße, die nicht genauso in den technischen Details der Produktseite stehen. */
 function fremdeMasse(p, html) {
   const zahlen = [...html.matchAll(/<dd>([^<]*(?:cm|mm)\b[^<]*)<\/dd>/g)].flatMap(([, wert]) => {

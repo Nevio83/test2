@@ -35,6 +35,10 @@
     .cart-item-price .m-preis { font-size: 18px; white-space: nowrap; }
     @media (min-width: 560px) { .quantity-controls { grid-column: 2; } }
 
+    .korb-spaeter { grid-column: 1 / -1; justify-self: start; margin: -8px 0 -8px -12px; font-size: 15px; }
+    @media (min-width: 560px) { .korb-spaeter { grid-column: 2; } }
+    .m-leer + .spaeter-section, .spaeter-section + .korb-sortiment { margin-top: 32px; }
+
     /* Bestellung */
     .kasse-teil { margin: 0; padding: 16px; border: 0; }
     .kasse-teil + .kasse-teil, form > .kasse-teil:first-child { border-top: 1px solid var(--m-rand); }
@@ -72,10 +76,11 @@
     @media (hover: hover) { .cart-item-name a:hover, .addon-card-info:hover .addon-card-title { text-decoration: underline; text-underline-offset: 4px; } }
 
     @media (min-width: 900px) {
-      .cart-layout { grid-template: "artikel kasse" auto "dazu kasse" 1fr / minmax(0, 1fr) 400px; gap: 24px 32px; }
+      .cart-layout { grid-template: "artikel kasse" auto "dazu kasse" auto "spaeter kasse" 1fr / minmax(0, 1fr) 400px; gap: 24px 32px; }
       .cart-items-section { grid-area: artikel; }
       .checkout-section { grid-area: kasse; }
       .addon-section { grid-area: dazu; }
+      .cart-layout > .spaeter-section { grid-area: spaeter; }
     }
   </style>
   <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
@@ -128,7 +133,7 @@
             <li><a href="/infos/anlaesse.html">Nach Anlass</a></li>
             <li><a href="/infos/geschenkefinder.html">Geschenkefinder</a></li>
             <li><a href="/infos/aus-dem-video.html">Aus dem Video</a></li>
-            <li><a href="/infos/wunschzettel.html">Wunschzettel</a></li>
+            <li><a href="/wishlist.html">Wunschliste</a></li>
             <li><a href="/gutscheine.html">Gutscheine</a></li>
           </ul>
         </nav>
@@ -159,6 +164,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
   <script src="app.js"></script>
+  <script src="verkauf.js?v=1.0"></script>
   <script src="cart.js"></script>
   <script src="cart-color-images-only.js"></script>
   <script src="gutschein-system.js"></script>

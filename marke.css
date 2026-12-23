@@ -270,6 +270,18 @@ dialog.drawer::backdrop { background: rgba(23, 25, 28, .55); animation: schleier
 .m-frage > :not(summary) { max-width: 65ch; margin: 0; padding-bottom: 16px; color: var(--m-text2); }
 
 /* ── Leer- und Statushinweise ───────────────────────────── */
+/* Wunschliste und „Für später“ im Warenkorb */
+.m-merk { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px 16px; padding: 16px; }
+.m-merk + .m-merk { border-top: 1px solid var(--m-rand); }
+.m-merk-foto { display: block; width: 96px; height: 96px; padding: 4px; border: 1px solid var(--m-rand); border-radius: var(--m-radius-klein); background: var(--m-flaeche); }
+.m-merk-text p { margin: 4px 0 0; }
+.m-merk-text .m-preis { font-size: 18px; }
+.m-merk-name { margin: 0; font-size: 16px; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }
+.m-merk-name a { display: inline-block; margin: -12px 0; padding: 12px 0; color: inherit; text-decoration: none; }
+.m-merk-knoepfe { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.m-merk-knoepfe > .m-knopf-text:first-child { margin-left: -12px; }
+@media (min-width: 560px) { .m-merk-knoepfe { grid-column: 2; } }
+@media (hover: hover) { .m-merk-name a:hover { text-decoration: underline; text-underline-offset: 4px; } }
 .m-leer { display: grid; justify-items: start; gap: 16px; padding: 32px 24px; border: 1px dashed var(--m-text); border-radius: var(--m-radius); background: var(--m-flaeche); }
 .m-leer p { margin: 0; font-size: 18px; }
 .m-toast { position: fixed; left: 50%; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: var(--m-z-dialog); display: flex; align-items: center; gap: 10px; padding: 12px 16px; border: 1px solid var(--m-grund); border-radius: var(--m-radius); background: var(--m-text); color: var(--m-grund); font-weight: 500; width: max-content; max-width: calc(100vw - 32px); opacity: 0; pointer-events: none; transform: translate(-50%, 12px); transition: opacity var(--m-t-mittel) var(--m-kurve), transform var(--m-t-mittel) var(--m-kurve); }

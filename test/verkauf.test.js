@@ -13,7 +13,7 @@ const path = require('path');
 const root = path.join(__dirname, '..');
 const lies = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 const produkte = JSON.parse(lies('products.json'));
-const { kartenInfo, lieferFenster, passend } = require('../verkauf.js');
+const { kartenInfo, lieferFenster, passend, merkeArtikel, merkInKorb, merkSchluessel, merkZeile } = require('../verkauf.js');
 const am = (tag) => new Date(tag + 'T12:00:00+01:00');
 
 test('Lieferzeitraum lässt Wochenenden und Feiertage aus', () => {
@@ -81,7 +81,38 @@ test('Jede Seite, die verkauf.js braucht, lädt es vorher', () => {
     assert.ok(a > 0 && a < html.indexOf(skript), `${seite}: verkauf.js fehlt oder kommt nach ${skript}`);
   };
   vorher('index.html', 'home.js?');
-  vorher('wishlist.html', 'MaiosVerkauf.');
+  vorher('wishlist.html', '= MaiosVerkauf');
+  vorher('cart.html', 'cart.js"');
   for (const f of fs.readdirSync(path.join(root, 'produkte')).filter((n) => n.endsWith('.html'))) vorher('produkte/' + f, 'produkt-premium.js');
   for (const f of ['anlaesse', 'geschenkefinder', 'aus-dem-video', 'vergleichen']) vorher(`infos/${f}.html`, 'stoebern.js?');
+});
+
+test('Für später speichern: Farbe und Menge kommen genauso wieder in den Warenkorb', () => {
+  const p = { ...produkte.find((x) => x.id === 92) };
+  const [a, b] = p.colors;
+  const artikel = (f, n) => ({ ...p, name: `${p.name} (${f.name})`, selectedColor: f.name, quantity: n, price: 1 });
+  let liste = merkeArtikel([{ id: 92, name: p.name }, { id: 58 }], artikel(b, 3), p);
+  assert.deepStrictEqual(liste.map(merkSchluessel), ['58~', `92~${b.name}`], 'der Eintrag vom Herz geht im genaueren auf');
+  liste = merkeArtikel(liste, artikel(a, 1), p);
+  assert.strictEqual(liste.length, 3, 'zwei Farben sind zwei Einträge');
+
+  const [zurueck] = merkInKorb([], liste[1], p);
+  assert.strictEqual(zurueck.selectedColor, b.name);
+  assert.strictEqual(zurueck.quantity, 3);
+  assert.strictEqual(zurueck.price, p.price, 'Preis kommt aus products.json, nicht aus dem alten Warenkorb');
+  // GEGENPROBE: der frühere Weg legte nur das Produkt ohne Farbe hinein, geliefert würde die erste
+  assert.strictEqual({ ...p, quantity: 1 }.selectedColor, undefined);
+
+  assert.strictEqual(merkInKorb([artikel(b, 1)], liste[1], p)[0].quantity, 4, 'gleiche Farbe wird zusammengezählt');
+  assert.strictEqual(merkInKorb([artikel(a, 1)], liste[1], p).length, 2, 'andere Farbe bleibt eine eigene Zeile');
+  assert.strictEqual(merkInKorb([{ ...p, isBundle: true, quantity: 1 }], { id: 92 }, p).length, 2, 'ein Set wird nicht hochgezählt');
+});
+
+test('Wunschliste: nicht lieferbare und entfernte Produkte haben keinen Kaufknopf, Namen stehen als Text da', () => {
+  const p = produkte.find((x) => x.id === 58);
+  assert.match(merkZeile({ id: 58 }, p, '1 €'), /data-merk="korb"/);
+  assert.doesNotMatch(merkZeile({ id: 58 }, { ...p, inStock: false }, '1 €'), /data-merk="korb"/);
+  const weg = merkZeile({ id: 10, name: '<img src=x>' }, undefined);
+  assert.doesNotMatch(weg, /data-merk="korb"|<img src=x>/);
+  assert.match(weg, /Wird nicht mehr angeboten/);
 });

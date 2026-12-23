@@ -9,6 +9,9 @@
   <link rel="stylesheet" href="/schriften/schriften.css">
   <link rel="stylesheet" href="/schriften/bootstrap-icons/bootstrap-icons.min.css">
   <link rel="stylesheet" href="/marke.css">
+  <style>
+    .merk-kasten { max-width: 760px; margin-bottom: 48px; border: 1px solid var(--m-rand); border-radius: var(--m-radius); background: var(--m-flaeche); }
+  </style>
   <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
   <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/images/icon-192.png">
@@ -59,7 +62,7 @@
             <li><a href="/infos/anlaesse.html">Nach Anlass</a></li>
             <li><a href="/infos/geschenkefinder.html">Geschenkefinder</a></li>
             <li><a href="/infos/aus-dem-video.html">Aus dem Video</a></li>
-            <li><a href="/infos/wunschzettel.html">Wunschzettel</a></li>
+            <li><a href="/wishlist.html">Wunschliste</a></li>
             <li><a href="/gutscheine.html">Gutscheine</a></li>
           </ul>
         </nav>
@@ -112,45 +115,25 @@
     }
     const produkt = (id) => produkte.find((p) => Number(p.id) === Number(id));
     const lieferbar = (p) => p && p.inStock !== false;
-
-    function karte(gemerkt) {
-      const p = produkt(gemerkt.id) || gemerkt;
-      const weg = !produkt(gemerkt.id);
-      const adresse = `/produkte/${p.slug}.html`;
-      return `
-        <article class="m-karte">
-          <${weg ? 'div' : `a href="${adresse}"`} class="m-karte-link">
-            <span class="m-karte-foto"><img src="/${p.image}?w=480" alt="" loading="lazy" onerror="this.hidden = true"></span>
-            <span class="m-karte-nr">Nr. ${String(p.id).padStart(3, '0')}</span>
-            <h2 class="m-karte-name">${p.name}</h2>
-            ${MaiosVerkauf.kartenInfo(p)}
-          </${weg ? 'div' : 'a'}>
-          <p class="m-karte-fuss">${weg
-            ? '<span class="m-karte-lz">Wird nicht mehr angeboten</span>'
-            : `<span class="m-preis">${p.price.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' })}</span><span class="m-karte-lz">${lieferbar(p) ? p.shippingTime.replace('-', '–') : 'Zurzeit nicht lieferbar'}</span>`}</p>
-          <div class="m-karte-knoepfe">${weg
-            ? `<button type="button" data-weg="${p.id}">Entfernen<span class="m-nur-vorlesen">: ${p.name}</span></button>`
-            : lieferbar(p)
-              ? `<button type="button" data-korb="${p.id}">In den Warenkorb<span class="m-nur-vorlesen">: ${p.name}</span></button>`
-              : `<a href="${adresse}">Benach&shy;richtigen lassen<span class="m-nur-vorlesen">: ${p.name}</span></a>`}</div>
-          <button type="button" class="m-symbol m-merken" data-weg="${p.id}" aria-label="${p.name} von der Wunschliste entfernen"><i class="bi bi-heart-fill" aria-hidden="true"></i></button>
-        </article>`;
-    }
+    const V = MaiosVerkauf;
+    const euro = (n) => n.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
 
     function zeichne() {
       const liste = lies('wishlist');
       merkliste.innerHTML = liste.length ? `
         <div class="m-abschnitt-kopf">
-          <p>${liste.length} ${liste.length === 1 ? 'Produkt' : 'Produkte'}</p>
+          <p>${liste.length} ${liste.length === 1 ? 'Produkt' : 'Produkte'} für später gespeichert</p>
           <div class="m-knopf-reihe">
             ${liste.some((g) => lieferbar(produkt(g.id))) ? '<button type="button" class="m-knopf m-knopf-kauf" id="addAllToCart">Alle in den Warenkorb</button>' : ''}
-            <a class="m-knopf m-knopf-rand" href="/infos/wunschzettel.html"><i class="bi bi-share" aria-hidden="true"></i> Als Wunschzettel verschicken</a>
             <button type="button" class="m-knopf m-knopf-text" id="removeAllFromWishlist">Alle entfernen</button>
           </div>
         </div>
-        <div class="m-karten">${liste.map(karte).join('')}</div>` : `
+        <ul class="m-liste merk-kasten">${[...liste].reverse().map((g) => {
+          const p = produkt(g.id);
+          return V.merkZeile(g, p, p && euro(p.price));
+        }).join('')}</ul>` : `
         <div class="m-leer">
-          <p>Deine Wunschliste ist leer.</p>
+          <p>Hier ist noch nichts gespeichert. Tippe bei einem Produkt auf das Herz oder im Warenkorb auf „Für später speichern“.</p>
           <div class="m-knopf-reihe">
             <a class="m-knopf m-knopf-kauf" href="/index.html#sortiment">Produkte entdecken</a>
             ${geleert ? '<button type="button" class="m-knopf m-knopf-text" id="merkZurueck">Rückgängig machen</button>' : ''}
@@ -159,32 +142,29 @@
     }
 
     // Legt gemerkte Produkte in den Warenkorb und nimmt sie von der Liste. Nicht Lieferbares bleibt stehen.
-    function inDenKorb(ids) {
-      const korb = lies('cart');
-      ids.forEach((id) => {
-        const schonDrin = korb.find((artikel) => Number(artikel.id) === id);
-        if (schonDrin) schonDrin.quantity++;
-        else korb.push({ ...produkt(id), quantity: 1 });
-      });
+    function inDenKorb(eintraege) {
+      const korb = eintraege.reduce((stand, g) => V.merkInKorb(stand, g, produkt(g.id)), lies('cart'));
       localStorage.setItem('cart', JSON.stringify(korb));
       const zahl = document.querySelector('[data-korb-zahl]');
       zahl.textContent = korb.reduce((summe, artikel) => summe + artikel.quantity, 0);
       zahl.hidden = false;
-      merke(lies('wishlist').filter((g) => !ids.includes(Number(g.id))));
+      const weg = eintraege.map(V.merkSchluessel);
+      merke(lies('wishlist').filter((g) => !weg.includes(V.merkSchluessel(g))));
     }
 
     merkliste.addEventListener('click', (e) => {
       const knopf = e.target.closest('button');
       if (!knopf) return;
-      const stelle = [...merkliste.querySelectorAll('.m-karte')].indexOf(knopf.closest('.m-karte'));
-      if (knopf.dataset.korb) {
-        inDenKorb([Number(knopf.dataset.korb)]);
+      const stelle = [...merkliste.querySelectorAll('.m-merk')].indexOf(knopf.closest('.m-merk'));
+      const dieser = (g) => V.merkSchluessel(g) === knopf.dataset.eintrag;
+      if (knopf.dataset.merk === 'korb') {
+        inDenKorb(lies('wishlist').filter(dieser));
         melde('In den Warenkorb gelegt');
-      } else if (knopf.dataset.weg) {
-        merke(lies('wishlist').filter((g) => Number(g.id) !== Number(knopf.dataset.weg)));
+      } else if (knopf.dataset.merk === 'weg') {
+        merke(lies('wishlist').filter((g) => !dieser(g)));
         melde('Von der Wunschliste entfernt');
       } else if (knopf.id === 'addAllToCart') {
-        inDenKorb(lies('wishlist').map((g) => Number(g.id)).filter((id) => lieferbar(produkt(id))));
+        inDenKorb(lies('wishlist').filter((g) => lieferbar(produkt(g.id))));
         window.location.href = '/cart.html';
       } else if (knopf.id === 'removeAllFromWishlist') {
         geleert = lies('wishlist');
@@ -193,9 +173,9 @@
         merke(geleert);
         geleert = null;
       }
-      // Der gedrückte Knopf ist weg: Fokus auf die Karte, die nachgerückt ist, sonst auf die Überschrift
-      const naechste = merkliste.querySelectorAll('.m-karte .m-merken')[stelle];
-      (naechste || document.querySelector('h1')).focus({ preventScroll: true });
+      // Der gedrückte Knopf ist weg: Fokus auf die Zeile, die nachgerückt ist, sonst auf die Überschrift
+      const naechste = stelle >= 0 && merkliste.querySelectorAll('.m-merk')[stelle];
+      ((naechste && naechste.querySelector('.m-knopf')) || document.querySelector('h1')).focus({ preventScroll: true });
     });
 
     window.addEventListener('storage', (e) => { if (e.key === 'wishlist') zeichne(); });

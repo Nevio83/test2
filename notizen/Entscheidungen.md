@@ -7,9 +7,10 @@ Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in d
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
 ## 2026-12-23
-- **Wunschzettel, Größenvergleich und Punkte auf dem Foto eingebaut** (Nevio: „1 und 2 und 4 weg und bei 3 eine extra Seite mit Wunschliste
-  und den Rest einbauen“, nicht live). Neue Seite [[infos/wunschzettel.html]]: macht aus der Wunschliste einen Link, Name und Wünsche
-  stehen nur hinter dem `#` und erreichen den Server nicht, deshalb dort auch keine Messdienste. Produktseiten zeigen „Schau genauer hin“
+- **Wunschliste einfach wie bei Amazon** (Nevio: „einfach sachen für später speichern“, nicht live). [[wishlist.html]] ist jetzt eine Liste mit
+  Preis, Lieferzeit, „In den Warenkorb“ und „Entfernen“. Im Warenkorb gibt es „Für später speichern“, die Einträge stehen auch dort unten.
+  Farbe und Menge bleiben erhalten. Der Wunschzettel zum Verschicken, am selben Tag gebaut, ist wieder raus. Regeln: [[verkauf.js]], Test: [[test/verkauf.test.js]].
+- **Größenvergleich und Punkte auf dem Foto eingebaut** (Nevios Auswahl, nicht live). Produktseiten zeigen „Schau genauer hin“
   (Feld `punkte`) und „So groß ist es wirklich“ (Feld `masse`) aus [[products.json]], gebaut in [[produkte/produkt-premium.js]]. Nicht gebaut:
   Handy-Check, Geschenkkarte, Durchwischen. Test: [[test/stoebern.test.js]].
 - **Vier von sechs neuen Ideen eingebaut** (Nevio: „Bau alles außer 6 und 3“, nicht live): Fotos oben auf der Startseite (der Tipp des

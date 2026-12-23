@@ -6,8 +6,10 @@
  *  2. lieferFenster(text, jetzt): aus „3-8 Werktage“ wird ein geschätzter Zeitraum, etwa „29.12.–6.1.“.
  *  3. oeffneKorb(): der Warenkorb, der an der Seite aufklappt, auf Startseite und Produktseiten. Ändert er den
  *     Warenkorb, meldet er das als Ereignis "maios:korb" am document; die Seite aktualisiert dann ihre Zahl.
+ *  4. merkeArtikel, merkInKorb, merkZeile: Wunschliste und „Für später speichern“ im Warenkorb. Beide Seiten zeigen dieselbe
+ *     Liste (localStorage 'wishlist'); vom Warenkorb kommen Farbe und Menge mit und beim Zurücklegen wieder heraus.
  *
- * Aussehen: marke.css (.m-karte-kurz, .m-karte-farben, .drawer, .d-item). Tests: test/verkauf.test.js.
+ * Aussehen: marke.css (.m-merk, .m-karte-kurz, .m-karte-farben, .drawer, .d-item). Tests: test/verkauf.test.js.
  */
 (function (global) {
   'use strict';
@@ -193,7 +195,62 @@
     return true;
   }
 
-  const api = { kartenInfo, lieferFenster, passend, oeffneKorb };
+  // ── 4. Wunschliste und „Für später speichern“ ─────────────
+  const merkSchluessel = (e) => `${Number(e.id)}~${e.farbe || ''}`;
+  const farbeVon = (e, p) => (e.farbe && (p.colors || []).find((f) => f.name === e.farbe)) || null;
+
+  /** Artikel aus dem Warenkorb auf die Liste. Ein Eintrag vom Herz (ohne Farbe) geht darin auf. */
+  function merkeArtikel(liste, artikel, p) {
+    const neu = { id: p.id, name: p.name, price: p.price, image: p.image, description: p.description, menge: menge(artikel) };
+    if (artikel.selectedColor) neu.farbe = artikel.selectedColor;
+    return liste.filter((e) => Number(e.id) !== Number(p.id) || (e.farbe && e.farbe !== neu.farbe)).concat(neu);
+  }
+
+  /** Eintrag von der Liste in den Warenkorb, mit Preis und Daten aus products.json. */
+  function merkInKorb(korb, e, p) {
+    const farbe = farbeVon(e, p);
+    const drin = korb.find((a) => a.isBundle !== true && Number(a.id) === Number(p.id) && (!farbe || a.selectedColor === farbe.name));
+    if (drin) {
+      drin.quantity = menge(drin) + menge({ quantity: e.menge });
+      return korb;
+    }
+    const artikel = { ...p, quantity: menge({ quantity: e.menge }), cartItemId: `${p.id}-no-color` };
+    if (farbe) {
+      Object.assign(artikel, {
+        name: `${p.name} (${farbe.name})`, selectedColor: farbe.name, selectedColorCode: farbe.code, selectedColorSku: farbe.sku,
+        price: farbe.price || p.price, cartItemId: `${p.id}-${farbe.name.replace(/\s+/g, '-').toLowerCase()}`
+      });
+    }
+    return korb.concat(artikel);
+  }
+
+  /** Eine Zeile der Liste. p fehlt, wenn das Produkt nicht mehr angeboten wird; preis ist der fertige Text. */
+  function merkZeile(e, p, preis, ebene = 'h2') {
+    const farbe = p && farbeVon(e, p);
+    const name = esc((p || e).name);
+    const da = p && p.inStock !== false;
+    const link = p ? `/produkte/${esc(p.slug)}.html` : '';
+    const zusatz = [farbe && `Farbe: ${esc(farbe.name)}`, e.menge > 1 && `Menge: ${Number(e.menge)}`].filter(Boolean).join(' · ');
+    const foto = `<img class="m-foto" src="${esc(bild((farbe && farbe.image) || (p || e).image)).replace('?w=160', '?w=320')}" alt="" loading="lazy">`;
+    const schluessel = esc(merkSchluessel(e));
+    return `
+      <li class="m-merk">
+        ${p ? `<a class="m-merk-foto" href="${link}" tabindex="-1" aria-hidden="true">${foto}</a>` : `<span class="m-merk-foto">${foto}</span>`}
+        <div class="m-merk-text">
+          <${ebene} class="m-merk-name">${p ? `<a href="${link}">${name}</a>` : name}</${ebene}>
+          ${zusatz ? `<p>${zusatz}</p>` : ''}
+          ${p ? `<p class="m-preis">${preis}</p>` : ''}
+          <p class="m-meta">${!p ? 'Wird nicht mehr angeboten' : da ? `Lieferzeit ${esc(p.shippingTime).replace('-', '–')}` : 'Zurzeit nicht lieferbar'}</p>
+        </div>
+        <div class="m-merk-knoepfe">
+          ${da ? `<button type="button" class="m-knopf m-knopf-rand" data-merk="korb" data-eintrag="${schluessel}">In den Warenkorb<span class="m-nur-vorlesen">: ${name}</span></button>`
+            : p ? `<a class="m-knopf m-knopf-rand" href="${link}">Benachrichtigen<span class="m-nur-vorlesen">: ${name}</span></a>` : ''}
+          <button type="button" class="m-knopf m-knopf-text" data-merk="weg" data-eintrag="${schluessel}">Entfernen<span class="m-nur-vorlesen">: ${name}</span></button>
+        </div>
+      </li>`;
+  }
+
+  const api = { merkSchluessel, merkeArtikel, merkInKorb, merkZeile, kartenInfo, lieferFenster, passend, oeffneKorb };
   global.MaiosVerkauf = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

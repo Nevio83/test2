@@ -211,6 +211,10 @@ als feste Zusage, nie mit Countdown. Nicht lieferbar: entfällt.
 über die Tasche im Kopf (auch auf der Startseite). Inhalt: Bestätigung, Artikel mit Menge, höchstens zwei Vorschläge aus
 `passtDazu`, Zwischensumme, „Zur Kasse“ (das eine Orange), „Weiter einkaufen“.
 
+### Wunschliste und „Für später“
+Zeilen in einem weißen Kasten statt Karten: Foto 96 px, Name, Farbe/Menge, Preis, Lieferzeit, darunter „In den Warenkorb“ (Rand) und
+„Entfernen“ (Text). Dieselbe Zeile auf der Wunschliste und unten im Warenkorb. Neueste oben.
+
 ### Felder und Formulare
 48 px hoch, Weiß, 1 px Rand `#5F636A` (6,04 : 1), 4 px Radius, Beschriftung darüber (14 px 500), nie nur Platzhalter.
 Fokus: Rand Tinte + 1 px Innenring. Fehler: Rand Fehlerfarbe, darunter Symbol + Satz („Bitte eine E-Mail-Adresse mit @

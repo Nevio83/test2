@@ -1,5 +1,5 @@
 /**
- * stoebern.js – gemeinsame Regeln für „Nach Anlass“, Geschenkefinder, Vergleich, Wunschzettel und „Aus dem Video“ (infos/*.html).
+ * stoebern.js – gemeinsame Regeln für „Nach Anlass“, Geschenkefinder, Vergleich und „Aus dem Video“ (infos/*.html).
  *
  * Welches Produkt wohin gehört, steht von Hand gepflegt in products.json:
  *   anlaesse  – IDs aus ANLAESSE (nur die mit „text“, „Unter 20 €“ rechnet der Preis aus)
@@ -88,21 +88,6 @@
     return neu;
   }
 
-  // ── Wunschzettel: Produkt-IDs und Name stehen nur hinter dem #, das schickt der Browser nie an den Server ──
-  const WUENSCHE = 40;
-  function wunschAdresse(ids, name) {
-    const von = String(name || '').trim().slice(0, 30);
-    return '#' + ids.join('-') + (von ? '&von=' + encodeURIComponent(von) : '');
-  }
-  /** Liest „#83-107&von=Lena“; ohne brauchbare IDs null. */
-  function liesWunsch(anker) {
-    const [liste, ...rest] = String(anker || '').replace(/^#/, '').split('&');
-    if (!/^\d+(-\d+)*$/.test(liste)) return null;
-    const ids = [...new Set(liste.split('-').map(Number))].filter((n) => n > 0).slice(0, WUENSCHE);
-    const name = (new URLSearchParams(rest.join('&')).get('von') || '').trim().slice(0, 30);
-    return ids.length ? { ids, name } : null;
-  }
-
   // ── Browser ─────────────────────────────────────────────────────────────────
   const euro = (zahl) => zahl.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
   const lieferzeit = (p) => (lieferbar(p) ? String(p.shippingTime || '').replace('-', '–') : 'Zurzeit nicht lieferbar');
@@ -138,7 +123,7 @@
 
   const api = {
     ANLAESSE, MAG, ART, BUDGET, HOECHSTENS, zumAnlass, geschenke, ausVideos, putzeIds, vergleich, setzeVergleich,
-    wunschAdresse, liesWunsch, WUENSCHE, lieferbar, euro, lieferzeit, bild, karte, lade
+    lieferbar, euro, lieferzeit, bild, karte, lade
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else global.MaiosStoebern = api;
