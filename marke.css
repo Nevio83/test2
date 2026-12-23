@@ -42,8 +42,9 @@
 
 /* ── Grundlagen ─────────────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; }
-/* 80 px: Sprungziele und Tastaturfokus landen unter dem klebenden Kopf (65 px), nicht dahinter */
-html { scroll-padding-top: 80px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* 80 px: Sprungziele und Tastaturfokus halten unter dem klebenden Kopf (65 px) und über allem, was unten fest
+   steht (Leiste, Kaufleiste, Kontaktknopf), nicht dahinter */
+html { scroll-padding: 80px 0 calc(80px + env(safe-area-inset-bottom)); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { margin: 0; background: var(--m-grund); color: var(--m-text); font: 400 16px/1.5 var(--m-schrift); }
 [hidden] { display: none !important; }
 img { max-width: 100%; height: auto; }
@@ -246,38 +247,47 @@ select.m-feld { padding-right: 40px; -webkit-appearance: none; appearance: none;
 @media (hover: hover) { #maios-kontakt-knopf:hover { background: var(--m-flaeche2); } }
 
 /* Cookie-Banner (cookie-consent.js/.css) – beide Wahlknöpfe gleich stark */
-html .maios-cc-banner { border: 1.5px solid var(--m-text); border-radius: var(--m-radius); background: var(--m-flaeche); color: var(--m-text); box-shadow: none; font-family: var(--m-schrift); }
+html .maios-cc-banner { border: 1.5px solid var(--m-text); border-radius: var(--m-radius); background: var(--m-flaeche); color: var(--m-text); box-shadow: none; font-family: var(--m-schrift); transition: transform var(--m-t-mittel) var(--m-kurve), opacity var(--m-t-mittel) var(--m-kurve), visibility var(--m-t-mittel); }
 html .maios-cc-icon { display: none; }
-html .maios-cc-title { color: var(--m-text); font-family: var(--m-titel-schrift); font-weight: 500; letter-spacing: 0; text-transform: none; }
-html .maios-cc-desc { color: var(--m-text2); }
-html .maios-cc-desc a { color: var(--m-link); }
-html .maios-cc-btn { min-height: 48px; border-radius: var(--m-knopf-radius); font-family: var(--m-schrift); font-weight: 500; letter-spacing: 0; text-transform: none; box-shadow: none; transform: none; }
+html .maios-cc-title { color: var(--m-text); font-family: var(--m-titel-schrift); font-size: 18px; line-height: 1.3; font-weight: 500; letter-spacing: 0; text-transform: none; }
+html .maios-cc-desc { color: var(--m-text2); font-size: 14px; }
+html .maios-cc-desc a { color: var(--m-link); font-weight: 500; }
+html .maios-cc-btn { min-height: 48px; border-radius: var(--m-knopf-radius); font: 500 16px/1.2 var(--m-schrift); letter-spacing: 0; text-transform: none; box-shadow: none; transform: none; }
+html .maios-cc-btn, html .maios-cc-reopen, html .mn-btn, html .mn-close { transition: transform var(--m-t-schnell) var(--m-kurve), background-color var(--m-t-schnell) var(--m-kurve); }
 html .maios-cc-btn-accept, html .maios-cc-btn-essential { border: 1.5px solid var(--m-text); background: var(--m-flaeche); color: var(--m-text); }
 html .maios-cc-reopen { z-index: 41; border: 1.5px solid var(--m-text); border-radius: var(--m-knopf-radius); background: var(--m-flaeche); color: var(--m-text); box-shadow: none; font-size: 0; }
+/* Am Handy bleibt :hover nach dem Antippen hängen: die alten Farben, Schatten und Vergrößerungen der mitgeladenen CSS-Dateien aufheben */
+html .maios-cc-btn:hover { background: var(--m-flaeche); color: var(--m-text); box-shadow: none; }
+html .maios-cc-reopen:hover { background: var(--m-flaeche); box-shadow: none; transform: none; }
+html .mn-btn:hover { background: var(--m-akzent); }
+html .mn-close:hover { background: var(--m-flaeche2); color: var(--m-text); }
 html .maios-cc-reopen::before { content: "\f6ee"; font: 400 20px/1 bootstrap-icons; }
 @media (hover: hover) { html .maios-cc-btn-accept:hover, html .maios-cc-btn-essential:hover, html .maios-cc-reopen:hover { background: var(--m-flaeche2); box-shadow: none; transform: none; } }
 
 /* Newsletter-Fenster (newsletter-popup.js/.css) */
-html .mn-overlay { background: rgba(23, 25, 28, .55); -webkit-backdrop-filter: none; backdrop-filter: none; }
+html .mn-overlay { transition: opacity var(--m-t-mittel) var(--m-kurve), visibility var(--m-t-mittel); background: rgba(23, 25, 28, .55); -webkit-backdrop-filter: none; backdrop-filter: none; }
 html .mn-head { text-align: left; }
-html .mn-modal { border: 1.5px solid var(--m-text); border-radius: var(--m-radius); background: var(--m-flaeche); color: var(--m-text); box-shadow: none; font-family: var(--m-schrift); }
-html .mn-title { font-family: var(--m-titel-schrift); font-weight: 500; letter-spacing: -.01em; }
-html .mn-badge { background: var(--m-flaeche2); color: var(--m-text); font-family: var(--m-mono); font-weight: 400; letter-spacing: 0; text-transform: none; }
+html .mn-modal { transition: transform var(--m-t-mittel) var(--m-kurve); border: 1.5px solid var(--m-text); border-radius: var(--m-radius); background: var(--m-flaeche); color: var(--m-text); box-shadow: none; font-family: var(--m-schrift); }
+html .mn-title { font-family: var(--m-titel-schrift); font-size: 24px; line-height: 1.2; font-weight: 500; letter-spacing: -.01em; }
+html .mn-badge { padding: 0; border-radius: 0; background: none; color: var(--m-text3); font: 400 13px/1.4 var(--m-mono); letter-spacing: 0; text-transform: none; }
 html .mn-check { display: none; }
 html .mn-sub, html .mn-consent { color: var(--m-text2); }
 html .mn-input { min-height: 48px; border: 1px solid var(--m-feld-rand); border-radius: var(--m-radius); background: var(--m-feld); color: var(--m-text); font-size: 16px; }
-html .mn-input::placeholder { color: var(--m-text3); opacity: 1; }
+html .mn-input[aria-invalid="true"] { border-color: var(--m-fehler); }
 html .mn-input:focus { outline: none; border-color: var(--m-text); box-shadow: inset 0 0 0 1px var(--m-text); }
 html .mn-consent { font-size: 14px; }
 html .mn-consent input { width: 20px; height: 20px; margin-top: 0; accent-color: var(--m-text); }
 html .mn-consent a { color: var(--m-link); }
 html .mn-btn { min-height: 48px; border-radius: var(--m-knopf-radius); background: var(--m-akzent); color: var(--m-akzent-text); box-shadow: none; font-weight: 500; letter-spacing: 0; text-transform: none; }
+html .mn-btn:disabled { opacity: 1; background: var(--m-flaeche2); color: var(--m-text3); }
 html .mn-msg { font-size: 14px; text-align: left; }
+html .mn-msg.mn-err::before { content: "\f333"; margin-right: 6px; font: 400 14px/1 bootstrap-icons; }
 html .mn-success { text-align: left; }
 html .mn-msg.mn-ok { color: var(--m-ok); }
 html .mn-msg.mn-err { color: var(--m-fehler); }
 html .mn-close { width: 44px; height: 44px; border-radius: var(--m-radius); background: var(--m-flaeche2); color: var(--m-text); }
-@media (hover: hover) { html .mn-btn:hover { background: var(--m-akzent-hover); } html .mn-close:hover { background: var(--m-flaeche3); } }
+@media (hover: hover) { html .mn-btn:hover { background: var(--m-akzent-hover); } html .mn-close:hover { background: var(--m-flaeche3); } html .mn-btn:disabled:hover { background: var(--m-flaeche2); } }
+html .maios-cc-btn:active, html .maios-cc-reopen:active, html .mn-btn:active, html .mn-close:active { transform: scale(.98); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; scroll-behavior: auto !important; }

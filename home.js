@@ -680,6 +680,15 @@
       });
       queueSearchTracking(q, hits.length);
     });
+    // Mit Tab aus der Suche heraus: Liste zu, sonst liegt sie über dem Nächsten. Zurück im Feld geht sie wieder auf.
+    var suche = input.closest('.nav-search');
+    if (!suche) return;
+    suche.addEventListener('focusout', function (e) {
+      if (e.relatedTarget && !suche.contains(e.relatedTarget)) dropEl.style.display = 'none';
+    });
+    input.addEventListener('focus', function () {
+      if (input.value.trim() && dropEl.innerHTML) dropEl.style.display = 'block';
+    });
   }
 
   // ── Warenkorb-Drawer + Mini-Cart ──────────────────────────

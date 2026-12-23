@@ -87,11 +87,9 @@
   }
   var BASE = injectCss();
 
-  // Pfad zur Datenschutzerklaerung relativ zur Seite bestimmen
+  // Absolut: relativ führte der Link auf Produktseiten zu /produkte/infos/… (404)
   function privacyHref() {
-    return location.pathname.indexOf('/infos/') !== -1
-      ? 'datenschutz.html'
-      : 'infos/datenschutz.html';
+    return '/infos/datenschutz.html';
   }
 
   // ── Consent-Entscheidung an den Server melden (Auswertung im Dashboard) ──

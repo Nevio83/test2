@@ -59,13 +59,12 @@
   }
 
   function privacyHref() {
-    return location.pathname.indexOf('/infos/') !== -1
-      ? 'datenschutz.html'
-      : 'infos/datenschutz.html';
+    return '/infos/datenschutz.html';
   }
 
   // ── DOM ─────────────────────────────────────────────────────────
   var overlay = null;
+  var vorher = null; // Fokus vor dem Öffnen, bekommt ihn beim Schließen zurück
 
   function build() {
     if (overlay) return overlay;
@@ -85,8 +84,9 @@
           '</div>' +
           '<div class="mn-body">' +
             '<div class="mn-field">' +
-              '<input type="email" class="mn-input" placeholder="deine@email.de" ' +
-                'autocomplete="email" inputmode="email" aria-label="E-Mail-Adresse">' +
+              '<label class="m-label" for="mnEmail">E-Mail-Adresse</label>' +
+              '<input type="email" class="mn-input" id="mnEmail" ' +
+                'autocomplete="email" inputmode="email" spellcheck="false" aria-describedby="mnMsg">' +
             '</div>' +
             '<label class="mn-consent">' +
               '<input type="checkbox" class="mn-check-consent">' +
@@ -95,7 +95,7 @@
               'einverstanden. Abmeldung jederzeit möglich.</span>' +
             '</label>' +
             '<button type="button" class="mn-btn">Jetzt anmelden</button>' +
-            '<p class="mn-msg" role="status" aria-live="polite"></p>' +
+            '<p class="mn-msg" id="mnMsg" role="status" aria-live="polite"></p>' +
           '</div>' +
         '</div>' +
       '</div>';
@@ -122,7 +122,15 @@
   }
 
   function onKey(e) {
-    if (e.key === 'Escape' && overlay && overlay.classList.contains('mn-show')) dismiss();
+    if (!overlay || !overlay.classList.contains('mn-show')) return;
+    if (e.key === 'Escape') { dismiss(); return; }
+    if (e.key !== 'Tab') return;
+    // Tab bleibt im Fenster; liegt der Fokus außerhalb (z. B. im Cookie-Banner), nicht eingreifen
+    var ziele = overlay.querySelectorAll('button:not([disabled]), input, a[href]');
+    var ende = e.shiftKey ? ziele[0] : ziele[ziele.length - 1];
+    if (document.activeElement !== ende) return;
+    e.preventDefault();
+    ziele[e.shiftKey ? ziele.length - 1 : 0].focus();
   }
 
   function setMsg(o, text, kind) {
@@ -134,13 +142,16 @@
 
   function submit(input, consent, btn, o) {
     var email = (input.value || '').trim();
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+    var gueltig = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+    input.setAttribute('aria-invalid', String(!gueltig));
+    if (!gueltig) {
       setMsg(o, 'Bitte gib eine gültige E-Mail-Adresse ein.', 'err');
       input.focus();
       return;
     }
     if (!consent.checked) {
       setMsg(o, 'Bitte bestätige die Einwilligung.', 'err');
+      consent.focus();
       return;
     }
     btn.disabled = true;
@@ -182,6 +193,7 @@
 
   function show() {
     var o = build();
+    vorher = document.activeElement;
     requestAnimationFrame(function () {
       requestAnimationFrame(function () { o.classList.add('mn-show'); });
     });
@@ -192,7 +204,12 @@
   }
 
   function hide() {
-    if (overlay) overlay.classList.remove('mn-show');
+    if (overlay) {
+      var drin = overlay.contains(document.activeElement);
+      overlay.classList.remove('mn-show');
+      if (drin && vorher && vorher !== document.body && document.contains(vorher)) vorher.focus();
+      else if (drin) document.activeElement.blur();
+    }
     document.removeEventListener('keydown', onKey);
   }
 
