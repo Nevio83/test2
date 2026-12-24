@@ -1040,19 +1040,24 @@ const dbOperations = {
       `SELECT order_id, reason, status, order_total, currency, created_at FROM return_requests WHERE lower(customer_email) = lower($1)`,
       [email]
     );
+    const stockNotifications = await pool.query(
+      `SELECT product_id, created_at FROM stock_notifications WHERE lower(email) = lower($1)`,
+      [email]
+    );
     return {
       orders: orders.rows,
       newsletter: newsletter.rows,
       abandonedCarts: abandonedCarts.rows,
-      returns: returns.rows
+      returns: returns.rows,
+      stockNotifications: stockNotifications.rows
     };
   },
 
-  // Loeschung (Art. 17) — abgewogen gegen die 10-jaehrige Aufbewahrungspflicht fuer
+  // Loeschung (Art. 17) — abgewogen gegen die 8-jaehrige Aufbewahrungspflicht fuer
   // Rechnungen (§ 147 AO/GoBD): Bestellungen werden ANONYMISIERT (Name/E-Mail/
   // Telefon/Adresse entfernt), NICHT geloescht — Beleg-Nummer/Betraege/Datum
-  // bleiben fuer die Buchhaltung erhalten. Newsletter- und Warenkorb-Daten haben
-  // keine solche Pflicht und werden vollstaendig geloescht.
+  // bleiben fuer die Buchhaltung erhalten. Newsletter, Warenkorb-Erinnerung und
+  // "Sag mir Bescheid" haben keine solche Pflicht und werden vollstaendig geloescht.
   eraseOrAnonymizePersonalData: async (email, requestId) => {
     const placeholder = `geloescht-anfrage-${requestId}@anonymisiert.invalid`;
     const orders = await pool.query(
@@ -1075,11 +1080,13 @@ const dbOperations = {
     );
     const newsletter = await pool.query(`DELETE FROM newsletter_subscribers WHERE lower(email) = lower($1)`, [email]);
     const abandonedCarts = await pool.query(`DELETE FROM abandoned_carts WHERE lower(email) = lower($1)`, [email]);
+    const stockNotifications = await pool.query(`DELETE FROM stock_notifications WHERE lower(email) = lower($1)`, [email]);
     return {
       ordersAnonymized: orders.rowCount,
       returnsAnonymized: returns.rowCount,
       newsletterDeleted: newsletter.rowCount,
-      abandonedCartsDeleted: abandonedCarts.rowCount
+      abandonedCartsDeleted: abandonedCarts.rowCount,
+      stockNotificationsDeleted: stockNotifications.rowCount
     };
   },
 

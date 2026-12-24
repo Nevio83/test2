@@ -61,6 +61,49 @@ const KUNDENSEITEN = [
 ];
 const KUNDENSKRIPTE = ['cart.js', 'home.js'];
 
+// ── Kaufknopf ───────────────────────────────────────────────────────────────
+
+// § 312j BGB: Auf dem Knopf steht nur, dass die Bestellung Geld kostet, und
+// direkt darüber der Gesamtpreis. Ein anderer Text, der Betrag auf dem Knopf oder
+// weitere Knöpfe, die auch bestellen, fallen im Betrieb niemandem auf.
+const KNOPFTEXT = 'Zahlungspflichtig bestellen';
+
+/** Was am Kaufbereich nicht stimmt, leer = alles richtig. */
+function maengelAmKaufknopf(quelle, agb) {
+  const js = ohneHtmlKommentare(ohneJsKommentare(quelle));
+  const text = (html) => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  const maengel = [];
+  const knoepfe = [...js.matchAll(/<button\b[^>]*handleCheckout\(\)[^>]*>([\s\S]*?)<\/button>/g)];
+  if (knoepfe.length !== 1) maengel.push(`${knoepfe.length} Knöpfe bestellen`);
+  for (const [, inhalt] of knoepfe) if (text(inhalt) !== KNOPFTEXT) maengel.push(`Aufschrift: ${text(inhalt)}`);
+  const davor = js.slice(0, knoepfe[0].index).trimEnd();
+  if (!/<p class="kasse-summe"[^>]*>(?:(?!<\/p>)[\s\S])*checkout-total(?:(?!<\/p>)[\s\S])*<\/p>$/.test(davor)) maengel.push('Gesamtpreis nicht direkt darüber');
+  if (/onsubmit="[^"]*handleCheckout/.test(js)) maengel.push('Enter in einem Feld bestellt');
+  if (!abschnitt(agb, '§2').includes(`„${KNOPFTEXT}“`)) maengel.push('AGB §2 nennt den Knopf anders');
+  return maengel;
+}
+
+test('Kaufknopf: vorgeschriebene Aufschrift, Gesamtpreis direkt darüber, AGB §2 nennt ihn genauso', () => {
+  assert.deepStrictEqual(maengelAmKaufknopf(lies('cart.js'), lies('infos/agb.html')), []);
+});
+
+test('Warenkorb: Kurzbeschreibung je Artikel, das Häkchen gilt nur den AGB, Belehrung und Datenschutz sind verlinkt', () => {
+  const js = lies('cart.js');
+  assert.match(js, /\$\{produkt\.description\}/, 'Wesentliche Eigenschaften gehören direkt in die Kasse, ein Link reicht nicht.');
+  const label = /<label for="agbCheckbox">([\s\S]*?)<\/label>/.exec(js)[1];
+  assert.match(label, /agb\.html/);
+  assert.doesNotMatch(label, /[Dd]atenschutz/, 'In die Datenschutzerklärung willigt niemand ein, sie informiert nur.');
+  for (const ziel of ['infos/widerruf.html#belehrung', 'infos/datenschutz.html']) assert.ok(js.includes(`href="${ziel}"`), `Im Warenkorb fehlt der Link auf ${ziel}`);
+  assert.ok(lies('infos/widerruf.html').includes('id="belehrung"'), 'Die Sprungmarke für die Belehrung fehlt.');
+});
+
+test('Gegenprobe Kaufknopf: ein Betrag auf dem Knopf und Schnellknöpfe daneben fallen auf', () => {
+  const alt = '<button type="button" onclick="handleCheckout()"><span>Jetzt bestellen · <span class="checkout-total">29,90 €</span></span></button>' +
+    '<button type="button" onclick="handleCheckout()">Klarna</button><form onsubmit="handleCheckout(); return false">';
+  assert.deepStrictEqual(maengelAmKaufknopf(alt, '<h2>§2 Vertragsschluss</h2>Durch Anklicken des Buttons "Jetzt bestellen"'),
+    ['2 Knöpfe bestellen', 'Aufschrift: Jetzt bestellen · 29,90 €', 'Aufschrift: Klarna', 'Gesamtpreis nicht direkt darüber', 'Enter in einem Feld bestellt', 'AGB §2 nennt den Knopf anders']);
+});
+
 // ── Zahlarten ───────────────────────────────────────────────────────────────
 
 /** Die Zahlarten, die server.js an Stripe meldet (payment_method_types). */

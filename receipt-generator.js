@@ -2,7 +2,7 @@ const PDFDocument = require('pdfkit');
 const fs = require('fs');
 const path = require('path');
 const { TINTE, TEXT3, KLEIN, escHtml, betrag, abschnitt, felder, posten, rahmen } = require('./mail-look');
-const { SATZ, enthalteneMwst } = require('./mwst');
+const { GBR_SEIT, steuerHinweis } = require('./mwst');
 
 // ── Look des PDFs (DESIGN.md) ───────────────────────────────────────────
 // Zwei Spalten mit festen linken Kanten, Trennung nur ueber Linien, Betraege rechtsbuendig.
@@ -49,10 +49,6 @@ if (!fs.existsSync(receiptsDir)) {
   fs.mkdirSync(receiptsDir);
 }
 
-// Seit dem 23.12.2026 ist Maios eine GbR. Aeltere Rechnungen hat noch das
-// Einzelunternehmen ausgestellt und behalten beim erneuten Senden dessen Namen.
-const GBR_SEIT = new Date('2026-12-23T00:00:00+01:00');
-
 class ReceiptGenerator {
   constructor() {
     // Echte Firmendaten (Impressum). Die GbR weist Mehrwertsteuer aus.
@@ -72,13 +68,6 @@ class ReceiptGenerator {
       taxNumber: process.env.COMPANY_TAX_NUMBER || process.env.COMPANY_TAX_ID || '',
       logo: null // Logo-Pfad kann später hinzugefügt werden
     };
-  }
-
-  // Das Einzelunternehmen war Kleinunternehmer, die GbR weist die Steuer aus.
-  steuerHinweis(orderData) {
-    if (new Date(orderData.created_at) < GBR_SEIT) return 'Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.';
-    const steuer = enthalteneMwst(orderData.total_amount);
-    return `Enthält ${SATZ} % MwSt.: ${betrag(steuer)} (netto ${betrag(orderData.total_amount - steuer)})`;
   }
 
   // Absender passend zum Rechnungsdatum. Die Steuernummer aus der ENV gehoert der
@@ -272,7 +261,7 @@ class ReceiptGenerator {
     y = schreibe(doc, betrag(orderData.total_amount), MITTE, y, { groesse: 16, width: SPALTE, align: 'right' });
 
     // Steuersatz und Steuerbetrag
-    schreibe(doc, this.steuerHinweis(orderData), MITTE, y + 6, { groesse: 9, farbe: TEXT3, width: SPALTE });
+    schreibe(doc, steuerHinweis(orderData), MITTE, y + 6, { groesse: 9, farbe: TEXT3, width: SPALTE });
   }
 
   addFooter(doc, orderData) {
@@ -281,14 +270,14 @@ class ReceiptGenerator {
     let links = schreibe(doc, 'Bestellnummer', LINKS, FUSS + 14, { groesse: 9, farbe: TEXT3 });
     links = schreibe(doc, orderData.order_id, LINKS, links, { width: SPALTE - 15 });
 
-    const trackingUrl = `https://${this.companyInfo.website}/tracking/${orderData.order_id}`;
+    const trackingUrl = `https://${this.companyInfo.website}/tracking.html?order=${encodeURIComponent(orderData.order_id)}`;
     let rechts = schreibe(doc, 'Verfolge deine Bestellung', MITTE, FUSS + 14, { groesse: 9, farbe: TEXT3 });
     rechts = schreibe(doc, trackingUrl, MITTE, rechts, { groesse: 9, width: SPALTE, link: trackingUrl, underline: true });
 
     // Rechtliche Hinweise
     schreibe(doc, [
       'Vielen Dank für deinen Einkauf!',
-      `Diese Rechnung dient als Kaufbeleg und ist 10 Jahre aufzubewahren.`,
+      'Diese Rechnung ist dein Kaufbeleg.',
       `Erstellt am ${new Date().toLocaleString('de-DE')} | ${this.companyInfo.name} | ${this.companyInfo.website}`
     ].join('\n'), LINKS, Math.max(links, rechts) + 12, { groesse: 8, farbe: TEXT3, width: RECHTS - LINKS });
   }
@@ -326,7 +315,7 @@ class ReceiptGenerator {
     const empfaenger = [orderData.customer_name, ...(a ? [a.street, a.line2, `${a.zip} ${a.city}`.trim(), a.country] : [])]
       .filter(Boolean).map((z) => escHtml(z)).join('<br>');
     const klein = (html) => `<span style="color:${TEXT3};font-size:14px;">${html}</span>`;
-    const trackingUrl = `https://${c.website}/tracking/${orderData.order_id}`;
+    const trackingUrl = `https://${c.website}/tracking.html?order=${encodeURIComponent(orderData.order_id)}`;
 
     const summen = [['Zwischensumme', betrag(orderData.subtotal)]];
     if (orderData.shipping_cost > 0) summen.push(['Versandkosten', betrag(orderData.shipping_cost)]);
@@ -358,7 +347,7 @@ class ReceiptGenerator {
           ]),
           ...summen
         ], ['Gesamtbetrag', betrag(orderData.total_amount)]) +
-        `<p style="${KLEIN}">${this.steuerHinweis(orderData)}</p>` +
+        `<p style="${KLEIN}">${steuerHinweis(orderData)}</p>` +
         abschnitt('Zahlung') +
         felder([
           ['Zahlungsmethode', escHtml(this.getPaymentMethodText(orderData.payment_method))],
@@ -366,7 +355,7 @@ class ReceiptGenerator {
         ]) +
         `<p style="margin:24px 0 0;">Vielen Dank für deinen Einkauf!<br>Verfolge deine Bestellung online:<br>` +
         `<a href="${escHtml(trackingUrl)}" style="color:${TINTE};overflow-wrap:anywhere;">${escHtml(trackingUrl.replace('https://', ''))}</a></p>` +
-        `<p style="${KLEIN}">Diese Rechnung dient als Kaufbeleg und ist 10 Jahre aufzubewahren.</p>`
+        `<p style="${KLEIN}">Diese Rechnung ist dein Kaufbeleg.</p>`
     });
   }
 }

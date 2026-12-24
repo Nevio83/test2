@@ -23,6 +23,10 @@ const betrag = (n, waehrung) => Number(n || 0).toLocaleString('de-DE', {
   style: 'currency', currency: ['USD', 'GBP', 'CHF'].includes(waehrung) ? waehrung : 'EUR'
 });
 
+/** Produktname mit Farbe. Aus dem Warenkorb kommt er meist schon als „Name (Farbe)“, dann bleibt er so. */
+const artikelName = ({ product_name, color }) =>
+  color && !String(product_name).endsWith(`(${color})`) ? `${product_name} (${color})` : String(product_name);
+
 /** Abschnittstitel unter einer gestrichelten Linie, wie im Shop. */
 const abschnitt = (text) =>
   `<h2 style="margin:32px 0 8px;padding:24px 0 0;border-top:1px dashed ${TINTE};font-size:18px;font-weight:500;line-height:1.3;">${text}</h2>`;
@@ -80,4 +84,4 @@ ${unsubscribeUrl ? `<br>Du erhältst diese E-Mail, weil du den Maios-Newsletter 
 </body>
 </html>`;
 
-module.exports = { TINTE, TEXT2, TEXT3, LINIE, KLEIN, escHtml, betrag, abschnitt, felder, posten, knopf, rahmen };
+module.exports = { TINTE, TEXT2, TEXT3, LINIE, KLEIN, escHtml, betrag, artikelName, abschnitt, felder, posten, knopf, rahmen };

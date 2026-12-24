@@ -75,6 +75,11 @@ Sprache im Repo: Deutsch (Code-Kommentare, UI, Logs). Antworten und Commits auf 
   wenn sie auf Produkte verlinkt, die `speculationrules`-Zeile übernehmen; zeigt sie
   Produktkarten, auch das Preload von `/products.json` (mit `crossorigin`, sonst lädt die Liste zweimal). **Neues Symbol (`bi-…`):** in
   `schriften/bootstrap-icons/fonts/shop-symbole.woff2` aufnehmen (`schriften/README.md`), der Test meldet fehlende.
+  **Seit 24.12.2026 (Bestellung und Rechtstexte, von Nevio freigegeben):** Der Webhook schickt Bestellbestätigung (mit AGB und
+  Widerrufsbelehrung im Text) und „Neue Bestellung“. Der Kaufknopf heißt „Zahlungspflichtig bestellen“, derselbe Wortlaut steht in
+  AGB § 2, der Betrag direkt darüber. Der EU-Hinweis zur Gewährleistung (`images/eu-gewaehrleistung-de.jpg`, **amtliche Datei, nie
+  verändern**) steht offen im Warenkorb, auf `infos/gewaehrleistung.html` und in der Bestellbestätigung. AGB, Widerruf und
+  Datenschutz (Abschnitte 8, 11, 12) sind ein **Entwurf, den Nevio noch rechtlich prüfen lässt**. **Neues Formular mit E-Mail-Adresse:** in Datenschutz, Auskunft und Löschung aufnehmen, der Test meldet es.
 
 - **Live:** **https://maiosshop.com** (Custom-Domain auf Render, `www` leitet auf Apex) +
   Fallback `https://maios-shop.onrender.com`. Free-Plan (schläft nach 15 Min → erster Aufruf
@@ -157,8 +162,9 @@ Sprache im Repo: Deutsch (Code-Kommentare, UI, Logs). Antworten und Commits auf 
 - **Belege rechtskonform:** 19 % MwSt. enthalten und ausgewiesen (`mwst.js`, auch auf der Stripe-Rechnung; vor dem 23.12.2026 §19 UStG),
   fortlaufende Rechnungsnummer (`RE-000001`, Postgres-Sequence), echte Firmendaten (ENV),
   **GoBD**-Archiv: Beleg-PDF zusätzlich per Mail an `RECEIPT_ARCHIVE_EMAIL` (Renders FS ist flüchtig).
-- **EU-Widerruf:** `infos/widerruf.html` (Belehrung + Online-Formular), `POST /api/widerruf`,
-  `widerruf-button.js` (Footer-Button auf allen Seiten).
+- **EU-Widerruf:** `infos/widerruf.html` (Online-Formular, Belehrung, Muster-Formular), `POST /api/widerruf`
+  (Erfolg nur, wenn die Mail an den Shop rausging; der Kunde bekommt Inhalt, Datum und Uhrzeit bestätigt),
+  `widerruf-button.js` (Footer-Button auf allen anderen Seiten).
 - **Newsletter (Double-Opt-In, DSGVO/UWG §7):** Anmelde-Popup `newsletter-popup.js/.css`
   (erscheint **nach 6 s** auf der Startseite via einfachem `setTimeout`, Cooldown via localStorage;
   hängt **nicht** an der Cookie-Entscheidung, außer der Banner läge auf dem Anmeldeknopf (Handy, niedrige Laptops): dann
@@ -271,7 +277,11 @@ lautlos wirkt** — jeweils mit einem Test für den real aufgetretenen Fehler:
 | `csp-stile.test.js` | Auslesen der Stylesheets aus JS | Kommentar mitten in einer CSS-Verkettung ließ 40 Seiten zurückfallen |
 | `cj-stock-sync.test.js` | Bestandsauswertung | `Number(null) === 0` sperrte 3 Produkte fälschlich als ausverkauft |
 | `job-scheduler.test.js` | Fälligkeit zeitgesteuerter Läufe | Neustart setzte den Zeitplan zurück → Wochenlauf lief nie |
-| `stripe-webhook-bezahlt.test.js` | der echte Webhook-Handler mit Stripe- und CJ-Attrappen: nur bezahlte Sitzungen, jede Zahlung einmal, Bestellung als `paid` samt Positionen in der Datenbank; bei Datenbank-Ausfall laufen Rechnung und CJ weiter und die Bestelldaten kommen per Mail | gespeichert hat nur eine Route, die keine Seite aufruft — echte Käufe fehlten in der Bestellübersicht, ohne Fehlermeldung |
+| `stripe-webhook-bezahlt.test.js` | der echte Webhook-Handler mit Stripe- und CJ-Attrappen: nur bezahlte Sitzungen, jede Zahlung einmal, Bestellung als `paid` samt Positionen in der Datenbank, Bestellbestätigung und „Neue Bestellung“ gehen genau einmal raus; bei Datenbank-Ausfall laufen Rechnung und CJ weiter und die Bestelldaten kommen per Mail | gespeichert hat nur eine Route, die keine Seite aufruft — echte Käufe fehlten in der Bestellübersicht, ohne Fehlermeldung |
+| `rechtstexte-mail.test.js` | die Bestellbestätigung enthält AGB, Widerrufsbelehrung und Muster-Formular vollständig, so wie sie auf den Seiten stehen | Absicherung (12/2026): die Texte müssen in der Bestätigung stehen (§ 312f BGB); fehlt ein Absatz, fällt es im Alltag niemandem auf |
+| `gewaehrleistungslabel.test.js` | der EU-Hinweis zur Gewährleistung ist Byte für Byte die amtliche Datei (auch so ausgeliefert, nie als WebP), steht im Warenkorb ohne Klick vor dem Kaufknopf und als Bild in der Bestellbestätigung | Absicherung (12/2026): fehlt er oder rechnet der Server das Bild um, fällt es im Alltag niemandem auf |
+| `formular-routen.test.js` | Widerruf, Retoure und Kontakt an den echten Handlern: Erfolg nur bei verschickter Mail, Eingangsbestätigung mit Uhrzeit, Eingaben als Text | Absicherung (12/2026): ein Erfolg ohne verschickte Mail wäre ein verlorener Widerruf |
+| `auskunft-loeschung.test.js` | Auskunft, Löschung und Datenschutzerklärung kennen jede Stelle, an der jemand seine E-Mail-Adresse hinterlässt | Absicherung (12/2026): sonst hieße es „Erledigt“, und die Adresse aus einem neuen Formular bliebe gespeichert |
 | `admin-bestellungen.test.js` | Bestellansicht im Dashboard: Lieferadresse aus Stripe (`line1`/`postal_code`), Kundeneingaben als Text statt HTML | die Ansicht las `street`/`zip` — Straße und PLZ wären leer geblieben, ohne Fehlermeldung |
 | `seo-strukturdaten.test.js` | Angaben, die Google ausliest | Preis/Frist im Markup kann von der Wahrheit abweichen — **sichtbar nirgends**, nur im Suchergebnis |
 | `geo-tracker.test.js` | was an Google Analytics geht | die IP wurde mitgeschickt und hob das dort gesetzte `anonymize_ip` auf |
@@ -287,7 +297,7 @@ lautlos wirkt** — jeweils mit einem Test für den real aufgetretenen Fehler:
 | `geraete-abdeckung.test.js` | Ehrlichkeit der Geräte-Kachel im Dashboard | ohne Einwilligung fehlt das Gerät — die Kachel zeigte nur die *bekannten* Besuche und sah wie eine vollständige Verteilung aus (an einem Tag fehlten 56 von 175) |
 | `marketing-betrieb.test.js` | Workflow, lokaler Läufer, npm-Skripte des Automaten | ein Workflow, der einen Ablauf nie zuteilt, sieht aus wie „gerade nichts fällig" — **und ein versehentlich abgeschalteter Trockenlauf sieht aus wie Normalbetrieb, bis der erste Beitrag öffentlich steht** |
 | `marketing-dashboard.test.js` | die Admin-Seite des Automaten | ein Feld, das nie gefüllt wird, steht dauerhaft auf „Lädt…" und wirkt wie „nichts zu zeigen" — keine Fehlermeldung, kein Protokolleintrag |
-| `keine-erfundenen-angaben.test.js` | fest eingetragene Sterne, Bewertungs-, Verkaufs-, Bestands- und Kundenzahlen; Telefonabfrage an der Kasse | alle 40 Produktseiten trugen eingetippte Bewertungen samt „Verifiziert"-Haken und „201x bestellt", die Startseite rechnete Sterne aus der Produkt-ID — sieht aus wie echt, keine Fehlermeldung, rechtlich irreführend (UWG Anhang Nr. 23b/23c) |
+| `keine-erfundenen-angaben.test.js` | fest eingetragene Sterne, Bewertungs-, Verkaufs-, Bestands- und Kundenzahlen; Telefonabfrage an der Kasse | alle 40 Produktseiten trugen eingetippte Bewertungen samt „Verifiziert"-Haken und „201x bestellt", die Startseite rechnete Sterne aus der Produkt-ID — sieht aus wie echt, keine Fehlermeldung, rechtlich irreführend (UWG Anhang Nr. 23b/23c). Seit 12/2026 auch: neben den Bewertungen steht, dass der Kauf nicht geprüft wird |
 | `kaufbereich.test.js` | Farbwahl, Menge, Warenkorb-Knopf, Lieferzeit und Vertrauenszeile stehen in der rechten Spalte (`pp-buybox`); jedes `<div>` wird geschlossen | beim Entfernen des Countdowns blieb auf allen Produktseiten ein `</div>` zu viel stehen — am Computer rutschte der ganze Kaufbereich unter die Galerie, ohne Fehlermeldung |
 | `suche.test.js` | Suchtreffer (Stichwörter, Tippfehler, Umlaute), Suchfeld auf jeder Kundenseite, `passtDazu` je Produkt | „putzen“, „bad“ und „camping“ meldeten „Keine Treffer“, obwohl es passende Produkte gab |
 | `stoebern.test.js` | die Felder `anlaesse`, `geschenk`, `imVideo`; Budget und Lieferbarkeit im Geschenkefinder; Obergrenze im Vergleich; Abstand der `punkte` auf dem Foto | ein Tippfehler im Feld lässt ein Produkt still von der Seite verschwinden, ohne Fehlermeldung |
@@ -295,7 +305,7 @@ lautlos wirkt** — jeweils mit einem Test für den real aufgetretenen Fehler:
 | `galerie-wischen.test.js` | Wischen in der Produktgalerie, Hauptbild bleibt dasselbe Element | `touchend` rief `this.handleSwipe()` — die Methode gab es nicht, auf dem Handy ein TypeError bei **jeder** Wischgeste, am Rechner unsichtbar |
 | `icons-eine-version.test.js` | eine Bootstrap-Icons-Version je Seite und im ganzen Shop — bei der lokalen Kopie aus dem Dateikopf gelesen | fünf Infoseiten luden 1.10.0 **und** (über `info.css`) 1.11.3 — zwei Schriftdateien für dieselben Symbole |
 | `schriften-selbst.test.js` | Schriften und Icons kommen aus `/schriften/`, nicht von Google/jsdelivr; jede Schriftdatei existiert; Datei-Freigabe und CSP passen dazu | Google Fonts hielt auf dem Handy die Darstellung auf und sah bei jedem Aufruf die Adresse des Besuchers — **ohne Einwilligung, ohne Erwähnung in der Datenschutzerklärung**. Eine fehlende Schriftdatei fiele lautlos auf die Ersatzschrift zurück |
-| `rechtstexte-kasse.test.js` | AGB, Versandseite, Warenkorb, Produktseiten und Datenschutz gegen die echte Kasse: Zahlarten aus `server.js`, Länder und Versandkosten aus `shipping-calculator.js`, Lieferzeiten aus `products.json`, fremde Quellen aus den Seiten | AGB nannten PayPal, Vorkasse, „DE/AT, DHL/UPS, 3–5 Werktage“ und 4,99 € außerhalb Europas; 20 Produktseiten widersprachen sich bei der Lieferzeit; die Datenschutzerklärung bestritt Google Analytics. Lag seit 21.10. ungemergt im Worktree `sweet-colden`, am 18.11. übernommen |
+| `rechtstexte-kasse.test.js` | AGB, Versandseite, Warenkorb, Produktseiten und Datenschutz gegen die echte Kasse: Zahlarten aus `server.js`, Länder und Versandkosten aus `shipping-calculator.js`, Lieferzeiten aus `products.json`, fremde Quellen aus den Seiten, Wortlaut des Kaufknopfs in Warenkorb und AGB | AGB nannten PayPal, Vorkasse, „DE/AT, DHL/UPS, 3–5 Werktage“ und 4,99 € außerhalb Europas; 20 Produktseiten widersprachen sich bei der Lieferzeit; die Datenschutzerklärung bestritt Google Analytics. Lag seit 21.10. ungemergt im Worktree `sweet-colden`, am 18.11. übernommen |
 | `beleg-nur-bezahlt.test.js` | `POST /api/receipt/create` am echten Handler mit Stripe-Attrappen: nur bezahlte Sitzungen, Daten aus der Sitzung, jede Sitzung einmal (auch bei gleichzeitigen Aufrufen), Rettung mit vollständigen Daten; Kundeneingaben in Bestätigung, Admin-Mail und HTML-Beleg als Text | Absicherung (12/2026): Bestelldaten kommen aus der Stripe-Sitzung, nicht aus der Anfrage |
 | `verkauf.test.js` | jede Zahl im Karten-Merkmal steht in den Produktdaten, Vorschläge im Warenkorb nur lieferbar, Farbe und Menge überleben „Für später speichern“ | Absicherung (12/2026): eine verlorene Farbe hieße falsche Ware, ohne Fehlermeldung |
 | `einblenden.test.js` | „Nach oben“ und Einblenden beim Scrollen (`seiten-zusatz.js`): versteckt wird nur per Skript, nur unter dem Bildschirm, nie bei „Bewegung reduzieren“ | Absicherung (12/2026): ein Fehler ließe Produkte still verschwinden |
@@ -374,6 +384,7 @@ Antworten auf Kommentare: `npm run marketing:antworten -- --produkt 12 --beitrag
 | `seo-strukturdaten.js` | **Strukturdaten (JSON-LD) + kanonische Adressen.** Erzeugt für alle 60 Produktseiten den `Product`-Block aus echten Quellen: Preis/Lieferzeit aus `products.json`, Versandkosten und Lieferländer aus `shipping-calculator.js`, die 30-Tage-Rückgabe aus `infos/retouren.html`. Zusätzlich `FESTE_SEITEN` — eine Liste, die **Sitemap, `<link rel="canonical">` und `noindex` gemeinsam** steuert (vorher standen Warenkorb und Merkzettel in der Sitemap, während vier echte Inhaltsseiten fehlten). Lauf: `npm run seo`; `--pruefen` schreibt nichts, `--neu-datieren` setzt `priceValidUntil` neu. **Sternebewertungen stehen bewusst NICHT hier** — die trägt `product-reviews.js` zur Laufzeit aus der Datenbank nach, damit nie erfundene Werte im Markup stehen. Tests: `test/seo-strukturdaten.test.js`. |
 | `receipt-generator.js` | **Rechnung** (PDFKit-PDF + HTML), mit ausgewiesener MwSt., echte Firmendaten aus ENV. |
 | `resend-service.js` | Transaktions-Mails (Bestellbestätigung, Admin-Benachrichtigung, **GoBD-Beleg-Archiv** mit PDF-Anhang) via Resend. |
+| `rechtstexte.js` | Holt AGB, Widerrufsbelehrung und Muster-Formular beim Start aus `infos/agb.html` und `infos/widerruf.html` für die Bestellbestätigung, dazu den EU-Hinweis zur Gewährleistung als Bild in der Mail. **Der Text steht nur auf den Seiten**, die Mail zieht nach. Fehlt ein Abschnitt, startet der Server nicht (die Startprüfung meldet es). |
 | `geolocation-tracker.js` | Standort-/Analytics-Tracking (Backend-Helfer für Dashboard). |
 | `cj-bestellung.js` | **Baut aus einer bezahlten Bestellung die Bestellung bei CJ** (seit 23.09.). SKU → Varianten-Nummer bei CJ nachschlagen, günstigster Versandweg, flache Adressfelder, IOSS (`CJ_IOSS_TYPE`, Standard 3 = CJs IOSS, über 150 € keine Automatik), Bestellnummer `MAIOS-<Stripe-Zahlung>` gegen Doppelbestellungen. **Seit 11/2026 mit Lagern:** Positionen werden nach `lager` getrennt (`nachLager`), je Lager eine Bestellung mit Zusatz `-DE`/`-CN`, ab EU-Lager ohne IOSS. **Bezahlt wird aus dem CJ-Wallet** (payType 2) nur, wenn es die Kosten mit 30 % Steuerpuffer deckt — sonst nur angelegt + Mail „bitte in CJ BEZAHLEN". **Stripe kann CJ nicht bezahlen**; der frühere „Stripe-Split an CJ" (`setup-stripe-cj-split.js`, `CJ_STRIPE_ACCOUNT_ID`) schickte Geld auf ein zweites *eigenes* Stripe-Konto und ist entfernt. Handbuch: `CJ-AUTOMATISIERUNG.md`. Tests: `test/cj-bestellung.test.js`. |
 | `get-cj-token.js`, `test-*.js` | Einmal-/Hilfsskripte. |
@@ -421,7 +432,7 @@ Antworten auf Kommentare: `npm run marketing:antworten -- --produkt 12 --beitrag
 | `styles.css` (219 KB) | Globale Styles (zusätzlich zu Tailwind/Bootstrap — viel Overlap). |
 | `schriften/` | **Schriften und Icons, selbst ausgeliefert** (seit 20.10.). `schriften.css` definiert Inter, Outfit, Manrope und Marcellus (je `latin` + `latin-ext`, variable Schriften → eine Datei je Zeichensatz), seit 04.12. (Branch `rebrand`) dazu Besley (auch kursiv), Libre Franklin, Chivo, Chivo Mono, Gabarito und Figtree; benutzt werden seit „Packzettel“ nur **Chivo und Chivo Mono**; `OFL.txt` trägt Lizenztext und Copyright-Zeilen aller Familien. `bootstrap-icons/` ist Bootstrap Icons 1.11.3 unverändert. Vorher kamen beide von `fonts.googleapis.com` und jsdelivr: zwei fremde, render-blockierende Verbindungen, und Google sah die Adresse jedes Besuchers. Google ist seitdem auch aus der CSP raus. Bootstrap selbst und `chart.js` kommen weiter von jsdelivr. Herkunft und Neubau: `schriften/README.md`. |
 | `produkte/<slug>.html` | 60 einzelne Produktseiten mit **sprechenden Slug-Dateinamen** (aus `products.json`). Jede trägt `<body data-product-id="NN">`. Nutzen **Bootstrap** + Kategorie-CSS (`elektronik.css`, `haushalt-kueche.css`, `beleuchtung.css`, `koerperpflege-wellness.css`). |
-| `infos/` | Statische Seiten: AGB, Datenschutz, Impressum, Versand, Retouren, Kontakt, Kategorien, Cookies, **Widerruf**. |
+| `infos/` | Statische Seiten: AGB, Datenschutz, Impressum, Versand, Retouren, Kontakt, Kategorien, Cookies, **Widerruf**, **Gewährleistung**. |
 | `a29715347575/` | Admin-Dashboards (orders, Gutscheine, **produkt-analyse**, **markt-insights** = Marktforschung, **newsletter** = Abonnenten + Werbe-Mail-Versand). Per **HTTP Basic Auth** geschützt (`requireAdminAuth` in `server.js`, ENV `ADMIN_USER`/`ADMIN_PASSWORD`). |
 | `karten/` | Kartendaten/Assets für Geo-Dashboard. |
 
@@ -449,9 +460,10 @@ Kunde legt in Warenkorb (localStorage)
   → Stripe Checkout (Hosted)
   → Stripe-Webhook  POST /stripe-webhook
       → Postgres-Bestelldatensatz (database.js, Neon)
-      → Stripe-Invoice + PDF-Beleg (receipt-generator.js)
-      → Mail an Kunde + Admin (resend-service.js)
-      → CJ-Bestellung automatisch (cj-dropshipping-api.js)
+      → Bestellbestätigung an den Kunden (resend-service.js, Rechtstexte aus rechtstexte.js)
+      → Rechnung über Stripe
+      → Mail „Neue Bestellung“ an den Betrieb
+      → CJ-Bestellung automatisch (cj-bestellung.js)
       → Tracking-Eintrag
 ```
 Seit 14.12.2026 speichert der **Webhook** die Bestellung selbst (`orders` als `paid` + `order_items`), noch vor

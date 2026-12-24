@@ -33,9 +33,7 @@ const BASIS = 'https://maiosshop.com';
 // eingeraeumt. Ausgezeichnet wird die Zusage, die der Shop oeffentlich macht.
 const RUECKGABE_TAGE = 30;
 
-// Die Widerrufsbelehrung (infos/widerruf.html) enthaelt KEINE Klausel, dass der
-// Kunde die Ruecksendekosten traegt. Ohne diese Belehrung traegt sie nach
-// § 357 Abs. 6 BGB der Haendler — Rueckgabe ist fuer den Kunden also kostenlos.
+// Beleg: infos/widerruf.html — "Wir tragen die Kosten der Rücksendung der Waren."
 const RUECKSENDUNG_KOSTENLOS = true;
 
 /**
@@ -63,6 +61,7 @@ const FESTE_SEITEN = [
   { pfad: '/infos/datenschutz.html', datei: 'infos/datenschutz.html', gewicht: '0.3', takt: 'yearly' },
   { pfad: '/infos/impressum.html', datei: 'infos/impressum.html', gewicht: '0.3', takt: 'yearly' },
   { pfad: '/infos/widerruf.html', datei: 'infos/widerruf.html', gewicht: '0.3', takt: 'yearly' },
+  { pfad: '/infos/gewaehrleistung.html', datei: 'infos/gewaehrleistung.html', gewicht: '0.3', takt: 'yearly' },
   { pfad: '/infos/cookies.html', datei: 'infos/cookies.html', gewicht: '0.3', takt: 'yearly' }
 ];
 

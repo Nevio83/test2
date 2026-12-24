@@ -1,17 +1,33 @@
 const { Resend } = require('resend');
 const fs = require('fs');
 require('dotenv').config();
-const { TINTE, TEXT2, KLEIN, escHtml, betrag, abschnitt, felder, posten, knopf, rahmen } = require('./mail-look');
+const { TINTE, TEXT2, KLEIN, escHtml, betrag, artikelName, abschnitt, felder, posten, knopf, rahmen } = require('./mail-look');
+const { steuerHinweis } = require('./mwst');
+const { RECHTSTEXTE, EU_HINWEIS } = require('./rechtstexte');
+const PRODUKTE = require('./products.json');
+
+const SHOP = (process.env.SITE_URL || 'https://maiosshop.com').replace(/\/+$/, '');
+const BETRIEB = 'maioscorporation@gmail.com';
+const LAENDER = new Intl.DisplayNames(['de'], { type: 'region' });
 
 /** Stripe liefert die Adresse als JSON-Text. In der Mail stehen Zeilen, keine Klammern. */
-function adresse(roh) {
+function adresse(roh, name) {
   let a = roh;
   if (typeof roh === 'string') {
     try { a = JSON.parse(roh); } catch (e) { a = null; }
   }
   if (!a || typeof a !== 'object') return escHtml(roh).replace(/\n/g, '<br>');
   const ort = [a.zip || a.postal_code || a.postalCode, a.city].filter(Boolean).join(' ');
-  return [a.name, a.street || a.line1, a.line2, ort, a.state, a.country].filter(Boolean).map(escHtml).join('<br>');
+  const land = /^[A-Z]{2}$/.test(a.country) ? LAENDER.of(a.country) : a.country;
+  return [a.name || name, a.street || a.line1, a.line2, ort, a.state, land].filter(Boolean).map(escHtml).join('<br>');
+}
+
+const produkt = (artikel) => PRODUKTE.find((p) => Number(p.id) === Number(artikel.product_id));
+
+/** Lieferzeit laut products.json. Sie steht bei jedem Artikel, weil sie sich unterscheidet. */
+function lieferzeit(artikel) {
+  const zeit = produkt(artikel)?.shippingTime;
+  return zeit && `Lieferzeit ${zeit.replace(/(\d)-(\d)/, '$1–$2')}`;
 }
 
 class ResendService {
@@ -30,32 +46,41 @@ class ResendService {
   }
 
   /**
-   * Generiere HTML für Bestellbestätigung
+   * Bestellbestätigung. Mit ihr nimmt der Shop die Bestellung an (AGB § 2), deshalb
+   * stehen darin alle Bestelldaten und dahinter die vollständigen Rechtstexte.
    */
   generateOrderConfirmationHTML(orderData) {
+    const nummer = encodeURIComponent(orderData.order_id);
     return rahmen({
       title: 'Vielen Dank für deine Bestellung!',
       bodyHtml:
-        `<p style="margin:0 0 24px;">Hallo ${escHtml(orderData.customer_name || 'Kunde')},<br><br>` +
-        `wir haben deine Bestellung erhalten und werden diese schnellstmöglich bearbeiten.</p>` +
+        `<p style="margin:0 0 24px;">Hallo${orderData.customer_name ? ` ${escHtml(orderData.customer_name)}` : ''},<br><br>` +
+        `deine Zahlung ist angekommen. Mit dieser E-Mail bestätigen wir deine Bestellung und nehmen sie an.</p>` +
         felder([
           ['Bestellnummer', escHtml(orderData.order_id)],
           ['Rechnungs-Nr', escHtml(orderData.receipt_number)],
-          ['Datum', new Date(orderData.created_at).toLocaleDateString('de-DE')]
+          ['Datum', new Date(orderData.created_at).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' })]
         ]) +
         abschnitt('Deine Artikel') +
-        this.artikelListe(orderData) +
+        this.artikelListe(orderData, (item) => [produkt(item)?.description, lieferzeit(item)]) +
+        `<p style="${KLEIN}margin-top:8px;">${steuerHinweis(orderData)}<br>` +
+        `${orderData.shipping_cost > 0 ? `Versand: ${betrag(orderData.shipping_cost)}` : 'Versand kostenlos'}, vollständig bezahlt</p>` +
         abschnitt('Lieferadresse') +
-        `<p style="margin:0;">${adresse(orderData.shipping_address)}</p>` +
-        `<p style="${KLEIN}">Bei Fragen stehen wir dir gerne zur Verfügung.<br>Dein Maios Shop Team</p>`
+        `<p style="margin:0;">${adresse(orderData.shipping_address, orderData.shipping_name || orderData.customer_name)}</p>` +
+        knopf(`${SHOP}/tracking.html?order=${nummer}`, 'Bestellung verfolgen') +
+        `<p style="${KLEIN}">Die Rechnung kommt in einer eigenen E-Mail. Stimmt etwas nicht oder hast du eine Frage, antworte einfach auf diese E-Mail. ` +
+        `Widerrufen kannst du <a href="${SHOP}/infos/widerruf.html?order=${nummer}">hier online</a>.<br>Dein Maios Shop Team</p>` +
+        EU_HINWEIS.html +
+        RECHTSTEXTE
     });
   }
 
-  /** Artikel und Gesamtbetrag, fuer Kunde und Admin gleich. */
-  artikelListe(orderData) {
+  /** Artikel und Gesamtbetrag. zusatz = kleine Zeilen unter dem Namen: Beschreibung und Lieferzeit für den Kunden, SKU für den Betrieb. */
+  artikelListe(orderData, zusatz) {
     return posten(
       orderData.items.map((item) => [
-        `${escHtml(item.product_name)}${item.color ? ` (${escHtml(item.color)})` : ''} <span style="color:${TEXT2};white-space:nowrap;">× ${escHtml(item.quantity)}</span>`,
+        `${escHtml(artikelName(item))} <span style="color:${TEXT2};white-space:nowrap;">× ${escHtml(item.quantity)}</span>` +
+        zusatz(item).filter(Boolean).map((zeile) => `<br><span style="color:${TEXT2};font-size:14px;">${escHtml(zeile)}</span>`).join(''),
         betrag(item.total_price)
       ]),
       ['Gesamtbetrag', betrag(orderData.total_amount)]
@@ -63,9 +88,12 @@ class ResendService {
   }
 
   /**
-   * Sende Bestellbestätigung an Kunden
+   * Sende Bestellbestätigung an Kunden.
+   * einmalig: Stellt Stripe dieselbe Zahlung noch einmal zu, geht die Mail nicht doppelt raus
+   * (Resend merkt sich den Schlüssel 24 Stunden). Ohne die Angabe, zum Beispiel beim erneuten
+   * Senden aus dem Admin-Bereich, geht sie immer raus.
    */
-  async sendOrderConfirmation(orderData) {
+  async sendOrderConfirmation(orderData, { einmalig = false } = {}) {
     try {
       if (!this.resend) {
         console.warn('⚠️ Resend nicht initialisiert');
@@ -77,19 +105,21 @@ class ResendService {
       const { data, error } = await this.resend.emails.send({
         from: `${this.fromName} <${this.fromEmail}>`,
         to: [orderData.customer_email],
-        subject: `Bestellung ${orderData.order_id} - Vielen Dank!`,
+        replyTo: BETRIEB,
+        subject: `Deine Bestellbestätigung ${orderData.order_id}`,
         html: html,
+        attachments: [EU_HINWEIS.anhang],
         headers: {
           'X-Entity-Ref-ID': orderData.order_id
         }
-      });
+      }, einmalig ? { idempotencyKey: `bestellbestaetigung/${orderData.order_id}` } : {});
 
       if (error) {
         console.error('❌ Resend lehnte Bestellbestätigung ab:', error.message);
         return { success: false, error: error.message };
       }
 
-      console.log('✅ Bestellbestätigung gesendet an:', orderData.customer_email);
+      console.log('✅ Bestellbestätigung gesendet:', orderData.order_id);
       return { success: true, messageId: data && data.id };
     } catch (error) {
       console.error('❌ Resend Fehler:', error);
@@ -98,29 +128,46 @@ class ResendService {
   }
 
   /**
-   * Sende Admin-Benachrichtigung
+   * „Neue Bestellung“ an den Betrieb. Der Stripe-Webhook gibt mit, was bis dahin geschehen ist:
+   * bestaetigung = Ergebnis der Mail an den Kunden, rechnung = Link zur Stripe-Rechnung oder null,
+   * cj = ist die Bestellung bei CJ überhaupt möglich.
    */
-  async sendAdminNotification(orderData) {
+  async sendAdminNotification(orderData, { bestaetigung, rechnung, cj } = {}) {
     try {
       if (!this.resend) {
         return { success: false, error: 'Resend not configured' };
       }
 
+      const offen = [
+        bestaetigung && !bestaetigung.success &&
+          `Die Bestellbestätigung an den Kunden ging nicht raus (${escHtml(bestaetigung.error)}). ` +
+          'Bitte öffne die Bestellung im Admin-Bereich und klicke auf „Kassenbon erneut senden“.',
+        rechnung === null && 'Die Rechnung wurde nicht erstellt. Bitte sieh bei Stripe nach.',
+        cj === false && 'CJ ist nicht verbunden. Bitte bestelle dort von Hand.'
+      ].filter(Boolean);
+
       const html = rahmen({
         title: 'Neue Bestellung erhalten!',
         bodyHtml:
+          (offen.length ? `<p style="margin:0 0 8px;font-weight:500;">Bitte erledigen:</p><ul style="margin:0 0 24px;padding-left:20px;">${offen.map((s) => `<li>${s}</li>`).join('')}</ul>` : '') +
           felder([
             ['Bestellnummer', escHtml(orderData.order_id)],
-            ['Kunde', `${escHtml(orderData.customer_name)} (${escHtml(orderData.customer_email)})`]
+            ['Kunde', `${escHtml(orderData.customer_name)} (${escHtml(orderData.customer_email)})`],
+            ...(rechnung ? [['Rechnung', `${escHtml(orderData.receipt_number)}, <a href="${escHtml(rechnung)}">bei Stripe ansehen</a>`]] : [])
           ]) +
           abschnitt('Artikel') +
-          this.artikelListe(orderData) +
-          knopf(`${process.env.SITE_URL || 'https://maiosshop.com'}/admin/orders/${orderData.order_id}`, 'Bestellung anzeigen')
+          this.artikelListe(orderData, (item) => [item.product_sku && `SKU ${item.product_sku}`]) +
+          abschnitt('Lieferadresse') +
+          `<p style="margin:0;">${adresse(orderData.shipping_address, orderData.shipping_name || orderData.customer_name)}</p>` +
+          knopf(`${SHOP}/a29715347575/orders.html`, 'Bestellungen öffnen') +
+          `<p style="${KLEIN}">Eine Antwort auf diese E-Mail geht an den Kunden.` +
+          `${cj ? ' Bei CJ bestellt der Shop selbst; ist dort etwas zu tun, kommt eine eigene E-Mail.' : ''}</p>`
       });
 
       const { data, error } = await this.resend.emails.send({
         from: `${this.fromName} <${this.fromEmail}>`,
-        to: ['maioscorporation@gmail.com'], // Admin E-Mail
+        to: [BETRIEB],
+        replyTo: orderData.customer_email,
         subject: `🛒 Neue Bestellung: ${orderData.order_id}`,
         html: html
       });
@@ -189,7 +236,7 @@ class ResendService {
   }
 
   /**
-   * Revisionssichere Archiv-Kopie des Belegs (GoBD: 10 Jahre aufbewahren).
+   * Revisionssichere Archiv-Kopie des Belegs (GoBD: 8 Jahre aufbewahren).
    * Da Renders Dateisystem fluechtig ist, wird der Beleg zusaetzlich per Mail an
    * eine Archiv-Adresse gesendet (PDF als Anhang + HTML im Body). Die Bestelldaten
    * liegen ohnehin dauerhaft in Neon -> der Beleg ist jederzeit reproduzierbar.

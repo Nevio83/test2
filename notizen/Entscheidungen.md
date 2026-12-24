@@ -7,6 +7,20 @@ Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in d
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
 ## 2026-12-24
+- **Bestellung, Widerruf und Rechtstexte ergänzt** (Nevio: „Ja, alles bauen“, nicht live). Alle Rechtstexte sind Entwürfe, die er vor dem Live-Gang prüfen lässt.
+  - Nach der Zahlung gehen zwei Mails raus: Bestellbestätigung mit AGB, Widerrufsbelehrung und Muster-Formular an den Kunden, „Neue Bestellung“ an uns.
+    [[server.js]], [[resend-service.js]], [[rechtstexte.js]]. Tests: [[test/stripe-webhook-bezahlt.test.js]], [[test/rechtstexte-mail.test.js]].
+  - Kaufknopf „Zahlungspflichtig bestellen“, Gesamtbetrag direkt darüber, Kurzbeschreibung je Artikel. Die Knöpfe „Google Pay“ und „Klarna“ sind ein
+    Hinweis geworden, weil sie dasselbe taten wie der Kaufknopf. [[cart.js]], [[infos/agb.html]] § 2.
+  - Widerruf ohne Rechenaufgabe, Knopf „Widerruf bestätigen“, Fehler werden gemeldet, Eingang mit Datum und Uhrzeit bestätigt.
+    [[infos/widerruf.html]], [[infos/formular.js]]. Test: [[test/formular-routen.test.js]].
+  - Hinweis der EU zur gesetzlichen Gewährleistung: offen im Warenkorb, nicht zum Aufklappen, weil Händlerbund und IT-Recht
+    Kanzlei das trotz der EU-Leitlinien für zu wenig halten. Dazu eine eigene Seite mit Textfassung, ein Link in jeder Fußzeile, ein Satz in AGB § 7 und das Bild in der
+    Bestellbestätigung. Die Datei ist die amtliche und bleibt unverändert. [[infos/gewaehrleistung.html]], [[cart.js]], [[rechtstexte.js]].
+    Test: [[test/gewaehrleistungslabel.test.js]].
+  - Neben den Bewertungen steht, dass der Kauf nicht geprüft wird. [[product-reviews.js]].
+  - Datenschutz: Bewertungen, „Sag mir Bescheid“, Warenkorb-Erinnerung, Formulare, Dienste außerhalb der EU, Fristen (Rechnungen 8 Jahre).
+    Auskunft und Löschung umfassen auch „Sag mir Bescheid“. [[infos/datenschutz.html]], [[database.js]]. Test: [[test/auskunft-loeschung.test.js]].
 - **Bestellt wird die Farbe, die man sieht** (Fehlerbehebung, nicht live). Munddusche (84) und Lupenleuchte (95) zeigten ein Foto in Pink und Weiß, vorgewählt
   waren Grün und Schwarz; jetzt steht die Farbe vom Hauptfoto an erster Stelle ([[products.json]] und Produktseite). „Passt gut dazu“ nimmt die gewählte Farbe
   mit in den Warenkorb ([[bundle-images-final.js]]). Regel für neue Produkte: erste Farbe = Hauptfoto. Test: [[test/farbe-im-korb.test.js]].
