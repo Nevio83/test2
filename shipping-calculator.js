@@ -6,9 +6,11 @@
 // Wohin geliefert wird. Diese Liste steuert die Laenderauswahl in der
 // Stripe-Kasse UND die Versandangaben in den Strukturdaten fuer Suchmaschinen.
 // Stehen beide getrennt, weicht irgendwann das eine vom anderen ab.
-// Seit 25.11.2026 nur noch die Laender, in die CJ aus dem deutschen Lager
-// liefert (alle Artikel kommen von dort): DE, FR, IT, ES, IE.
-const LIEFERLAENDER = ['DE', 'FR', 'IT', 'ES', 'IE'];
+// Alle Artikel kommen aus dem deutschen CJ-Lager. Kostenlos verschickt CJ von
+// dort nur innerhalb Deutschlands, ins Ausland kostet es extra oder geht gar
+// nicht. Wieder mehr Laender: hier eintragen und die Texte in AGB, Versandseite,
+// Kontakt-FAQ und Warenkorb mitziehen (test/rechtstexte-kasse.test.js meldet es).
+const LIEFERLAENDER = ['DE'];
 
 // PAUSCHALE VERSANDKOSTEN (Durchschnitt für alle Produkte)
 // Einfach und funktioniert für 90% der Fälle

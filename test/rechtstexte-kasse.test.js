@@ -156,7 +156,7 @@ function optionen(quelle, id) {
 }
 
 // Länder, die die Kasse annimmt, der Warenkorb aber nicht anbietet. Seit dem
-// 25.11.2026 (nur noch DE, FR, IT, ES, IE) keins mehr; früher stand hier PL.
+// 25.11.2026 keins mehr (heute nur noch DE); früher stand hier PL.
 const NICHT_IM_WARENKORB = [];
 
 test('jedes Lieferland hat einen deutschen Namen für die Prüfung', () => {
@@ -226,8 +226,8 @@ test('AGB §3 und Versandseite nennen genau die Versandkosten der Kasse', () => 
 test('Gegenprobe Versandkosten: 4,99 € und eine abweichende Kopie wären aufgefallen', () => {
   assert.deepStrictEqual(betraege('<li>Außerhalb Europas: 4,99€ Versandkosten</li>'), [4.99]);
   assert.deepStrictEqual(betraege('Kostenfrei in Europa, weltweit 12-20€'), [20]);
-  const falsch = "const shippingCosts = { 'DE': 0, 'FR': 0, 'IT': 0, 'ES': 0, 'IE': 4.99 };";
-  assert.deepStrictEqual(abweichendePreise(preistabelle(falsch)), ['IE: 4.99 statt 0']);
+  const tabelle = LIEFERLAENDER.map((l) => `'${l}': ${l === 'DE' ? 4.99 : FLAT_SHIPPING_COSTS[l]}`).join(', ');
+  assert.deepStrictEqual(abweichendePreise(preistabelle(`const shippingCosts = { ${tabelle} };`)), ['DE: 4.99 statt 0']);
 });
 
 // ── Lieferzeit ──────────────────────────────────────────────────────────────
