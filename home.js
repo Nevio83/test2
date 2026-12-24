@@ -16,8 +16,9 @@
 
   // ── Konfiguration ─────────────────────────────────────────
   // Auf den großen Plätzen stehen nur Produkte, deren Hauptfoto auf Weiß steht (DESIGN.md, Fotogeometrie).
-  var REEL_IDS = [92, 109, 110, 89, 101];
-  var BEST_ORDER = [58, 87, 52, 96, 80, 85, 93, 61];
+  // Die letzten Einträge sind Reserve: gezeigt werden 5 bzw. 8, und nur, was lieferbar ist (nurLieferbare).
+  var REEL_IDS = [92, 109, 110, 89, 101, 114, 84];
+  var BEST_ORDER = [58, 87, 52, 96, 80, 85, 93, 61, 100];
   var DEAL_POOL = [56, 92, 89, 110, 101, 93, 84, 96, 91, 114];
   // 7 s je Produkt: Name, Beschreibung und Preis wollen gelesen werden (Baymard: langsam drehen, 5–7 s).
   var REEL_SECS = 7;
@@ -25,7 +26,7 @@
   // Die vier Regale: Anzeigename und drei Fotos für die Kachel
   var CAT_META = {
     'Haushalt und Küche':    { label: 'Haushalt & Küche',        fotos: [92, 85, 101] },
-    'Körperpflege/Wellness': { label: 'Körperpflege & Wellness', fotos: [84, 89, 60] },
+    'Körperpflege/Wellness': { label: 'Körperpflege & Wellness', fotos: [84, 58, 60] },
     'Technik/Gadgets':       { label: 'Technik & Gadgets',       fotos: [96, 80, 63] },
     'Beleuchtung':           { label: 'Beleuchtung',             fotos: [87, 78, 114] }
   };
@@ -192,6 +193,11 @@
   // Nicht lieferbar? Kommt aus products.json — der Server mischt dort den
   // aktuellen CJ-Bestandsstand dazu (siehe server.js / cj-stock-sync.js).
   function soldOut(p) { return !!p && p.inStock === false; }
+  // Groß gezeigt wird nur, was man auch kaufen kann. Sonst landet ein gesperrtes Produkt im
+  // Showreel oder als „Tipp des Tages“, und Vorfreude endet an der Kasse.
+  function nurLieferbare(ids) {
+    return ids.filter(function (id) { var p = byId(id); return !!p && !soldOut(p); });
+  }
 
   function isColorName(name) {
     if (!name) return false;
@@ -1144,6 +1150,9 @@
         try { localStorage.setItem('allProducts', JSON.stringify(all)); } catch (e) { /* voll */ }
         // ALI-Produkte auf der Startseite ausblenden (wie app.js)
         products = all.filter(function (p) { return !p.sku || String(p.sku).indexOf('ALI') !== 0; });
+        REEL_IDS = nurLieferbare(REEL_IDS).slice(0, 5);
+        BEST_ORDER = nurLieferbare(BEST_ORDER).slice(0, 8);
+        DEAL_POOL = nurLieferbare(DEAL_POOL);
         renderReelThumbs();
         goScene(0);
         renderCatTiles();

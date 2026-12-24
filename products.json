@@ -11,7 +11,7 @@
     "sku": "CJDD284093601AZ",
     "cjPid": "2045341034818355201",
     "lager": "DE",
-    "inStock": true,
+    "inStock": false,
     "shippingTime": "5-8 Werktage",
     "showInSlider": true,
     "tags": [
@@ -55,7 +55,7 @@
     "sku": "CJCF322994201AZ",
     "cjPid": "2107749012068052993",
     "lager": "DE",
-    "inStock": true,
+    "inStock": false,
     "shippingTime": "5-8 Werktage",
     "showInSlider": true,
     "tags": [
@@ -114,7 +114,6 @@
       "Heizplatte bitte nicht mit Wasser reinigen"
     ],
     "passtDazu": [
-      53,
       77,
       62
     ],
@@ -147,7 +146,7 @@
     "sku": "CJCF283693701AZ",
     "cjPid": "2044606585511370753",
     "lager": "DE",
-    "inStock": true,
+    "inStock": false,
     "shippingTime": "5-8 Werktage",
     "showInSlider": true,
     "tags": [
@@ -207,7 +206,6 @@
       "Kabel 2,8 m mit EU-Stecker"
     ],
     "passtDazu": [
-      52,
       101,
       100
     ],
@@ -303,7 +301,6 @@
       "Klein: ca. 17,5 × 14 cm"
     ],
     "passtDazu": [
-      89,
       106,
       59
     ],
@@ -386,7 +383,6 @@
       "Mit Reinigungsbürste und Pflegeöl"
     ],
     "passtDazu": [
-      98,
       84,
       81
     ],
@@ -542,7 +538,7 @@
     "sku": "CJSD284148601AZ",
     "cjPid": "2045387644160598018",
     "lager": "DE",
-    "inStock": true,
+    "inStock": false,
     "shippingTime": "5-8 Werktage",
     "showInSlider": true,
     "tags": [
@@ -560,7 +556,6 @@
     ],
     "passtDazu": [
       68,
-      70,
       62
     ],
     "anlaesse": [
@@ -606,7 +601,6 @@
     ],
     "passtDazu": [
       68,
-      70,
       62
     ],
     "anlaesse": [
@@ -688,7 +682,6 @@
     ],
     "passtDazu": [
       65,
-      64,
       96
     ],
     "anlaesse": [
@@ -752,7 +745,7 @@
     "sku": "CJCD283694201AZ",
     "cjPid": "2044607361015967745",
     "lager": "DE",
-    "inStock": true,
+    "inStock": false,
     "shippingTime": "5-7 Werktage",
     "showInSlider": true,
     "tags": [
@@ -852,8 +845,7 @@
     ],
     "passtDazu": [
       77,
-      85,
-      53
+      85
     ],
     "anlaesse": [
       "kochen"
@@ -891,9 +883,8 @@
       "Abschaltautomatik nach 120 Sekunden"
     ],
     "passtDazu": [
-      94,
-      53,
-      76
+      76,
+      85
     ],
     "anlaesse": [
       "kochen"
@@ -936,7 +927,8 @@
       93
     ],
     "anlaesse": [
-      "werkstatt"
+      "werkstatt",
+      "draussen"
     ]
   },
   {
@@ -951,7 +943,7 @@
     "sku": "CJSD31872050001",
     "cjPid": "2102307865772339201",
     "lager": "DE",
-    "inStock": true,
+    "inStock": false,
     "shippingTime": "3-8 Werktage",
     "showInSlider": true,
     "tags": [
@@ -1020,11 +1012,11 @@
     ],
     "passtDazu": [
       71,
-      68,
-      82
+      68
     ],
     "anlaesse": [
-      "schreibtisch"
+      "schreibtisch",
+      "erholung"
     ]
   },
   {
@@ -1081,7 +1073,7 @@
     "sku": "CJSD31871830001",
     "cjPid": "2102307266121084930",
     "lager": "DE",
-    "inStock": true,
+    "inStock": false,
     "shippingTime": "3-8 Werktage",
     "showInSlider": true,
     "tags": [
@@ -1138,7 +1130,6 @@
       "IP44 spritzwassergeschützt, Tasten und IR-Fernbedienung"
     ],
     "passtDazu": [
-      82,
       87,
       114
     ],
@@ -1197,7 +1188,6 @@
     ],
     "passtDazu": [
       90,
-      98,
       81
     ],
     "anlaesse": [
@@ -1234,8 +1224,7 @@
     ],
     "passtDazu": [
       76,
-      77,
-      53
+      77
     ],
     "anlaesse": [
       "kochen"
@@ -1274,7 +1263,6 @@
     ],
     "passtDazu": [
       92,
-      55,
       113
     ],
     "anlaesse": [
@@ -1332,7 +1320,6 @@
       "In Schwarz oder Weiß"
     ],
     "passtDazu": [
-      82,
       83,
       114
     ],
@@ -1372,7 +1359,6 @@
       "Fernbedienung und AV-Kabel dabei"
     ],
     "passtDazu": [
-      104,
       83,
       114
     ],
@@ -1396,7 +1382,7 @@
     "sku": "CJAM353478201AZ",
     "cjPid": "2115738233280737282",
     "lager": "DE",
-    "inStock": true,
+    "inStock": false,
     "shippingTime": "5-8 Werktage",
     "showInSlider": true,
     "tags": [
@@ -1469,7 +1455,6 @@
     ],
     "passtDazu": [
       84,
-      98,
       99
     ],
     "anlaesse": [
@@ -1505,7 +1490,6 @@
     ],
     "passtDazu": [
       95,
-      52,
       56
     ],
     "anlaesse": [
@@ -1562,8 +1546,7 @@
     ],
     "passtDazu": [
       86,
-      55,
-      94
+      77
     ],
     "anlaesse": [
       "kochen"
@@ -1609,9 +1592,8 @@
       "Überhitzungsschutz"
     ],
     "passtDazu": [
-      111,
       105,
-      52
+      63
     ],
     "anlaesse": [
       "auto",
@@ -1631,7 +1613,7 @@
     "sku": "CJJT28031080001",
     "cjPid": "2036653351707394050",
     "lager": "DE",
-    "inStock": true,
+    "inStock": false,
     "shippingTime": "5-8 Werktage",
     "showInSlider": true,
     "tags": [
@@ -1648,8 +1630,7 @@
     ],
     "passtDazu": [
       77,
-      76,
-      53
+      76
     ],
     "anlaesse": [
       "kochen"
@@ -1862,7 +1843,7 @@
     "sku": "CJTX28390680001",
     "cjPid": "2045028095207788546",
     "lager": "DE",
-    "inStock": true,
+    "inStock": false,
     "shippingTime": "5-8 Werktage",
     "showInSlider": true,
     "tags": [
@@ -1955,7 +1936,6 @@
       "EU-Stecker, Reinigungstücher dabei"
     ],
     "passtDazu": [
-      52,
       56,
       101
     ],
@@ -1991,7 +1971,6 @@
       "Polsterbürste, Fugendüse und Winkelbürste dabei"
     ],
     "passtDazu": [
-      52,
       56,
       100
     ],
@@ -2012,7 +1991,7 @@
     "sku": "CJSD35152740001",
     "cjPid": "2114570069535686658",
     "lager": "DE",
-    "inStock": true,
+    "inStock": false,
     "shippingTime": "3-8 Werktage",
     "showInSlider": true,
     "tags": [
@@ -2029,8 +2008,7 @@
     ],
     "passtDazu": [
       62,
-      61,
-      104
+      61
     ],
     "anlaesse": [
       "auto"
@@ -2070,7 +2048,6 @@
     ],
     "passtDazu": [
       97,
-      70,
       71
     ],
     "geschenk": [
@@ -2090,7 +2067,7 @@
     "sku": "CJFU27075930001",
     "cjPid": "2006182605298880514",
     "lager": "DE",
-    "inStock": true,
+    "inStock": false,
     "shippingTime": "3-8 Werktage",
     "showInSlider": true,
     "tags": [
@@ -2107,7 +2084,6 @@
     ],
     "passtDazu": [
       88,
-      102,
       114
     ],
     "anlaesse": [
@@ -2188,8 +2164,7 @@
     ],
     "passtDazu": [
       58,
-      59,
-      89
+      59
     ],
     "anlaesse": [
       "erholung"
@@ -2228,8 +2203,7 @@
     ],
     "passtDazu": [
       108,
-      95,
-      109
+      95
     ],
     "anlaesse": [
       "werkstatt"
@@ -2270,7 +2244,6 @@
     ],
     "passtDazu": [
       107,
-      109,
       95
     ],
     "anlaesse": [
@@ -2293,7 +2266,7 @@
     "sku": "CJSD35150430001",
     "cjPid": "2114562539556241410",
     "lager": "DE",
-    "inStock": true,
+    "inStock": false,
     "shippingTime": "3-8 Werktage",
     "showInSlider": true,
     "tags": [
@@ -2310,8 +2283,7 @@
     ],
     "passtDazu": [
       107,
-      108,
-      82
+      108
     ],
     "anlaesse": [
       "werkstatt"
@@ -2350,8 +2322,7 @@
     ],
     "passtDazu": [
       78,
-      113,
-      111
+      113
     ],
     "anlaesse": [
       "werkstatt"
@@ -2379,7 +2350,7 @@
     "sku": "CJSD27849700001",
     "cjPid": "2031998483746418689",
     "lager": "DE",
-    "inStock": true,
+    "inStock": false,
     "shippingTime": "3-8 Werktage",
     "showInSlider": true,
     "tags": [
@@ -2524,7 +2495,6 @@
       "Halterung, EU-Stecker"
     ],
     "passtDazu": [
-      104,
       88,
       83
     ],
@@ -2581,8 +2551,7 @@
     ],
     "passtDazu": [
       99,
-      81,
-      89
+      81
     ],
     "anlaesse": [
       "bad"
@@ -2617,8 +2586,7 @@
     ],
     "passtDazu": [
       117,
-      77,
-      53
+      77
     ]
   },
   {
@@ -2650,7 +2618,6 @@
     ],
     "passtDazu": [
       116,
-      52,
       56
     ],
     "anlaesse": [

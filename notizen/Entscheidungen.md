@@ -7,6 +7,11 @@ Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in d
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
 ## 2026-12-24
+- **15 Produkte sind bei CJ verschwunden, der Shop bietet sie nicht mehr an** (Nevio: „Beides“, **live seit 16:21 Uhr**, PR 19 und 20 auf `main`). CJ zeigt für
+  52, 53, 55, 64, 66, 70, 79, 82, 89, 94, 98, 102, 104, 109 und 111 „Product removed“ (alle 61 geprüft). Der Bestandsabgleich ([[cj-stock-sync.js]]) merkt das
+  nicht: ohne Antwort von CJ ändert er bewusst nichts. Jetzt `inStock: false` in [[products.json]], raus aus `passtDazu`, Showreel, Highlights, Tipp des Tages,
+  Produktwand und Regal-Kacheln ([[home.js]], [[index.html]]). Die Schallzahnbürste (57) gibt es bei CJ wieder, sie bleibt bis zu Nevios Ja gesperrt.
+  Test: [[test/gesperrtes-nicht-anbieten.test.js]].
 - **Bestellung, Widerruf und Rechtstexte ergänzt** (Nevio: „Ja, alles bauen“, nicht live). Alle Rechtstexte sind Entwürfe, die er vor dem Live-Gang prüfen lässt.
   - Nach der Zahlung gehen zwei Mails raus: Bestellbestätigung mit AGB, Widerrufsbelehrung und Muster-Formular an den Kunden, „Neue Bestellung“ an uns.
     [[server.js]], [[resend-service.js]], [[rechtstexte.js]]. Tests: [[test/stripe-webhook-bezahlt.test.js]], [[test/rechtstexte-mail.test.js]].
@@ -36,6 +41,8 @@ Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAU
   wurde aber nirgends ausgewertet oder gespeichert. AGB-Häkchen und Warenkorb-Erinnerung bleiben, die Datenschutzerklärung erwähnte es nicht. Datei: [[cart.js]].
 
 ## 2026-12-23
+- **Zugangsregel der Beleg-Adressen auf `main` vorgezogen** (Nevios Ja vom 23.12.): ohne Anmeldung geht nur noch das Anlegen nach der
+  Kasse, wie schon in `rebrand`. Umgesetzt in [[server.js]], geprüft in `test/beleg-zugang.test.js`. Design unverändert.
 - **Drei Hauptfotos ohne englischen Text** (Nevio: „ja“ zum Vorschlag, nicht live): Ladepad (65), Akku-Tischlampe (82), Ansteckmikrofon (103).
   Ausschnitte aus den vorhandenen Fotos, Schrift und Banner entfernt, neue Dateien im jeweiligen Galerieordner. Die alten Hauptfotos bleiben liegen, bei
   Ladepad und Tischlampe stehen sie weiter an zweiter Stelle in der Galerie. Umgestellt in [[products.json]] und auf den Produktseiten.
