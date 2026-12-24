@@ -7,6 +7,16 @@ Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in d
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
 ## 2026-12-24
+- **Ersatz für entfernte Produkte, Live-Shop repariert** (Nevio: „Ja, alles so“, PR 28 auf `main`, **live seit 21:55 Uhr**, und PR 29 im neuen Look).
+  - Rasierer (98, 19,99 €) und Poliermaschine (111, 47,99 €) sind wieder kaufbar: dieselben Geräte von einem anderen CJ-Lieferanten. Lunchbox (54) und
+    Mini-Beamer (88) sind gesperrt, CJ hat keinen Versandweg mehr. Die Lupenleuchte (95) gibt es nur noch in Weiß. [[products.json]].
+  - „Das könnte Ihnen gefallen“ und „Mehr aus …“ stehen fest im HTML und zeigten auf 46 von 61 Seiten gesperrte Produkte. Beim Laden rückt jetzt ein
+    lieferbares derselben Kategorie nach. [[produkte/produkt-premium.js]]. Test: [[test/karten-auf-produktseiten.test.js]].
+  - Der Live-Warenkorb hat sich nach zehn Minuten selbst geleert, die Uhr dazu ist weg. [[cart.js]]. Test: [[test/warenkorb-bleibt.test.js]].
+  - Nur im neuen Look: Monitorständer (118, 33,99 €), Bürstenaufsätze (119, 30,99 €) und Zuckerwattemaschine (120, 35,99 €). Maße, Anzahl und Zubehör stehen so auf
+    der CJ-Seite oder sind am Foto gezählt. Der tägliche Abgleich zählt nur noch die Varianten, die der Shop verkauft. [[cj-stock-sync.js]], [[cj-price-sync.js]].
+  - Wer unter dem großen Foto auf das Bild einer anderen Farbe tippt, hat sie damit gewählt. Vorher zeigte das Foto Weiß, in den Warenkorb kam Rot.
+    [[product-gallery-complete.js]]. Test: [[test/galerie-wischen.test.js]].
 - **Der Shop liefert nur noch nach Deutschland** (Nevio: „Nur noch Deutschland“, **live**, PR 24 auf `main`). Bisher versprach er kostenlosen Versand auch nach
   Frankreich, Italien, Spanien und Irland. CJ verlangt dorthin je Paket 7,50 bis 28 $ oder liefert gar nicht (23 Produkte geprüft, bei allen so).
   Die Liste steht nur in [[shipping-calculator.js]] (`LIEFERLAENDER`), daraus kommen Stripe-Kasse und Strukturdaten. Mitgezogen: AGB § 3/§ 5

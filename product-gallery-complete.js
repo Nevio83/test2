@@ -859,7 +859,10 @@ class ProductImageGallery {
                     thumbnail.appendChild(label);
                 }
                 
-                thumbnail.onclick = () => this.selectImage(index);
+                thumbnail.onclick = () => {
+                    this.selectImage(index);
+                    this.waehleFarbe(image.color);
+                };
                 this.thumbnailsContainer.appendChild(thumbnail);
             });
             
@@ -875,6 +878,15 @@ class ProductImageGallery {
         
         // Füge Fullscreen-Funktionalität hinzu
         this.attachFullscreenListener();
+    }
+    
+    /**
+     * Unter manchen Vorschaubildern steht eine Farbe. Wer darauf tippt, wählt sie damit:
+     * Sonst zeigt das große Foto Weiß, und im Warenkorb liegt Rot.
+     */
+    waehleFarbe(name) {
+        const kachel = [...document.querySelectorAll('.color-option')].find((k) => k.dataset.color === name);
+        if (kachel && !kachel.classList.contains('selected')) kachel.click();
     }
     
     selectImage(index) {

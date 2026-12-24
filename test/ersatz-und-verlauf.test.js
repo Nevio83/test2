@@ -25,7 +25,8 @@ test('Ersatz: ähnlich, gleiche Kategorie, lieferbar – oder keiner', () => {
   const ersatz = new Function(funktion('product-availability.js', 'ersatz') + 'return ersatz;')();
   const id = (n) => produkte.find((p) => p.id === n);
   assert.strictEqual(ersatz(id(57), produkte).id, 90, 'Schallzahnbürste gegen Schallzahnbürste');
-  assert.strictEqual(ersatz(id(66), produkte).id, 71, 'Monitorständer gegen Laptopständer');
+  assert.strictEqual(ersatz(id(66), produkte).id, 118, 'Monitorständer gegen Monitorständer');
+  assert.strictEqual(ersatz(id(52), produkte).id, 119, 'Reinigungsbürste gegen Reinigungsbürsten');
   for (const p of produkte) {
     const x = ersatz(p, produkte);
     if (!x) continue;

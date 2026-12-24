@@ -52,7 +52,8 @@
     brotdose: 'lunchbox', einschweissen: 'folienschweissgerat', zahnseide: 'munddusche', epilierer: 'haarentfernung', enthaarung: 'haarentfernung',
     haarschneidemaschine: 'haarschneider', entspannung: 'massage', abnehmen: 'korperfettwaage', tv: 'fernseher', kino: 'beamer', heimkino: 'beamer',
     boxen: 'lautsprecher', speaker: 'lautsprecher', funkmikrofon: 'mikrofon', handyhalterung: 'handyhalter', smartwatch: 'watch', uhren: 'uhr',
-    leselampe: 'tischlampe', klemmbausteine: 'bausteine'
+    leselampe: 'tischlampe', klemmbausteine: 'bausteine', bildschirmerhohung: 'monitorstander', monitorhalterung: 'monitorstander',
+    kirmes: 'zuckerwatte', kindergeburtstag: 'geburtstag'
   };
 
   // Punkte für ein Suchwort, 0 = kommt nicht vor

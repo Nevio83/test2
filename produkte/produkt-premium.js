@@ -255,10 +255,39 @@
     });
   }
 
-  /* --- „Mehr aus …“: Merkmal und Farben auf die fest eingebauten Karten --- */
+  /* --- „Mehr aus …“: Die Karten stehen fest im HTML und wissen nichts von einer Sperre. Erst gesperrte Produkte gegen
+         lieferbare derselben Kategorie tauschen, dann Merkmal und Farben dazu --- */
+  /** undefined = Karte bleibt, ein Produkt = kommt an ihre Stelle, null = Karte entfällt */
+  function kartenAuswahl(slugs, produkte, eigeneId) {
+    let frei = produkte.filter((x) => x.inStock !== false && Number(x.id) !== eigeneId && !slugs.includes(x.slug));
+    return slugs.map((slug) => {
+      const p = produkte.find((x) => x.slug === slug);
+      if (!p || p.inStock !== false) return undefined;
+      const passend = frei.filter((x) => x.category === p.category);
+      const neu = passend[eigeneId % passend.length] || null;   // je Seite ein anderer Anfang
+      frei = frei.filter((x) => x !== neu);
+      return neu;
+    });
+  }
+
+  function tauscheKarten(produkte) {
+    const links = [...document.querySelectorAll('.m-karten .m-karte-link')];
+    const slugs = links.map((link) => link.getAttribute('href').replace(/^\/produkte\/|\.html$/g, ''));
+    kartenAuswahl(slugs, produkte, Number(document.body.dataset.productId)).forEach((neu, i) => {
+      if (neu === undefined) return;
+      if (!neu) { links[i].parentNode.remove(); return; }
+      links[i].href = `/produkte/${neu.slug}.html`;
+      links[i].querySelector('img').src = `${encodeURI(`/${neu.image}`)}?w=320`;
+      links[i].querySelector('.m-karte-nr').textContent = `Nr. ${String(neu.id).padStart(3, '0')}`;
+      links[i].querySelector('.m-karte-name').textContent = neu.name;
+      links[i].querySelector('.m-preis').textContent = `${Number(neu.price).toFixed(2).replace('.', ',')} €`;
+    });
+  }
+
   function initKarten() {
     if (!window.__maiosProdukte) return;
     window.__maiosProdukte.then((produkte) => {
+      tauscheKarten(produkte);
       document.querySelectorAll('.m-karten .m-karte-link').forEach((link) => {
         const p = produkte.find((x) => link.getAttribute('href') === `/produkte/${x.slug}.html`);
         const name = link.querySelector('.m-karte-name');

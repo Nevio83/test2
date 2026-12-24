@@ -66,7 +66,7 @@
 
   var currentCat = kategorieAusAdresse();
 
-  // Sortiment in Schritten: Alle 61 Karten am Stück machten die Startseite am Handy 22.000 px lang, die Fragen, den
+  // Sortiment in Schritten: Alle Karten am Stück machten die Startseite am Handy 22.000 px lang, die Fragen, den
   // Newsletter und den Fuß erreichte kaum jemand. Erst zwölf (Computer: 16), dann je 24 mehr.
   var SCHRITT = window.matchMedia && window.matchMedia('(min-width: 900px)').matches ? 16 : 12;
   var gezeigt = SCHRITT;
