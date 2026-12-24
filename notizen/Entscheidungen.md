@@ -7,6 +7,9 @@ Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in d
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
 ## 2026-12-25
+- **Neue Produktseite** (Nevio: „das ist super“ zur Probe am Retro-Wasserkocher, danach auf alle 64 Seiten gebracht, noch nicht live). Der Kaufbereich ist ein Paketschein mit
+  Abrisskante. „Auf einen Blick“ zeigt bei 18 Produkten das Foto mit Linien und Erklärungen und ersetzt „Schau genauer hin“, sonst vier Sätze auf Weiß.
+  [[produkte/produkt-premium.css]], [[produkte/produkt-premium.js]], [[DESIGN]]. Test: [[test/kaufbereich.test.js]].
 - **Videos wahlweise mit Sprecherstimme, kostenlos über Google** (Nevio: „das ist echt gut“ zum Küchenvideo mit Stimme). Kein ElevenLabs, kein Guthaben. [[Marketing/cgi/lib/stimme_google.py]]
   Im Stil-Menü wählt man jetzt „Ohne Stimme“ oder „Mit Stimme“ (acht Stimmen, vier Frauen und vier Männer, je mit Hörprobe), die Zähl-Liste ist dort der 18. Stil: [[Marketing/cgi/stilmenue/index.html]].
 
