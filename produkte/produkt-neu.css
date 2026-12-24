@@ -1,0 +1,87 @@
+/*
+ * produkt-neu.css – Probe für eine schönere Produktseite (body.pp-neu), geladen nach produkt-premium.css.
+ * Bisher nur der Retro-Wasserkocher. Gefällt es, wandern die Regeln nach produkt-premium.css; sonst Datei und Klasse löschen.
+ */
+
+/* ── Kaufspalte: ein Paketschein. Oben kaufen, unter der Abrisskante stehen Lager, Lieferzeit, Rückgabe ─ */
+.pp-neu .pp-h1 { margin: 8px 0 12px; letter-spacing: -.02em; }
+.pp-neu .pp-kurz { margin-bottom: 24px; }
+.pp-zettel { border: 1.5px solid var(--m-text); border-radius: var(--m-radius); background: var(--m-flaeche); }
+.pp-zettel > :not(.m-perfo, .m-schein-felder) { margin-inline: 16px; }
+.pp-neu .pp-zettel > .pp-price-current { margin-top: 16px; font-size: 40px; line-height: 1; letter-spacing: -.02em; }
+.pp-neu .pp-price-hint { margin-block: 8px 16px; font-size: 12px; }
+.pp-kaufzeile { padding-top: 16px; border-top: 1px solid var(--m-rand); }
+.pp-neu .pp-ctas-row { margin-bottom: 8px; }
+.pp-neu .pp-ctas-row #cartBtn { flex-basis: 176px; padding-inline: 12px; white-space: nowrap; }
+.pp-neu .pp-mehr { margin: 0 0 8px -12px; }
+
+/* Farben: breite Felder mit Foto und Name nebeneinander */
+.pp-neu .color-selection-wrapper { margin-bottom: 16px; padding-top: 16px; border-top: 1px solid var(--m-rand); }
+.pp-neu .color-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); }
+.pp-neu .color-option { grid-template-columns: 56px minmax(0, 1fr); align-items: center; justify-items: start; gap: 8px; padding: 3px; border: 1px solid var(--m-feld-rand); background: var(--m-flaeche); font-size: 16px; font-weight: 500; text-align: left; transition: background-color var(--m-t-schnell) var(--m-kurve); }
+.pp-neu .color-image-container { width: 56px; height: 56px; padding: 2px; border: 0; }
+.pp-neu .color-option.selected { border-color: var(--m-text); box-shadow: inset 0 0 0 1px var(--m-text); }
+.pp-neu .color-option.selected .color-image-container { box-shadow: none; }
+.pp-neu .color-option:active { background: var(--m-flaeche2); }
+@media (hover: hover) { .pp-neu .color-option:hover { border-color: var(--m-text); } }
+
+/* Untere Hälfte: Felder wie auf einem Versandetikett, Beschriftung über dem Wert */
+.pp-zettel .m-schein-felder { grid-template-columns: 1fr 1fr; padding-top: 4px; }
+.pp-zettel .m-schein-felder > div { display: block; padding: 12px 16px; border-top: 1px solid var(--m-rand); }
+.pp-zettel .m-schein-felder > div:nth-child(-n+2) { border-top: 0; }
+.pp-zettel .m-schein-felder > div:nth-child(even) { border-left: 1px solid var(--m-rand); }
+.pp-zettel .m-schein-felder > div:last-child { grid-column: 1 / -1; }
+.pp-zettel .m-schein-felder :is(dt, dd) { padding: 0; border: 0; }
+.pp-zettel .m-schein-felder dd { margin-top: 4px; font-size: 16px; font-weight: 500; line-height: 1.35; }
+@media (min-width: 900px) {
+  .pp-zettel > :not(.m-perfo, .m-schein-felder) { margin-inline: 24px; }
+  .pp-neu .pp-zettel > .pp-price-current { margin-top: 24px; }
+  .pp-neu .pp-price-hint { font-size: 13px; }
+  .pp-zettel .m-schein-felder > div { padding-inline: 24px; }
+  /* Menge, Kaufknopf und Herz in einer Zeile */
+  .pp-kaufzeile { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 8px; }
+  .pp-kaufzeile .pp-qty-row { margin: 0 0 8px; }
+  .pp-kaufzeile .pp-qty-row label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .pp-kaufzeile .m-menge { height: 48px; }
+  .pp-kaufzeile > :not(.pp-qty-row, .pp-ctas-row) { grid-column: 1 / -1; }
+}
+
+/* ── Auf einen Blick: Foto mit Punkten, daneben alle Erklärungen ─ */
+.pp-plan { margin-top: 24px; border: 1px solid var(--m-rand); border-radius: var(--m-radius); background: var(--m-flaeche); }
+.pp-plan-foto { position: relative; max-width: 520px; aspect-ratio: 1; margin-inline: auto; }
+.pp-plan-foto img { display: block; width: 100%; height: 100%; object-fit: contain; clip-path: inset(.8%); }
+.pp-plan button { position: absolute; z-index: 2; display: grid; place-items: center; width: 44px; height: 44px; margin: -22px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--m-text); }
+.pp-plan button span, .pp-plan-nr { display: grid; place-items: center; width: 32px; height: 32px; border: 1.5px solid var(--m-text); border-radius: 50%; background: var(--m-flaeche); font-size: 15px; font-weight: 500; transition: transform var(--m-t-schnell) var(--m-kurve), background-color var(--m-t-schnell) var(--m-kurve), color var(--m-t-schnell) var(--m-kurve); }
+.pp-plan button:active span { transform: scale(.92); }
+.pp-plan [aria-pressed="true"] span, .pp-plan .gewaehlt .pp-plan-nr { background: var(--m-text); color: var(--m-flaeche); }
+.pp-plan li { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 0 12px; padding: 14px 16px; border-top: 1px solid var(--m-rand); }
+.pp-plan-nr { grid-row: span 2; }
+.pp-plan h3 { margin: 0; font-size: 18px; font-weight: 500; line-height: 1.3; }
+.pp-plan li p { grid-column: 2; margin: 2px 0 0; color: var(--m-text2); }
+@media (min-width: 900px) {
+  .pp-plan { container-type: inline-size; }
+  .pp-plan-innen { --foto: min(44cqw, 520px); --seite: calc((100cqw - var(--foto)) / 2); position: relative; padding: 24px 0; }
+  .pp-plan-foto { width: var(--foto); margin-inline: auto; }
+  .pp-plan li { position: absolute; top: calc(24px + var(--foto) * var(--y) / 100); display: block; width: calc(var(--seite) - 32px); padding: 14px 0 0; border: 0; }
+  .pp-plan-links { left: 32px; }
+  .pp-plan-rechts { right: 32px; }
+  /* Die Linie läuft vom Rand über das Foto bis unter den Punkt */
+  .pp-plan li::before { content: ""; position: absolute; z-index: 1; top: 0; left: 0; width: calc(var(--seite) - 32px + var(--foto) * var(--x) / 100); border-top: 1px solid var(--m-text); }
+  .pp-plan .pp-plan-rechts::before { right: 0; left: auto; width: calc(var(--seite) - 32px + var(--foto) * (100 - var(--x)) / 100); }
+  .pp-plan .gewaehlt::before { border-top-width: 2px; }
+  .pp-plan-nr { display: none; }
+  /* Mit Linie braucht der Punkt keine Zahl: klein, damit das Teil sichtbar bleibt. Die Tippfläche bleibt 44 px */
+  .pp-plan button span { width: 12px; height: 12px; border: 0; background: var(--m-text); box-shadow: 0 0 0 3px var(--m-flaeche); font-size: 0; }
+  .pp-plan [aria-pressed="true"] span { transform: scale(1.5); }
+  .pp-plan h3 { font-size: clamp(19px, 2cqw, 24px); line-height: 1.2; letter-spacing: -.01em; }
+  .pp-plan li p { max-width: 26ch; margin-top: 4px; }
+}
+
+/* ── Beschreibung und Datenblatt ─ */
+.pp-neu .pp-details section:first-child > p { color: var(--m-text); font-size: 18px; line-height: 1.55; }
+.pp-neu .pp-daten { margin-top: 16px; border: 1px solid var(--m-rand); border-radius: var(--m-radius); background: var(--m-flaeche); }
+.pp-neu .pp-daten > div { padding: 14px 16px; }
+.pp-neu .pp-daten > div:last-child { border-bottom: 0; }
+.pp-neu .pp-daten dd { font-weight: 500; }
+.pp-neu .pp-merkmale li:last-child { border-bottom: 0; }
+@media (min-width: 900px) { .pp-neu .pp-daten > div { padding-inline: 24px; } }

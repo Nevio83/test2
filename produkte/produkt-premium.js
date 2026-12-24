@@ -365,6 +365,7 @@
       const p = produkte.find((x) => Number(x.id) === Number(window.product.id));
       const vor = document.querySelector('.pp-details');
       if (!p || !vor || !p.punkte) return;
+      if (document.body.classList.contains('pp-neu')) { zeigePlan(p); return; }
       vor.insertAdjacentHTML('beforebegin', `
         <section class="m-abschnitt pp-genauer" aria-labelledby="genauer">
           <h2 class="m-titel" id="genauer">Schau genauer hin</h2>
@@ -377,6 +378,45 @@
         </section>`);
       initPunkte(p.punkte);
     }).catch(() => { /* ohne Produktliste bleibt der Abschnitt weg */ });
+  }
+
+  /* --- Neue Produktseite (Probe, body.pp-neu): Foto in der Mitte, alle Erklärungen stehen daneben, eine Linie führt zum
+         Punkt. Ersetzt „Auf einen Blick“. Gestaltung: produkt-neu.css --- */
+  /** Verteilt die Punkte auf links und rechts: genug Abstand untereinander, beide Seiten gleich voll, dann kurze Linien */
+  function planSeiten(punkte) {
+    let beste = null;
+    for (let bits = 0; bits < 2 ** punkte.length; bits++) {
+      const seiten = punkte.map((_, i) => (bits >> i & 1 ? 'rechts' : 'links'));
+      let abstand = 100;
+      punkte.forEach((a, i) => punkte.forEach((b, j) => {
+        if (i < j && seiten[i] === seiten[j]) abstand = Math.min(abstand, Math.abs(a.y - b.y));
+      }));
+      const linien = punkte.reduce((summe, q, i) => summe + (seiten[i] === 'links' ? q.x : 100 - q.x), 0);
+      const schief = Math.abs(seiten.filter((s) => s === 'links').length * 2 - punkte.length);
+      const wert = Math.min(abstand, 20) * 1000 - schief * 200 - linien;   // ab 20 % Abstand passt jeder Text
+      if (!beste || wert > beste.wert) beste = { wert, seiten };
+    }
+    return beste.seiten;
+  }
+
+  function zeigePlan(p) {
+    const blick = document.querySelector('[aria-labelledby="blick"]');
+    if (!blick) return;
+    const seiten = planSeiten(p.punkte);
+    const bild = encodeURI('/' + p.image);
+    blick.querySelector('.pp-blick').outerHTML = `
+      <div class="pp-plan"><div class="pp-plan-innen">
+        <div class="pp-plan-foto"><img src="${bild}?w=640" srcset="${bild}?w=640 1x, ${bild} 2x" alt="${p.name}" loading="lazy">${p.punkte.map((q, i) =>
+          `<button type="button" style="left:${q.x}%;top:${q.y}%" aria-label="Punkt ${i + 1}: ${q.titel}" aria-pressed="false"><span>${i + 1}</span></button>`).join('')}</div>
+        <ol class="m-liste">${p.punkte.map((q, i) =>
+          `<li class="pp-plan-${seiten[i]}" style="--x:${q.x};--y:${q.y}"><span class="pp-plan-nr" aria-hidden="true">${i + 1}</span><h3>${q.titel}</h3><p>${q.text}</p></li>`).join('')}</ol>
+      </div></div>`;
+    const knoepfe = [...document.querySelectorAll('.pp-plan button')];
+    const texte = [...document.querySelectorAll('.pp-plan li')];
+    knoepfe.forEach((k, n) => k.addEventListener('click', () => {
+      knoepfe.forEach((x, i) => x.setAttribute('aria-pressed', String(i === n)));
+      texte.forEach((x, i) => x.classList.toggle('gewaehlt', i === n));
+    }));
   }
 
   function initPunkte(punkte) {

@@ -1557,8 +1557,8 @@
       "wohlfuehlen"
     ],
     "punkte": [
-      { "x": 50, "y": 20, "titel": "Innen Edelstahl", "text": "Edelstahl 304, 1,7 l Fassungsvermögen." },
-      { "x": 51, "y": 60, "titel": "Thermometer", "text": "An der Front, zeigt die Temperatur." },
+      { "x": 42, "y": 25, "titel": "Innen Edelstahl", "text": "Edelstahl 304, 1,7 l Fassungsvermögen." },
+      { "x": 58, "y": 60, "titel": "Thermometer", "text": "An der Front, zeigt die Temperatur." },
       { "x": 33, "y": 50, "titel": "Doppelwandig", "text": "Außen weniger heiß." },
       { "x": 50, "y": 84, "titel": "Trockengehschutz", "text": "Mit Strix-Regler." }
     ]
