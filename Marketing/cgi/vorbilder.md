@@ -191,3 +191,8 @@ Link von Nevio (vm.tiktok.com/ZGdXcpD5t), geöffnet in Nevios Chrome, nur gelese
 - https://www.tiktok.com/@10xvid/video/7722584410515672353 (19 s, abgefilmter Monitor). Werbung für einen Dienst, der aus Webseiten Spots macht.
 - Prinzip: weißer Grund, eine Form (Kreis/O) wandert ohne Schnitt durch alle Bilder: O im Wort → Lupe → Themen → Punktwolke → Herz → O im Wort → Uhr → Logo → Knopf. Ein farbiger Punkt läuft mit.
 - Gebaut: **Ring-Spot** (`spot/ring.html`) mit eigener Geschichte, eigenen Zeichnungen, echten Shopfotos und dem O der Wortmarke. Nichts aus dem Clip übernommen.
+
+## Runde 16, 24.12.2026: Listen-Video mit Karten (@nicksaraev.daily)
+- https://www.tiktok.com/@nicksaraev.daily/video/7720359003536182531 (44 s, „5 GitHub-Repos“). Die gezeigten Programme wurden nicht installiert.
+- Prinzip: heller Grund, Karten mit dickem Rand und hartem Schatten, eine Akzentfarbe, Fortschritt aus Kästchen, „2 von 5“, Untertitel im Kasten Wort für Wort, jeder Punkt mit eigenem Aufbau.
+- Gebaut: **Zähl-Liste** (`spot/liste.html`), nur die Idee, alles eigen gezeichnet, echte Shopfotos statt Symbole. Kein Maskottchen (verworfen), keine Stimme.
