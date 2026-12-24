@@ -53,9 +53,11 @@ Sprache im Repo: Deutsch (Code-Kommentare, UI, Logs). Antworten und Commits auf 
 - **CJ-API nur vom eigenen PC:** Die Zugangsdaten liegen in der lokalen `.env`; Skripte, die CJ
   fragen, laufen im VS-Code-Terminal. Seit 08.12.2026 holt der Shop den CJ-Token über den API-Schlüssel
   (`{"apiKey": …}`), E-Mail + Passwort nur als Rückfall.
-- **Nicht lieferbar (18.11.):** 57 Schallzahnbürste (bei CJ ausgelistet) und 66 Monitorständer (kein Bestand, kein
-  Versand nach DE) stehen in `products.json` auf `inStock: false` – das sperrt seit 18.11. auch die Kasse
-  (`dateiGesperrteIds` in `server.js`), zusätzlich zum CJ-Abgleich aus der Datenbank.
+- **Nicht lieferbar (Stand 24.12.):** 15 Produkte hat CJ aus dem Sortiment genommen („Product removed“): 52, 53, 55, 64, 66, 70, 79, 82, 89,
+  94, 98, 102, 104, 109, 111. 57 Schallzahnbürste gibt es bei CJ wieder, gesperrt bis zu Nevios Ja. Alle stehen in `products.json` auf
+  `inStock: false` – das sperrt auch die Kasse (`dateiGesperrteIds` in `server.js`), zusätzlich zum CJ-Abgleich aus der Datenbank. **Der
+  Abgleich merkt nicht, wenn CJ ein Produkt ganz entfernt**, das zeigt nur die CJ-Seite `/product/-p-<cjPid>.html` (404). **Produkt sperren:**
+  `inStock: false` setzen, `npm run seo`, aus `passtDazu` anderer Produkte und der Produktwand (`index.html`) nehmen; die Tests melden, was fehlt.
 - **Offene Punkte:** Registrierungen für Elektrogeräte und Batterien (ElektroG/stiftung ear, BattDG) und
   Verpackung (LUCID) prüfen, bevor die neuen Elektro-Produkte in größerer Zahl verkauft werden.
 - **Rebrand „Packzettel“ (Branch `rebrand`, fertig seit 23.12.2026, nicht auf `main`, nicht live):** Alle Kundenseiten,
@@ -316,6 +318,7 @@ lautlos wirkt** — jeweils mit einem Test für den real aufgetretenen Fehler:
 | `besuch-merken.test.js` | was sich der Browser über einen Besuch merkt: Kennung und Werbelink bei „Nur notwendige“ nur für den einen Besuch, wie es in der Datenschutzerklärung steht; die Kasse findet den Werbelink in beiden Fällen | Absicherung (12/2026) |
 | `farbe-im-korb.test.js` | die erste Farbe in `products.json` ist die vom Hauptfoto (gemessen am Bild), Liste und Produktseite nennen dieselben Varianten, „Passt gut dazu“ nimmt die gewählte Farbe mit | zwei Produkte zeigten Pink und Weiß, bestellt wurde Grün und Schwarz, ohne Fehlermeldung |
 | `leiste-und-symbole.test.js` | Regeln der Leiste unten stehen in `marke.css`; jedes benutzte Symbol steckt in der kleinen Symbolschrift | ein Symbol, das fehlt, lädt still wieder 130 KB nach |
+| `gesperrtes-nicht-anbieten.test.js` | gesperrte Produkte (`inStock: false`) stehen nicht im Showreel, in den Highlights, als Tipp des Tages, auf der Produktwand oder in „Passt gut dazu“ | nach dem Sperren von 14 Produkten standen zwei weiter mit „In den Warenkorb“ oben auf der Startseite, erst die Kasse lehnte ab |
 
 Faustregel beim Ergänzen: **ein Test, der nur grün werden kann, ist wertlos.** Zu jedem
 behobenen Fehler gehört eine Gegenprobe, die das alte Verhalten nachbildet und belegt, dass
