@@ -147,21 +147,13 @@ function addFBTToCart(section, products) {
   let cart = [];
   try { cart = JSON.parse(localStorage.getItem('cart') || '[]'); } catch (e) { cart = []; }
 
+  // Mit Farben: beim Produkt dieser Seite die gewählte, bei den anderen die erste (die vom Foto).
+  // Ohne Farbe setzt der Warenkorb die erste ein, auch wenn hier eine andere gewählt war.
+  const gewaehlt = window.getSelectedColor && window.getSelectedColor();
   toAdd.forEach(p => {
-    const existing = cart.find(i => Number(i.id) === Number(p.id) && !i.isBundle);
-    if (existing) {
-      existing.quantity = (existing.quantity || 1) + 1;
-    } else {
-      cart.push({
-        id: p.id,
-        name: p.name,
-        price: p.price,
-        image: p.image || '',
-        slug: p.slug || '',
-        quantity: 1,
-        cartItemId: p.id + '-fbt'
-      });
-    }
+    const farbe = (Number(p.id) === Number(window.product.id) && gewaehlt) || (p.colors || [])[0];
+    cart = MaiosVerkauf.merkInKorb(cart, { farbe: farbe && farbe.name },
+      { id: p.id, name: p.name, price: p.price, image: p.image || '', slug: p.slug || '', colors: p.colors });
   });
 
   localStorage.setItem('cart', JSON.stringify(cart));

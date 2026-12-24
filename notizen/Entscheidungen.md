@@ -7,6 +7,9 @@ Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in d
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
 ## 2026-12-24
+- **Bestellt wird die Farbe, die man sieht** (Fehlerbehebung, nicht live). Munddusche (84) und Lupenleuchte (95) zeigten ein Foto in Pink und Weiß, vorgewählt
+  waren Grün und Schwarz; jetzt steht die Farbe vom Hauptfoto an erster Stelle ([[products.json]] und Produktseite). „Passt gut dazu“ nimmt die gewählte Farbe
+  mit in den Warenkorb ([[bundle-images-final.js]]). Regel für neue Produkte: erste Farbe = Hauptfoto. Test: [[test/farbe-im-korb.test.js]].
 - **Bestellmail und Beleg auf „du“, Werbelinks nur so lange gemerkt wie erlaubt** (Nevio: „ja“, nicht live). „Du“ jetzt auch in der Bestellbestätigung
   ([[resend-service.js]]), auf dem Beleg ([[receipt-generator.js]]), in der Fußzeile der Stripe-Rechnung und in zwei Meldungen aus [[server.js]]; Rechtstexte bleiben.
   Aus welchem Werbelink jemand kommt, merkt sich der Shop bei „Nur notwendige“ nur noch für den einen Besuch, wie es die Datenschutzerklärung sagt

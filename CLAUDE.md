@@ -304,6 +304,7 @@ lautlos wirkt** — jeweils mit einem Test für den real aufgetretenen Fehler:
 | `ersatz-und-verlauf.test.js` | „Ähnlich und lieferbar“ nur lieferbar und wirklich ähnlich; „Kürzlich angesehen“ wird nur mit Einwilligung gespeichert | Absicherung (12/2026) |
 | `newsletter-fenster.test.js` | das Newsletter-Fenster wartet, wenn der Cookie-Banner auf seinem Knopf läge, und kommt danach sicher; Fenster und Startseite versprechen dasselbe | beim ersten Besuch am Handy lagen zwei Fenster übereinander, „Jetzt anmelden“ war verdeckt |
 | `besuch-merken.test.js` | was sich der Browser über einen Besuch merkt: Kennung und Werbelink bei „Nur notwendige“ nur für den einen Besuch, wie es in der Datenschutzerklärung steht; die Kasse findet den Werbelink in beiden Fällen | Absicherung (12/2026) |
+| `farbe-im-korb.test.js` | die erste Farbe in `products.json` ist die vom Hauptfoto (gemessen am Bild), Liste und Produktseite nennen dieselben Varianten, „Passt gut dazu“ nimmt die gewählte Farbe mit | zwei Produkte zeigten Pink und Weiß, bestellt wurde Grün und Schwarz, ohne Fehlermeldung |
 | `leiste-und-symbole.test.js` | Regeln der Leiste unten stehen in `marke.css`; jedes benutzte Symbol steckt in der kleinen Symbolschrift | ein Symbol, das fehlt, lädt still wieder 130 KB nach |
 
 Faustregel beim Ergänzen: **ein Test, der nur grün werden kann, ist wertlos.** Zu jedem
