@@ -26,7 +26,7 @@ window.PRODUKTE = [
   {"id":91,"name":"Ultraschallreiniger 0,8 l","farben":0},
   {"id":92,"name":"Retro-Wasserkocher 1,7 l mit Thermometer","farben":2},
   {"id":93,"name":"Akku-Hochdruckreiniger mit 6-in-1-Düse","farben":0},
-  {"id":95,"name":"LED-Lupenleuchte 10-fach","farben":2},
+  {"id":95,"name":"LED-Lupenleuchte 10-fach","farben":1},
   {"id":96,"name":"Powerbank 20.000 mAh mit 45 W","farben":4},
   {"id":97,"name":"Mini-Powerbank 5.000 mAh für iPhone","farben":2},
   {"id":98,"name":"Elektrorasierer 3-in-1 nass und trocken","farben":0},
@@ -45,5 +45,8 @@ window.PRODUKTE = [
   {"id":114,"name":"LED-Partylicht mit 8 Strahlern","farben":0},
   {"id":115,"name":"Wachs-Set mit Wachswärmer","farben":2},
   {"id":116,"name":"Ausziehbarer Schrank-Organizer","farben":0},
-  {"id":117,"name":"Teleskop-Duschregal mit 4 Ablagen","farben":0}
+  {"id":117,"name":"Teleskop-Duschregal mit 4 Ablagen","farben":0},
+  {"id":118,"name":"Ausziehbarer Monitorständer bis 120 cm","farben":0},
+  {"id":119,"name":"Bürstenaufsätze, 28 Teile","farben":0},
+  {"id":120,"name":"Zuckerwattemaschine 480 W","farben":2}
 ];

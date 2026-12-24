@@ -144,3 +144,36 @@ test('Produkte mit nur einer Variante finden ihre CJ-Produkt-ID ueber cjPid', ()
   assert.equal(matchProductByPid('1621032671155597312', produkte).id, 1);
   assert.equal(matchProductByPid('999', produkte), null);
 });
+
+// ── Mehr Varianten bei CJ als im Shop (seit 24.12.2026) ───────────────
+// Beim Monitorstaender (118) fuehrt CJ sechs Groessen und Farben unter einer
+// Produkt-ID, verkauft wird eine. Zaehlten alle sechs, bliebe er kaufbar,
+// obwohl genau unserer ausverkauft ist, und der Preis kaeme vom kleinsten.
+
+const { fetchCjPrice, verkaufteSkus } = require('../cj-price-sync');
+
+const STAENDER = {
+  async queryProductVariant() {
+    return { result: true, data: [
+      { vid: 'klein', variantSku: 'CJFU25998990001', variantSellPrice: 9.5 },
+      { vid: 'unser', variantSku: 'CJFU25998990005', variantSellPrice: 16.2 },
+    ] };
+  },
+  async getProductStockByVid(vid) {
+    return { result: true, data: [{ countryCode: 'DE', storageNum: vid === 'unser' ? 0 : 300 }] };
+  },
+};
+
+test('es zaehlt nur die Variante, die der Shop verkauft', async () => {
+  const skus = verkaufteSkus({ sku: 'CJFU25998990005' });
+  assert.equal(await fetchCjStock(STAENDER, '123', 'DE', skus), 0, 'unserer ist ausverkauft');
+  assert.equal(await fetchCjPrice(STAENDER, '123', skus), 16.2, 'Preis unserer Groesse');
+  // Gegenprobe: so rechnete der Abgleich vorher.
+  assert.equal(await fetchCjStock(STAENDER, '123', 'DE'), 300, 'mit allen Varianten faellt der Ausverkauf nicht auf');
+  assert.equal(await fetchCjPrice(STAENDER, '123'), 9.5, 'und der Preis kaeme von der kleinen');
+});
+
+test('bei Farben zaehlen die SKUs der Farben, und ohne Treffer alle wie bisher', async () => {
+  assert.deepEqual(verkaufteSkus({ sku: 'CJ123', colors: [{ sku: 'A' }, { sku: 'B' }] }), ['A', 'B']);
+  assert.equal(await fetchCjStock(STAENDER, '123', 'DE', ['gibt-es-nicht']), 300);
+});

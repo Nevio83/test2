@@ -139,8 +139,8 @@ class El {
 
 const BASIS = 'https://maiosshop.com/produkte/kabelloses-ladepad.html';
 
-/** Laedt die Datei in eine Sandbox. `quelle` erlaubt eine veraenderte Fassung fuer Gegenproben. */
-function lade(quelle = QUELLE) {
+/** Laedt die Datei in eine Sandbox. `quelle` erlaubt eine veraenderte Fassung fuer Gegenproben, `kacheln` sind die Farben der Seite. */
+function lade(quelle = QUELLE, kacheln = []) {
   const seite = new El('div');
   const vorher = seite.appendChild(new El('span'));
   const bild = new El('img');
@@ -152,7 +152,7 @@ function lade(quelle = QUELLE) {
     baseURI: BASIS,
     body: { dataset: {} },
     querySelector: (sel) => (sel.includes('main-product-image') ? bild : null),
-    querySelectorAll: () => [],
+    querySelectorAll: (sel) => (sel === '.color-option' ? kacheln : []),
     createElement: (tag) => new El(tag),
     addEventListener: () => {},
   };
@@ -230,4 +230,31 @@ test('Gegenprobe: der alte Aufruf warf beim Loslassen einen TypeError', () => {
     () => galerie.galleryContainer.handler.touchend({ changedTouches: [{ screenX: 100 }] }),
     (f) => f.name === 'TypeError' && /handleSwipe is not a function/.test(f.message),
   );
+});
+
+// ── Farbe unter dem Vorschaubild (24.12.2026) ───────────────────────
+
+/** Drueckt das Vorschaubild „Schwarz“ und gibt die Farben zurueck, die dadurch gewaehlt wurden. */
+function tippeAufSchwarz(quelle) {
+  const gewaehlt = [];
+  const kachel = (farbe, aktiv) => {
+    const el = new El('button');
+    el.className = `color-option${aktiv ? ' selected' : ''}`;
+    el.dataset = { color: farbe };
+    el.click = () => gewaehlt.push(farbe);
+    return el;
+  };
+  const { galerie } = lade(quelle, [kachel('Weiß', true), kachel('Schwarz', false)]);
+  galerie.createGalleryStructure();
+  galerie.selectImage = () => {};
+  galerie.galleryContainer.alle('gallery-thumbnail').forEach((bild) => bild.onclick());
+  return gewaehlt;
+}
+
+test('ein Tipp auf das Vorschaubild „Schwarz“ waehlt auch die Farbe Schwarz', () => {
+  // Vorher zeigte das grosse Foto Schwarz, im Warenkorb lag aber weiter die vorgewaehlte Farbe.
+  assert.deepStrictEqual(tippeAufSchwarz(), ['Schwarz'], 'das Bild ohne Farbnamen darf nichts umstellen');
+  const alt = QUELLE.replace('                    this.waehleFarbe(image.color);\n', '');
+  assert.notStrictEqual(alt, QUELLE, 'Gegenprobe greift nicht');
+  assert.deepStrictEqual(tippeAufSchwarz(alt), [], 'Gegenprobe: ohne die Zeile bleibt die alte Farbe gewaehlt');
 });

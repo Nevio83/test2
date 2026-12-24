@@ -25,7 +25,7 @@
 const { dbOperations } = require('./database');
 const emailService = require('./resend-service');
 const { TINTE, KLEIN, knopf } = require('./mail-look');
-const { extractCjPidsFromCsv, matchProductByPid } = require('./cj-price-sync');
+const { extractCjPidsFromCsv, matchProductByPid, verkaufteSkus, nurVerkaufte } = require('./cj-price-sync');
 
 // CJ laesst rund EINE Anfrage pro Sekunde zu (live nachgewiesen an der
 // Token-Anfrage: "QPS limit is 1 time/1second"). Der Bestand muss pro Variante
@@ -68,7 +68,8 @@ function readStockValue(obj) {
 }
 
 /**
- * Ermittelt den Gesamtbestand eines CJ-Produkts ueber alle Varianten.
+ * Ermittelt den Gesamtbestand eines CJ-Produkts. Mit `skus` zaehlen nur die
+ * Varianten, die der Shop verkauft, sonst alle.
  *
  * Mit `lager` (z. B. 'DE', seit 04.11.2026 fuer Ware aus dem deutschen
  * CJ-Lager) zaehlt nur der Bestand in genau diesem Land — bestellt wird dort,
@@ -76,7 +77,7 @@ function readStockValue(obj) {
  * dann nicht; bleibt gar keine Zahl uebrig, gibt es keine Aussage.
  * @returns {number|null} Summe, oder null wenn keine belastbare Aussage moeglich ist.
  */
-async function fetchCjStock(cjAPI, pid, lager = null) {
+async function fetchCjStock(cjAPI, pid, lager = null, skus = []) {
   try {
     const variantRes = await cjAPI.queryProductVariant(pid);
     if (!variantRes || variantRes.success === false || variantRes.result === false) return null;
@@ -86,7 +87,7 @@ async function fetchCjStock(cjAPI, pid, lager = null) {
     let total = 0;
     let gotAnyNumber = false;
 
-    for (const v of variants) {
+    for (const v of nurVerkaufte(variants, skus)) {
       // Manche Antworten tragen den Bestand direkt an der Variante — aber
       // ueber alle Lager. Ist ein Lager vorgegeben, zaehlt nur die Lagerzeile.
       let n = lager ? null : readStockValue(v);
@@ -140,7 +141,7 @@ async function runCjStockSync(cjAPI) {
       summary.matched++;
 
       const lager = product.lager ? String(product.lager).toUpperCase() : null;
-      const stock = await fetchCjStock(cjAPI, pid, lager);
+      const stock = await fetchCjStock(cjAPI, pid, lager, verkaufteSkus(product));
       if (stock === null) { summary.unavailable++; continue; } // keine Aussage -> nichts aendern
       summary.checked++;
       messwerte.push({ pid, product, stock });

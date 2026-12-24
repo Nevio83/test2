@@ -17,7 +17,7 @@
     { id: 'kochen', name: 'Kochen und Kaffee', text: 'Schneiden, wiegen, Öl sprühen und Kaffee pressen.' },
     { id: 'putzen', name: 'Sauber machen', text: 'Für Fugen, Fenster, Polster und alles, was klein ist.' },
     { id: 'schreibtisch', name: 'Am Schreibtisch', text: 'Laden, Licht und Ordnung für den Arbeitsplatz.' },
-    { id: 'abend', name: 'Gemütlicher Abend', text: 'Licht und Holzpuzzles für zu Hause.' },
+    { id: 'abend', name: 'Gemütlicher Abend', text: 'Licht, Holzpuzzles und Zuckerwatte für zu Hause.' },
     { id: 'erholung', name: 'Sport und Erholung', text: 'Für das Training und die Zeit danach.' },
     { id: 'bad', name: 'Morgens im Bad', text: 'Zähne, Haare, Rasur und Platz in der Dusche.' },
     { id: 'werkstatt', name: 'Werkeln und Basteln', text: 'Werkzeug, gutes Licht und Bausätze.' },

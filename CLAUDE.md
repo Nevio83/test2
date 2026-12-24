@@ -13,8 +13,8 @@ Sprache im Repo: Deutsch (Code-Kommentare, UI, Logs). Antworten und Commits auf 
 ## 0. Aktueller Stand (2026-11-08)
 
 ### Neu seit November 2026 (zuerst lesen)
-- **Sortiment seit 25.11.2026: 61 Produkte, alle aus dem deutschen CJ-Lager** (Feld `lager: "DE"` in
-  `products.json`, dazu `cjPid`): IDs 52–66, 68–71 und neu 76–117. Versand DE → DE kostenlos, 3–8 Werktage.
+- **Sortiment seit 24.12.2026: 64 Produkte, alle aus dem deutschen CJ-Lager** (Feld `lager: "DE"` in
+  `products.json`, dazu `cjPid`): IDs 52–66, 68–71 und 76–120, davon 15 gesperrt (unten). Live sind es 61, ohne 118–120. Versand DE → DE kostenlos, 3–8 Werktage.
   **Alle 41 China-Produkte sind raus** (IDs 10–27, 29, 31–33, 35–38, 40–45, 47, 48, 50, 51, 67, 72–75,
   darunter die 10 `ALI`-Produkte). Ihre Adressen leiten per 301 auf den Ersatz oder ein verwandtes Produkt
   (`ENTFERNTE_PRODUKTE`/`ENTFERNTE_IDS` in `server.js`, Liste auch für 28, 34, 39, 46). **Entfernte IDs nicht
@@ -50,6 +50,10 @@ Sprache im Repo: Deutsch (Code-Kommentare, UI, Logs). Antworten und Commits auf 
   **Runde 3 (25.11.2026):** 42 Produkte (IDs 76–117) aus dem DE-Lager, Daten von den CJ-Produktseiten
   (`window.productDetailData`), Bilder direkt vom CJ-CDN, gebaut mit einem Generator auf Basis von
   `produkte/kabelloses-ladepad.html`.
+  **Runde 4 (24.12.2026, nur im neuen Look):** Ersatz für Produkte, die CJ entfernt hat: 118 Monitorständer (für 66),
+  119 Bürstenaufsätze (für 52), 120 Zuckerwattemaschine (für 94). Auf den Fotos steht die Marke vidaXL. Beim Monitorständer zeigt CJ
+  nur Fotos der 60-cm-Größe, verkauft wird die mit 80 bis 120 cm; das steht auch im Text. Führt CJ mehr Varianten als der Shop
+  (118: sechs, 119: drei), zählen `cj-stock-sync.js` und `cj-price-sync.js` nur unsere (`verkaufteSkus`).
 - **CJ-API nur vom eigenen PC:** Die Zugangsdaten liegen in der lokalen `.env`; Skripte, die CJ
   fragen, laufen im VS-Code-Terminal. Seit 08.12.2026 holt der Shop den CJ-Token über den API-Schlüssel
   (`{"apiKey": …}`), E-Mail + Passwort nur als Rückfall.

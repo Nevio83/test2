@@ -47,7 +47,7 @@ components:
 
 ## Overview
 
-Maios verkauft 61 praktische Dinge für Küche, Körperpflege, Technik und Licht. Die meisten Kundinnen und Kunden
+Maios verkauft 64 praktische Dinge für Küche, Körperpflege, Technik und Licht. Die meisten Kundinnen und Kunden
 kommen von TikTok aufs Handy und kennen den Shop nicht. Was sie überzeugt, sind keine großen Worte, sondern Fakten:
 **ab Lager Deutschland, 3–8 Werktage, versandkostenfrei, 30 Tage Rückgabe, Karte oder Klarna.**
 
@@ -196,7 +196,7 @@ die Schnellansicht. Nicht lieferbar: „Zurzeit nicht lieferbar“ statt der Lie
 
 ### Sortiment in Schritten (Startseite)
 Zuerst 12 Karten am Handy, 16 am Computer, reihum aus allen vier Regalen, die neun Produkte aus dem Titelbereich zuletzt.
-Darunter Stand („12 von 61 Produkten“) und der Rand-Knopf „24 weitere anzeigen“; neue Karten kommen darunter dazu, der Fokus
+Darunter Stand („12 von 64 Produkten“) und der Rand-Knopf „24 weitere anzeigen“; neue Karten kommen darunter dazu, der Fokus
 geht auf die erste neue. Kein endloses Nachladen: Der Fuß bleibt erreichbar. Regal, Sortierung und Suche stehen in der
 Adresse; wer vom Produkt zurückkommt, landet bei derselben Karte.
 

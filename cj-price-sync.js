@@ -50,18 +50,36 @@ function matchProductByPid(pid, products) {
     || products.find((p) => p && typeof p.sku === 'string' && p.sku.includes(pid)) || null;
 }
 
+/** Die Varianten-SKUs, die der Shop von einem Produkt verkauft: je Farbe eine, sonst die des Produkts. */
+function verkaufteSkus(product) {
+  const farben = (product.colors || []).map((farbe) => farbe && farbe.sku).filter(Boolean);
+  return farben.length ? farben : [product.sku].filter(Boolean);
+}
+
+/**
+ * Behaelt nur die Varianten, die der Shop verkauft. CJ fuehrt unter einer
+ * Produkt-ID oft mehr: beim Monitorstaender (118) sechs Groessen und Farben,
+ * verkauft wird eine. Bestand und Preis der anderen fuenf sagen nichts ueber
+ * unseren aus. Passt keine SKU, bleibt es bei allen Varianten.
+ */
+function nurVerkaufte(variants, skus = []) {
+  const unsere = variants.filter((v) => v && skus.includes(v.variantSku));
+  return unsere.length ? unsere : variants;
+}
+
 /**
  * Fragt den aktuellen CJ-Preis fuer eine Produkt-ID ab. Gibt bei JEDER
  * Unsicherheit (Fehler, kein Token, leere/unerwartete Antwort) null zurueck —
  * nie einen geratenen Wert. Prueft mehrere bekannte CJ-Feldnamen defensiv.
+ * Mit `skus` zaehlen nur die Varianten, die der Shop verkauft.
  */
-async function fetchCjPrice(cjAPI, pid) {
+async function fetchCjPrice(cjAPI, pid, skus = []) {
   try {
     const result = await cjAPI.queryProductVariant(pid);
     if (!result || result.success === false || result.result === false) return null;
     const variants = Array.isArray(result.data) ? result.data : [];
     if (!variants.length) return null;
-    const prices = variants
+    const prices = nurVerkaufte(variants, skus)
       .map((v) => Number(v.variantSellPrice ?? v.sellPrice ?? v.price))
       .filter((n) => Number.isFinite(n) && n > 0);
     if (!prices.length) return null;
@@ -87,7 +105,7 @@ async function runCjPriceSync(cjAPI) {
       if (!product) continue;
       summary.matched++;
 
-      const currentPrice = await fetchCjPrice(cjAPI, pid);
+      const currentPrice = await fetchCjPrice(cjAPI, pid, verkaufteSkus(product));
       // CJ laesst rund eine Anfrage pro Sekunde zu. 400 ms waren zu schnell:
       // beim Lauf am 02.08. kamen von drei Produkten nur zwei durch.
       await new Promise((r) => setTimeout(r, 1100));
@@ -138,4 +156,4 @@ async function runCjPriceSync(cjAPI) {
   return summary;
 }
 
-module.exports = { runCjPriceSync, extractCjPidsFromCsv, matchProductByPid, fetchCjPrice };
+module.exports = { runCjPriceSync, extractCjPidsFromCsv, matchProductByPid, fetchCjPrice, verkaufteSkus, nurVerkaufte };

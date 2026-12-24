@@ -15,6 +15,7 @@
     "shippingTime": "5-8 Werktage",
     "showInSlider": true,
     "tags": [
+      "bürste",
       "reinigungsbürste",
       "akku",
       "putzen",
@@ -806,9 +807,9 @@
       "Schwarz"
     ],
     "passtDazu": [
+      118,
       65,
-      68,
-      95
+      68
     ],
     "anlaesse": [
       "schreibtisch"
@@ -1590,6 +1591,7 @@
       "Überhitzungsschutz"
     ],
     "passtDazu": [
+      119,
       105,
       63
     ],
@@ -2314,6 +2316,7 @@
       "30 Zubehörteile und Koffer"
     ],
     "passtDazu": [
+      119,
       78,
       113
     ],
@@ -2488,6 +2491,7 @@
       "Halterung, EU-Stecker"
     ],
     "passtDazu": [
+      120,
       83,
       87
     ],
@@ -2615,6 +2619,158 @@
     ],
     "anlaesse": [
       "bad"
+    ]
+  },
+  {
+    "id": 118,
+    "name": "Ausziehbarer Monitorständer bis 120 cm",
+    "slug": "ausziehbarer-monitorstaender-120cm",
+    "price": 33.99,
+    "category": "Technik/Gadgets",
+    "image": "produkt bilder/Ausziehbarer Monitorständer bis 120 cm.jpg",
+    "kurz": "80 bis 120 cm breit, trägt 40 kg",
+    "description": "Weißer Monitorständer aus Holzwerkstoff, von 80 auf 120 cm ausziehbar. 10,5 cm hoch, trägt bis 40 kg. Die Fotos zeigen die schmalere Ausführung mit 60 cm.",
+    "sku": "CJFU25998990005",
+    "cjPid": "1990535125413441538",
+    "lager": "DE",
+    "inStock": true,
+    "shippingTime": "5-8 Werktage",
+    "showInSlider": true,
+    "tags": [
+      "monitorständer",
+      "schreibtisch",
+      "bildschirm",
+      "setup",
+      "büro"
+    ],
+    "features": [
+      "Von 80 auf 120 cm ausziehbar",
+      "24 cm tief, 10,5 cm hoch",
+      "Trägt bis 40 kg, auch zwei Bildschirme",
+      "Untersatz in der Mitte: 40 × 24 × 9 cm",
+      "Holzwerkstoff in Weiß, Aufbau nötig"
+    ],
+    "passtDazu": [
+      65,
+      95,
+      68
+    ],
+    "anlaesse": [
+      "schreibtisch"
+    ],
+    "punkte": [
+      { "x": 50, "y": 58, "titel": "Ausziehbar", "text": "Von 80 auf 120 cm." },
+      { "x": 24, "y": 68, "titel": "10,5 cm hoch", "text": "So viel höher steht der Bildschirm." },
+      { "x": 76, "y": 62, "titel": "Trägt bis 40 kg", "text": "Das reicht auch für zwei Bildschirme." }
+    ]
+  },
+  {
+    "id": 119,
+    "name": "Bürstenaufsätze, 28 Teile",
+    "slug": "buerstenaufsaetze-bohrmaschine-28-teile",
+    "price": 30.99,
+    "category": "Haushalt und Küche",
+    "image": "produkt bilder/Bürstenaufsätze, 28 Teile.jpg",
+    "kurz": "Für Bohrmaschine und Akkuschrauber",
+    "description": "Bürsten, Schwämme und Pads zum Einspannen in Bohrmaschine oder Akkuschrauber. 28 Teile mit Verlängerung, ohne Maschine.",
+    "sku": "CJQT25986940001",
+    "cjPid": "1990502732187086850",
+    "lager": "DE",
+    "inStock": true,
+    "shippingTime": "5-8 Werktage",
+    "showInSlider": true,
+    "tags": [
+      "bürste",
+      "reinigungsbürste",
+      "putzen",
+      "felgen",
+      "auto"
+    ],
+    "features": [
+      "28 Teile: 8 Bürsten, 6 Schwämme, 12 Pads, Klettteller, Verlängerung",
+      "Für Bohrmaschine und Akkuschrauber",
+      "Runde Bürste für Felgen",
+      "Für drinnen und draußen",
+      "Maschine nicht enthalten"
+    ],
+    "passtDazu": [
+      110,
+      93
+    ],
+    "anlaesse": [
+      "auto",
+      "putzen"
+    ],
+    "geschenk": [
+      "auto",
+      "praktisch"
+    ],
+    "punkte": [
+      { "x": 12, "y": 11, "titel": "8 Bürsten", "text": "Vier große, drei kleine und eine runde." },
+      { "x": 32, "y": 25, "titel": "Verlängerung", "text": "Damit kommst du weiter hinein." },
+      { "x": 46, "y": 60, "titel": "6 Schwämme", "text": "Weich und gewellt, in drei Farben." },
+      { "x": 80, "y": 86, "titel": "12 Pads", "text": "Je drei in vier Farben, sie haften am Klettteller." }
+    ]
+  },
+  {
+    "id": 120,
+    "name": "Zuckerwattemaschine 480 W",
+    "slug": "zuckerwattemaschine-480w",
+    "price": 35.99,
+    "category": "Haushalt und Küche",
+    "image": "produkt bilder/Zuckerwattemaschine 480 W.jpg",
+    "kurz": "Messlöffel und 10 Stäbe dabei",
+    "description": "Macht aus Zucker in wenigen Minuten Zuckerwatte. 480 W, Schüssel mit 26 cm Durchmesser, mit Messlöffel und 10 Bambusstäben.",
+    "sku": "CJ1990512108058750978",
+    "cjPid": "1990512108058750978",
+    "lager": "DE",
+    "inStock": true,
+    "shippingTime": "5-8 Werktage",
+    "colors": [
+      {
+        "name": "Rot",
+        "code": "#D42A1E",
+        "sku": "CJCF25990140002",
+        "price": 35.99,
+        "image": "produkt bilder/Zuckerwattemaschine 480 W.jpg"
+      },
+      {
+        "name": "Weiß",
+        "code": "#FFFFFF",
+        "sku": "CJCF25990140001",
+        "price": 35.99,
+        "image": "produkt bilder/Zuckerwattemaschine 480 W bilder/Zuckerwattemaschine 480 W weiss.jpg"
+      }
+    ],
+    "showInSlider": true,
+    "tags": [
+      "zuckerwatte",
+      "party",
+      "geburtstag",
+      "süßigkeiten"
+    ],
+    "features": [
+      "480 W, 220–240 V",
+      "Schüssel mit 26 cm Durchmesser",
+      "Messlöffel und 10 Bambusstäbe dabei",
+      "5 Minuten vorheizen",
+      "Kunststoff, Aluminium und Edelstahl"
+    ],
+    "passtDazu": [
+      114,
+      83
+    ],
+    "anlaesse": [
+      "abend"
+    ],
+    "geschenk": [
+      "kochen",
+      "spass"
+    ],
+    "punkte": [
+      { "x": 60, "y": 23, "titel": "Zucker in die Mitte", "text": "Ein Messlöffel liegt bei." },
+      { "x": 75, "y": 57, "titel": "Ein Schalter", "text": "An, 5 Minuten vorheizen, los." },
+      { "x": 30, "y": 74, "titel": "10 Bambusstäbe", "text": "Damit wickelst du die Watte auf." }
     ]
   }
 ]
