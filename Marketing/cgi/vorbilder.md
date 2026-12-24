@@ -186,3 +186,8 @@ Link von Nevio (vm.tiktok.com/ZGdXcpD5t), geöffnet in Nevios Chrome, nur gelese
 - Schon vorhanden: Checkliste (Motion-Spot), Pop-Headline (HyperFrames), Handy-Mockup (Knopf).
 - Nicht übernommen: Chat-Übernahme (erfundene Nachrichten), Wachstumskurve (keine echten Zahlen), Magazin-Cover (Presse-Optik),
   Liquid Glass (Glow verworfen), Greenscreen/Orbit/Studio-Reveal (brauchen eine Person vor der Kamera).
+
+## Runde 15, 24.12.2026: Motion-Werbespot für eine Marke (@10xvid)
+- https://www.tiktok.com/@10xvid/video/7722584410515672353 (19 s, abgefilmter Monitor). Werbung für einen Dienst, der aus Webseiten Spots macht.
+- Prinzip: weißer Grund, eine Form (Kreis/O) wandert ohne Schnitt durch alle Bilder: O im Wort → Lupe → Themen → Punktwolke → Herz → O im Wort → Uhr → Logo → Knopf. Ein farbiger Punkt läuft mit.
+- Gebaut: **Ring-Spot** (`spot/ring.html`) mit eigener Geschichte, eigenen Zeichnungen, echten Shopfotos und dem O der Wortmarke. Nichts aus dem Clip übernommen.

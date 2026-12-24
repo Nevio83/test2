@@ -1,0 +1,28 @@
+{
+  "_hinweis": "Ring-Spot (Marken-Video, 24.12.2026, Vorbild @10xvid, siehe vorbilder.md). Vorlage ring.html. Takt aus musik.py wahl --stimmung klar (clean_minimal_112bpm, ab 2.438).",
+  "schlag": 0.5341,
+  "wort": "Maios Shop",
+  "hook": ["WAS", "FEHLT", "NOCH?"],
+  "hook_fotos": [
+    { "produkt": 107, "src": "produkt bilder/3D-Holzpuzzle Tischuhr bilder/3D-Holzpuzzle Tischuhr 05.jpg", "zoom": 2.3, "fx": 0.49, "fy": 0.51, "schlaege": 2 },
+    { "produkt": 65, "src": "produkt bilder/Kabelloses Ladepad bilder/Kabelloses Ladepad 06.jpg", "zoom": 1.22, "schlaege": 1 },
+    { "produkt": 106, "zoom": 1.5, "fx": 0.5, "fy": 0.38, "schlaege": 1 }
+  ],
+  "wand_text": "Such dir was aus.",
+  "wand": [
+    { "produkt": 85 }, { "produkt": 56 }, { "produkt": 86 },
+    { "produkt": 110 }, { "produkt": 107 }, { "produkt": 71 },
+    { "produkt": 65 }, { "produkt": 114 }, { "produkt": 63 },
+    { "produkt": 106 }, { "produkt": 84 }, { "produkt": 108 },
+    { "produkt": 113 }, { "produkt": 95 }, { "produkt": 103 }
+  ],
+  "wand_ziele": [0, 8, 9],
+  "themen": [
+    { "wort": "Küche", "produkt": 92, "src": "produkt bilder/Retro-Wasserkocher 1,7 l mit Thermometer bilder/Retro-Wasserkocher 1,7 l mit Thermometer 01.jpg", "zoom": 1.1, "fx": 0.45, "fy": 0.5 },
+    { "wort": "Basteln", "produkt": 107, "src": "produkt bilder/3D-Holzpuzzle Tischuhr bilder/3D-Holzpuzzle Tischuhr 05.jpg", "zoom": 1.1, "fx": 0.5, "fy": 0.5 },
+    { "wort": "Licht", "produkt": 83, "src": "images/nacht-83.jpg", "zoom": 1.05, "fx": 0.5, "fy": 0.35 }
+  ],
+  "paket_text": ["KOMMT", "ZU DIR."],
+  "zeit": { "von": 3, "bis": 8, "wort": "Werktage", "zeile": "ab Lager Deutschland" },
+  "ende": { "satz": "Praktisches für zuhause.", "knopf": "maiosshop.com", "zeile1": "Link im Profil", "zeile2": "Versandkostenfrei in Deutschland" }
+}
