@@ -154,7 +154,7 @@
       </div>
       <div class="drawer-fuss">
         <div class="subrow"><span>Zwischensumme</span><span class="m-preis">${euro(summe)}</span></div>
-        <p class="m-meta">Endpreis inkl. MwSt.<br>Versandkostenfrei nach DE, FR, IT, ES, IE</p>
+        <p class="m-meta">Endpreis inkl. MwSt.<br>Versandkostenfrei in Deutschland</p>
         ${korb.length ? '<a class="m-knopf m-knopf-kauf" href="/cart.html">Zur Kasse</a>' : ''}
         <button class="m-knopf m-knopf-text" type="button" data-tun="zu">Weiter einkaufen</button>
       </div>`;
