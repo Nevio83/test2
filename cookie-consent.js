@@ -126,10 +126,10 @@
       '<div class="maios-cc-inner">' +
         '<div class="maios-cc-icon" aria-hidden="true">🍪</div>' +
         '<div class="maios-cc-text">' +
-          '<p class="maios-cc-title">Wir respektieren Ihre Privatsphäre</p>' +
-          '<p class="maios-cc-desc">Wir verwenden Cookies, um den Shop bereitzustellen und – mit Ihrer ' +
+          '<p class="maios-cc-title">Wir respektieren deine Privatsphäre</p>' +
+          '<p class="maios-cc-desc">Wir verwenden Cookies, um den Shop bereitzustellen und – mit deiner ' +
           'Zustimmung – Besuche anonym auszuwerten, um unser Angebot zu verbessern. ' +
-          'Sie können selbst entscheiden. Mehr dazu in unserer ' +
+          'Du kannst selbst entscheiden. Mehr dazu in unserer ' +
           '<a href="' + privacyHref() + '">Datenschutzerklärung</a>.</p>' +
         '</div>' +
         '<div class="maios-cc-actions">' +

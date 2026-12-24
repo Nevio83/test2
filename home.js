@@ -296,6 +296,8 @@
     } catch (e) { return []; }
   }
   function recordRecent(id) {
+    // Gemerkt wird nur mit „Alle akzeptieren“, wie auf den Produktseiten (produkte/produkt-premium.js)
+    if (!window.MaiosConsent || !window.MaiosConsent.allowsTracking()) return;
     var r = [id].concat(getRecent().filter(function (x) { return x !== id; })).slice(0, 12);
     try { localStorage.setItem('maios_recent', JSON.stringify(r)); } catch (e) { /* voll/blockiert */ }
     renderRecent();
