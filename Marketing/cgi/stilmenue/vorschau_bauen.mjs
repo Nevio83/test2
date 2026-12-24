@@ -39,7 +39,7 @@ for (const s of STILE) {
   const roh = path.join(tmp, 'roh.mp4');
   try {
     lauf(process.execPath, [path.join(CGI, 'spot/render_spot.mjs'), path.join(CGI, s.konfig), '--seite', `Marketing/cgi/spot/${s.seite}.html`, '--fps', '15', '--out', roh, ...chrome]);
-    lauf('ffmpeg', ['-nostdin', '-v', 'error', '-y', '-i', roh, '-t', '16', '-vf', 'scale=360:-2', '-an', '-c:v', 'libx264', '-preset', 'slow', '-crf', '28', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', ziel]);
+    lauf('ffmpeg', ['-nostdin', '-v', 'error', '-y', '-i', roh, '-t', '18', '-vf', 'scale=360:-2', '-an', '-c:v', 'libx264', '-preset', 'slow', '-crf', '28', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', ziel]);
     lauf('ffmpeg', ['-nostdin', '-v', 'error', '-y', '-ss', '2', '-i', ziel, '-frames:v', '1', '-q:v', '5', ziel.replace(/mp4$/, 'jpg')]);
     console.log('✅ ' + s.id);
   } catch (e) { fehler++; console.error(`❌ ${s.id}: ${e.message}`); }

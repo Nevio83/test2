@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Maios Ring-Spot</title>
+<!--
+  Maios Ring-Spot (Marken-Video, seit 24.12.2026): EIN Ring trägt den ganzen Film. Er ist das O im Hook, wird zur Lupe,
+  zeigt Themen mit echten Shopfotos, platzt in Punkte, die sich zu einem Paket sammeln, ist das O in „KOMMT“, dann ein
+  Zifferblatt für die Lieferzeit und am Ende das O der Wortmarke MAIOS. Ein orangefarbener Punkt läuft mit und wird zum Knopf.
+  Idee (durchgehende Form, Wechsel ohne Schnitt) aus einem Motion-Spot von @10xvid, alles eigen gezeichnet. Look: DESIGN.md.
+  Schnittstelle wie spot.html: window.__ready, window.__dauer, window.__frame(t), window.__events.
+  Rendern:  node Marketing/cgi/spot/render_spot.mjs Marketing/cgi/spot/maios_ring.json --seite Marketing/cgi/spot/ring.html --out x.mp4 --unschaerfe 2
+  Ansehen:  ring.html?cfg=/Marketing/cgi/spot/maios_ring.json&t=4.2
+  Bricht ab, wenn ein gezeigtes Produkt nicht lieferbar ist oder die Lieferzeit nicht zu products.json passt.
+-->
+<style>
+@font-face{font-family:'Chivo';src:url(/schriften/chivo-latin.woff2) format('woff2');font-weight:400 800}
+@font-face{font-family:'Chivo';src:url(/schriften/chivo-latin-ext.woff2) format('woff2');font-weight:400 800;unicode-range:U+0100-02BA,U+20A0-20C0}
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#F3F1EA}
+*{box-sizing:border-box}
+#b{position:absolute;inset:0;font-family:Chivo,sans-serif;color:#17191C;-webkit-font-smoothing:antialiased;overflow:hidden}
+canvas{position:absolute;left:0;top:0}
+#txt,#welt{position:absolute;inset:0}
+#welt{transform-origin:465px 860px}
+.g{position:absolute;white-space:pre;line-height:1;font-weight:700;transform-origin:50% 60%}
+.z{position:absolute;left:0;width:930px;text-align:center;white-space:nowrap;line-height:1.1}
+.z .w{display:inline-block;white-space:pre}
+#knopf{position:absolute;background:#B83A0B;color:#fff;font-weight:500;font-size:52px;line-height:112px;text-align:center;overflow:hidden;white-space:nowrap}
+.pill{position:absolute;top:200px;height:60px;border-radius:4px;padding:0 22px;font-size:30px;font-weight:500;display:flex;align-items:center;white-space:nowrap}
+.pw{left:50px;background:#17191C;color:#F3F1EA}
+.pp{background:#fff;color:#17191C;border:2px solid #17191C}
+</style>
+</head>
+<body>
+<div id="b">
+  <div id="welt"><canvas id="c" width="1080" height="1920"></canvas>
+  <div id="txt"></div></div>
+  <div class="pill pw">Werbung</div><div class="pill pp" id="pwort"></div>
+</div>
+<script>
+const Q=new URLSearchParams(location.search);
+const TINTE='#17191C',GRUND='#F3F1EA',ORANGE='#B83A0B',CX=465,CY=860;
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),seg=(t,a,b)=>clamp((t-a)/(b-a)),lerp=(a,b,p)=>a+(b-a)*p;
+const E={out:x=>1-Math.pow(1-x,3),out5:x=>1-Math.pow(1-x,5),in:x=>x*x*x,io:x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,
+  // gedämpfte Feder: schießt leicht über, kommt bei 1 zur Ruhe
+  feder:x=>x<=0?0:x>=1?1:1-Math.exp(-6.5*x)*Math.cos(9.5*x)*(1-x)};
+let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+const EV=[];const ev=(t,typ,st=1)=>{if(t>=0)EV.push({t:+t.toFixed(3),typ,staerke:st})};
+let CFG,B,DAUER,P;const S={};                        // S = Startzeiten der Szenen
+const cv=document.getElementById('c'),c=cv.getContext('2d'),txt=document.getElementById('txt');
+const IMG=new Map();
+function bild(src){if(!IMG.has(src)){const i=new Image();i.src='/'+encodeURI(src).replace(/#/g,'%23');IMG.set(src,i)}return IMG.get(src)}
+function el(cls,parent,html){const e=document.createElement('div');e.className=cls;if(html!=null)e.textContent=html;parent.appendChild(e);return e}
+
+/* ---------- Text ---------- */
+const mess=document.createElement('canvas').getContext('2d');
+const HK=.7;                                          // Versalhöhe von Chivo, wird unten nachgemessen
+let cap=HK;
+const GL=[];                                          // einzelne Buchstaben {e,t0,t1,vx,vy}
+// Zeile aus Versalien; jedes O bleibt frei, seine Lage kommt zurück (dort sitzt der Ring)
+function zeile(wort,size,cy,t0,t1,takt,bis0){
+  mess.font=`700 ${size}px Chivo`;const h=cap*size,rO=h*.53,luft=size*.035;
+  const w=[...wort].map(ch=>ch==='O'?2*rO+size*.05:mess.measureText(ch).width);
+  let x=CX-(w.reduce((a,b)=>a+b,0)+luft*(w.length-1))/2,O=null;
+  [...wort].forEach((ch,i)=>{
+    if(ch==='O'&&!O)O={x:x+w[i]/2,y:cy,r:rO,w:size*.1};
+    else if(ch==='O')throw new Error('nur ein O je Zeile: '+wort);
+    else if(ch!==' '){const e=el('g',txt,ch);e.style.fontSize=size+'px';e.style.left=x+'px';e.style.top=(cy-size*.5)+'px';
+      // Grundlinie genau setzen: Versalien mittig um cy
+      const m=mess.measureText('H');e._dy=cy+h/2;e._size=size;
+      GL.push({e,t0:bis0?-9:t0+i*takt,t1:t1+i*.018,ri:i-(wort.length-1)/2,x:x+w[i]/2,base:cy+h/2,size})}
+    x+=w[i]+luft});
+  return O;
+}
+const ZL=[];
+function text({s,top,size,t0,t1=1e9,takt=.06,gew=500,farbe=TINTE}){
+  const d=el('z',txt);d.style.cssText+=`top:${top}px;font-size:${size}px;font-weight:${gew};color:${farbe};letter-spacing:-.015em`;
+  const ws=s.split(' ').map((w,i,a)=>{const e=document.createElement('span');e.className='w';e.textContent=w+(i<a.length-1?' ':'');d.appendChild(e);return e});
+  ZL.push({d,ws,t0,t1,takt});
+}
+function textSetzen(t){
+  for(const g of GL){
+    const p=seg(t,g.t0,g.t0+.42),q=E.in(seg(t,g.t1,g.t1+.26));
+    if(p<=0||q>=1){g.e.style.display='none';continue}
+    g.e.style.display='block';const f=E.feder(p);
+    g.e.style.opacity=(clamp(p*5)*(1-q)).toFixed(3);
+    g.e.style.transform=`translate(${(g.ri*60*q).toFixed(1)}px,${((1-f)*70+q*40).toFixed(1)}px) rotate(${((1-f)*g.ri*5+q*g.ri*14).toFixed(2)}deg) scale(${(lerp(.72,1,f)*(1+.08*q)).toFixed(4)})`;
+  }
+  for(const z of ZL){
+    if(t<z.t0||t>z.t1+.24){z.d.style.display='none';continue}
+    z.d.style.display='block';const q=E.in(seg(t,z.t1,z.t1+.22));
+    z.ws.forEach((w,k)=>{const p=E.out5(seg(t,z.t0+k*z.takt,z.t0+k*z.takt+.45));
+      w.style.opacity=(p*(1-q)).toFixed(3);w.style.transform=`translateY(${((1-p)*34-q*26).toFixed(1)}px)`});
+  }
+}
+
+/* ---------- Ring: Folge von Zuständen, dazwischen weich ---------- */
+// x,y Mitte · r Radius (Mitte des Strichs) · w Strichstärke · ey Höhe/Breite · dreh = Drehung um die Hochachse
+const RING=[];
+function ringBei(t){
+  let s=RING[0].z;
+  for(let i=1;i<RING.length;i++){const k=RING[i];if(t<k.t)break;const p=(k.e||E.feder)(seg(t,k.t,k.t+k.d)),n={};for(const f in k.z)n[f]=lerp(s[f],k.z[f],p);
+    // Zoom gleichmäßig empfinden: große Sprünge im Logarithmus
+    if(k.log)n.r=Math.exp(lerp(Math.log(s.r),Math.log(k.z.r),p));s=n}
+  return s;
+}
+
+/* ---------- Fotos im Kreis ---------- */
+function foto(im,x,y,r,o,schub=0,zoom2=1){
+  const z=(o.zoom||1)*zoom2,d=2*r*z,q=Math.min(im.naturalWidth,im.naturalHeight),k=d/q,w=im.naturalWidth*k,h=im.naturalHeight*k;
+  let fx=o.fx??.5,fy=o.fy??.5,px=x-fx*w,py=y-fy*h;
+  px=clamp(px,x+r-w,x-r);py=clamp(py,y+r-h,y-r);
+  c.drawImage(im,px+schub,py,w,h);
+}
+
+/* ---------- Produktwand ---------- */
+const SP=3,KW=300,KH=300,FU=22;let wandF,wandG;
+function wandBauen(){
+  const zeilen=Math.ceil(CFG.wand.length/SP),W=SP*(KW+FU)-FU,H=zeilen*(KH+FU)-FU;
+  const mach=()=>{const k=document.createElement('canvas');k.width=W*1.5;k.height=H*1.5;const x=k.getContext('2d');x.scale(1.5,1.5);return[k,x]};
+  const [a,x]=mach(),[b,y]=mach();
+  CFG.wand.forEach((w,i)=>{const px=i%SP*(KW+FU),py=Math.floor(i/SP)*(KH+FU),im=bild(w.src);
+    x.save();x.beginPath();x.roundRect(px,py,KW,KH,4);x.clip();x.fillStyle='#fff';x.fillRect(px,py,KW,KH);
+    const k=Math.min(KW/im.naturalWidth,KH/im.naturalHeight);const iw=im.naturalWidth*k,ih=im.naturalHeight*k;
+    x.drawImage(im,px+(KW-iw)/2,py+(KH-ih)/2,iw,ih);x.restore();
+    x.strokeStyle='rgba(23,25,28,.16)';x.lineWidth=2;x.beginPath();x.roundRect(px+1,py+1,KW-2,KH-2,4);x.stroke()});
+  y.filter='grayscale(1) contrast(.8)';y.drawImage(a,0,0,W,H);
+  wandF=a;wandG=b;S.wx=CX+75-W/2;S.wy=506;S.wW=W;S.wH=H;
+}
+const kachel=i=>({x:S.wx+i%SP*(KW+FU)+KW/2,y:S.wy+Math.floor(i/SP)*(KH+FU)+KH/2});
+
+/* ---------- Punkte: Foto -> Paket ---------- */
+let TEIL=[];
+function teilchenBauen(){
+  const th=CFG.themen[CFG.themen.length-1],im=bild(th.src),W=90,H=160;
+  const k=document.createElement('canvas');k.width=W;k.height=H;const x=k.getContext('2d');
+  const q=foto2(im,th);x.drawImage(im,q.sx,q.sy,q.sw,q.sh,0,0,W,H);const d=x.getImageData(0,0,W,H).data;
+  // Paket: drei Seiten in schräger Sicht. Ecken relativ zur Mitte, Größe 1
+  const T=[0,-.62],R=[.62,-.31],F=[0,0],L=[-.62,-.31],u=.62;
+  const flaechen=[
+    {o:L,a:[.62,-.31],b:[.62,.31],n:.30,f:[205,184,146],band:(s,t)=>Math.abs(t-.5)<.085},   // Deckel (Band quer über die Mitte)
+    {o:L,a:[.62,.31],b:[0,u+.02],n:.35,f:[150,126,90],band:()=>false},                       // links
+    {o:F,a:[.62,-.31],b:[0,u+.02],n:.35,f:[179,155,117],band:(s,t)=>Math.abs(s-.5)<.085&&t<.34}];// rechts, Band hängt über
+  const N=W*H,ziel=[];
+  flaechen.forEach(f=>{const n=Math.round(N*f.n),m=Math.round(Math.sqrt(n));for(let i=0;i<m;i++)for(let j=0;j<Math.round(n/m);j++){
+    const s=(i+.5)/m,t=(j+.5)/Math.round(n/m);
+    ziel.push({x:f.o[0]+f.a[0]*s+f.b[0]*t,y:f.o[1]+f.a[1]*s+f.b[1]*t,c:f.band(s,t)?[184,58,11]:f.f})}});
+  // Mischen, damit Nachbarn im Foto nicht Nachbarn im Paket werden
+  for(let i=ziel.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[ziel[i],ziel[j]]=[ziel[j],ziel[i]]}
+  for(let i=0;i<N;i++){const z=ziel[i%ziel.length],px=(i%W+.5)*12,py=(Math.floor(i/W)+.5)*12,w=Math.atan2(py-CY,px-CX)+(rnd()-.5)*1.4,v=120+rnd()*420;
+    TEIL.push({x:px,y:py,vx:Math.cos(w)*v,vy:Math.sin(w)*v,z,r:rnd(),c:[d[i*4],d[i*4+1],d[i*4+2]],dl:Math.hypot(px-CX,py-CY)/1200*.18})}
+}
+// Ausschnitt des Fotos, der das ganze Hochformat füllt
+function foto2(im,o){const iw=im.naturalWidth,ih=im.naturalHeight,sh=ih,sw=ih*1080/1920;return{sx:clamp((o.fx??.5)*iw-sw/2,0,iw-sw),sy:0,sw,sh}}
+function teilchen(t,x0,y0,gr,al){
+  const a=S.platz,b=a+.95*B,e=a+2.5*B;
+  const fertig=t>e+.35;
+  for(const p of TEIL){
+    const f=E.out(seg(t,a+p.dl,b+p.dl)),g=E.io(seg(t,b-.12+p.r*.45,e-.25+p.r*.45));
+    const fx=p.x+p.vx*f,fy=p.y+p.vy*f+Math.sin(p.r*40+t*3)*8*f;
+    // auf dem Weg einen Bogen fliegen
+    const bg=Math.sin(Math.PI*g)*(p.r-.5)*420;
+    const zx=x0+p.z.x*gr,zy=y0+(p.z.y)*gr;
+    const x=lerp(fx,zx,g)+bg*.8,y=lerp(fy,zy,g)+bg*.35;
+    const s=lerp(lerp(12.6,6+p.r*5,f),Math.max(gr*.0078,1.7),g);
+    const k=g;
+    c.fillStyle=`rgb(${lerp(p.c[0],p.z.c[0],k)|0},${lerp(p.c[1],p.z.c[1],k)|0},${lerp(p.c[2],p.z.c[2],k)|0})`;
+    c.globalAlpha=al;c.fillRect(x-s/2,y-s/2,s,s);
+  }
+  c.globalAlpha=1;
+}
+
+/* ---------- Bild ---------- */
+function kreis(z,innen){c.beginPath();c.ellipse(z.x,z.y,Math.max(.1,innen*Math.abs(z.dreh??1)),Math.max(.1,innen*z.ey),0,0,7);}
+function strich(z,a0=0,a1=Math.PI*2,farbe=TINTE,w=z.w){if(w<=.2)return;c.strokeStyle=farbe;c.lineWidth=w;c.lineCap='butt';
+  c.beginPath();c.ellipse(z.x,z.y,Math.max(.1,z.r*Math.abs(z.dreh)),z.r*z.ey,0,a0,a1);c.stroke()}
+function griff(z,l,win,al=1){if(l<=1)return;c.save();c.translate(z.x,z.y);c.rotate(win);c.globalAlpha=al;
+  const s=z.r+z.w/2-3;c.fillStyle=TINTE;c.fillRect(s,-13,Math.min(l,44),26);
+  if(l>30){c.beginPath();c.roundRect(s+30,-27,l-30,54,10);c.fill();c.fillStyle='#474B52';c.fillRect(s+30+14,-27,8,54)}c.restore()}
+
+function frame(t){
+  c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.fillStyle=GRUND;c.fillRect(0,0,1080,1920);
+  const z=ringBei(t);z.dreh=1;z.ey=z.ey||1;
+  // ruhige Kreisbögen im Hintergrund, drehen langsam mit (Kamera steht nie still)
+  c.save();c.strokeStyle='rgba(23,25,28,.09)';c.lineWidth=3;
+  for(let k=0;k<3;k++){const r=560+k*110,w=t*(.22-.09*k)+k*2;c.beginPath();c.arc(CX+Math.sin(t*.5)*14,CY,r,w,w+1.5+k*.5);c.stroke();c.beginPath();c.arc(CX+Math.sin(t*.5)*14,CY,r,w+3.3,w+4.1);c.stroke()}
+  c.restore();
+
+  /* Wand */
+  const wa=E.out(seg(t,S.wand+.05,S.wand+.5))*(1-E.in(seg(t,S.thema-.32,S.thema+.02)));
+  const wsch=-(t-S.wand)*16;                                    // Wand zieht langsam nach oben
+  if(wa>0){c.save();c.globalAlpha=.34*wa;c.translate(0,wsch+(1-wa)*60);c.drawImage(wandG,S.wx,S.wy,S.wW,S.wH);c.restore()}
+
+  /* Inhalt des Rings */
+  const innen=Math.max(0,z.r-z.w/2+1);
+  const voll=E.in(seg(t,S.voll,S.platz));
+  if(t<S.platz){
+    c.save();kreis(z,innen);c.clip();c.fillStyle='#fff';c.fillRect(z.x-innen-2,z.y-innen-2,2*innen+4,2*innen+4);
+    if(t<S.wand+.18){                                           // Hook: runde Produkte als O
+      let tt=0,akt=0;HF.forEach((h,i)=>{if(t>=h.s)akt=i});const h=HF[akt],p=E.out5(seg(t,h.s,h.s+.3));
+      if(akt>0&&p<1){const v=HF[akt-1];foto(bild(v.src),z.x,z.y,innen,v)}
+      c.save();if(akt>0){c.beginPath();c.arc(z.x,z.y,innen*1.02*p,0,7);c.clip()}
+      foto(bild(h.src),z.x,z.y,innen,h,0,1+.05*(1-p)+.02*(t-h.s));c.restore();
+    }
+    const la=seg(t,S.wand+.04,S.wand+.26);
+    if(la>0&&t<S.thema+.3){                                     // Lupe: gleiche Wand, farbig und 1,55-fach
+      c.save();c.globalAlpha=la;c.fillStyle='#fff';c.fillRect(z.x-innen-2,z.y-innen-2,2*innen+4,2*innen+4);
+      const k=1.5;c.translate(z.x,z.y);c.scale(k,k);c.translate(-z.x,-z.y+wsch);c.drawImage(wandF,S.wx,S.wy,S.wW,S.wH);c.restore();
+    }
+    if(t>=S.thema-.02){                                         // Themen: neues Foto schiebt sich von rechts über das alte
+      CFG.themen.forEach((h,i)=>{const a=S.thema+i*2*B,p=E.io(seg(t,a-.16,a+.3));if(p<=0)return;const im=bild(h.src);
+        c.save();c.beginPath();c.rect(z.x-innen+2*innen*(1-p),0,2*innen+4,1920);c.clip();
+        if(i===CFG.themen.length-1&&voll>0){                    // letzter: Ausschnitt gleitet ins Hochformat-Vollbild
+          const q=foto2(im,h),s1=1920/q.sh,x1=-q.sx*s1,y1=0,r=ringBei(S.voll),ri=r.r-r.w/2+1,s0=2*ri*h.zoom*1.06/Math.min(im.naturalWidth,im.naturalHeight);
+          const x0=clamp(r.x-(h.fx)*im.naturalWidth*s0,r.x+ri-im.naturalWidth*s0,r.x-ri),y0=clamp(r.y-h.fy*im.naturalHeight*s0,r.y+ri-im.naturalHeight*s0,r.y-ri);
+          const v=E.io(seg(t,S.voll,S.platz-.06)),s=lerp(s0,s1,v);c.drawImage(im,lerp(x0,x1,v),lerp(y0,y1,v),im.naturalWidth*s,im.naturalHeight*s);
+        }else foto(im,z.x,z.y,innen,h,(1-p)*innen*.7,1+.06*seg(t,a,a+2*B));
+        c.restore();
+        if(p<1&&i>0){c.fillStyle='#fff';c.fillRect(z.x-innen+2*innen*(1-p)-4,z.y-innen,8,2*innen)}});
+    }
+    // Glanz auf dem Glas
+    if(t>S.wand+.2){c.globalAlpha=.55*seg(t,S.wand+.2,S.wand+.5)*(1-voll);c.strokeStyle='#fff';c.lineWidth=9;c.lineCap='round';c.beginPath();c.arc(z.x,z.y,innen-34,-2.55,-1.95);c.stroke();c.beginPath();c.arc(z.x,z.y,innen-34,-1.8,-1.7);c.stroke()}
+    c.restore();
+  }
+
+  /* Punkte und Paket */
+  if(t>=S.platz&&t<S.zeit+.1){
+    const q=E.in(seg(t,S.zeit-.24,S.zeit+.04));
+    const px=ringBei(t),gr=px.r*1.27;
+    const gx=t<S.wort-.1?CX:px.x,gy=t<S.wort-.1?CY:px.y;
+    const h=Math.abs(Math.sin((t-S.wort)/B*Math.PI))*8*seg(t,S.wort+.6,S.wort+.8);   // Paket hüpft im Takt
+    if(q<1)teilchen(t,gx,gy-h-(0),gr*(1-q),1-q*.6);
+  }
+
+  /* Ring-Strich */
+  const sp=E.io(seg(t,S.ringneu,S.ringneu+.75));
+  if(t<S.platz)strich(z);
+  else if(t<S.zeit)strich(z,-Math.PI/2,-Math.PI/2+Math.PI*2*sp,TINTE,sp>0?z.w:0);
+  else if(t<S.ende){                                            // Zifferblatt: 8 Felder, 3 bis 8 gefüllt
+    const n=8,lu=.05,auf=E.out(seg(t,S.zeit,S.zeit+.35)),dr=(1-auf)*-1.2;
+    for(let i=0;i<n;i++){const a=-Math.PI/2+i*Math.PI*2/n+dr,b=a+Math.PI*2/n;const an=E.out(seg(t,S.tick(i),S.tick(i)+.16)),drin=i+1>=CFG.zeit.von&&i+1<=CFG.zeit.bis;
+      strich(z,a+lu*auf,b-lu*auf,'rgba(23,25,28,'+lerp(1,.16,auf)+')',lerp(z.w,20,auf));
+      if(an>0)strich(z,a+lu,lerp(a+lu,b-lu,an),drin?TINTE:'rgba(23,25,28,.42)',drin?lerp(20,44,an):20)}
+  }else{                                                        // dreht sich um die eigene Achse in die Wortmarke
+    const u=E.out(seg(t,S.ende,S.ende+.75)),d=Math.cos(u*Math.PI*3);z.dreh=Math.max(.04,Math.abs(d));strich(z)}
+
+  /* Griff der Lupe */
+  const gl=E.feder(seg(t,S.wand+.14,S.wand+.62))*(1-E.in(seg(t,S.voll-.05,S.voll+.28)));
+  griff(z,lerp(340,280,E.io(seg(t,S.thema-.3,S.thema+.3)))*gl,lerp(2.2,.86,E.io(seg(t,S.thema-.3,S.thema+.3)))+.05*Math.sin(t*2.2));
+
+  /* Wortmarke */
+  if(t>S.marke-.01){c.save();c.translate(WM.x,WM.y);c.scale(WM.s,WM.s);c.strokeStyle=TINTE;c.lineWidth=5;c.lineCap='butt';c.lineJoin='miter';c.miterLimit=10;
+    WM.teile.forEach((m,i)=>{const p=E.io(seg(t,S.marke+i*.09,S.marke+i*.09+.5));if(p<=0)return;c.save();c.translate(m.x,0);c.setLineDash([m.l*p,m.l+9]);c.stroke(new Path2D(m.d));c.restore()});
+    const p=E.io(seg(t,S.marke+.25,S.marke+1));if(p>0){c.lineWidth=3;c.setLineDash([652*p,660]);c.strokeRect(1.5,1.5,255,67)}c.restore()}
+
+  /* Punkt: umkreist den Ring, läuft das Zifferblatt ab, wird zum Knopf */
+  const kn=document.getElementById('knopf');
+  if(t<S.knopf){
+    let w=-.9+t*2.4,r=z.r+z.w/2+ (z.r<200?34:40),al=1,gr=z.r<200?17:20;
+    if(t>=S.wand&&t<S.voll)w=lerp(-.9+S.wand*2.4,-.6+Math.sin(t*1.6)*.35,E.io(seg(t,S.wand,S.wand+.5)));
+    if(t>=S.voll-.1)al=1-seg(t,S.voll-.1,S.voll+.1);
+    if(t>=S.ringneu){al=seg(t,S.ringneu,S.ringneu+.05);w=-Math.PI/2+Math.PI*2*sp+(t-S.ringneu>.75?(t-S.ringneu-.75)*1.5:0)}
+    if(t>=S.zeit-.2){const i=clamp((t-S.tick(0))/(S.tick(1)-S.tick(0)),0,8);const w1=-Math.PI/2+i*Math.PI/4;const w0=-Math.PI/2+Math.PI*2+(S.zeit-.2-S.ringneu-.75)*1.5;
+      w=lerp(w0%(2*Math.PI)-2*Math.PI,w1,E.io(seg(t,S.zeit-.2,S.tick(0))));}
+    let x=z.x+Math.cos(w)*r,y=z.y+Math.sin(w)*r*z.ey;
+    if(t>=S.ende){const p=E.io(seg(t,S.ende,S.knopf)),k=ringBei(S.ende-.001),x0=k.x+Math.cos(-Math.PI/2)*(k.r+k.w/2+40),y0=k.y-(k.r+k.w/2+40);
+      x=lerp(x0,CX,p)-Math.sin(Math.PI*p)*330;y=lerp(y0,KN.y+KN.h/2,p);gr=20}
+    if(al>0){c.globalAlpha=al;c.fillStyle=ORANGE;c.beginPath();c.arc(x,y,gr*Math.min(1,al*1.4),0,7);c.fill();c.globalAlpha=1}
+    kn.style.display='none';
+  }else{
+    const p=E.feder(seg(t,S.knopf,S.knopf+.6)),w=Math.max(40,lerp(40,KN.w,p)),h=Math.max(40,lerp(40,KN.h,Math.min(1,p*1.2)));
+    const druck=1-.05*Math.sin(Math.PI*seg(t,S.tipp,S.tipp+.26));
+    kn.style.cssText=`display:block;width:${w}px;height:${h}px;left:${CX-w/2}px;top:${KN.y+KN.h/2-h/2}px;border-radius:${lerp(20,6,clamp(p))}px;transform:scale(${druck.toFixed(4)});color:rgba(255,255,255,${seg(t,S.knopf+.18,S.knopf+.36).toFixed(2)})`;
+    kn.style.lineHeight=h+'px';kn.textContent=t>S.knopf+.16?CFG.ende.knopf:'';
+    const wl=seg(t,S.tipp,S.tipp+.55);if(wl>0&&wl<1){c.globalAlpha=.5*(1-wl);c.strokeStyle=ORANGE;c.lineWidth=6;c.beginPath();const o=E.out(wl)*44;c.roundRect(CX-KN.w/2-o,KN.y-o,KN.w+2*o,KN.h+2*o,6+o);c.stroke();c.globalAlpha=1}
+  }
+  /* gleitende Themenwörter */
+  THW.forEach((w,i)=>{const a=S.thema+i*2*B;const lauf=CFG.themen.map((_,k)=>E.io(seg(t,S.thema+k*2*B-.16,S.thema+k*2*B+.3))).reduce((x,y)=>x+y,0)-1;
+    const ab=i-lauf,al=E.out(seg(t,S.thema-.16,S.thema+.2))*(1-E.in(seg(t,S.voll-.1,S.voll+.14)));
+    const sicht=clamp(1-Math.abs(ab)*1.35);w.style.display=al*sicht>.01?'block':'none';w.style.opacity=(al*sicht).toFixed(3);w.style.transform=`translateX(${(ab*560).toFixed(1)}px)`});
+  textSetzen(t);
+  // Kamera: ruhiges Atmen mit einer Spur Neigung, damit kein Bild steht
+  document.getElementById('welt').style.transform=`scale(${(1.03+.014*Math.sin(t*1.5-1.2)).toFixed(5)}) rotate(${(.35*Math.sin(t*.9+.4)).toFixed(4)}deg)`;
+}
+
+const HF=[],THW=[];let WM,KN;
+async function start(){
+  CFG=await (await fetch(Q.get('cfg'))).json();
+  const liste=await (await fetch('/products.json')).json();P=new Map(liste.map(p=>[Number(p.id),p]));
+  // Wahrheit vor Schönheit: nur lieferbare Produkte aus dem Lager DE, Lieferzeit deckt alle gezeigten ab
+  const alle=[...CFG.hook_fotos,...CFG.wand,...CFG.themen];
+  for(const x of alle){const p=P.get(x.produkt);if(!p)throw new Error('Produkt fehlt: '+x.produkt);
+    if(p.inStock===false)throw new Error('nicht lieferbar: '+p.id+' '+p.name);if(p.lager!=='DE')throw new Error('nicht aus Lager DE: '+p.id);
+    if(!x.src)x.src=p.image}
+  for(const p of liste){if(p.inStock===false)continue;const m=/(\d+)\s*[-–]\s*(\d+)/.exec(p.shippingTime||'');if(!m||+m[1]<CFG.zeit.von||+m[2]>CFG.zeit.bis)throw new Error('Lieferzeit passt nicht: '+p.id+' '+p.shippingTime)}
+  alle.forEach(x=>bild(x.src));
+  await Promise.all([...IMG.values()].map(i=>i.decode().catch(()=>{throw new Error('Bild fehlt: '+decodeURI(i.src))})));
+  await Promise.all(['500 40px Chivo','700 40px Chivo'].map(f=>document.fonts.load(f,'MAIOSü')));
+  if(!document.fonts.check('700 40px Chivo'))throw new Error('Schrift Chivo fehlt');
+  mess.font='700 200px Chivo';cap=mess.measureText('H').actualBoundingBoxAscent/200;
+  B=CFG.schlag;
+  S.wand=4*B;S.thema=8*B;S.voll=S.thema+CFG.themen.length*2*B-.12;S.platz=S.voll+.12+.8*B;
+  const s4=S.thema+CFG.themen.length*2*B;S.ringneu=s4+2.6*B;S.wort=s4+4*B;S.zeit=S.wort+4*B;S.ende=S.zeit+4*B;DAUER=S.ende+7*B;
+  S.tick=i=>S.zeit+.5*B+i*B*.25;S.marke=S.ende+.45;S.knopf=S.ende+2*B;S.tipp=S.ende+4*B;
+
+  document.getElementById('pwort').textContent=CFG.wort;
+  document.getElementById('pwort').style.left=(50+document.querySelector('.pw').offsetWidth+14)+'px';
+
+  /* Hook */
+  const gr=236,ab=226;let O;
+  CFG.hook.forEach((w,i)=>{O=zeile(w,gr,CY+(i-1)*ab,0,S.wand-.26+i*.03,0,true)||O});
+  let h0=0;CFG.hook_fotos.forEach(h=>{HF.push({...h,s:h0*B});h0+=h.schlaege});
+  /* Ring-Fahrplan */
+  const lup={r:225,w:26,ey:1};
+  const st0=ringZ(O.x,O.y,O.r,O.w);
+  RING.push({z:st0});
+  // Schlag im Hook: Ring pulst bei jedem Fotowechsel
+  HF.slice(1).forEach(h=>{RING.push({t:h.s-.02,d:.09,e:E.out,z:{...st0,r:st0.r*1.13}},{t:h.s+.07,d:.4,z:st0})});
+  wandBauen();const zi=CFG.wand_ziele.map(kachel);
+  RING.push({t:S.wand-.1,d:.7,z:ringZ(zi[0].x+45,zi[0].y+15,lup.r,lup.w)});
+  RING.push({t:S.wand+1.35*B,d:.75,z:ringZ(Math.min(zi[1].x,835),zi[1].y+10,lup.r,lup.w)});
+  RING.push({t:S.wand+2.6*B,d:.6,z:ringZ(zi[2].x+40,zi[2].y+10,lup.r,lup.w)});
+  RING.push({t:S.thema-.3,d:.6,z:ringZ(CX,770,330,30)});
+  RING.push({t:S.voll,d:S.platz-S.voll,e:E.in,log:true,z:ringZ(540,940,1190,40)});
+  RING.push({t:S.platz+.05,d:.01,e:x=>x,z:ringZ(CX,CY,340,24)});
+  /* KOMMT ZU DIR */
+  const g2=192,O2=zeile(CFG.paket_text[0],g2,CY-95,S.wort,S.zeit-.34,.05);
+  zeile(CFG.paket_text[1],g2,CY+105,S.wort+.8*B,S.zeit-.32,.05);
+  RING.push({t:S.wort-.1,d:.5,z:ringZ(O2.x,O2.y,O2.r,20)});
+  RING.push({t:S.zeit-.2,d:.6,z:ringZ(CX,CY,320,20)});
+  /* Wortmarke */
+  const b=720,s=b/258;WM={x:CX-b/2,y:640,s,teile:[
+    {x:18,l:172,d:'M3 60V10l20 32l20-32v50'},{x:73,l:140,d:'M3 60l20-50l20 50M10 43h26'},{x:128,l:52,d:'M3 10v50'},
+    {x:200,l:112,d:'M37 19c-3-6-10-9-17-9c-9 0-15 5-15 12c0 14 32 10 32 25c0 8-7 13-17 13c-8 0-14-3-17-9'}]};
+  RING.push({t:S.ende,d:.75,e:E.out,z:{x:WM.x+167*s,y:WM.y+35*s,r:21*s,w:5*s,ey:25/21}});
+  KN={y:1090,w:520,h:116};
+  const kn=el('',document.getElementById('txt'),CFG.ende.knopf);kn.id='knopf';
+
+  /* Zeilen */
+  text({s:CFG.wand_text,top:310,size:96,gew:700,t0:S.wand+.1,t1:S.thema-.32,takt:.07});
+  CFG.themen.forEach(h=>{const e=el('z',txt,h.wort);e.style.cssText+='top:1300px;font-size:150px;font-weight:700;letter-spacing:-.02em';THW.push(e)});
+  const zt=CFG.zeit;
+  text({s:`${zt.von}–${zt.bis}`,top:CY-180,size:210,gew:700,t0:S.zeit+.4*B,t1:S.ende-.16});
+  text({s:zt.wort,top:CY+72,size:84,gew:500,t0:S.zeit+.8*B,t1:S.ende-.16});
+  text({s:zt.zeile,top:1290,size:68,gew:500,t0:S.zeit+.7*B,t1:S.ende-.16});
+  text({s:CFG.ende.satz,top:905,size:68,gew:500,t0:S.ende+1.5*B});
+  text({s:CFG.ende.zeile1,top:1252,size:52,gew:500,t0:S.knopf+.3*B});
+  text({s:CFG.ende.zeile2,top:1326,size:44,gew:400,t0:S.knopf+.6*B,farbe:'#474B52'});
+
+  teilchenBauen();
+
+  /* Klänge */
+  HF.slice(1).forEach(h=>ev(h.s,'klick',.9));
+  ev(S.wand-.12,'whoosh',.8);ev(S.wand+.2,'pop',.8);ev(S.wand+1.35*B,'whoosh',.4);ev(S.wand+2.6*B,'whoosh',.4);
+  CFG.themen.forEach((_,i)=>{ev(S.thema+i*2*B-.12,'whoosh',.6);ev(S.thema+i*2*B+.2,'klick',.7)});
+  ev(S.platz-.35,'whoosh',1);ev(S.platz,'pop',1);for(let i=0;i<14;i++)ev(S.platz+1.1*B+i*.055,'tipp',.35+i*.02);
+  ev(S.ringneu+.72,'pop',.8);
+  [...CFG.paket_text[0]].forEach((x,i)=>x!=='O'&&ev(S.wort+i*.05+.08,'tipp',.8));ev(S.wort+.8*B,'klick',.7);
+  ev(S.zeit-.2,'whoosh',.5);for(let i=0;i<8;i++)ev(S.tick(i),i===7?'ting':'tipp',i===7?.6:.8);
+  ev(S.ende,'whoosh',.7);ev(S.marke+.25,'tipp',.6);ev(S.knopf,'pop',1);ev(S.tipp,'klick',1);ev(S.tipp+.03,'ting',.7);
+
+  window.__dauer=DAUER;window.__events=EV.sort((a,b)=>a.t-b.t);window.__szenen=Object.fromEntries(Object.entries(S).filter(([k,v])=>typeof v==='number'));
+  // Buchstaben auf die gemessene Grundlinie setzen (Zeilenhöhe 1: Grundlinie liegt je Schrift anders)
+  for(const g of GL){const m=mess;m.font=`700 ${g.size}px Chivo`;const q=m.measureText('H'),A=q.fontBoundingBoxAscent,D=q.fontBoundingBoxDescent;g.e.style.top=(g.base-(g.size-(A+D))/2-A)+'px'}
+  window.__ready=true;frame(+(Q.get('t')||0));
+}
+function ringZ(x,y,r,w){return{x,y,r,w,ey:1}}
+window.__frame=t=>new Promise(res=>{frame(t);requestAnimationFrame(()=>requestAnimationFrame(()=>res(true)))});
+start().catch(e=>{document.title='FEHLER '+e.message;console.error(e);window.__fehler=String(e.stack||e)});
+</script>
+</body>
+</html>
