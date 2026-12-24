@@ -282,12 +282,12 @@ class ReceiptGenerator {
     links = schreibe(doc, orderData.order_id, LINKS, links, { width: SPALTE - 15 });
 
     const trackingUrl = `https://${this.companyInfo.website}/tracking/${orderData.order_id}`;
-    let rechts = schreibe(doc, 'Verfolgen Sie Ihre Bestellung', MITTE, FUSS + 14, { groesse: 9, farbe: TEXT3 });
+    let rechts = schreibe(doc, 'Verfolge deine Bestellung', MITTE, FUSS + 14, { groesse: 9, farbe: TEXT3 });
     rechts = schreibe(doc, trackingUrl, MITTE, rechts, { groesse: 9, width: SPALTE, link: trackingUrl, underline: true });
 
     // Rechtliche Hinweise
     schreibe(doc, [
-      'Vielen Dank für Ihren Einkauf!',
+      'Vielen Dank für deinen Einkauf!',
       `Diese Rechnung dient als Kaufbeleg und ist 10 Jahre aufzubewahren.`,
       `Erstellt am ${new Date().toLocaleString('de-DE')} | ${this.companyInfo.name} | ${this.companyInfo.website}`
     ].join('\n'), LINKS, Math.max(links, rechts) + 12, { groesse: 8, farbe: TEXT3, width: RECHTS - LINKS });
@@ -364,7 +364,7 @@ class ReceiptGenerator {
           ['Zahlungsmethode', escHtml(this.getPaymentMethodText(orderData.payment_method))],
           ['Zahlungsstatus', escHtml(this.getPaymentStatusText(orderData.payment_status))]
         ]) +
-        `<p style="margin:24px 0 0;">Vielen Dank für Ihren Einkauf!<br>Verfolgen Sie Ihre Bestellung online:<br>` +
+        `<p style="margin:24px 0 0;">Vielen Dank für deinen Einkauf!<br>Verfolge deine Bestellung online:<br>` +
         `<a href="${escHtml(trackingUrl)}" style="color:${TINTE};overflow-wrap:anywhere;">${escHtml(trackingUrl.replace('https://', ''))}</a></p>` +
         `<p style="${KLEIN}">Diese Rechnung dient als Kaufbeleg und ist 10 Jahre aufzubewahren.</p>`
     });

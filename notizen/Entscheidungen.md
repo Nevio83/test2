@@ -7,6 +7,10 @@ Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in d
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
 ## 2026-12-24
+- **Bestellmail und Beleg auf „du“, Werbelinks nur so lange gemerkt wie erlaubt** (Nevio: „ja“, nicht live). „Du“ jetzt auch in der Bestellbestätigung
+  ([[resend-service.js]]), auf dem Beleg ([[receipt-generator.js]]), in der Fußzeile der Stripe-Rechnung und in zwei Meldungen aus [[server.js]]; Rechtstexte bleiben.
+  Aus welchem Werbelink jemand kommt, merkt sich der Shop bei „Nur notwendige“ nur noch für den einen Besuch, wie es die Datenschutzerklärung sagt
+  ([[view-tracker.js]], [[cart.js]]). Die Zuordnung an der Kasse geht in beiden Fällen. Test: [[test/besuch-merken.test.js]].
 - **Cookie-Fenster auf „du“, Cookie-Seite ergänzt** (Nevio: „ja“, nicht live). Neuer Punkt „Zuletzt angesehene Produkte“ in Abschnitt 6 von [[infos/cookies.html]].
   Damit er stimmt, merkt sich jetzt auch die Schnellansicht der Startseite ([[home.js]]) nur noch nach „Alle akzeptieren“ etwas; vorher tat sie es immer.
 - **Seite „Mitteilungen“ ohne Häkchen** (Nevio: „ja“, nicht live). Die vier Häkchen wurden nur im Browser gemerkt und nirgends ausgewertet. Die Seite verweist jetzt

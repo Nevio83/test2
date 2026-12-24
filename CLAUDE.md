@@ -303,6 +303,7 @@ lautlos wirkt** — jeweils mit einem Test für den real aufgetretenen Fehler:
 | `sortiment.test.js` | Mischung und Schritte im Sortiment, jedes Produkt genau einmal; andere Wörter in der Suche (`ANDERS`) zeigen auf Wörter, die es gibt; Listenseiten laden `products.json` im Kopf vor, und nur einmal | Absicherung (12/2026): ein Produkt, das in keinem Schritt vorkommt, wäre unsichtbar, ohne Fehlermeldung |
 | `ersatz-und-verlauf.test.js` | „Ähnlich und lieferbar“ nur lieferbar und wirklich ähnlich; „Kürzlich angesehen“ wird nur mit Einwilligung gespeichert | Absicherung (12/2026) |
 | `newsletter-fenster.test.js` | das Newsletter-Fenster wartet, wenn der Cookie-Banner auf seinem Knopf läge, und kommt danach sicher; Fenster und Startseite versprechen dasselbe | beim ersten Besuch am Handy lagen zwei Fenster übereinander, „Jetzt anmelden“ war verdeckt |
+| `besuch-merken.test.js` | was sich der Browser über einen Besuch merkt: Kennung und Werbelink bei „Nur notwendige“ nur für den einen Besuch, wie es in der Datenschutzerklärung steht; die Kasse findet den Werbelink in beiden Fällen | Absicherung (12/2026) |
 | `leiste-und-symbole.test.js` | Regeln der Leiste unten stehen in `marke.css`; jedes benutzte Symbol steckt in der kleinen Symbolschrift | ein Symbol, das fehlt, lädt still wieder 130 KB nach |
 
 Faustregel beim Ergänzen: **ein Test, der nur grün werden kann, ist wertlos.** Zu jedem

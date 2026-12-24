@@ -862,7 +862,7 @@ window.handleCheckout = async function() {
                 // beeinflusst weder Preis noch Versand, sondern beantwortet
                 // nur die Frage, welches Video diese Bestellung gebracht hat.
                 utm_campaign: (function () {
-                    try { return localStorage.getItem('mkt_campaign') || null; }
+                    try { return sessionStorage.getItem('mkt_campaign') || localStorage.getItem('mkt_campaign') || null; }
                     catch (e) { return null; }
                 })()
             })

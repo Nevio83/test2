@@ -146,6 +146,8 @@
     // eine sein.
     var kampagne = '';
     try {
+      // Ohne „Alle akzeptieren“ bleibt keine Kennung dauerhaft liegen, auch keine von früher
+      if (level !== 'all') localStorage.removeItem('mkt_campaign');
       var wert = new URLSearchParams(location.search).get('utm_campaign');
       if (wert) {
         wert = wert.slice(0, 40);
@@ -153,8 +155,9 @@
         // Merken, damit die Kennung bis zur Kasse ueberlebt: Zwischen dem
         // Klick auf den Link und dem Kauf liegen mehrere Seitenwechsel, und
         // die Adresse traegt die Kennung nur beim ersten Aufruf. Ohne das
-        // waere die Bestellung wieder herkunftslos.
-        localStorage.setItem('mkt_campaign', wert);
+        // waere die Bestellung wieder herkunftslos. Dauerhaft nur mit „Alle akzeptieren“,
+        // sonst für diesen einen Besuch, wie bei getSessionId.
+        (level === 'all' ? localStorage : sessionStorage).setItem('mkt_campaign', wert);
       }
     } catch (e) { /* alter Browser ohne URLSearchParams - dann eben ohne */ }
 
