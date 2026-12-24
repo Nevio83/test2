@@ -1488,7 +1488,7 @@ app.post('/api/create-checkout-session', async (req, res) => {
     if (err.message.includes('coupon')) {
       userMessage = 'Fehler beim Anwenden des Gutscheins';
     } else if (err.message.includes('currency')) {
-      userMessage = 'Währungsfehler - bitte versuchen Sie es erneut';
+      userMessage = 'Währungsfehler - bitte versuche es erneut';
     } else if (err.message.includes('line_items')) {
       userMessage = 'Fehler bei den Produktdaten';
     }
@@ -1642,7 +1642,7 @@ app.post('/stripe-webhook', express.raw({type: 'application/json'}), async (req,
           collection_method: 'send_invoice',
           days_until_due: 0,
           description: `Bestellung ${orderData.order_id}`,
-          footer: `Vielen Dank für Ihren Einkauf!\n\nBestellnummer: ${orderData.order_id}\nRechnungs-Nr: ${orderData.receipt_number}${steuernummer ? `\nSteuernummer: ${steuernummer}` : ''}\n\nDiese Rechnung wurde bereits bezahlt.`,
+          footer: `Vielen Dank für deinen Einkauf!\n\nBestellnummer: ${orderData.order_id}\nRechnungs-Nr: ${orderData.receipt_number}${steuernummer ? `\nSteuernummer: ${steuernummer}` : ''}\n\nDiese Rechnung wurde bereits bezahlt.`,
           metadata: {
             order_id: orderData.order_id,
             receipt_number: orderData.receipt_number,
@@ -2316,7 +2316,7 @@ app.post('/api/return-request', async (req, res) => {
         message: autoApproved 
           ? 'Retoure automatisch genehmigt! Rückerstattung wird verarbeitet.' 
           : orderExists 
-            ? 'Retoure-Anfrage erfolgreich gesendet. Wir prüfen Ihre Anfrage.' 
+            ? 'Retoure-Anfrage erfolgreich gesendet. Wir prüfen deine Anfrage.' 
             : 'Retoure-Anfrage gesendet. Bestellung wird manuell geprüft.'
       });
     } else {

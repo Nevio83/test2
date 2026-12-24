@@ -34,20 +34,20 @@ class ResendService {
    */
   generateOrderConfirmationHTML(orderData) {
     return rahmen({
-      title: 'Vielen Dank für Ihre Bestellung!',
+      title: 'Vielen Dank für deine Bestellung!',
       bodyHtml:
         `<p style="margin:0 0 24px;">Hallo ${escHtml(orderData.customer_name || 'Kunde')},<br><br>` +
-        `wir haben Ihre Bestellung erhalten und werden diese schnellstmöglich bearbeiten.</p>` +
+        `wir haben deine Bestellung erhalten und werden diese schnellstmöglich bearbeiten.</p>` +
         felder([
           ['Bestellnummer', escHtml(orderData.order_id)],
           ['Rechnungs-Nr', escHtml(orderData.receipt_number)],
           ['Datum', new Date(orderData.created_at).toLocaleDateString('de-DE')]
         ]) +
-        abschnitt('Ihre Artikel') +
+        abschnitt('Deine Artikel') +
         this.artikelListe(orderData) +
         abschnitt('Lieferadresse') +
         `<p style="margin:0;">${adresse(orderData.shipping_address)}</p>` +
-        `<p style="${KLEIN}">Bei Fragen stehen wir Ihnen gerne zur Verfügung.<br>Ihr Maios Shop Team</p>`
+        `<p style="${KLEIN}">Bei Fragen stehen wir dir gerne zur Verfügung.<br>Dein Maios Shop Team</p>`
     });
   }
 
