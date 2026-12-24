@@ -1,6 +1,5 @@
 // Erzeugt von vorschau_bauen.mjs aus products.json, nicht von Hand ändern.
 window.PRODUKTE = [
-  {"id":54,"name":"Elektrische Lunchbox für Auto und Steckdose","farben":0},
   {"id":56,"name":"Hand-Dampfreiniger 1000 W","farben":0},
   {"id":57,"name":"Elektrische Schallzahnbürste","farben":2},
   {"id":58,"name":"Mini-Massagepistole","farben":0},
@@ -23,7 +22,6 @@ window.PRODUKTE = [
   {"id":85,"name":"Öl-Sprühflasche aus Glas 470 ml","farben":0},
   {"id":86,"name":"Manuelle Kapsel-Kaffeepresse","farben":0},
   {"id":87,"name":"LED-Flaschenlampe, 2er-Set","farben":2},
-  {"id":88,"name":"Mini-Beamer für Handy und USB","farben":0},
   {"id":90,"name":"Schallzahnbürste mit 2 Modi","farben":2},
   {"id":91,"name":"Ultraschallreiniger 0,8 l","farben":0},
   {"id":92,"name":"Retro-Wasserkocher 1,7 l mit Thermometer","farben":2},
@@ -31,6 +29,7 @@ window.PRODUKTE = [
   {"id":95,"name":"LED-Lupenleuchte 10-fach","farben":2},
   {"id":96,"name":"Powerbank 20.000 mAh mit 45 W","farben":4},
   {"id":97,"name":"Mini-Powerbank 5.000 mAh für iPhone","farben":2},
+  {"id":98,"name":"Elektrorasierer 3-in-1 nass und trocken","farben":0},
   {"id":99,"name":"Damenrasierer 2-in-1","farben":0},
   {"id":100,"name":"Fensterputzroboter mit Sprühfunktion","farben":0},
   {"id":101,"name":"Polster- und Teppichreiniger 400 W","farben":0},
@@ -40,6 +39,7 @@ window.PRODUKTE = [
   {"id":107,"name":"3D-Holzpuzzle Tischuhr","farben":0},
   {"id":108,"name":"3D-Holzpuzzle Dampflok","farben":0},
   {"id":110,"name":"Akku-Schlagbohrschrauber 21 V","farben":0},
+  {"id":111,"name":"Akku-Poliermaschine 12 V","farben":0},
   {"id":112,"name":"Flugscheiben-Werfer mit 10 Scheiben","farben":0},
   {"id":113,"name":"LED-Stirnlampe mit Zoom","farben":0},
   {"id":114,"name":"LED-Partylicht mit 8 Strahlern","farben":0},

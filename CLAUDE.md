@@ -53,10 +53,13 @@ Sprache im Repo: Deutsch (Code-Kommentare, UI, Logs). Antworten und Commits auf 
 - **CJ-API nur vom eigenen PC:** Die Zugangsdaten liegen in der lokalen `.env`; Skripte, die CJ
   fragen, laufen im VS-Code-Terminal. Seit 08.12.2026 holt der Shop den CJ-Token über den API-Schlüssel
   (`{"apiKey": …}`), E-Mail + Passwort nur als Rückfall.
-- **Nicht lieferbar (Stand 24.12.):** 15 Produkte hat CJ aus dem Sortiment genommen („Product removed“): 52, 53, 55, 64, 66, 70, 79, 82, 89,
-  94, 98, 102, 104, 109, 111. Sie stehen in `products.json` auf `inStock: false` – das sperrt auch die Kasse (`dateiGesperrteIds` in
-  `server.js`), zusätzlich zum CJ-Abgleich aus der Datenbank. 57 Schallzahnbürste gibt es bei CJ wieder, seit 24.12. mit Nevios Ja
-  freigegeben (auch live). **Der Abgleich merkt nicht, wenn CJ ein Produkt ganz entfernt**, das zeigt nur die CJ-Seite
+- **Nicht lieferbar (Stand 24.12.):** 13 Produkte hat CJ aus dem Sortiment genommen („Product removed“): 52, 53, 55, 64, 66, 70, 79, 82, 89,
+  94, 102, 104, 109. Dazu 54 und 88: bei CJ je nur noch 1 Stück und kein Versandweg mehr. Alle stehen in `products.json` auf
+  `inStock: false` – das sperrt auch die Kasse (`dateiGesperrteIds` in `server.js`), zusätzlich zum CJ-Abgleich aus der Datenbank.
+  95 Lupenleuchte gibt es nur noch in Weiß, Schwarz ist im deutschen Lager leer. 57 Schallzahnbürste gibt es bei CJ wieder, seit 24.12. mit Nevios Ja freigegeben (auch live). **98 Elektrorasierer und 111
+  Poliermaschine** waren auch entfernt; seit 24.12. kommen dieselben Geräte von einem anderen CJ-Lieferanten (neue `cjPid`/`sku`/Preise,
+  auch in der CSV und in `matching.einkaufspreise`). Die festen Karten „Mehr aus …“ tauschen gesperrte Produkte beim Laden gegen
+  lieferbare derselben Kategorie (`kartenAuswahl` in `produkte/produkt-premium.js`). **Der Abgleich merkt nicht, wenn CJ ein Produkt ganz entfernt**, das zeigt nur die CJ-Seite
   `/product/-p-<cjPid>.html` (404). **Produkt sperren:** `inStock: false` setzen, `npm run seo`, aus `passtDazu` anderer Produkte und der
   Produktwand (`index.html`) nehmen; die Tests melden, was fehlt.
 - **Offene Punkte:** Registrierungen für Elektrogeräte und Batterien (ElektroG/stiftung ear, BattDG) und

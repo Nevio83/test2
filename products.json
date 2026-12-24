@@ -73,8 +73,7 @@
     ],
     "passtDazu": [
       77,
-      76,
-      54
+      76
     ],
     "anlaesse": [
       "kochen"
@@ -96,7 +95,7 @@
     "sku": "CJCJ285501201AZ",
     "cjPid": "2048305996111384578",
     "lager": "DE",
-    "inStock": true,
+    "inStock": false,
     "shippingTime": "5-8 Werktage",
     "showInSlider": true,
     "tags": [
@@ -729,8 +728,7 @@
     ],
     "passtDazu": [
       71,
-      68,
-      88
+      68
     ]
   },
   {
@@ -1343,7 +1341,7 @@
     "sku": "CJTY284166701AZ",
     "cjPid": "2045397744410615809",
     "lager": "DE",
-    "inStock": true,
+    "inStock": false,
     "shippingTime": "5-8 Werktage",
     "showInSlider": true,
     "tags": [
@@ -1667,13 +1665,6 @@
         "sku": "CJJY325376302BY",
         "price": 34.99,
         "image": "produkt bilder/LED-Lupenleuchte 10-fach bilder/LED-Lupenleuchte 10-fach weiss.jpg"
-      },
-      {
-        "name": "Schwarz",
-        "code": "#1C1C1C",
-        "sku": "CJJY325376301AZ",
-        "price": 34.99,
-        "image": "produkt bilder/LED-Lupenleuchte 10-fach bilder/LED-Lupenleuchte 10-fach schwarz.jpg"
       }
     ],
     "showInSlider": true,
@@ -1835,15 +1826,15 @@
     "id": 98,
     "name": "Elektrorasierer 3-in-1 nass und trocken",
     "slug": "elektrorasierer-3in1",
-    "price": 20.99,
+    "price": 19.99,
     "category": "Körperpflege/Wellness",
     "image": "produkt bilder/Elektrorasierer 3-in-1 nass und trocken.jpg",
     "kurz": "3 Köpfe, für nass und trocken",
     "description": "Rotationsrasierer mit 3 Aufsätzen: Scherkopf, Barttrimmer, Nasenhaartrimmer. Nass und trocken nutzbar, Laden per USB.",
-    "sku": "CJTX28390680001",
-    "cjPid": "2045028095207788546",
+    "sku": "CJTX255699901AZ",
+    "cjPid": "1977645327899582465",
     "lager": "DE",
-    "inStock": false,
+    "inStock": true,
     "shippingTime": "5-8 Werktage",
     "showInSlider": true,
     "tags": [
@@ -2083,8 +2074,8 @@
       "Zubehör komplett dabei"
     ],
     "passtDazu": [
-      88,
-      114
+      114,
+      83
     ],
     "anlaesse": [
       "abend"
@@ -2206,7 +2197,8 @@
       95
     ],
     "anlaesse": [
-      "werkstatt"
+      "werkstatt",
+      "abend"
     ],
     "geschenk": [
       "zuhause",
@@ -2247,7 +2239,8 @@
       95
     ],
     "anlaesse": [
-      "werkstatt"
+      "werkstatt",
+      "abend"
     ],
     "geschenk": [
       "basteln",
@@ -2342,15 +2335,15 @@
     "id": 111,
     "name": "Akku-Poliermaschine 12 V",
     "slug": "akku-poliermaschine-12v",
-    "price": 53.99,
+    "price": 47.99,
     "category": "Technik/Gadgets",
     "image": "produkt bilder/Akku-Poliermaschine 12 V.jpg",
     "kurz": "8 Stufen, Pads und Ladegerät dabei",
     "description": "Kabelloser Exzenterpolierer fürs Auto mit 125-mm-Teller, 8 Stufen und Akku. Polierpads dabei.",
-    "sku": "CJSD27849700001",
-    "cjPid": "2031998483746418689",
+    "sku": "CJJT28033010001",
+    "cjPid": "2036672157996679169",
     "lager": "DE",
-    "inStock": false,
+    "inStock": true,
     "shippingTime": "3-8 Werktage",
     "showInSlider": true,
     "tags": [
@@ -2495,8 +2488,8 @@
       "Halterung, EU-Stecker"
     ],
     "passtDazu": [
-      88,
-      83
+      83,
+      87
     ],
     "anlaesse": [
       "abend"
