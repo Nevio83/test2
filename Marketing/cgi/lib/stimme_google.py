@@ -1,6 +1,6 @@
 """Kostenlose Sprecherstimme von Google (Gemini TTS) auf ein fertiges Video legen. Läuft in der Cloud und am PC.
 
-   python3 Marketing/cgi/lib/stimme_google.py <plan.json> <video.mp4> <ziel.mp4> [--stimme frau|mann|<Google-Name>]
+   python3 Marketing/cgi/lib/stimme_google.py <plan.json> <video.mp4> <ziel.mp4> [--stimme frau|mann|frau-frisch|…|<Google-Name>]
 
    plan.json: [[startsekunde, "Satz"], ...]   Beispiel: Marketing/cgi/spot/liste_kueche.stimme.json
    Der ganze Text geht in EINER Anfrage raus (Gratis-Stufe: nur rund 10 Anfragen am Tag) und wird an den
@@ -12,7 +12,11 @@
 """
 import argparse, base64, json, os, re, subprocess, sys, tempfile, urllib.error, urllib.request
 
-STIMMEN = {'frau': 'Sulafat', 'mann': 'Achird'}
+# Aus rund 120 Stimmen ausgesucht (25.12.2026). Dieselben Namen stehen im Stil-Menü, je mit Hörprobe in stilmenue/stimme/.
+STIMMEN = {
+    'frau': 'Sulafat', 'frau-frisch': 'Achernar', 'frau-klar': 'de-de-techagent-4', 'frau-ruhig': 'de-de-storyteller-6',
+    'mann': 'Achird', 'mann-locker': 'de-de-tutor-12', 'mann-sanft': 'de-de-training-4', 'mann-tief': 'de-de-techagent-11',
+}
 STIL = ('Native German speaker, standard High German. Friendly, relaxed and natural, like showing a friend something '
         'useful. Lively pace for a short video, no announcer tone.')
 URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-tts:generateContent'

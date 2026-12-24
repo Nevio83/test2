@@ -8,7 +8,7 @@ Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAU
 
 ## 2026-12-25
 - **Videos wahlweise mit Sprecherstimme, kostenlos über Google** (Nevio: „das ist echt gut“ zum Küchenvideo mit Stimme). Kein ElevenLabs, kein Guthaben. [[Marketing/cgi/lib/stimme_google.py]]
-  Im Stil-Menü wählt man jetzt „Ohne Stimme“ oder „Mit Stimme“ (Frau oder Mann, mit Hörprobe), die Zähl-Liste ist dort der 18. Stil: [[Marketing/cgi/stilmenue/index.html]].
+  Im Stil-Menü wählt man jetzt „Ohne Stimme“ oder „Mit Stimme“ (acht Stimmen, vier Frauen und vier Männer, je mit Hörprobe), die Zähl-Liste ist dort der 18. Stil: [[Marketing/cgi/stilmenue/index.html]].
 
 ## 2026-12-24
 - **Neues Videoformat „Zähl-Liste“** (Nevio: „Ja“ zu „5 Helfer für deine Küche“ im Stil eines TikToks von @nicksaraev.daily): fünf Küchenprodukte, am Ende die Liste mit Preisen.

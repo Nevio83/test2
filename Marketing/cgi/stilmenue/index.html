@@ -50,6 +50,7 @@ select { height: 44px; padding: 0 12px; width: min(360px, 100%); background: var
 #kopieren { grid-area: 1/2/span 2; }
 .stimme { grid-column: 1; display: flex; flex-wrap: wrap; gap: 8px 24px; }
 .gruppe { display: flex; flex-wrap: wrap; gap: 8px; }
+#wer { flex-wrap: nowrap; }
 details { grid-column: 1/-1; }
 summary { cursor: pointer; padding: 6px 0; font-size: 14px; }
 textarea { display: block; width: 100%; height: 150px; padding: 12px; background: var(--grund); border: 1px solid var(--text3); font-size: 16px; line-height: 1.45; resize: vertical; }
@@ -73,8 +74,8 @@ textarea { display: block; width: 100%; height: 150px; padding: 12px; background
   <div class="breite">
     <div><p id="gewaehlt"></p><p id="hinweis" role="status"></p></div>
     <div class="stimme">
-      <div class="gruppe" id="stimme" role="group" aria-label="Stimme"><button type="button" data-wert="">Ohne Stimme</button><button type="button" data-wert="frau">Mit Stimme</button></div>
-      <div class="gruppe" id="sprecher" role="group" aria-label="Wer spricht" hidden><button type="button" data-wert="frau">Frau</button><button type="button" data-wert="mann">Mann</button><button type="button" id="probe">Anhören</button></div>
+      <div class="gruppe" id="stimme" role="group" aria-label="Stimme"><button type="button" data-wert="">Ohne Stimme</button><button type="button" data-wert="mit">Mit Stimme</button></div>
+      <div class="gruppe" id="wer" hidden><select id="sprecher" aria-label="Wer spricht"><optgroup label="Frau"><option value="frau">Frau, lebhaft</option><option value="frau-frisch">Frau, jung und frisch</option><option value="frau-klar">Frau, klar</option><option value="frau-ruhig">Frau, ruhig</option></optgroup><optgroup label="Mann"><option value="mann">Mann, ruhig</option><option value="mann-locker">Mann, jung und locker</option><option value="mann-sanft">Mann, sanft</option><option value="mann-tief">Mann, tief</option></optgroup></select><button type="button" id="probe">Anhören</button></div>
     </div>
     <button id="kopieren" type="button">Auftrag kopieren</button>
     <details id="mehr"><summary>Auftrag ansehen</summary><textarea id="auftrag" readonly aria-label="Auftrag für Claude"></textarea></details>
@@ -129,23 +130,23 @@ textarea { display: block; width: 100%; height: 150px; padding: 12px; background
   };
   $('produkt').onchange = zeige;
 
-  // Hörprobe: Anfang des Küchenvideos mit Musik; hört auf, sobald die Wahl sich ändert.
+  // Hörprobe: alle Stimmen sprechen denselben Satz; hört auf, sobald die Wahl sich ändert.
   const ton = new Audio();
   const still = () => { ton.pause(); $('probe').textContent = 'Anhören'; };
   ton.onended = still;
-  for (const b of document.querySelectorAll('.stimme [data-wert]')) b.onclick = () => { still(); stimme = b.dataset.wert; zeige(); };
+  for (const b of $('stimme').children) b.onclick = () => { still(); stimme = b.dataset.wert && $('sprecher').value; zeige(); };
+  $('sprecher').onchange = () => { still(); stimme = $('sprecher').value; zeige(); };
   $('probe').onclick = () => {
     if (!ton.paused) return still();
     ton.src = `stimme/${stimme}.mp3`;
     ton.play().then(() => { $('probe').textContent = 'Stopp'; }, () => { $('hinweis').textContent = 'Die Hörprobe lässt sich hier nicht abspielen.'; });
   };
 
-  const SPRECHER = { frau: 'Frau', mann: 'Mann' };
   function stimmZeile(stile) {
     const immer = stile.filter((s) => s.stimme);
     if (!stimme && !immer.length) return 'Ohne Stimme.';
-    const wer = stimme || 'frau';
-    return `${stimme || immer.length === stile.length ? 'Mit' : `Ohne Stimme, nur „${immer[0].name}“ mit`} Sprecherstimme (${SPRECHER[wer]}), kostenlos über Google: Marketing/cgi/lib/stimme_google.py --stimme ${wer}. Keine Preise sprechen, beim Hochladen „KI-generiert“ einschalten.`;
+    const wer = stimme || $('sprecher').value;
+    return `${stimme || immer.length === stile.length ? 'Mit' : `Ohne Stimme, nur „${immer[0].name}“ mit`} Sprecherstimme (${$('sprecher').selectedOptions[0].text}), kostenlos über Google: Marketing/cgi/lib/stimme_google.py --stimme ${wer}. Keine Preise sprechen, beim Hochladen „KI-generiert“ einschalten.`;
   }
 
   function auftrag() {
@@ -173,8 +174,7 @@ textarea { display: block; width: 100%; height: 150px; padding: 12px; background
     $('leiste').hidden = !wahl.length;
     if (!wahl.length) still();
     for (const b of $('stimme').children) b.setAttribute('aria-pressed', !!b.dataset.wert === !!stimme);
-    for (const b of $('sprecher').querySelectorAll('[data-wert]')) b.setAttribute('aria-pressed', b.dataset.wert === stimme);
-    $('sprecher').hidden = !stimme;
+    $('wer').hidden = !stimme;
     $('hinweis').textContent = p ? p.name : 'Noch kein Produkt gewählt, Claude schlägt dann eins vor.';
     if (!wahl.length) return;
     $('gewaehlt').textContent = wahl.map((id) => STILE.find((s) => s.id === id).name).join(', ');
