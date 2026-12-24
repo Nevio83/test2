@@ -52,3 +52,20 @@ test('„Kürzlich angesehen“ merkt sich nur etwas mit „Alle akzeptieren“'
   assert.deepStrictEqual(lauf(true, [96, 83]), [83, 96], 'das aktuelle Produkt nach vorn, nicht doppelt');
   assert.strictEqual(lauf(true, produkte.map((p) => p.id)).length, 12);
 });
+
+test('auch die Schnellansicht der Startseite merkt sich nur etwas mit „Alle akzeptieren“', () => {
+  const quelle = funktion('home.js', 'getRecent') + funktion('home.js', 'recordRecent');
+  const lauf = (code, MaiosConsent) => {
+    const speicher = { maios_recent: '[96]' };
+    const localStorage = { getItem: (k) => speicher[k] ?? null, setItem: (k, v) => { speicher[k] = v; } };
+    new Function('window', 'localStorage', 'renderRecent', code + 'recordRecent(83);')({ MaiosConsent }, localStorage, () => {});
+    return JSON.parse(speicher.maios_recent);
+  };
+  assert.deepStrictEqual(lauf(quelle, { allowsTracking: () => false }), [96], 'ohne Einwilligung bleibt alles, wie es war');
+  assert.deepStrictEqual(lauf(quelle, undefined), [96], 'lädt das Cookie-Fenster nicht, gilt das als Nein');
+  assert.deepStrictEqual(lauf(quelle, { allowsTracking: () => true }), [83, 96]);
+  // GEGENPROBE: Ohne die Abfrage merkte sich die Schnellansicht jedes Produkt, auch bei „Nur notwendige“
+  const alt = quelle.replace(/\n[^\n]*MaiosConsent[^\n]*/, '');
+  assert.notStrictEqual(alt, quelle);
+  assert.deepStrictEqual(lauf(alt, { allowsTracking: () => false }), [83, 96]);
+});

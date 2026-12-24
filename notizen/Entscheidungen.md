@@ -7,6 +7,8 @@ Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in d
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
 ## 2026-12-24
+- **Cookie-Fenster auf „du“, Cookie-Seite ergänzt** (Nevio: „ja“, nicht live). Neuer Punkt „Zuletzt angesehene Produkte“ in Abschnitt 6 von [[infos/cookies.html]].
+  Damit er stimmt, merkt sich jetzt auch die Schnellansicht der Startseite ([[home.js]]) nur noch nach „Alle akzeptieren“ etwas; vorher tat sie es immer.
 - **Seite „Mitteilungen“ ohne Häkchen** (Nevio: „ja“, nicht live). Die vier Häkchen wurden nur im Browser gemerkt und nirgends ausgewertet. Die Seite verweist jetzt
   nur noch auf den Newsletter, Adresse und Fußzeilen-Link bleiben. Alle Kundenseiten danach auf Schalter ohne Wirkung geprüft: keine weiteren. Datei: [[infos/mitteilungen.html]].
 - **Häkchen zur Datenweitergabe aus dem Warenkorb entfernt** (Nevio: „ja“, nicht live). Es fragte nach Werbung und Weitergabe an Marketing-Partner,
