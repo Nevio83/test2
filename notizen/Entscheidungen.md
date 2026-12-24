@@ -7,6 +7,9 @@ Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in d
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
 ## 2026-12-24
+- **Bestellt wird die Farbe, die man sieht** (Nevio: „Ja, beides“, PR 30 auf `main`, **live seit 22:22 Uhr**). Ein Tipp auf das kleine Farbfoto wählt die Farbe jetzt auch im
+  Live-Shop, „Passt gut dazu“ nimmt sie mit, und die Munddusche (84) startet mit Pink wie auf dem Foto. Vorher war dort Grün gewählt. Im neuen Look war das schon so.
+  [[product-gallery-complete.js]], [[bundle-images-final.js]], [[products.json]]. Tests: [[test/farbe-im-korb.test.js]], [[test/galerie-wischen.test.js]].
 - **Ersatz für entfernte Produkte, Live-Shop repariert** (Nevio: „Ja, alles so“, PR 28 auf `main`, **live seit 21:55 Uhr**, und PR 29 im neuen Look).
   - Rasierer (98, 19,99 €) und Poliermaschine (111, 47,99 €) sind wieder kaufbar: dieselben Geräte von einem anderen CJ-Lieferanten. Lunchbox (54) und
     Mini-Beamer (88) sind gesperrt, CJ hat keinen Versandweg mehr. Die Lupenleuchte (95) gibt es nur noch in Weiß. [[products.json]].
