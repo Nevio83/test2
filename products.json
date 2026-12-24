@@ -10,7 +10,7 @@
     "sku": "CJDD284093601AZ",
     "cjPid": "2045341034818355201",
     "lager": "DE",
-    "inStock": true,
+    "inStock": false,
     "shippingTime": "5-8 Werktage",
     "showInSlider": true,
     "tags": [
@@ -40,7 +40,7 @@
     "sku": "CJCF322994201AZ",
     "cjPid": "2107749012068052993",
     "lager": "DE",
-    "inStock": true,
+    "inStock": false,
     "shippingTime": "5-8 Werktage",
     "showInSlider": true,
     "tags": [
@@ -97,7 +97,7 @@
     "sku": "CJCF283693701AZ",
     "cjPid": "2044606585511370753",
     "lager": "DE",
-    "inStock": true,
+    "inStock": false,
     "shippingTime": "5-8 Werktage",
     "showInSlider": true,
     "tags": [
@@ -366,7 +366,7 @@
     "sku": "CJSD284148601AZ",
     "cjPid": "2045387644160598018",
     "lager": "DE",
-    "inStock": true,
+    "inStock": false,
     "shippingTime": "5-8 Werktage",
     "showInSlider": true,
     "tags": [
@@ -512,7 +512,7 @@
     "sku": "CJCD283694201AZ",
     "cjPid": "2044607361015967745",
     "lager": "DE",
-    "inStock": true,
+    "inStock": false,
     "shippingTime": "5-7 Werktage",
     "showInSlider": true,
     "tags": [
@@ -653,7 +653,7 @@
     "sku": "CJSD31872050001",
     "cjPid": "2102307865772339201",
     "lager": "DE",
-    "inStock": true,
+    "inStock": false,
     "shippingTime": "3-8 Werktage",
     "showInSlider": true,
     "tags": [
@@ -750,7 +750,7 @@
     "sku": "CJSD31871830001",
     "cjPid": "2102307266121084930",
     "lager": "DE",
-    "inStock": true,
+    "inStock": false,
     "shippingTime": "3-8 Werktage",
     "showInSlider": true,
     "tags": [
@@ -971,7 +971,7 @@
     "sku": "CJAM353478201AZ",
     "cjPid": "2115738233280737282",
     "lager": "DE",
-    "inStock": true,
+    "inStock": false,
     "shippingTime": "5-8 Werktage",
     "showInSlider": true,
     "tags": [
@@ -1138,7 +1138,7 @@
     "sku": "CJJT28031080001",
     "cjPid": "2036653351707394050",
     "lager": "DE",
-    "inStock": true,
+    "inStock": false,
     "shippingTime": "5-8 Werktage",
     "showInSlider": true,
     "tags": [
@@ -1308,7 +1308,7 @@
     "sku": "CJTX28390680001",
     "cjPid": "2045028095207788546",
     "lager": "DE",
-    "inStock": true,
+    "inStock": false,
     "shippingTime": "5-8 Werktage",
     "showInSlider": true,
     "tags": [
@@ -1416,7 +1416,7 @@
     "sku": "CJSD35152740001",
     "cjPid": "2114570069535686658",
     "lager": "DE",
-    "inStock": true,
+    "inStock": false,
     "shippingTime": "3-8 Werktage",
     "showInSlider": true,
     "tags": [
@@ -1470,7 +1470,7 @@
     "sku": "CJFU27075930001",
     "cjPid": "2006182605298880514",
     "lager": "DE",
-    "inStock": true,
+    "inStock": false,
     "shippingTime": "3-8 Werktage",
     "showInSlider": true,
     "tags": [
@@ -1605,7 +1605,7 @@
     "sku": "CJSD35150430001",
     "cjPid": "2114562539556241410",
     "lager": "DE",
-    "inStock": true,
+    "inStock": false,
     "shippingTime": "3-8 Werktage",
     "showInSlider": true,
     "tags": [
@@ -1659,7 +1659,7 @@
     "sku": "CJSD27849700001",
     "cjPid": "2031998483746418689",
     "lager": "DE",
-    "inStock": true,
+    "inStock": false,
     "shippingTime": "3-8 Werktage",
     "showInSlider": true,
     "tags": [
