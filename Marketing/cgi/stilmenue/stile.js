@@ -1,6 +1,7 @@
 // Stil-Menü: eine Karte je Video-Stil. Quelle der Regeln bleibt Marketing/VIDEO-HANDBUCH.md §4.
 // konfig + seite = woraus vorschau_bauen.mjs den Vorschau-Clip vorschau/<id>.mp4 rendert.
 // passt = Produkt-IDs laut Handbuch, "alle" = jedes lieferbare Produkt, "farben3"/"farben4" = so viele Farben mit Foto,
+// stimme: true = gibt es nur mit Erzählerstimme; bei allen anderen wählt man das auf der Seite.
 // "mehrere" = mehrere Produkte in einem Video, "marke" = ohne einzelnes Produkt.
 window.STILE = [
   { id: 'zerlegt', name: 'Zerlegt', art: 'zeigen', sek: 11, ok: true, passt: [52, 56, 58, 60], seite: 'zerlegt', skill: 'maios-zerlegt',
@@ -25,7 +26,7 @@ window.STILE = [
     konfig: 'spot/63_akku-reifenpumpe_akte.json', text: 'Korkwand mit Beweisfoto, roten Fäden und Stempel. Für Produkte mit mehreren Einsätzen.' },
   { id: 'wasweare', name: 'Was wäre wenn', art: 'geschichte', sek: 16, passt: [54, 62, 63, 64], seite: 'voll', skill: 'maios-wasweare',
     konfig: 'spot/54_elektrische-lunchbox-auto_ww.json', text: 'Ein Alltagsmoment als Frage, das Produkt ist die Auflösung.' },
-  { id: 'wissen', name: 'Wissensvideo', art: 'geschichte', sek: 35, passt: 'alle', seite: 'spot', skill: 'maios-wissen', pc: true,
+  { id: 'wissen', name: 'Wissensvideo', art: 'geschichte', sek: 35, passt: 'alle', seite: 'spot', skill: 'maios-wissen', stimme: true,
     konfig: 'spot/55_kaffeemuehle_wissen.json', text: 'Belegte Geschichte mit Erzählerstimme und Untertiteln.' },
   { id: 'route', name: 'Lieferweg', art: 'shop', sek: 12, passt: 'alle', seite: 'route', skill: 'maios-video',
     konfig: 'spot/58_mini-massagepistole_route.json', text: 'Eine goldene Linie läuft vom deutschen Lager durch die Stadt bis zur Tür.' },
@@ -33,6 +34,8 @@ window.STILE = [
     konfig: 'spot/58_mini-massagepistole_knopf.json', text: 'Startet auf dem echten Knopf und fährt auf die Produktseite auf.' },
   { id: 'katalog', name: 'Katalog', art: 'shop', sek: 12, passt: 'mehrere', seite: 'katalog', skill: 'maios-video',
     konfig: 'spot/katalog_wichteln.json', text: 'Bis zu vier Produkte an einer Kachelwand, jedes mit Preisschild.' },
+  { id: 'liste', name: 'Zähl-Liste', art: 'shop', sek: 24, ok: true, passt: 'mehrere', seite: 'liste', skill: 'maios-video',
+    konfig: 'spot/liste_kueche.json', text: 'Fünf Helfer für die Küche, Karte für Karte, am Ende alle Preise zum Speichern.' },
   { id: 'ring', name: 'Ring-Spot', art: 'shop', sek: 18, ok: true, passt: 'marke', seite: 'ring', skill: 'maios-video',
     konfig: 'spot/maios_ring.json', text: 'Ein Ring läuft ohne Schnitt durch alles: Lupe, Paket, Uhr, am Ende das O in MAIOS.' },
   { id: 'vision', name: 'Marken-Video', art: 'shop', sek: 15, passt: 'marke', seite: 'vision', skill: 'maios-video',

@@ -6,6 +6,10 @@ tags: [maios, entscheidungen]
 Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in der es umgesetzt ist.
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
+## 2026-12-25
+- **Videos wahlweise mit Sprecherstimme, kostenlos über Google** (Nevio: „das ist echt gut“ zum Küchenvideo mit Stimme). Kein ElevenLabs, kein Guthaben. [[Marketing/cgi/lib/stimme_google.py]]
+  Im Stil-Menü wählt man jetzt „Ohne Stimme“ oder „Mit Stimme“ (Frau oder Mann, mit Hörprobe), die Zähl-Liste ist dort der 18. Stil: [[Marketing/cgi/stilmenue/index.html]].
+
 ## 2026-12-24
 - **Neues Videoformat „Zähl-Liste“** (Nevio: „Ja“ zu „5 Helfer für deine Küche“ im Stil eines TikToks von @nicksaraev.daily): fünf Küchenprodukte, am Ende die Liste mit Preisen.
   Von Nevio am selben Abend abgenommen. [[Marketing/cgi/spot/liste.html]], [[Marketing/VIDEO-HANDBUCH]], Vorbild in [[Marketing/cgi/vorbilder]].
