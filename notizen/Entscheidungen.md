@@ -8,7 +8,7 @@ Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAU
 
 ## 2026-12-24
 - **Neues Videoformat „Ring-Spot“** (Nevio: „Mach sowas auch“ zu einem TikTok von @10xvid): Marken-Video, in dem ein Ring vom Hook bis zur Wortmarke durchläuft.
-  Test, noch nicht abgenommen. [[Marketing/cgi/spot/ring.html]], [[Marketing/VIDEO-HANDBUCH]], Vorbild in [[Marketing/cgi/vorbilder]].
+  Von Nevio am selben Abend abgenommen. [[Marketing/cgi/spot/ring.html]], [[Marketing/VIDEO-HANDBUCH]], Vorbild in [[Marketing/cgi/vorbilder]].
   Seit dem Abend auch als 17. Stil im Stil-Menü: [[Marketing/cgi/stilmenue/index.html]].
 - **Bestellt wird die Farbe, die man sieht** (Nevio: „Ja, beides“, PR 30 auf `main`, **live seit 22:22 Uhr**). Ein Tipp auf das kleine Farbfoto wählt die Farbe jetzt auch im
   Live-Shop, „Passt gut dazu“ nimmt sie mit, und die Munddusche (84) startet mit Pink wie auf dem Foto. Vorher war dort Grün gewählt. Im neuen Look war das schon so.

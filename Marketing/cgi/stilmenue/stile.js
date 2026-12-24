@@ -33,7 +33,7 @@ window.STILE = [
     konfig: 'spot/58_mini-massagepistole_knopf.json', text: 'Startet auf dem echten Knopf und fährt auf die Produktseite auf.' },
   { id: 'katalog', name: 'Katalog', art: 'shop', sek: 12, passt: 'mehrere', seite: 'katalog', skill: 'maios-video',
     konfig: 'spot/katalog_wichteln.json', text: 'Bis zu vier Produkte an einer Kachelwand, jedes mit Preisschild.' },
-  { id: 'ring', name: 'Ring-Spot', art: 'shop', sek: 18, passt: 'marke', seite: 'ring', skill: 'maios-video',
+  { id: 'ring', name: 'Ring-Spot', art: 'shop', sek: 18, ok: true, passt: 'marke', seite: 'ring', skill: 'maios-video',
     konfig: 'spot/maios_ring.json', text: 'Ein Ring läuft ohne Schnitt durch alles: Lupe, Paket, Uhr, am Ende das O in MAIOS.' },
   { id: 'vision', name: 'Marken-Video', art: 'shop', sek: 15, passt: 'marke', seite: 'vision', skill: 'maios-video',
     konfig: 'stilmenue/konfig/vision.json', text: 'Lichter gehen aus, dann das Sortiment im Takt. Höchstens einmal pro Woche.' },
