@@ -7,6 +7,8 @@ Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in d
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
 ## 2026-12-24
+- **Neues Videoformat „Zähl-Liste“** (Nevio: „Ja“ zu „5 Helfer für deine Küche“ im Stil eines TikToks von @nicksaraev.daily): fünf Küchenprodukte, am Ende die Liste mit Preisen.
+  Von Nevio am selben Abend abgenommen. [[Marketing/cgi/spot/liste.html]], [[Marketing/VIDEO-HANDBUCH]], Vorbild in [[Marketing/cgi/vorbilder]].
 - **Neues Videoformat „Ring-Spot“** (Nevio: „Mach sowas auch“ zu einem TikTok von @10xvid): Marken-Video, in dem ein Ring vom Hook bis zur Wortmarke durchläuft.
   Von Nevio am selben Abend abgenommen. [[Marketing/cgi/spot/ring.html]], [[Marketing/VIDEO-HANDBUCH]], Vorbild in [[Marketing/cgi/vorbilder]].
   Seit dem Abend auch als 17. Stil im Stil-Menü: [[Marketing/cgi/stilmenue/index.html]].
