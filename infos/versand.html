@@ -66,7 +66,7 @@
       <h2 class="section-title h5 mb-3">Standardversand</h2>
       <ul class="clean-list">
         <li>Lieferzeit: je nach Artikel zwischen 3 und 8 Werktagen – alle Artikel kommen aus unserem Lager in Deutschland, die genaue Angabe steht auf jeder Produktseite und im Warenkorb</li>
-        <li>Kostenloser Versand nach Deutschland, Frankreich, Italien, Spanien und Irland</li>
+        <li>Kostenloser Versand innerhalb Deutschlands</li>
         <li>In andere Länder liefern wir derzeit nicht</li>
       </ul>
     </div>
@@ -83,16 +83,12 @@
           <label class="form-label" for="shipCountry">Land</label>
           <select id="shipCountry" class="form-select">
             <option value="DE">Deutschland</option>
-            <option value="FR">Frankreich</option>
-            <option value="IT">Italien</option>
-            <option value="ES">Spanien</option>
-            <option value="IE">Irland</option>
           </select>
         </div>
         <div class="col-md-6">
           <div class="calc-output">
             <div><span class="text-muted">Versandkosten:</span> <strong id="shipCost">–</strong></div>
-            <div class="small text-muted">Kostenfrei in alle Lieferländer</div>
+            <div class="small text-muted">Kostenfrei innerhalb Deutschlands</div>
           </div>
         </div>
       </div>
@@ -109,7 +105,7 @@
       // Pauschale Versandkosten pro Lieferland (in EUR) — Kopie aus
       // shipping-calculator.js; test/rechtstexte-kasse.test.js gleicht sie ab.
       const shippingCosts = {
-        'DE': 0, 'FR': 0, 'IT': 0, 'ES': 0, 'IE': 0
+        'DE': 0
       };
       
       // Währungsumrechnung (wie in cart.js)

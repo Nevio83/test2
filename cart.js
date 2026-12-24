@@ -699,13 +699,9 @@ function updateCartPage() {
                         <select id="country" class="form-control" onchange="onCountryChange()" required>
                             <option value="">Land auswählen</option>
                             <option value="DE" ${currentCountry === 'DE' ? 'selected' : ''}>Deutschland</option>
-                            <option value="FR" ${currentCountry === 'FR' ? 'selected' : ''}>Frankreich</option>
-                            <option value="IT" ${currentCountry === 'IT' ? 'selected' : ''}>Italien</option>
-                            <option value="ES" ${currentCountry === 'ES' ? 'selected' : ''}>Spanien</option>
-                            <option value="IE" ${currentCountry === 'IE' ? 'selected' : ''}>Irland</option>
                         </select>
                         <div class="form-text text-info">
-                            <i class="bi bi-info-circle"></i> Versand in alle Lieferländer kostenlos
+                            <i class="bi bi-info-circle"></i> Wir liefern nur innerhalb Deutschlands, der Versand ist kostenlos
                         </div>
                     </div>
                     
