@@ -33,6 +33,7 @@
     .cart-item-name { margin: 0 0 4px; font-size: 16px; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }
     .cart-item-name a { display: inline-block; margin: -13px 0; padding: 13px 0; color: inherit; text-decoration: none; }
     .cart-item-details p { margin: 0; }
+    .cart-item-details .korb-text { margin: 0 0 4px; color: var(--m-text2); font-size: 14px; line-height: 1.45; }
     .korb-weg { display: flex; gap: 6px; color: var(--m-fehler); font-size: 14px; }
     .quantity-controls { grid-column: 1 / -1; display: flex; align-items: center; gap: 4px; }
     .cart-item-price { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 0 8px; margin: 0 0 0 auto; text-align: right; }
@@ -63,11 +64,17 @@
     .kasse-hinweis:empty { margin: 0; }
     #card-errors { margin: 0 0 12px; }
     #card-errors:empty { display: none; }
-    .checkout-btn { font-variant-numeric: tabular-nums; }
-    .express-divider { margin: 16px 0 8px; color: var(--m-text2); font-size: 14px; text-align: center; }
-    .express-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
-    .express-btn { gap: 6px; padding-inline: 4px; font-size: 15px; white-space: nowrap; }
-    .express-btn img { border-radius: var(--m-radius-klein); }
+    .kasse-summe { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 0 0 12px; font-weight: 500; }
+    .kasse-summe .m-preis { font-size: 20px; line-height: 1.2; white-space: nowrap; }
+    .kasse-summe .m-meta { display: block; font-weight: 400; }
+
+    /* Hinweis der EU zur Gewährleistung: nur im Ganzen kleiner zeigen, die Datei darf nicht verändert werden */
+    .gewaehr-schmal h3 { margin: 0 0 12px; font-size: 16px; font-weight: 500; }
+    .gewaehr-bild { display: block; max-width: 560px; color: var(--m-text2); font-size: 14px; text-underline-offset: 3px; }
+    .gewaehr-bild img { display: block; width: 100%; height: auto; margin-bottom: 12px; }
+    @media (max-width: 559.98px) { .gewaehr-schmal img { width: calc(100% + 32px); max-width: none; margin-inline: -16px; } }
+    .gewaehr-link { display: inline-block; padding: 12px 0; }
+    .gewaehr-breit { display: none; }
 
     .korb-summe { display: grid; margin: 0; }
     .korb-summe .m-preis { font-size: 20px; line-height: 1.2; }
@@ -83,9 +90,11 @@
     @media (hover: hover) { .cart-item-name a:hover, .addon-card-info:hover .addon-card-title { text-decoration: underline; text-underline-offset: 4px; } }
 
     @media (min-width: 900px) {
-      .cart-layout { grid-template: "artikel kasse" auto "dazu kasse" auto "spaeter kasse" 1fr / minmax(0, 1fr) 400px; gap: 24px 32px; }
+      .cart-layout { grid-template: "artikel kasse" auto "gewaehr kasse" auto "dazu kasse" auto "spaeter kasse" 1fr / minmax(0, 1fr) 400px; gap: 24px 32px; }
       .cart-items-section { grid-area: artikel; }
       .checkout-section { grid-area: kasse; }
+      .gewaehr-schmal { display: none; }
+      .gewaehr-breit { display: block; grid-area: gewaehr; }
       .addon-section { grid-area: dazu; }
       .cart-layout > .spaeter-section { grid-area: spaeter; }
     }
@@ -160,6 +169,7 @@
             <li><a href="/infos/impressum.html">Impressum</a></li>
             <li><a href="/infos/agb.html">AGB</a></li>
             <li><a href="/infos/widerruf.html">Widerruf</a></li>
+            <li><a href="/infos/gewaehrleistung.html">Gewährleistung</a></li>
             <li><a href="/infos/datenschutz.html">Datenschutz</a></li>
             <li><a href="/infos/cookies.html">Cookies</a></li>
           </ul>

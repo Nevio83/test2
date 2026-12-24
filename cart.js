@@ -553,6 +553,17 @@ function leererWarenkorb(vorschlaege, allProducts) {
     `;
 }
 
+// Hinweis der EU zur Gewährleistung, Pflicht vor dem Kauf (Verordnung (EU) 2025/1960). Er muss ganz und ohne Klick zu sehen
+// sein. Er steht deshalb zweimal im Warenkorb, zu sehen ist immer einer: am Handy vor dem Kaufknopf, am Computer in der
+// breiten linken Spalte, denn neben der Bestellung wäre er dort zu klein zum Lesen.
+const GEWAEHR_TITEL = 'Deine gesetzlichen Gewährleistungsrechte';
+const GEWAEHR_HINWEIS = `
+    <a class="gewaehr-bild" href="infos/gewaehrleistung.html" target="_blank">
+        <img src="images/eu-gewaehrleistung-de.jpg" width="880" height="1199" loading="lazy" alt="Hinweis der EU: mindestens zwei Jahre gesetzliche Gewährleistung.">
+        Größer ansehen und als Text lesen
+    </a>
+    <p class="kasse-hinweis">Mehr dazu: <a class="gewaehr-link" href="https://europa.eu/youreurope/garantien" target="_blank" rel="noopener">europa.eu/youreurope/garantien</a></p>`;
+
 function vollerWarenkorb(cartItems, allProducts, frei, anzahl) {
     // Höchstens zwei Vorschläge: je Artikel der erste freie aus "passtDazu" (products.json), sonst einer je Kategorie
     const passend = cartItems.map(item => {
@@ -586,6 +597,7 @@ function vollerWarenkorb(cartItems, allProducts, frei, anzahl) {
                             <a class="cart-item-foto" href="${cartProductHref(item.id)}" tabindex="-1" aria-hidden="true"><img src="${bild}?w=320" alt="" class="m-foto cart-item-image" data-fehler-name="${item.name}" data-fehler-bild="${bild}" onerror="handleImageError(this, this.dataset.fehlerName, this.dataset.fehlerBild)"></a>
                             <div class="cart-item-details">
                                 <h3 class="cart-item-name"><a href="${cartProductHref(item.id)}">${item.name}</a></h3>
+                                ${produkt && !weg ? `<p class="korb-text">${produkt.description}</p>` : ''}
                                 ${weg
                                     ? `<p class="korb-weg">${WARNZEICHEN}${weg}</p>`
                                     : `<p class="m-meta">${item.isBundle === true ? 'Set · ' : ''}Lieferzeit <span class="m-zeitraum">${lieferzeit(produkt)}</span></p>`}
@@ -618,7 +630,8 @@ function vollerWarenkorb(cartItems, allProducts, frei, anzahl) {
                     <p class="m-meta">Endpreis inkl. MwSt.</p>
                 </div>
 
-                <form id="stripe-form" class="payment-form" novalidate onsubmit="handleCheckout(); return false">
+                <!-- Enter im E-Mail-Feld bestellt nicht, es führt nur zum Knopf -->
+                <form id="stripe-form" class="payment-form" novalidate onsubmit="if (pruefeKasse()) document.getElementById('submit-button').focus(); return false">
                     <div class="kasse-teil">
                         <div class="form-group">
                             <label for="email" class="m-label">E-Mail-Adresse</label>
@@ -655,39 +668,41 @@ function vollerWarenkorb(cartItems, allProducts, frei, anzahl) {
                         <input type="hidden" id="postcode" value="12345">
                     </div>
 
+                    <div class="kasse-teil gewaehr-schmal">
+                        <h3>${GEWAEHR_TITEL}</h3>
+                        ${GEWAEHR_HINWEIS}
+                    </div>
+
                     <fieldset class="kasse-teil agb-section">
                         <legend>Rechtliche Vereinbarungen</legend>
                         <div class="agb-check">
                             <input type="checkbox" id="agbCheckbox" required aria-describedby="agbCheckbox-fehler">
                             <label for="agbCheckbox">
-                                Ich habe die <a href="infos/agb.html" target="_blank">Allgemeinen Geschäftsbedingungen</a> und die
-                                <a href="infos/datenschutz.html" target="_blank">Datenschutzbestimmungen</a> gelesen und bin mit deren Geltung einverstanden.
+                                Ich stimme den <a href="infos/agb.html" target="_blank">Allgemeinen Geschäftsbedingungen</a> zu.
                             </label>
                         </div>
                         <p class="m-feld-fehler" id="agbCheckbox-fehler"></p>
                         <p class="kasse-hinweis">
-                            Weitere Informationen:
-                            <a href="infos/datenschutz.html" target="_blank">Datenschutzerklärung</a> ·
-                            <a href="infos/cookies.html" target="_blank">Cookie-Richtlinie</a>
+                            Zum Nachlesen:
+                            <a href="infos/widerruf.html#belehrung" target="_blank">Widerrufsbelehrung</a> ·
+                            <a href="infos/datenschutz.html" target="_blank">Datenschutzerklärung</a>
                         </p>
                     </fieldset>
 
                     <div class="kasse-teil">
                         <p id="card-errors" class="m-meldung m-meldung-fehler" role="alert"></p>
-                        <button type="button" id="submit-button" class="m-knopf m-knopf-kauf m-knopf-breit checkout-btn" onclick="handleCheckout()">
-                            <span class="button-text">Jetzt bestellen · <span class="checkout-total">${geld(subtotal + shipping)}</span></span>
-                        </button>
+                        <!-- § 312j BGB: Gesamtpreis direkt über dem Knopf, auf dem Knopf nur dieser Wortlaut. AGB § 2 nennt ihn auch. -->
+                        <p class="kasse-summe" id="kasse-summe"><span>Gesamt <span class="m-meta">inkl. MwSt. und Versand</span></span><span class="m-preis checkout-total">${geld(subtotal + shipping)}</span></p>
+                        <button type="button" id="submit-button" class="m-knopf m-knopf-kauf m-knopf-breit checkout-btn" onclick="handleCheckout()" aria-describedby="kasse-summe"><span class="button-text">Zahlungspflichtig bestellen</span></button>
                         <p class="kasse-hinweis" id="kasse-status" role="status"></p>
-
-                        <!-- Express-Zahlung (führt in denselben Stripe-Checkout, dort stehen die Methoden zur Wahl) -->
-                        <p class="express-divider">oder mit</p>
-                        <div class="express-row">
-                            <button type="button" class="m-knopf m-knopf-rand express-btn" onclick="handleCheckout()" aria-label="Mit Google Pay bezahlen"><img src="images/pay-gpay.png" alt="" width="24" height="24">Google Pay</button>
-                            <button type="button" class="m-knopf m-knopf-rand express-btn" onclick="handleCheckout()" aria-label="Mit Klarna bezahlen"><img src="images/pay-klarna.png" alt="" width="24" height="24">Klarna</button>
-                        </div>
-                        <p class="kasse-hinweis">Bezahlt wird im nächsten Schritt bei Stripe. 30 Tage Rückgabe.</p>
+                        <p class="kasse-hinweis">Im nächsten Schritt bezahlst du bei Stripe: mit Karte, Klarna, Google Pay oder Apple Pay. 30 Tage Rückgabe.</p>
                     </div>
                 </form>
+            </section>
+
+            <section class="korb-kasten gewaehr-breit" aria-labelledby="gewaehrTitel">
+                <div class="korb-kopf"><h2 id="gewaehrTitel">${GEWAEHR_TITEL}</h2></div>
+                <div class="kasse-teil">${GEWAEHR_HINWEIS}</div>
             </section>
 
             ${addonProducts.length ? `
@@ -737,7 +752,7 @@ function pruefeKasse() {
         email: !email ? 'Bitte gib deine E-Mail-Adresse ein.'
             : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? 'Diese E-Mail-Adresse ist unvollständig. So sieht sie aus: name@beispiel.de' : '',
         country: document.getElementById('country').value ? '' : 'Bitte wähle ein Land aus.',
-        agbCheckbox: document.getElementById('agbCheckbox').checked ? '' : 'Bitte stimme den Allgemeinen Geschäftsbedingungen und Datenschutzbestimmungen zu.'
+        agbCheckbox: document.getElementById('agbCheckbox').checked ? '' : 'Bitte stimme den Allgemeinen Geschäftsbedingungen zu.'
     };
     Object.entries(maengel).forEach(([id, satz]) => {
         document.getElementById(id).setAttribute('aria-invalid', satz ? 'true' : 'false');
@@ -870,7 +885,7 @@ window.handleCheckout = async function() {
         
         if (!response.ok) {
             // Was der Kunde hier sieht, sieht er im teuersten Moment: direkt
-            // nach dem Klick auf "Jetzt bestellen".
+            // nach dem Klick auf "Zahlungspflichtig bestellen".
             //
             // Frueher standen hier drei verschachtelte alert()-Fenster mit
             // Fehlernummer und rohem JSON. Zwei davon gingen sogar gleichzeitig
@@ -1217,9 +1232,7 @@ function setupStripeForm() {
             // Button wieder aktivieren
             submitButton.disabled = false;
             spinner.style.display = 'none';
-            const total = document.querySelector('.total span:last-child');
-            const totalText = total ? total.textContent : '0.00';
-            buttonText.innerHTML = '<i class="bi bi-lock"></i> Jetzt bestellen - ' + totalText;
+            buttonText.textContent = 'Zahlungspflichtig bestellen';
         }
     });
 }

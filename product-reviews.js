@@ -20,6 +20,7 @@
     + '.pr-agg{display:flex;align-items:center;gap:12px}'
     + '.pr-avg{font-size:34px;font-weight:500;line-height:1;font-variant-numeric:tabular-nums}'
     + '.pr-agg-meta{color:var(--m-text2)}'
+    + '.pr-hinweis{margin:0 0 16px;color:var(--m-text2);font-size:14px}'
     + '.pr-stars{display:inline-flex;gap:2px}'
     + '.pr-stars svg{width:18px;height:18px;display:block}'
     + '.pr-star-full{fill:var(--m-text)}'
@@ -73,6 +74,9 @@
     + '<h2 class="m-titel">Kundenbewertungen</h2>'
     + '<div class="pr-agg" id="pr-agg"></div>'
     + '</div>'
+    // § 5b Abs. 3 UWG: Wer Bewertungen zeigt, muss sagen, ob sie geprueft sind. Stimmt der Satz nicht mehr
+    // (zum Beispiel, weil nur noch Kaeufer bewerten koennen), hier und in der Datenschutzerklaerung aendern.
+    + '<p class="pr-hinweis">Bewerten kann hier jeder. Wir prüfen nicht, ob jemand das Produkt gekauft hat.</p>'
     + '<ul class="m-liste" id="pr-list"></ul>'
     + '<details class="m-frage pr-formwrap">'
     + '<summary>Bewertung schreiben <i class="bi bi-plus-lg" aria-hidden="true"></i></summary>'

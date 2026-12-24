@@ -41,7 +41,7 @@
 /* ── Formulare (formular.js) ────────────────────────────── */
 .info-form { display: grid; gap: 16px; max-width: 720px; padding: 16px; border: 1.5px solid var(--m-text); border-radius: var(--m-radius); background: var(--m-flaeche); }
 .info-form p { margin: 0; }
-.info-form .m-feld-fehler { margin-top: 6px; }
+.info-form .m-feld-fehler, .info-form .m-feld + .info-klein { margin-top: 6px; }
 /* Leere Meldefelder bleiben für Vorleseprogramme da, nehmen aber keinen Platz im Raster ein */
 .info-form > [role]:empty { position: absolute; }
 .info-klein { color: var(--m-text2); font-size: 14px; }

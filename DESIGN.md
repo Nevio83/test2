@@ -172,6 +172,8 @@ Flach. **Keine Schatten** außer dem Fokusring. Tiefe entsteht nur durch Weiß a
 - Bildbeschriftung („Nr. 092 · Bild 1 von 5“) steht im weißen Rand unten links in Mono, nie auf dem Motiv.
 - Szenenfotos (Produkt in einer Umgebung) nur in der Galerie, nicht als Kartenbild, wenn ein weißes Foto existiert.
 - Titelbereich der Startseite (Nevios Wahl, 23.12.2026): neun Produkte mit Preis, keine Szenenfotos.
+- Ausnahme von Farben und Schrift: der amtliche EU-Hinweis zur Gewährleistung (blau, `images/eu-gewaehrleistung-de.jpg`). Immer ganz und
+  unverändert zeigen, ohne Rahmen, Zuschnitt oder Zusatz, am Computer höchstens 560 px breit im Warenkorb.
 
 ## Components
 

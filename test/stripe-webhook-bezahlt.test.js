@@ -21,10 +21,14 @@
  * fehlten in der Bestelluebersicht, und der Sendungseintrag der CJ-Bestellung
  * lief ins Leere, weil er auf eine gespeicherte Bestellung verweist.
  *
+ * Seit dem 24.12.2026 schickt der Webhook auch die Bestellbestaetigung an die
+ * Kundin und "Neue Bestellung" an den Betrieb.
+ *
  * Geprueft wird der ECHTE Handler: Er wird aus server.js ausgeschnitten und mit
  * Attrappen fuer Stripe und CJ ausgefuehrt. Die Speicherfunktionen sind die
- * echten aus database.js, nur die Verbindung ist ersetzt (datenbankAttrappe).
- * Stripe und Postgres werden nie aufgerufen, der Server nicht gestartet.
+ * echten aus database.js, die Mails die echten aus resend-service.js, nur die
+ * Verbindung ist jeweils ersetzt. Stripe, Postgres und Resend werden nie
+ * aufgerufen, der Server nicht gestartet.
  */
 
 const { test } = require('node:test');
@@ -35,8 +39,12 @@ const path = require('path');
 // Jede Testdatei laeuft in einem eigenen Prozess; hier darf nie eine echte
 // Verbindung entstehen, auch wenn der Rechner eine DATABASE_URL gesetzt hat.
 delete process.env.DATABASE_URL;
+process.env.RESEND_API_KEY = '';
 const { db, dbOperations } = require('../database');
 const { enthalteneMwst, stripeSteuersatz } = require('../mwst');
+const maildienst = require('../resend-service');
+const { betrag, artikelName } = require('../mail-look');
+const { RECHTSTEXTE } = require('../rechtstexte');
 
 const QUELLE = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
 const KUNDIN = { email: 'kundin@example.org', name: 'Erika Mustermann' };
@@ -109,8 +117,14 @@ function datenbankAttrappe({ gespeichert = null, ausfall = null, sqlVorher = (sq
  * Fuehrt den Handler von POST /stripe-webhook aus `quelle` mit Attrappen aus.
  * Jede Attrappe mit Wirkung nach aussen vermerkt sich in `namen`.
  */
-async function rufeWebhook(quelle, ev, sitzung, zahlung = zahlungBeiStripe(), datenbank = {}) {
+async function rufeWebhook(quelle, ev, sitzung, zahlung = zahlungBeiStripe(), { cjAPI = {}, mailAusfall = () => false, ...datenbank } = {}) {
   const tabellen = datenbankAttrappe(datenbank);
+  const post = [];
+  maildienst.resend = { emails: { send: async (mail, optionen) => {
+    if (mailAusfall(mail)) return { data: null, error: { message: 'Domain nicht bestätigt' } };
+    post.push({ mail, optionen });
+    return { data: { id: 'mail_1' }, error: null };
+  } } };
   const start = quelle.indexOf('async (req, res) => {', quelle.indexOf("app.post('/stripe-webhook'"));
   const ende = quelle.indexOf('\n});', start);
   assert.ok(start > 0 && ende > start, 'Webhook-Handler in server.js nicht gefunden');
@@ -134,7 +148,7 @@ async function rufeWebhook(quelle, ev, sitzung, zahlung = zahlungBeiStripe(), da
       customers: { create: merke('customers.create', { id: 'cus_1' }), retrieve: merke('customers.retrieve', { id: 'cus_1' }) },
       invoices: {
         create: merke('invoices.create', { id: 'in_1' }),
-        finalizeInvoice: merke('invoices.finalizeInvoice', { id: 'in_1', number: 'TEST-1' }),
+        finalizeInvoice: merke('invoices.finalizeInvoice', { id: 'in_1', number: 'TEST-1', hosted_invoice_url: 'https://invoice.stripe.com/i/test' }),
         pay: merke('invoices.pay', {}),
         sendInvoice: merke('invoices.sendInvoice', {}),
         voidInvoice: merke('invoices.voidInvoice', {}),
@@ -142,7 +156,7 @@ async function rufeWebhook(quelle, ev, sitzung, zahlung = zahlungBeiStripe(), da
       invoiceItems: { create: merke('invoiceItems.create', {}) },
       taxRates: { list: merke('taxRates.list', { data: [] }), create: merke('taxRates.create', { id: 'txr_1' }) },
     },
-    enthalteneMwst, stripeSteuersatz,
+    enthalteneMwst, stripeSteuersatz, artikelName,
     receiptGenerator: { companyInfo: { taxNumber: '11/222/33333' } },
     generateOrderId: () => 'ORD-TEST',
     nextReceiptNumber: merke('nextReceiptNumber', 'RE-000001'),
@@ -154,7 +168,9 @@ async function rufeWebhook(quelle, ev, sitzung, zahlung = zahlungBeiStripe(), da
       calculateCJCost: () => 5,
       calculatePaymentSplit: (total, cjCost) => ({ total, cjCost, yourProfit: total - cjCost, profitPercentage: 83 }),
     }),
-    cjAPI: {},
+    cjAPI,
+    emailService: Object.fromEntries(['sendOrderConfirmation', 'sendAdminNotification']
+      .map((n) => [n, merke(`mail.${n}`, (...a) => maildienst[n](...a))])),
     lagerNachProdukt: () => () => 'DE',
     warenwertTeil: () => 29.9,
     cjBestellung: {
@@ -184,6 +200,7 @@ async function rufeWebhook(quelle, ev, sitzung, zahlung = zahlungBeiStripe(), da
     posten: aufrufe.filter((a) => a.name === 'invoiceItems.create').map((a) => a.args[0]),
     steuersatz: aufrufe.find((a) => a.name === 'taxRates.create')?.args[0],
     gerettet: aufrufe.filter((a) => a.name === 'retteBezahlteBestellung').map((a) => a.args[0]),
+    post,
     tabellen,
     log: zeilen.join('\n'),
     bericht: `Aufrufe: ${namen.join(', ') || 'keine'}\n${zeilen.join('\n')}`,
@@ -280,6 +297,67 @@ test('Datenbank-Ausfall: Rechnung und CJ laufen weiter, die ganze Bestellung geh
   assert.deepEqual(bestellung.items.map((i) => [i.product_sku, i.quantity]), [['CJ-TEST', 1]]);
 });
 
+test('die Kundin bekommt die Bestellbestaetigung mit allen Angaben und Rechtstexten', async () => {
+  const heiligabend = Date.parse('2026-12-24T23:30:00+01:00') / 1000; // seit dem 23.12.2026 mit MwSt.
+  const r = await rufeWebhook(QUELLE, behauptet('pi_echt'), { ...sitzungBeiStripe('paid'), created: heiligabend });
+  const [{ mail, optionen }] = r.post;
+  assert.deepEqual(mail.to, [KUNDIN.email], r.bericht);
+  assert.match(mail.subject, /Bestellbestätigung ORD-TEST/);
+  const pflicht = [
+    'nehmen sie an', // damit kommt der Vertrag zustande, so steht es in den AGB (§ 2)
+    'ORD-TEST', 'RE-000001', '24.12.2026', 'Kabelloses Ladepad', betrag(29.9), 'Enthält 19 % MwSt.', 'Versand kostenlos',
+    '5–8 Werktage', 'Kabellose Reinigungsbürste mit 7 Aufsätzen', // Lieferzeit und Beschreibung zu Produkt 52 in products.json
+    KUNDIN.name, 'Musterweg 1', '10115 Berlin', 'Deutschland',
+    '/tracking.html?order=ORD-TEST', '/infos/widerruf.html?order=ORD-TEST',
+    RECHTSTEXTE,
+  ];
+  for (const teil of pflicht) assert.ok(mail.html.includes(teil), `In der Bestellbestaetigung fehlt: ${teil.slice(0, 80)}`);
+  assert.equal(mail.replyTo, 'maioscorporation@gmail.com', 'Antworten muessen beim Betrieb ankommen, nicht bei noreply.');
+  // Stellt Stripe dieselbe Zahlung noch einmal zu, verschickt Resend sie damit nur einmal.
+  assert.equal(optionen.idempotencyKey, 'bestellbestaetigung/ORD-TEST');
+  assert.ok(r.namen.indexOf('mail.sendOrderConfirmation') < r.namen.indexOf('invoices.create'), 'Vor Rechnung und CJ, sonst haengt sie an deren Fehlern.');
+});
+
+test('der Betrieb bekommt "Neue Bestellung" mit Adresse, SKU und Rechnung', async () => {
+  const r = await rufeWebhook(QUELLE, behauptet('pi_echt'), sitzungBeiStripe('paid'));
+  assert.equal(r.post.length, 2, r.bericht);
+  const { mail } = r.post[1];
+  assert.deepEqual(mail.to, ['maioscorporation@gmail.com']);
+  assert.equal(mail.replyTo, KUNDIN.email);
+  for (const teil of ['ORD-TEST', 'SKU CJ-TEST', 'Musterweg 1', '10115 Berlin', 'https://invoice.stripe.com/i/test', '/a29715347575/orders.html']) {
+    assert.ok(mail.html.includes(teil), `In "Neue Bestellung" fehlt: ${teil}`);
+  }
+  assert.ok(!mail.html.includes('Bitte erledigen'), 'Alles hat geklappt, es ist nichts zu tun.');
+  assert.ok(r.namen.indexOf('mail.sendAdminNotification') < r.namen.indexOf('cj.bereiteVor'), 'Haengt CJ, weiss der Betrieb trotzdem von der Bestellung.');
+});
+
+// Der Warenkorb haengt die Farbe schon an den Namen, der Webhook liest sie zusaetzlich aus den
+// Metadaten. Zusammen stand in Bestaetigung und Rechnung "Munddusche (Pink) (Pink)".
+test('die Farbe steht je Artikel genau einmal in Bestaetigung, "Neue Bestellung" und Rechnung', async () => {
+  for (const bezeichnung of ['Munddusche (Pink)', 'Munddusche']) {
+    const sitzung = sitzungBeiStripe('paid');
+    sitzung.line_items.data[0].description = bezeichnung;
+    sitzung.line_items.data[0].price.product.metadata.farbe = 'Pink';
+    const r = await rufeWebhook(QUELLE, behauptet('pi_echt'), sitzung);
+    assert.equal(r.post.length, 2, r.bericht);
+    for (const text of [r.posten[0].description, ...r.post.map((p) => p.mail.html)]) {
+      assert.equal(text.split('Munddusche (Pink)').length - 1, 1, `"${bezeichnung}": Name mit Farbe fehlt oder steht mehrfach da`);
+      assert.ok(!text.includes('(Pink) (Pink)'), `"${bezeichnung}": Farbe doppelt`);
+    }
+  }
+});
+
+test('geht die Bestaetigung nicht raus, laeuft alles weiter und der Betrieb erfaehrt es', async () => {
+  const r = await rufeWebhook(QUELLE, behauptet('pi_echt'), sitzungBeiStripe('paid'), undefined, {
+    mailAusfall: (mail) => mail.to[0] === KUNDIN.email, cjAPI: null,
+  });
+  assert.equal(r.code, 200, r.bericht);
+  assert.ok(r.namen.includes('invoices.sendInvoice'), r.bericht);
+  assert.equal(r.post.length, 1, r.bericht);
+  assert.match(r.post[0].mail.html, /Bestellbestätigung an den Kunden ging nicht raus \(Domain nicht bestätigt\)/);
+  assert.match(r.post[0].mail.html, /CJ ist nicht verbunden/);
+});
+
 test('scheitert nur die Warenkorb-Erinnerung, gibt es keinen Fehlalarm "nicht gespeichert"', async () => {
   const r = await rufeWebhook(QUELLE, behauptet('pi_echt'), sitzungBeiStripe('paid'), undefined, { ausfall: /abandoned_carts/ });
   assert.equal(r.tabellen.orders.length, 1, r.bericht);
@@ -349,7 +427,7 @@ test('GEGENPROBE: ohne die Marken-Pruefung haette eine zweite Zustellung alles d
 /** Der Stand vor dem 14.12.2026: Der Webhook speichert nichts. */
 function ohneSpeichern() {
   const anfang = QUELLE.indexOf('if (!gespeichert) {');
-  const ende = QUELLE.indexOf('// Erstelle Stripe Invoice', anfang);
+  const ende = QUELLE.indexOf('// Bestellbestaetigung an den Kunden', anfang);
   assert.ok(anfang > 0 && ende > anfang, 'Gegenprobe wertlos: der Speicherblock steht nicht mehr so in server.js');
   return QUELLE.slice(0, anfang) + QUELLE.slice(ende);
 }
@@ -359,6 +437,15 @@ test('GEGENPROBE: die alte Fassung bestellte bei CJ, ohne die Bestellung zu spei
   assert.ok(r.namen.includes('cj.bestelle'), `Gegenprobe wertlos. ${r.bericht}`);
   assert.deepEqual(r.tabellen, { orders: [], order_items: [], order_tracking: [] }, r.bericht);
   assert.match(r.log, /nicht in der Datenbank vermerkt/, 'Der Sendungseintrag scheiterte an der fehlenden Bestellung.');
+});
+
+test('GEGENPROBE: die Fassung vor dem 24.12.2026 verschickte weder Bestaetigung noch "Neue Bestellung"', async () => {
+  const alt = QUELLE
+    .replace('const bestaetigung = await emailService.sendOrderConfirmation(orderData, { einmalig: true });', '')
+    .replace('await emailService.sendAdminNotification(orderData, { bestaetigung, rechnung, cj: Boolean(cjAPI) });', '');
+  const r = await rufeWebhook(alt, behauptet('pi_echt'), sitzungBeiStripe('paid'));
+  assert.ok(r.namen.includes('cj.bestelle'), `Gegenprobe wertlos. ${r.bericht}`);
+  assert.deepEqual(r.post, [], 'Gegenprobe wertlos: Die Mails kommen inzwischen von woanders.');
 });
 
 test('GEGENPROBE: das alte createOrder haette den Zahlstatus verschluckt', async () => {

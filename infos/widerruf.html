@@ -21,16 +21,6 @@
   <link rel="stylesheet" href="/schriften/bootstrap-icons/bootstrap-icons.min.css">
   <link rel="stylesheet" href="/marke.css">
   <link rel="stylesheet" href="info.css">
-  <style>
-    .pruefung { min-width: 0; margin: 0; padding: 12px 16px 16px; border: 1px dashed var(--m-text); border-radius: var(--m-radius); }
-    .pruefung legend { padding: 0 6px; margin-left: -6px; font-size: 14px; font-weight: 500; }
-    .info-form .pruefung-frage { margin: 8px 0 12px; font: 400 18px/1.5 var(--m-mono); }
-    .pruefung-zeile { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
-    .pruefung-zeile .m-feld { max-width: 160px; }
-    #captchaTimer { margin-top: 8px; }
-    #captchaHint:not(:empty) { margin-top: 8px; color: var(--m-fehler); }
-    .info-form .pruefung-fertig { display: flex; gap: 8px; color: var(--m-ok); font-size: 16px; font-weight: 500; }
-  </style>
   <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
   <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/images/icon-192.png">
@@ -59,84 +49,63 @@
 
   <main class="m-seite" id="inhalt">
     <h1 class="m-seitentitel">Vertrag widerrufen</h1>
-    <p class="info-vorspann">Dein gesetzliches Widerrufsrecht – fülle das Formular aus und widerrufe direkt online.</p>
+    <p class="info-vorspann">Du hast 14 Tage Zeit und musst keinen Grund nennen. Die Bestätigung kommt sofort per E-Mail.</p>
 
     <section class="info-abschnitt info-anfang">
-      <h2>Widerrufsbelehrung</h2>
-      <div class="info-text">
-        <h3>Widerrufsrecht</h3>
-        <p>Du hast das Recht, binnen vierzehn Tagen ohne Angabe von Gründen diesen Vertrag zu widerrufen.
-        Die Widerrufsfrist beträgt vierzehn Tage ab dem Tag, an dem du oder ein von dir benannter Dritter,
-        der nicht der Beförderer ist, die Waren in Besitz genommen hast bzw. hat.</p>
-        <p>Um dein Widerrufsrecht auszuüben, musst du uns
-        (<strong>Maios</strong>, E-Mail: <a href="mailto:maioscorporation@gmail.com">maioscorporation@gmail.com</a>)
-        mittels einer eindeutigen Erklärung über deinen Entschluss, diesen Vertrag zu widerrufen, informieren.
-        Du kannst dafür das untenstehende Formular verwenden, was jedoch nicht vorgeschrieben ist.</p>
-        <p>Zur Wahrung der Widerrufsfrist reicht es aus, dass du die Mitteilung über die Ausübung des
-        Widerrufsrechts vor Ablauf der Widerrufsfrist absendest.</p>
-        <h3>Folgen des Widerrufs</h3>
-        <p>Wenn du diesen Vertrag widerrufst, haben wir dir alle Zahlungen, die wir von dir erhalten haben,
-        einschließlich der Lieferkosten (mit Ausnahme der zusätzlichen Kosten, die sich daraus ergeben,
-        dass du eine andere Art der Lieferung als die von uns angebotene, günstigste Standardlieferung
-        gewählt hast), unverzüglich und spätestens binnen vierzehn Tagen ab dem Tag zurückzuzahlen, an
-        dem die Mitteilung über deinen Widerruf dieses Vertrags bei uns eingegangen ist.</p>
-      </div>
-    </section>
-    <section class="info-abschnitt">
-      <h2>Widerrufsformular</h2>
+      <h2>Online widerrufen</h2>
       <form id="widerrufForm" class="info-form">
-        <p class="info-breit info-klein">Fülle die Felder aus und sende deinen Widerruf direkt ab.
-        Pflichtfelder sind mit * markiert. Du erhältst umgehend eine Eingangsbestätigung per E-Mail.</p>
-        <p class="info-breit">An Maios Shop Michelhans GbR, Oberer Burggarten 12, 69221 Dossenheim, E-Mail: maioscorporation@gmail.com:<br>
-        Hiermit widerrufe ich den von mir abgeschlossenen Vertrag über den Kauf der folgenden Waren:</p>
+        <p class="info-breit">Hiermit widerrufe ich den Vertrag über meine Bestellung bei der Maios Shop Michelhans GbR.</p>
         <div>
-          <label class="m-label" for="widerruf-bestellt">Bestellt am / erhalten am</label>
-          <input class="m-feld" id="widerruf-bestellt" type="date" name="orderDate">
-        </div>
-        <div>
-          <label class="m-label" for="widerruf-bestellnummer">Bestellnummer *</label>
-          <input class="m-feld" id="widerruf-bestellnummer" type="text" name="orderId" autocomplete="off" spellcheck="false" placeholder="z.B. ORD-…" required>
-        </div>
-        <div>
-          <label class="m-label" for="widerruf-name">Name des/der Verbraucher(s) *</label>
-          <input class="m-feld" id="widerruf-name" type="text" name="name" autocomplete="name" required>
-        </div>
-        <div>
-          <label class="m-label" for="widerruf-anschrift">Anschrift des/der Verbraucher(s)</label>
-          <input class="m-feld" id="widerruf-anschrift" type="text" name="address" autocomplete="street-address" placeholder="Straße, PLZ, Ort">
+          <label class="m-label" for="widerruf-name">Name *</label>
+          <input class="m-feld" id="widerruf-name" type="text" name="name" autocomplete="name" maxlength="120" required>
         </div>
         <div>
           <label class="m-label" for="widerruf-email">E-Mail für die Bestätigung *</label>
-          <input class="m-feld" id="widerruf-email" type="email" name="email" autocomplete="email" spellcheck="false" placeholder="name@beispiel.de" required>
+          <input class="m-feld" id="widerruf-email" type="email" name="email" autocomplete="email" spellcheck="false" placeholder="name@beispiel.de" maxlength="200" required>
         </div>
-        <div>
-          <label class="m-label" for="widerruf-anmerkung">Anmerkung (optional, z.B. welche Artikel)</label>
-          <input class="m-feld" id="widerruf-anmerkung" type="text" name="note" autocomplete="off">
+        <div class="info-breit">
+          <label class="m-label" for="widerruf-bestellnummer">Bestellnummer *</label>
+          <input class="m-feld" id="widerruf-bestellnummer" type="text" name="orderId" autocomplete="off" spellcheck="false" maxlength="200" aria-describedby="widerruf-nummer-hilfe" required>
+          <p class="info-klein" id="widerruf-nummer-hilfe">Sie steht in deiner Bestellbestätigung. Nicht zur Hand? Dann schreib, was du wann bestellt hast.</p>
         </div>
-        <div>
-          <label class="m-label" for="widerruf-datum">Datum</label>
-          <input class="m-feld" id="widerruf-datum" type="date" name="datum">
+        <div class="info-breit">
+          <label class="m-label" for="widerruf-artikel">Nur einzelne Artikel? Welche? (freiwillig)</label>
+          <input class="m-feld" id="widerruf-artikel" type="text" name="note" autocomplete="off" maxlength="500">
         </div>
-        <fieldset class="pruefung info-breit" id="captchaBox">
-          <legend>Sicherheitsprüfung <span id="captchaAttemptsBadge"></span></legend>
-          <div id="captchaAufgabe">
-            <p class="info-klein">Berechne das Ergebnis (Zahlen sind als Wörter geschrieben):</p>
-            <p class="pruefung-frage" id="captchaQuestion"></p>
-            <div class="pruefung-zeile">
-              <div>
-                <label class="m-label" for="captchaInput">Ergebnis als Zahl</label>
-                <input class="m-feld" type="text" id="captchaInput" autocomplete="off" inputmode="numeric" aria-describedby="captchaQuestion">
-              </div>
-              <button type="button" class="m-knopf m-knopf-rand" id="captchaCheck">Prüfen</button>
-            </div>
-            <p class="m-meta" id="captchaTimer"></p>
-            <p id="captchaHint" role="status"></p>
-          </div>
-          <p class="pruefung-fertig" id="captchaSuccess" hidden><i class="bi bi-check-lg" aria-hidden="true"></i> Prüfung bestanden</p>
-        </fieldset>
-        <p class="info-breit info-klein" id="widerrufGrund">Absenden kannst du, sobald die Sicherheitsprüfung bestanden ist.</p>
-        <button type="submit" class="m-knopf m-knopf-kauf info-breit" id="widerrufSubmitBtn" disabled>Widerruf absenden</button>
+        <button type="submit" class="m-knopf m-knopf-kauf info-breit">Widerruf bestätigen</button>
       </form>
+    </section>
+    <!-- Belehrung und Muster-Formular: amtlicher Wortlaut (Anlage 1 und 2 zu Art. 246a EGBGB), nicht umschreiben.
+         rechtstexte.js liest beide Abschnitte über ihre id auch für die Bestellbestätigung. -->
+    <section class="info-abschnitt" id="belehrung">
+      <h2>Widerrufsbelehrung</h2>
+      <div class="info-text">
+        <h3>Widerrufsrecht</h3>
+        <p>Sie haben das Recht, binnen vierzehn Tagen ohne Angabe von Gründen diesen Vertrag zu widerrufen.</p>
+        <p>Die Widerrufsfrist beträgt vierzehn Tage ab dem Tag, an dem Sie oder ein von Ihnen benannter Dritter, der nicht der Beförderer ist, die letzte Ware in Besitz genommen haben bzw. hat.</p>
+        <p>Um Ihr Widerrufsrecht auszuüben, müssen Sie uns (Maios Shop Michelhans GbR, Oberer Burggarten 12, 69221 Dossenheim, E-Mail: <a href="mailto:maioscorporation@gmail.com">maioscorporation@gmail.com</a>) mittels einer eindeutigen Erklärung (z.&nbsp;B. ein mit der Post versandter Brief oder eine E-Mail) über Ihren Entschluss, diesen Vertrag zu widerrufen, informieren. Sie können dafür das beigefügte Muster-Widerrufsformular verwenden, das jedoch nicht vorgeschrieben ist. Sie können Ihr Widerrufsrecht auch online unter <a href="https://maiosshop.com/infos/widerruf.html">maiosshop.com/infos/widerruf.html</a> ausüben. Wenn Sie diese Online-Funktion nutzen, übermitteln wir Ihnen auf einem dauerhaften Datenträger (z.&nbsp;B. durch eine E-Mail) unverzüglich eine Eingangsbestätigung mit Informationen zum Inhalt der Widerrufserklärung sowie dem Datum und der Uhrzeit ihres Eingangs.</p>
+        <p>Zur Wahrung der Widerrufsfrist reicht es aus, dass Sie die Mitteilung über die Ausübung des Widerrufsrechts vor Ablauf der Widerrufsfrist absenden.</p>
+        <h3>Folgen des Widerrufs</h3>
+        <p>Wenn Sie diesen Vertrag widerrufen, haben wir Ihnen alle Zahlungen, die wir von Ihnen erhalten haben, einschließlich der Lieferkosten (mit Ausnahme der zusätzlichen Kosten, die sich daraus ergeben, dass Sie eine andere Art der Lieferung als die von uns angebotene, günstigste Standardlieferung gewählt haben), unverzüglich und spätestens binnen vierzehn Tagen ab dem Tag zurückzuzahlen, an dem die Mitteilung über Ihren Widerruf dieses Vertrags bei uns eingegangen ist. Für diese Rückzahlung verwenden wir dasselbe Zahlungsmittel, das Sie bei der ursprünglichen Transaktion eingesetzt haben, es sei denn, mit Ihnen wurde ausdrücklich etwas anderes vereinbart; in keinem Fall werden Ihnen wegen dieser Rückzahlung Entgelte berechnet. Wir können die Rückzahlung verweigern, bis wir die Waren wieder zurückerhalten haben oder bis Sie den Nachweis erbracht haben, dass Sie die Waren zurückgesandt haben, je nachdem, welches der frühere Zeitpunkt ist.</p>
+        <p>Sie haben die Waren unverzüglich und in jedem Fall spätestens binnen vierzehn Tagen ab dem Tag, an dem Sie uns über den Widerruf dieses Vertrags unterrichten, an uns zurückzusenden oder zu übergeben. Die Frist ist gewahrt, wenn Sie die Waren vor Ablauf der Frist von vierzehn Tagen absenden. Wir tragen die Kosten der Rücksendung der Waren.</p>
+        <p>Sie müssen für einen etwaigen Wertverlust der Waren nur aufkommen, wenn dieser Wertverlust auf einen zur Prüfung der Beschaffenheit, Eigenschaften und Funktionsweise der Waren nicht notwendigen Umgang mit ihnen zurückzuführen ist.</p>
+      </div>
+    </section>
+    <section class="info-abschnitt" id="muster">
+      <h2>Muster-Widerrufsformular</h2>
+      <div class="info-text">
+        <p>(Wenn Sie den Vertrag widerrufen wollen, dann füllen Sie bitte dieses Formular aus und senden Sie es zurück.)</p>
+        <ul>
+          <li>An Maios Shop Michelhans GbR, Oberer Burggarten 12, 69221 Dossenheim, E-Mail: maioscorporation@gmail.com:</li>
+          <li>Hiermit widerrufe(n) ich/wir (*) den von mir/uns (*) abgeschlossenen Vertrag über den Kauf der folgenden Waren (*)/die Erbringung der folgenden Dienstleistung (*)</li>
+          <li>Bestellt am (*)/erhalten am (*)</li>
+          <li>Name des/der Verbraucher(s)</li>
+          <li>Anschrift des/der Verbraucher(s)</li>
+          <li>Unterschrift des/der Verbraucher(s) (nur bei Mitteilung auf Papier)</li>
+          <li>Datum</li>
+        </ul>
+        <p>(*) Unzutreffendes streichen.</p>
+      </div>
     </section>
     <p class="info-ende"><a class="m-knopf m-knopf-rand" href="/index.html#sortiment">Weiter einkaufen</a></p>
   </main>
@@ -178,6 +147,7 @@
             <li><a href="/infos/impressum.html">Impressum</a></li>
             <li><a href="/infos/agb.html">AGB</a></li>
             <li><a href="/infos/widerruf.html">Widerruf</a></li>
+            <li><a href="/infos/gewaehrleistung.html">Gewährleistung</a></li>
             <li><a href="/infos/datenschutz.html">Datenschutz</a></li>
             <li><a href="/infos/cookies.html">Cookies</a></li>
           </ul>
@@ -189,130 +159,25 @@
 
   <script src="formular.js?v=1.0"></script>
   <script>
-    // ── Sicherheitsprüfung: Rechenaufgabe in Worten, 20 Sekunden Zeit, Sperre nach einem Fehler ──
-    (function () {
-      const W = ['null', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun'];
-      const OPS = [
-        { sym: 'plus', fn: (a, b) => a + b },
-        { sym: 'minus', fn: (a, b) => a - b },
-        { sym: 'mal', fn: (a, b) => a * b }
-      ];
-
-      let answer = null, attempts = 0, lockTimer = null, countdownTimer = null;
-
-      const box = document.getElementById('captchaBox');
-      const inp = document.getElementById('captchaInput');
-      const btn = document.getElementById('captchaCheck');
-      const hint = document.getElementById('captchaHint');
-      const timerEl = document.getElementById('captchaTimer');
-      const badge = document.getElementById('captchaAttemptsBadge');
-      const submitBtn = document.getElementById('widerrufSubmitBtn');
-
-      const rnd = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
-      const pick = (arr) => arr[rnd(0, arr.length - 1)];
-
-      // Baut 3-stufige Aufgabe: ((a OP b) OP2 c) OP3 d
-      function buildQuestion() {
-        clearInterval(countdownTimer);
-        hint.textContent = '';
-        inp.value = '';
-
-        let a, b, c, d, op1, op2, op3, res;
-        do {
-          op1 = pick(OPS); op2 = pick(OPS); op3 = pick(OPS);
-          a = rnd(2, 9); b = rnd(2, 9); c = rnd(2, 9); d = rnd(2, 6);
-          res = op3.fn(op2.fn(op1.fn(a, b), c), d);
-        } while (res < 0 || res > 20);
-
-        answer = res;
-        document.getElementById('captchaQuestion').textContent =
-          '((' + W[a] + ' ' + op1.sym + ' ' + W[b] + ') ' + op2.sym + ' ' + W[c] + ') ' + op3.sym + ' ' + W[d] + ' = ?';
-
-        let timeLeft = 20;
-        timerEl.textContent = 'noch ' + timeLeft + ' s';
-        countdownTimer = setInterval(() => {
-          timeLeft--;
-          timerEl.textContent = 'noch ' + timeLeft + ' s';
-          if (timeLeft <= 0) {
-            attempts++;
-            startLock(10, 'Zeit abgelaufen. Gleich kommt eine neue Aufgabe.');
-          }
-        }, 1000);
-      }
-
-      function startLock(sec, satz) {
-        clearInterval(lockTimer);
-        clearInterval(countdownTimer);
-        // Nur zurück ins Ergebnisfeld, wenn gerade niemand ein anderes Feld ausfüllt
-        const warDrin = box.contains(document.activeElement);
-        inp.disabled = btn.disabled = true;
-        hint.textContent = satz;
-        badge.textContent = '(' + attempts + '. Versuch)';
-        let rem = sec;
-        timerEl.textContent = 'gesperrt, noch ' + rem + ' s';
-        lockTimer = setInterval(() => {
-          rem--;
-          timerEl.textContent = 'gesperrt, noch ' + rem + ' s';
-          if (rem <= 0) {
-            clearInterval(lockTimer);
-            inp.disabled = btn.disabled = false;
-            buildQuestion();
-            if (warDrin && document.activeElement === document.body) inp.focus();
-          }
-        }, 1000);
-      }
-
-      btn.addEventListener('click', () => {
-        if (inp.disabled) return;
-        const val = parseInt(inp.value.trim(), 10);
-        if (isNaN(val)) { hint.textContent = 'Nur Zahlen eingeben.'; return; }
-        if (val === answer) {
-          clearInterval(lockTimer);
-          clearInterval(countdownTimer);
-          document.getElementById('captchaAufgabe').hidden = true;
-          badge.textContent = '';
-          document.getElementById('captchaSuccess').hidden = false;
-          document.getElementById('widerrufGrund').hidden = true;
-          submitBtn.disabled = false;
-          submitBtn.focus();
-        } else {
-          attempts++;
-          // Sperrzeit: 15s, 25s, 35s, 45s, 60s, 60s …
-          const waits = [15, 25, 35, 45, 60];
-          const wait = waits[Math.min(attempts - 1, waits.length - 1)];
-          startLock(wait, 'Das stimmt nicht. In ' + wait + ' Sekunden kommt eine neue Aufgabe.');
-        }
-      });
-
-      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); btn.click(); } });
-
-      buildQuestion();
-    })();
-
-    // ── Formular ──
-    const datum = document.getElementById('widerruf-datum');
-    const heute = () => { datum.value = new Date().toISOString().slice(0, 10); };
-    heute();
+    // Der Link in der Bestellbestätigung bringt die Bestellnummer mit. Danach steht sie nicht mehr in der Adresse,
+    // die sonst auch bei Google Analytics ankäme.
+    const nummer = new URLSearchParams(location.search).get('order');
+    if (nummer) {
+      document.getElementById('widerruf-bestellnummer').value = nummer;
+      history.replaceState(null, '', location.pathname);
+    }
 
     maiosFormular('widerrufForm', {
       adresse: '/api/widerruf',
-      daten: (f) => ({
-        orderId: f.get('orderId'),
-        email: f.get('email'),
-        name: f.get('name'),
-        orderDate: f.get('orderDate') || 'Nicht angegeben',
-        address: f.get('address') || 'Nicht angegeben',
-        note: f.get('note') || ''
-      }),
-      erfolg: 'Widerruf eingegangen – du erhältst eine Bestätigung per E-Mail.',
+      daten: (f) => ({ name: f.get('name'), email: f.get('email'), orderId: f.get('orderId'), note: f.get('note') }),
+      erfolg: (a) => 'Dein Widerruf ist am ' + a.eingegangen + ' Uhr eingegangen. ' + (a.bestaetigt
+        ? 'Die Bestätigung ist per E-Mail unterwegs.'
+        : 'Die Bestätigung per E-Mail ging nicht raus, wir melden uns bei dir.'),
       mail: (d) => ({
-        betreff: 'Widerruf Bestellung ' + d.orderId,
-        text: 'Hiermit widerrufe ich den Vertrag.\n\nBestellnummer: ' + d.orderId +
-          '\nName: ' + d.name + '\nE-Mail: ' + d.email +
-          '\nBestellt/erhalten am: ' + d.orderDate + '\nAnschrift: ' + d.address +
-          '\nAnmerkung: ' + d.note
-      }),
-      danach: heute
+        betreff: 'Widerruf: ' + d.orderId,
+        text: 'Hiermit widerrufe ich den Vertrag über meine Bestellung.\n\nName: ' + d.name + '\nE-Mail: ' + d.email +
+          '\nBestellung: ' + d.orderId + (d.note ? '\nNur diese Artikel: ' + d.note : '')
+      })
     });
   </script>
   <script src="../suche.js?v=1.0" defer></script>

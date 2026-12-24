@@ -48,16 +48,19 @@ window.maiosFormular = function (id, { adresse, daten, erfolg, mail, danach }) {
   function pruefe(feld) {
     const alt = document.getElementById(feld.id + '-fehler');
     if (alt) alt.remove();
+    // Ein Hilfesatz unter dem Feld bleibt auch neben der Fehlermeldung mit ihm verbunden
+    const hilfe = (feld.getAttribute('aria-describedby') || '').split(' ').filter((id) => id && id !== feld.id + '-fehler');
     if (feld.validity.valid) {
       feld.removeAttribute('aria-invalid');
-      feld.removeAttribute('aria-describedby');
+      if (hilfe.length) feld.setAttribute('aria-describedby', hilfe.join(' '));
+      else feld.removeAttribute('aria-describedby');
       return true;
     }
     const p = zeile('m-feld-fehler', 'exclamation-circle', fehlersatz(feld));
     p.id = feld.id + '-fehler';
     feld.after(p);
     feld.setAttribute('aria-invalid', 'true');
-    feld.setAttribute('aria-describedby', p.id);
+    feld.setAttribute('aria-describedby', [p.id, ...hilfe].join(' '));
     return false;
   }
 

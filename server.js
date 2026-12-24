@@ -103,6 +103,7 @@ const { dbOperations } = require('./database');
 const ReceiptGenerator = require('./receipt-generator');
 const { enthalteneMwst, stripeSteuersatz } = require('./mwst');
 const emailService = require('./resend-service'); // Resend E-Mail Service
+const { escHtml, felder, betrag, artikelName } = require('./mail-look');
 const { v4: uuidv4 } = require('uuid');
 const { runDatabaseBackup } = require('./db-backup');
 const { runCjPriceSync } = require('./cj-price-sync');
@@ -210,10 +211,13 @@ setInterval(() => {
   }
 }, 10 * 60 * 1000).unref();
 
+// Adresse des Besuchers. Der Shop steht hinter Cloudflare, das sie in cf-connecting-ip mitschickt.
+const besucherIp = (req) => (req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for'] || req.ip || '')
+  .toString().split(',')[0].trim().slice(0, 64);
+
 function rateLimit(routeKey, { windowMs, max }) {
   return (req, res, next) => {
-    const ip = (req.headers['x-forwarded-for'] || req.ip || '').toString().split(',')[0].trim() || 'unknown';
-    const key = `${routeKey}:${ip}`;
+    const key = `${routeKey}:${besucherIp(req) || 'unknown'}`;
     const now = Date.now();
     let bucket = __rateLimitBuckets.get(key);
     if (!bucket || now - bucket.windowStart > windowMs) {
@@ -601,7 +605,7 @@ function requireAdminAuth(req, res, next) {
     return res.status(503).json({ error: 'Admin-Zugang nicht konfiguriert (ADMIN_PASSWORD fehlt)' });
   }
 
-  const ip = (req.headers['x-forwarded-for'] || req.ip || '').toString().split(',')[0].trim() || 'unknown';
+  const ip = besucherIp(req) || 'unknown';
   const failKey = `admin-fail:${ip}`;
   const now = Date.now();
 
@@ -645,7 +649,7 @@ function requireAdminAuth(req, res, next) {
 async function logAdminAction(req, action, details) {
   try {
     const actor = (req && req.adminUser) || 'unknown';
-    const ip = (req && (req.headers['x-forwarded-for'] || req.ip) || '').toString().split(',')[0].trim().slice(0, 64);
+    const ip = req ? besucherIp(req) : '';
     await dbOperations.addAdminAuditLog({ actor, action, details: details || null, ip });
   } catch (e) {
     console.warn('⚠️ Admin-Audit-Log nicht gespeichert:', e.message);
@@ -1021,6 +1025,8 @@ function ensureImageVariant(srcAbs, zielAbs, breite) {
 // MUSS vor express.static stehen.
 app.get(/\.(jpe?g|png)$/i, async (req, res, next) => {
   try {
+    // Die Vorlage der EU darf nur so gezeigt werden, wie sie ist: weder kleiner gerechnet noch als WebP
+    if (req.path === '/images/eu-gewaehrleistung-de.jpg') return next();
     const willWebp = (req.headers.accept || '').includes('image/webp');
     // Streng auf reine Ziffern pruefen: parseInt wuerde aus "320px" eine 320
     // machen. Das waere zwar harmlos, erzeugt aber zwei Adressen fuer denselben
@@ -1615,7 +1621,12 @@ app.post('/stripe-webhook', express.raw({type: 'application/json'}), async (req,
       await dbOperations.markAbandonedCartConverted(orderData.customer_email)
         .catch((e) => console.warn('⚠️ Warenkorb-Erinnerung nicht abgeschaltet:', e.message));
 
+      // Bestellbestaetigung an den Kunden. Mit ihr kommt der Vertrag zustande (AGB § 2),
+      // deshalb vor Rechnung und CJ. Geht sie nicht raus, steht das in der Mail an den Betrieb.
+      const bestaetigung = await emailService.sendOrderConfirmation(orderData, { einmalig: true });
+
       // Erstelle Stripe Invoice
+      let rechnung = null;
       try {
         // 1. Kunde erstellen oder abrufen
         let customer;
@@ -1659,7 +1670,7 @@ app.post('/stripe-webhook', express.raw({type: 'application/json'}), async (req,
             amount: Math.round(item.total_price * 100), // Gesamtpreis in Cents
             currency: orderData.currency.toLowerCase(),
             tax_rates,
-            description: `${item.quantity}x ${item.product_name}${item.color ? ` (${item.color})` : ''} - je ${item.unit_price.toFixed(2)}€`,
+            description: `${item.quantity}x ${artikelName(item)} - je ${item.unit_price.toFixed(2)}€`,
             metadata: {
               product_id: item.product_id,
               product_sku: item.product_sku || '',
@@ -1722,6 +1733,7 @@ app.post('/stripe-webhook', express.raw({type: 'application/json'}), async (req,
         // Eine offene Rechnung zu verschicken hiesse, die Kundin ein zweites Mal
         // zur Kasse zu bitten.
         if (alsBezahltMarkiert) {
+          rechnung = finalizedInvoice.hosted_invoice_url;
           try {
             await stripe.invoices.sendInvoice(finalizedInvoice.id);
           } catch (emailError) {
@@ -1737,7 +1749,10 @@ app.post('/stripe-webhook', express.raw({type: 'application/json'}), async (req,
       } catch (invoiceError) {
         console.error('❌ Stripe Invoice-Erstellung fehlgeschlagen:', invoiceError);
       }
-      
+
+      // „Neue Bestellung“ an den Betrieb, mit allem, was bis hierher nicht geklappt hat.
+      await emailService.sendAdminNotification(orderData, { bestaetigung, rechnung, cj: Boolean(cjAPI) });
+
       // ==========================================
       // 🚀 NEU: AUTOMATISCHE CJ-BESTELLUNG
       // ==========================================
@@ -1947,10 +1962,15 @@ app.post('/stripe-webhook', express.raw({type: 'application/json'}), async (req,
 // Der Webhook-Zweig fuer payment_intent.succeeded bleibt bestehen: Stripe sendet
 // dieses Ereignis auch fuer regulaere Kassenvorgaenge.
 
+// Kurze Formularfelder: eine Zeile, begrenzte Laenge. In Mails kommen sie nur durch escHtml.
+const eingabe = (wert, laenge) => String(wert ?? '').replace(/\s+/g, ' ').trim().slice(0, laenge);
+
 // Kontaktformular-Endpunkt
 app.post('/api/contact', rateLimit('contact', { windowMs: 15 * 60 * 1000, max: 5 }), async (req, res) => {
   try {
-    const { name, email, message } = req.body || {};
+    const name = eingabe(req.body?.name, 120);
+    const email = eingabe(req.body?.email, 200);
+    const message = String(req.body?.message ?? '').trim().slice(0, 5000);
     if (!name || !email || !message) {
       return res.status(400).json({ error: 'Bitte Name, E-Mail und Nachricht angeben.' });
     }
@@ -1961,10 +1981,10 @@ app.post('/api/contact', rateLimit('contact', { windowMs: 15 * 60 * 1000, max: 5
       subject: 'Kontaktanfrage – Maios',
       html: `
         <h2>Neue Kontaktanfrage</h2>
-        <p><strong>Von:</strong> ${name}</p>
-        <p><strong>E-Mail:</strong> ${email}</p>
+        <p><strong>Von:</strong> ${escHtml(name)}</p>
+        <p><strong>E-Mail:</strong> ${escHtml(email)}</p>
         <p><strong>Nachricht:</strong></p>
-        <p>${message.replace(/\n/g, '<br>')}</p>
+        <p>${escHtml(message).replace(/\n/g, '<br>')}</p>
       `,
       replyTo: email
     });
@@ -1980,69 +2000,66 @@ app.post('/api/contact', rateLimit('contact', { windowMs: 15 * 60 * 1000, max: 5
   }
 });
 
-// ── EU-Widerruf (gesetzliches Widerrufsrecht) ────────────────────────
-// Oeffentlicher Endpunkt: Kunde widerruft den Vertrag. Sendet eine
-// Benachrichtigung an den Shop UND eine Eingangsbestaetigung an den Kunden
-// (gesetzlich vorgeschrieben: Bestaetigung auf dauerhaftem Datentraeger).
-app.post('/api/widerruf', async (req, res) => {
-  try {
-    const { orderId, email, name, orderDate, address, note } = req.body || {};
-    if (!orderId || !email || !name) {
-      return res.status(400).json({ error: 'Bitte Bestellnummer, Name und E-Mail angeben.' });
-    }
-    // einfache E-Mail-Plausibilitaet
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return res.status(400).json({ error: 'Bitte eine gültige E-Mail-Adresse angeben.' });
-    }
+// ── EU-Widerruf (§ 356a BGB) ─────────────────────────────────────────
+// Oeffentlicher Endpunkt hinter infos/widerruf.html. Der Betrieb bekommt die
+// Erklaerung, der Kunde sofort die Eingangsbestaetigung mit ihrem Inhalt, Datum
+// und Uhrzeit. Kommt die Erklaerung nicht beim Betrieb an, meldet die Seite das
+// und bietet den Weg per E-Mail an; ein stiller Erfolg waere ein verlorener Widerruf.
+app.post('/api/widerruf', rateLimit('widerruf', { windowMs: 15 * 60 * 1000, max: 5 }), asyncSafe(async (req, res) => {
+  const [name, email, orderId, note] = [['name', 120], ['email', 200], ['orderId', 200], ['note', 500]]
+    .map(([feld, laenge]) => eingabe(req.body?.[feld], laenge));
+  if (!name || !orderId) return res.status(400).json({ error: 'Bitte Name und Bestellnummer angeben.' });
+  if (!EMAIL_RE.test(email)) return res.status(400).json({ error: 'Bitte eine gültige E-Mail-Adresse angeben.' });
 
-    const esc = (s) => String(s == null ? '' : s)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    const eingegangen = new Date().toLocaleString('de-DE', { timeZone: 'Europe/Berlin' });
+  // „24. Dezember 2026 um 14:31“
+  const eingegangen = new Date().toLocaleString('de-DE', { timeZone: 'Europe/Berlin', dateStyle: 'long', timeStyle: 'short' });
+  const erklaerung = felder([
+    ['Erklärung', 'Widerruf des Vertrags'],
+    ['Bestellung', escHtml(orderId)],
+    ['Artikel', note ? escHtml(note) : 'Ganze Bestellung'],
+    ['Name', escHtml(name)],
+    ['E-Mail', escHtml(email)],
+    ['Eingegangen', `${eingegangen} Uhr`]
+  ]);
 
-    const detailsHtml = `
-      <p><strong>Bestellnummer:</strong> ${esc(orderId)}</p>
-      <p><strong>Name:</strong> ${esc(name)}</p>
-      <p><strong>E-Mail:</strong> ${esc(email)}</p>
-      <p><strong>Bestellt/erhalten am:</strong> ${esc(orderDate || 'Nicht angegeben')}</p>
-      <p><strong>Anschrift:</strong> ${esc(address || 'Nicht angegeben')}</p>
-      <p><strong>Anmerkung:</strong> ${esc(note || '—')}</p>
-      <p><strong>Eingegangen:</strong> ${esc(eingegangen)}</p>`;
+  const anBetrieb = await emailService.sendEmail({
+    to: 'maioscorporation@gmail.com',
+    subject: `↩️ Widerruf: ${orderId}`,
+    replyTo: email,
+    html: `<h2>Neuer Widerruf</h2>${erklaerung}
+      <p>Bitte prüfe die Bestellung und schicke bei Bedarf ein Retourenlabel. Das Geld muss spätestens 14 Tage nach
+      dem Eingang zurück sein; damit warten darfst du nur, bis die Ware oder ein Versandnachweis da ist.</p>
+      <p>Eine Antwort auf diese E-Mail geht an den Kunden. Die Eingangsbestätigung bekommt er von selbst.</p>`
+  });
+  if (!anBetrieb.success) return res.status(502).json({ error: 'Der Widerruf konnte nicht gesendet werden.' });
 
-    // 1) Benachrichtigung an den Shop
-    await emailService.sendEmail({
-      to: 'maioscorporation@gmail.com',
-      subject: `↩️ Widerruf: ${orderId}`,
-      replyTo: email,
-      html: `<h2>↩️ Neuer Widerruf eingegangen</h2>${detailsHtml}`
-    });
-
-    // 2) Eingangsbestaetigung an den Kunden (gesetzlich vorgeschrieben)
-    await emailService.sendEmail({
-      to: email,
-      subject: `Bestätigung deines Widerrufs – Bestellung ${orderId}`,
-      html: `
-        <h2>Wir haben deinen Widerruf erhalten</h2>
-        <p>Hallo ${esc(name)},</p>
-        <p>hiermit bestätigen wir den Eingang deines Widerrufs zu folgender Bestellung.
-        Eine eventuelle Rückzahlung erfolgt unverzüglich, spätestens binnen 14 Tagen.</p>
-        ${detailsHtml}
-        <p>Bitte sende die Ware – sofern bereits erhalten – unverzüglich an uns zurück.</p>
-        <p>Dein Maios Shop Team<br>
-        <a href="https://maiosshop.com">maiosshop.com</a></p>`
-    });
-
-    console.log(`↩️ Widerruf eingegangen: ${orderId} (${email})`);
-    res.json({ success: true });
-  } catch (error) {
-    console.error('❌ Widerruf-Fehler:', error.message);
-    res.status(500).json({ error: 'Widerruf konnte nicht gesendet werden.' });
+  // Bestaetigt nur den Eingang: Ob der Widerruf wirksam ist, prueft der Betrieb.
+  const anKunde = await emailService.sendEmail({
+    to: email,
+    subject: `Dein Widerruf ist eingegangen (${orderId})`,
+    replyTo: 'maioscorporation@gmail.com',
+    html: `<h2>Dein Widerruf ist eingegangen</h2>
+      <p>Hallo ${escHtml(name)},<br><br>diese E-Mail bestätigt, dass dein Widerruf bei uns angekommen ist. Das hast du uns geschickt:</p>
+      ${erklaerung}
+      <p>Wir melden uns mit den nächsten Schritten. Ist die Ware schon bei dir, bekommst du von uns ein kostenloses Retourenlabel.</p>
+      <p>Dein Maios Shop Team</p>`
+  });
+  if (!anKunde.success) {
+    await sendOpsAlert(`⚠️ Widerruf ${orderId}: Eingangsbestätigung ging nicht raus`,
+      `<p>Der Widerruf ist angekommen, aber die Bestätigung an ${escHtml(email)} ging nicht raus (${escHtml(anKunde.error)}).
+      Sie ist Pflicht: Bitte schicke dem Kunden diese Angaben von Hand.</p>${erklaerung}`);
   }
-});
+
+  console.log(`↩️ Widerruf eingegangen: ${orderId}`);
+  res.json({ success: true, eingegangen, bestaetigt: anKunde.success });
+}));
 
 // Retoure-Anfrage Endpunkt
-app.post('/api/return-request', async (req, res) => {
+app.post('/api/return-request', rateLimit('return-request', { windowMs: 15 * 60 * 1000, max: 5 }), async (req, res) => {
   try {
-    const { orderId, email, reason, items } = req.body || {};
+    const { items } = req.body || {};
+    const [orderId, email, reason] = [['orderId', 200], ['email', 200], ['reason', 2000]]
+      .map(([feld, laenge]) => eingabe(req.body?.[feld], laenge));
     if (!orderId || !email) {
       return res.status(400).json({ error: 'Bitte Bestellnummer und E-Mail angeben.' });
     }
@@ -2226,7 +2243,7 @@ app.post('/api/return-request', async (req, res) => {
                             <!-- Bestellnummer -->
                             <div style="background-color: #f8f9fa; border-left: 4px solid #dc3545; padding: 20px; margin: 0 0 20px 0; border-radius: 4px;">
                                 <p style="margin: 0; color: #666666; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;">Bestellnummer</p>
-                                <p style="margin: 5px 0 0 0; color: #1a1a1a; font-size: 24px; font-weight: 700;">${orderId}</p>
+                                <p style="margin: 5px 0 0 0; color: #1a1a1a; font-size: 24px; font-weight: 700;">${escHtml(orderId)}</p>
                                 ${orderExists ? '<p style="margin: 10px 0 0 0; color: #28a745; font-size: 13px;">✅ Bestellung in Datenbank gefunden</p>' : '<p style="margin: 10px 0 0 0; color: #ffc107; font-size: 13px;">⚠️ Bestellung nicht in Datenbank gefunden</p>'}
                             </div>
                             
@@ -2235,8 +2252,8 @@ app.post('/api/return-request', async (req, res) => {
                                 <tr>
                                     <td style="padding: 15px; background-color: #f8f9fa; border-radius: 8px;">
                                         <p style="margin: 0 0 10px 0; color: #666666; font-size: 12px; text-transform: uppercase;">Kunden-E-Mail</p>
-                                        <p style="margin: 0; color: #1a1a1a; font-size: 16px; font-weight: 600;">${email}</p>
-                                        ${orderExists && orderDetails ? `<p style="margin: 10px 0 0 0; color: #666666; font-size: 14px;">Kunde: ${orderDetails.customer_name || 'Nicht angegeben'}</p>` : ''}
+                                        <p style="margin: 0; color: #1a1a1a; font-size: 16px; font-weight: 600;">${escHtml(email)}</p>
+                                        ${orderExists && orderDetails ? `<p style="margin: 10px 0 0 0; color: #666666; font-size: 14px;">Kunde: ${escHtml(orderDetails.customer_name || 'Nicht angegeben')}</p>` : ''}
                                     </td>
                                 </tr>
                             </table>
@@ -2245,7 +2262,7 @@ app.post('/api/return-request', async (req, res) => {
                             <div style="margin: 0 0 20px 0;">
                                 <h2 style="color: #1a1a1a; font-size: 18px; font-weight: 600; margin: 0 0 10px 0;">Grund der Retoure</h2>
                                 <div style="background-color: #f8f9fa; border-radius: 8px; padding: 20px;">
-                                    <p style="margin: 0; color: #495057; font-size: 15px; line-height: 1.6;">${reason || '<em style="color: #999;">Kein Grund angegeben</em>'}</p>
+                                    <p style="margin: 0; color: #495057; font-size: 15px; line-height: 1.6;">${escHtml(reason) || '<em style="color: #999;">Kein Grund angegeben</em>'}</p>
                                 </div>
                             </div>
                             
@@ -2256,7 +2273,7 @@ app.post('/api/return-request', async (req, res) => {
                                 <div style="background-color: #f8f9fa; border-radius: 8px; padding: 20px;">
                                     <p style="margin: 0 0 8px 0; color: #666666; font-size: 14px;"><strong>Bestelldatum:</strong> ${new Date(orderDetails.created_at).toLocaleDateString('de-DE', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
                                     <p style="margin: 0 0 8px 0; color: #666666; font-size: 14px;"><strong>Gesamtbetrag:</strong> €${orderDetails.total_amount.toFixed(2)}</p>
-                                    <p style="margin: 0; color: #666666; font-size: 14px;"><strong>Status:</strong> ${orderDetails.order_status || 'Unbekannt'}</p>
+                                    <p style="margin: 0; color: #666666; font-size: 14px;"><strong>Status:</strong> ${escHtml(orderDetails.order_status || 'Unbekannt')}</p>
                                 </div>
                             </div>
                             ` : ''}
@@ -2862,7 +2879,7 @@ app.post('/api/receipt/create', rateLimit('receipt-create', { windowMs: 15 * 60 
       await emailService.sendAdminNotification(orderData);
       await dbOperations.updateEmailStatus(receiptId, 'admin');
 
-      // Revisionssichere Archiv-Kopie (GoBD: 10 Jahre). Renders Dateisystem ist
+      // Revisionssichere Archiv-Kopie (GoBD: 8 Jahre). Renders Dateisystem ist
       // fluechtig -> Beleg-PDF zusaetzlich an die Archiv-Adresse mailen.
       await emailService.sendReceiptArchive(orderData, pdfResult.filePath, receiptHTML);
     } catch (emailError) {
@@ -2875,7 +2892,7 @@ app.post('/api/receipt/create', rateLimit('receipt-create', { windowMs: 15 * 60 
       orderId: orderId,
       receiptNumber: receiptNumber,
       receiptUrl: pdfResult.relativePath,
-      trackingUrl: `/tracking/${orderId}`,
+      trackingUrl: `/tracking.html?order=${encodeURIComponent(orderId)}`,
       totalAmount: orderData.total_amount,
       message: 'Bestellung erfolgreich erstellt und Kassenbon generiert'
     });
@@ -3217,8 +3234,7 @@ app.post('/api/reviews', rateLimit('reviews', { windowMs: 15 * 60 * 1000, max: 8
       return res.status(400).json({ ok: false, error: 'Name, Bewertung (1–5 Sterne) und ein Text sind erforderlich.' });
     }
 
-    const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '')
-      .toString().split(',')[0].trim();
+    const ip = besucherIp(req);
     try {
       if (await dbOperations.countRecentReviewsByIp(ip, 10) >= 3) {
         return res.status(429).json({ ok: false, error: 'Zu viele Bewertungen in kurzer Zeit. Bitte später erneut.' });
@@ -3263,7 +3279,7 @@ app.post('/api/newsletter/subscribe', rateLimit('newsletter', { windowMs: 15 * 6
       confirm_token: crypto.randomUUID(),
       unsubscribe_token: crypto.randomUUID(),
       source: typeof body.source === 'string' ? body.source.slice(0, 64) : 'popup',
-      consent_ip: (req.headers['x-forwarded-for'] || req.ip || '').toString().split(',')[0].trim().slice(0, 64),
+      consent_ip: besucherIp(req),
       user_agent: (req.headers['user-agent'] || '').slice(0, 256)
     });
     if (sub.status === 'confirmed') {
@@ -3370,7 +3386,7 @@ app.post('/api/stock-notify', rateLimit('stock-notify', { windowMs: 15 * 60 * 10
     }
 
     const token = crypto.randomBytes(24).toString('hex');
-    await dbOperations.addStockNotification(productId, email, token, req.ip);
+    await dbOperations.addStockNotification(productId, email, token, besucherIp(req));
     console.log(`🔔 Vormerkung: Produkt ${productId} für ${email.replace(/(.).*(@.*)/, '$1***$2')}`);
     res.json({ ok: true, message: 'Wir melden uns, sobald der Artikel wieder da ist.' });
   } catch (error) {
@@ -3428,10 +3444,10 @@ app.post('/api/privacy/request', rateLimit('privacy-request', { windowMs: 15 * 6
 
 function privacyDataPage(data) {
   const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const money = (n, c) => n == null ? '–' : `${Number(n).toFixed(2)} ${esc(c || 'EUR')}`;
+  const money = (n, c) => n == null ? '–' : betrag(n, c || 'EUR');
   const date = (d) => d ? new Date(d).toLocaleDateString('de-DE') : '–';
   const section = (title, rows) => rows.length
-    ? `<h3>${title} (${rows.length})</h3><table>${rows}</table>`
+    ? `<h3>${title} (${rows.split('<tr>').length - 1})</h3><table>${rows}</table>`
     : `<h3>${title}</h3><p class="muted">Keine Daten vorhanden.</p>`;
 
   const ordersRows = data.orders.map((o) =>
@@ -3446,6 +3462,11 @@ function privacyDataPage(data) {
   const returnRows = data.returns.map((r) =>
     `<tr><td>${esc(r.order_id)}</td><td>${esc(r.reason || '–')}</td><td>${esc(r.status)}</td><td>${money(r.order_total, r.currency)}</td></tr>`
   ).join('');
+  const produkte = require('./products.json');
+  const stockRows = data.stockNotifications.map((s) => {
+    const produkt = produkte.find((p) => Number(p.id) === Number(s.product_id));
+    return `<tr><td>${esc(produkt ? produkt.name : 'Produkt ' + s.product_id)}</td><td>${date(s.created_at)}</td></tr>`;
+  }).join('');
 
   return `<!DOCTYPE html><html lang="de"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Deine Daten · Maios</title>
@@ -3460,11 +3481,12 @@ td{padding:8px 6px;border-bottom:1px solid #2a2a2a;color:#ddd}
 a.back{display:inline-block;margin-top:28px;background:#28a745;color:#fff;text-decoration:none;padding:12px 28px;border-radius:8px;font-weight:600}
 </style></head>
 <body><div class="wrap"><div class="logo">MAIOS</div><h1>Deine gespeicherten Daten</h1>
-<p class="intro">Das sind die personenbezogenen Daten, die wir zu deiner E-Mail-Adresse gespeichert haben (Art.&nbsp;15 DSGVO). Bewertungen sind hier nicht enthalten, da sie sich nicht eindeutig einer E-Mail-Adresse zuordnen lassen.</p>
+<p class="intro">Das sind die Daten, die in unserer Datenbank zu deiner E-Mail-Adresse stehen (Art.&nbsp;15 DSGVO). Nicht enthalten sind Bewertungen, weil sie sich keiner E-Mail-Adresse zuordnen lassen, sowie Rechnungen und Nachrichten in unserem Postfach. Möchtest du auch dazu Auskunft, schreib uns.</p>
 ${section('Bestellungen', ordersRows)}
 ${section('Newsletter', newsletterRows)}
 ${section('Warenkorb-Erinnerung', cartRows)}
 ${section('Retouren', returnRows)}
+${section('Sag mir Bescheid', stockRows)}
 <a class="back" href="/">Zum Shop</a></div></body></html>`;
 }
 
@@ -3494,9 +3516,10 @@ app.get('/api/privacy/confirm', async (req, res) => {
     const result = await dbOperations.eraseOrAnonymizePersonalData(reqRow.email, reqRow.id);
     await dbOperations.markPrivacyRequestCompleted(reqRow.id);
     return res.send(newsletterStatusPage('Daten gelöscht ✅',
-      `Erledigt: ${result.newsletterDeleted} Newsletter-Eintrag(e) und ${result.abandonedCartsDeleted} Warenkorb-Erinnerung(en) wurden vollständig gelöscht. ` +
-      `${result.ordersAnonymized} Bestellung(en) und ${result.returnsAnonymized} Retoure(n) wurden anonymisiert (Name/E-Mail/Adresse entfernt) — ` +
-      `Rechnungsdaten müssen aus gesetzlichen Gründen (§ 147 AO) 10 Jahre aufbewahrt werden, enthalten aber keine persönlichen Angaben mehr.`));
+      `Erledigt: ${result.newsletterDeleted} Newsletter-Eintrag(e), ${result.abandonedCartsDeleted} Warenkorb-Erinnerung(en) und ` +
+      `${result.stockNotificationsDeleted} Vormerkung(en) wurden vollständig gelöscht. ` +
+      `${result.ordersAnonymized} Bestellung(en) und ${result.returnsAnonymized} Retoure(n) wurden in unserer Datenbank anonymisiert (Name, E-Mail und Adresse entfernt). ` +
+      `Die Rechnungen selbst müssen wir aus gesetzlichen Gründen (§ 147 AO) 8 Jahre unverändert aufbewahren.`));
   } catch (error) {
     console.error('⚠️ DSGVO-Bestätigung-Fehler:', error.message);
     res.status(500).send(newsletterStatusPage('Etwas ist schiefgelaufen', 'Bitte versuche es später erneut oder schreib uns direkt.'));
@@ -3537,7 +3560,7 @@ app.post('/api/cart/remind-optin', rateLimit('cart-optin', { windowMs: 15 * 60 *
       currency,
       total,
       unsubscribe_token: crypto.randomUUID(),
-      consent_ip: (req.headers['x-forwarded-for'] || req.ip || '').toString().split(',')[0].trim().slice(0, 64),
+      consent_ip: besucherIp(req),
       user_agent: (req.headers['user-agent'] || '').slice(0, 256)
     });
     res.json({ ok: true });
@@ -4241,19 +4264,14 @@ app.post('/api/receipt/resend/:orderId', async (req, res) => {
       return res.status(404).json({ error: 'Bestellung nicht gefunden' });
     }
     
-    // Generiere HTML-Version
-    const receiptHTML = receiptGenerator.generateHTMLReceipt(order);
-    
-    // Finde PDF-Pfad
-    const pdfPath = `receipts/receipt_${order.receipt_number}.pdf`;
-    const fullPdfPath = require('path').join(__dirname, pdfPath);
-    
-    // Sende E-Mail mit EmailJS
-    await emailService.sendOrderConfirmation({
+    const ergebnis = await emailService.sendOrderConfirmation({
       ...order,
       customer_email: email || order.customer_email
     });
-    
+    if (!ergebnis.success) {
+      return res.status(502).json({ error: `Die E-Mail ging nicht raus: ${ergebnis.error}` });
+    }
+
     res.json({ success: true, message: 'Kassenbon erneut gesendet' });
   } catch (error) {
     console.error('Kassenbon erneut senden Fehler:', error);
@@ -4360,7 +4378,7 @@ app.get('/api/exchange-rates/cache-status', (req, res) => {
 });
 
 // Cache leeren (Admin)
-app.post('/api/exchange-rates/clear-cache', (req, res) => {
+app.post('/api/exchange-rates/clear-cache', requireSameOrigin, requireAdminAuth, (req, res) => {
   try {
     exchangeRateService.clearCache();
     res.json({

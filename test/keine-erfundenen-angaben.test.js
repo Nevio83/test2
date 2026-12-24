@@ -100,6 +100,17 @@ test('Produktseiten: echte Bewertungen aus der Datenbank bleiben eingebunden', (
   assert.deepStrictEqual(ohne, []);
 });
 
+test('Bewertungen: direkt daneben steht, dass der Kauf nicht geprüft wird', () => {
+  // § 5b Abs. 3 UWG. Ohne den Satz wirken die Sterne wie geprüfte Käuferstimmen.
+  const js = lies('product-reviews.js');
+  const zwischenKopfUndListe = js.slice(js.indexOf('Kundenbewertungen</h2>'), js.indexOf('id="pr-list"'));
+  assert.match(zwischenKopfUndListe, /Wir prüfen nicht, ob jemand das Produkt gekauft hat/);
+  const server = lies('server.js');
+  const route = server.slice(server.indexOf("app.post('/api/reviews'"));
+  assert.doesNotMatch(route.slice(0, route.indexOf('\n});')), /getOrder|order_id/i,
+    'Die Route schlägt jetzt Bestellungen nach. Dann stimmt der Satz neben den Bewertungen nicht mehr.');
+});
+
 test('Startseite: keine erfundenen Sterne, Kundenstimmen, Kunden- oder Verkaufszahlen', () => {
   assert.deepStrictEqual(erfundeneAngaben(lies('index.html')), []);
   // Kommentare zählen nicht: Dort steht bewusst, WAS entfernt wurde.
