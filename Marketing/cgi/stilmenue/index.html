@@ -23,7 +23,7 @@ header p { margin: 0; max-width: 60ch; color: var(--text2); }
 .filter { display: flex; flex-wrap: wrap; gap: 8px; }
 button, select, textarea { font: inherit; color: inherit; border-radius: 4px; }
 button { min-height: 44px; padding: 0 16px; background: var(--weiss); border: 1px solid var(--text3); cursor: pointer; }
-.filter button[aria-pressed=true] { background: var(--tinte); color: var(--grund); border-color: var(--tinte); }
+.filter button[aria-pressed=true], .stimme button[aria-pressed=true] { background: var(--tinte); color: var(--grund); border-color: var(--tinte); }
 label { display: grid; gap: 4px; font: 13px/1.4 var(--mono); color: var(--text3); }
 select { height: 44px; padding: 0 12px; width: min(360px, 100%); background: var(--weiss); border: 1px solid var(--text3); font: 16px Chivo, sans-serif; color: var(--tinte); }
 .produkt { flex: 1 1 260px; }
@@ -47,16 +47,20 @@ select { height: 44px; padding: 0 12px; width: min(360px, 100%); background: var
 #hinweis { margin: 0; font-size: 14px; color: var(--text2); }
 #kopieren { min-height: 48px; padding: 0 20px; background: var(--akzent); border-color: var(--akzent); color: #FFF; font-weight: 500; }
 #kopieren:hover { background: #9C3109; }
+#kopieren { grid-area: 1/2/span 2; }
+.stimme { grid-column: 1; display: flex; flex-wrap: wrap; gap: 8px 24px; }
+.gruppe { display: flex; flex-wrap: wrap; gap: 8px; }
+#wer { flex-wrap: nowrap; }
 details { grid-column: 1/-1; }
 summary { cursor: pointer; padding: 6px 0; font-size: 14px; }
 textarea { display: block; width: 100%; height: 150px; padding: 12px; background: var(--grund); border: 1px solid var(--text3); font-size: 16px; line-height: 1.45; resize: vertical; }
-@media (max-width: 520px) { #leiste .breite { grid-template-columns: 1fr; } #kopieren { width: 100%; } .satz { font-size: 14px; } }
+@media (max-width: 520px) { #leiste .breite { grid-template-columns: 1fr; } #kopieren { grid-area: auto; width: 100%; } .satz { font-size: 14px; } }
 </style>
 </head>
 <body>
 <header class="breite">
   <h1>Welcher Stil soll es sein?</h1>
-  <p>Alle Video-Stile von Maios in Bewegung. Tippe bis zu drei an, wähle ein Produkt und schick Claude den fertigen Auftrag.</p>
+  <p>Alle Video-Stile von Maios in Bewegung. Tippe bis zu drei an, wähle ein Produkt, mit oder ohne Stimme, und schick Claude den fertigen Auftrag.</p>
 </header>
 <main class="breite">
   <div class="wahl">
@@ -69,6 +73,10 @@ textarea { display: block; width: 100%; height: 150px; padding: 12px; background
 <div id="leiste" hidden>
   <div class="breite">
     <div><p id="gewaehlt"></p><p id="hinweis" role="status"></p></div>
+    <div class="stimme">
+      <div class="gruppe" id="stimme" role="group" aria-label="Stimme"><button type="button" data-wert="">Ohne Stimme</button><button type="button" data-wert="mit">Mit Stimme</button></div>
+      <div class="gruppe" id="wer" hidden><select id="sprecher" aria-label="Wer spricht"><optgroup label="Frau"><option value="frau">Frau, lebhaft</option><option value="frau-frisch">Frau, jung und frisch</option><option value="frau-klar">Frau, klar</option><option value="frau-ruhig">Frau, ruhig</option></optgroup><optgroup label="Mann"><option value="mann">Mann, ruhig</option><option value="mann-locker">Mann, jung und locker</option><option value="mann-sanft">Mann, sanft</option><option value="mann-tief">Mann, tief</option></optgroup></select><button type="button" id="probe">Anhören</button></div>
+    </div>
     <button id="kopieren" type="button">Auftrag kopieren</button>
     <details id="mehr"><summary>Auftrag ansehen</summary><textarea id="auftrag" readonly aria-label="Auftrag für Claude"></textarea></details>
   </div>
@@ -80,7 +88,7 @@ textarea { display: block; width: 100%; height: 150px; padding: 12px; background
   const $ = (id) => document.getElementById(id);
   const ARTEN = [['', 'Alle'], ['zeigen', 'Produkt zeigen'], ['mitmachen', 'Mitmachen'], ['geschichte', 'Geschichte'], ['shop', 'Shop und Marke']];
   const MAX = 3;
-  let art = '', wahl = [];
+  let art = '', wahl = [], stimme = '';
 
   const produkt = () => PRODUKTE.find((p) => p.id === Number($('produkt').value));
   const passt = (s, p) => {
@@ -88,7 +96,7 @@ textarea { display: block; width: 100%; height: 150px; padding: 12px; background
     if (s.passt === 'farben3' || s.passt === 'farben4') return p.farben >= Number(s.passt.slice(-1));
     return Array.isArray(s.passt) && s.passt.includes(p.id);
   };
-  const offen = (s) => (s.passt === 'mehrere' ? 'bis zu 4 Produkte' : s.passt === 'marke' ? 'ohne einzelnes Produkt'
+  const offen = (s) => (s.passt === 'mehrere' ? 'mehrere Produkte' : s.passt === 'marke' ? 'ohne einzelnes Produkt'
     : s.passt === 'farben3' ? 'ab 3 Farben' : s.passt === 'farben4' ? 'ab 4 Farben' : '');
 
   $('produkt').append(...PRODUKTE.map((p) => new Option(p.name, p.id)));
@@ -109,7 +117,7 @@ textarea { display: block; width: 100%; height: 150px; padding: 12px; background
     <span class="bild"><video src="vorschau/${s.id}.mp4" poster="vorschau/${s.id}.jpg" muted loop playsinline preload="none" aria-hidden="true"></video>
     <span class="plus" aria-hidden="true"><svg class="kreuz" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 3v14M3 10h14"/></svg><svg class="haken" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5l5 5 9-11"/></svg></span></span>
     <span class="name">${s.name}</span><span class="satz">${s.text}</span>
-    <span class="info">${[`${s.sek} s`, s.ok ? 'von dir abgenommen' : 'noch nicht abgenommen', offen(s), s.pc ? 'Stimme nur am PC' : ''].filter(Boolean).join(' · ')}</span></button></li>`).join('');
+    <span class="info">${[`${s.sek} s`, s.ok ? 'von dir abgenommen' : 'noch nicht abgenommen', offen(s), s.stimme ? 'immer mit Stimme' : ''].filter(Boolean).join(' · ')}</span></button></li>`).join('');
   if (!ruhig) document.querySelectorAll('video').forEach((v) => sicht.observe(v));
 
   $('raster').onclick = (e) => {
@@ -122,13 +130,32 @@ textarea { display: block; width: 100%; height: 150px; padding: 12px; background
   };
   $('produkt').onchange = zeige;
 
+  // Hörprobe: alle Stimmen sprechen denselben Satz; hört auf, sobald die Wahl sich ändert.
+  const ton = new Audio();
+  const still = () => { ton.pause(); $('probe').textContent = 'Anhören'; };
+  ton.onended = still;
+  for (const b of $('stimme').children) b.onclick = () => { still(); stimme = b.dataset.wert && $('sprecher').value; zeige(); };
+  $('sprecher').onchange = () => { still(); stimme = $('sprecher').value; zeige(); };
+  $('probe').onclick = () => {
+    if (!ton.paused) return still();
+    ton.src = `stimme/${stimme}.mp3`;
+    ton.play().then(() => { $('probe').textContent = 'Stopp'; }, () => { $('hinweis').textContent = 'Die Hörprobe lässt sich hier nicht abspielen.'; });
+  };
+
+  function stimmZeile(stile) {
+    const immer = stile.filter((s) => s.stimme);
+    if (!stimme && !immer.length) return 'Ohne Stimme.';
+    const wer = stimme || $('sprecher').value;
+    return `${stimme || immer.length === stile.length ? 'Mit' : `Ohne Stimme, nur „${immer[0].name}“ mit`} Sprecherstimme (${$('sprecher').selectedOptions[0].text}), kostenlos über Google: Marketing/cgi/lib/stimme_google.py --stimme ${wer}. Keine Preise sprechen, beim Hochladen „KI-generiert“ einschalten.`;
+  }
+
   function auftrag() {
     const p = produkt(), stile = wahl.map((id) => STILE.find((s) => s.id === id));
     const einer = stile.length === 1;
     const zeilen = stile.map((s) => `- ${s.name} (Skill ${s.skill}, Vorlage Marketing/cgi/spot/${s.seite}.html, Beispiel Marketing/cgi/${s.konfig})`);
     const ohne = stile.every((s) => s.passt === 'marke' || s.passt === 'mehrere');
     const wofuer = p ? `Produkt: ${p.name} (Nr. ${p.id}).` : ohne ? 'Produkte: schlag mir passende vor.' : 'Produkt: schlag mir ein passendes, lieferbares vor.';
-    return [einer ? 'Bau mir ein Maios-Video in diesem Stil:' : `Mach mir je einen Vorschlag für ein Maios-Video in diesen ${stile.length} Stilen, ich wähle dann aus:`, ...zeilen, wofuer,
+    return [einer ? 'Bau mir ein Maios-Video in diesem Stil:' : `Mach mir je einen Vorschlag für ein Maios-Video in diesen ${stile.length} Stilen, ich wähle dann aus:`, ...zeilen, wofuer, stimmZeile(stile),
       'Lies zuerst Marketing/VIDEO-HANDBUCH.md. Aussagen und Preis nur aus products.json, nur eigene Fotos.',
       einer && stile[0].ok ? 'Schick mir das fertige Video mit Caption.' : 'Zeig mir zuerst Hook, Ablauf und Standbilder, bevor du das ganze Video renderst.'].join('\n');
   }
@@ -145,6 +172,9 @@ textarea { display: block; width: 100%; height: 150px; padding: 12px; background
     }
     $('anzahl').textContent = da.length === 0 ? 'Kein Stil passt zu dieser Auswahl.' : `${da.length} ${da.length === 1 ? 'Stil' : 'Stile'}${p ? ' für ' + p.name : ''}`;
     $('leiste').hidden = !wahl.length;
+    if (!wahl.length) still();
+    for (const b of $('stimme').children) b.setAttribute('aria-pressed', !!b.dataset.wert === !!stimme);
+    $('wer').hidden = !stimme;
     $('hinweis').textContent = p ? p.name : 'Noch kein Produkt gewählt, Claude schlägt dann eins vor.';
     if (!wahl.length) return;
     $('gewaehlt').textContent = wahl.map((id) => STILE.find((s) => s.id === id).name).join(', ');

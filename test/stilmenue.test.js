@@ -46,3 +46,16 @@ test('empfohlene Produkt-IDs gibt es noch', () => {
     const weg = STILE.flatMap((s) => (Array.isArray(s.passt) ? s.passt : [])).filter((id) => !ids.has(id));
     assert.strictEqual(weg.join('\n'), '');
 });
+
+test('jede Stimme auf der Seite hat eine Hörprobe und eine Google-Stimme', () => {
+    const seite = fs.readFileSync(path.join(MENUE, 'index.html'), 'utf8');
+    const auswahl = seite.match(/<select id="sprecher"[\s\S]*?<\/select>/)[0];
+    const werte = [...auswahl.matchAll(/value="([\w-]+)"/g)].map((m) => m[1]);
+    assert.ok(werte.includes('frau') && werte.includes('mann'));
+    assert.strictEqual(new Set(werte).size, werte.length, 'Stimme doppelt');
+    const skript = fs.readFileSync(path.join(CGI, 'lib', 'stimme_google.py'), 'utf8');
+    for (const w of werte) {
+        assert.ok(fs.existsSync(path.join(MENUE, 'stimme', w + '.mp3')), 'Hörprobe fehlt: ' + w);
+        assert.match(skript, new RegExp(`'${w}': '[\\w-]+'`));
+    }
+});
