@@ -371,11 +371,11 @@
         "versand_quelle": "CJ-Produktseite 25.11.2026, DE->DE, kostenlos"
       },
       "98": {
-        "ek": 11.48,
+        "ek": 11.04,
         "versand": 0.0,
-        "einfuhrumsatzsteuer": 2.18,
-        "quelle": "CJ-Produktseite 25.11.2026, Lager Deutschland (1 USD = 0,92 EUR). Ware aus dem deutschen CJ-Lager: statt Einfuhr-USt 19 % MwSt., ebenfalls nicht abziehbar",
-        "versand_quelle": "CJ-Produktseite 25.11.2026, DE->DE, kostenlos"
+        "einfuhrumsatzsteuer": 2.1,
+        "quelle": "CJ-Produktseite 24.12.2026, Lager Deutschland (1 USD = 0,92 EUR). Ware aus dem deutschen CJ-Lager: statt Einfuhr-USt 19 % MwSt., ebenfalls nicht abziehbar",
+        "versand_quelle": "CJ-Produktseite 24.12.2026, DE->DE, kostenlos"
       },
       "99": {
         "ek": 10.94,
@@ -462,11 +462,11 @@
         "versand_quelle": "CJ-Produktseite 25.11.2026, DE->DE, kostenlos"
       },
       "111": {
-        "ek": 30.54,
+        "ek": 27.31,
         "versand": 0.0,
-        "einfuhrumsatzsteuer": 5.8,
-        "quelle": "CJ-Produktseite 25.11.2026, Lager Deutschland (1 USD = 0,92 EUR). Ware aus dem deutschen CJ-Lager: statt Einfuhr-USt 19 % MwSt., ebenfalls nicht abziehbar",
-        "versand_quelle": "CJ-Produktseite 25.11.2026, DE->DE, kostenlos"
+        "einfuhrumsatzsteuer": 5.19,
+        "quelle": "CJ-Produktseite 24.12.2026, Lager Deutschland (1 USD = 0,92 EUR). Ware aus dem deutschen CJ-Lager: statt Einfuhr-USt 19 % MwSt., ebenfalls nicht abziehbar",
+        "versand_quelle": "CJ-Produktseite 24.12.2026, DE->DE, kostenlos"
       },
       "112": {
         "ek": 7.36,

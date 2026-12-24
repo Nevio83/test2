@@ -447,28 +447,6 @@ function selectCard(cardType) {
     document.getElementById('card-dropdown').style.display = 'none';
 }
 
-// Timer-Logik für Bestellübersicht
-let timerInterval;
-function startCartTimer() {
-    let timeLeft = 600; // 10 Minuten in Sekunden
-    const timerDiv = document.getElementById('cart-timer');
-    if (!timerDiv) return;
-    timerDiv.textContent = `Ihr Warenkorb leert sich in 10:00 Minuten`;
-    clearInterval(timerInterval);
-    timerInterval = setInterval(() => {
-        timeLeft--;
-        const min = Math.floor(timeLeft / 60).toString().padStart(2, '0');
-        const sec = (timeLeft % 60).toString().padStart(2, '0');
-        timerDiv.textContent = `Ihr Warenkorb leert sich in ${min}:${sec} Minuten`;
-        if (timeLeft <= 0) {
-            clearInterval(timerInterval);
-            localStorage.removeItem('cart');
-            updateCartPage();
-            timerDiv.textContent = 'Ihr Warenkorb wurde geleert.';
-        }
-    }, 1000);
-}
-
 function updateCartPage() {
     console.log('updateCartPage called');
     // Aktualisiere cartItems aus dem localStorage
@@ -662,7 +640,6 @@ function updateCartPage() {
                 </div>
                 
                 <div class="order-summary">
-                    <div id="cart-timer" class="mb-2 text-danger fw-bold"></div>
                     <div class="summary-row">
                         <span>Zwischensumme:</span>
                         <span>${currentCurrency.symbol}${subtotal.toFixed(2)}</span>
@@ -758,7 +735,6 @@ function updateCartPage() {
         </div>
     `;
     
-    startCartTimer();
     // Stripe-Elemente nach dem Neuzeichnen des DOMs einhängen
     setupPostcodeAutocomplete();
     

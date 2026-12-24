@@ -189,6 +189,38 @@
     }
   }
 
+  /**
+   * Die Karten unter „Das könnte Ihnen gefallen“ stehen fest im HTML und wissen nichts von einer Sperre. Was dort
+   * stehen soll: undefined = bleibt, ein Produkt = lieferbarer Ersatz aus derselben Kategorie, null = Karte entfällt.
+   */
+  function kartenAuswahl(slugs, prods, eigeneId) {
+    var frei = prods.filter(function (x) { return x.inStock !== false && Number(x.id) !== eigeneId && slugs.indexOf(x.slug) === -1; });
+    return slugs.map(function (slug) {
+      var p = prods.find(function (x) { return x.slug === slug; });
+      if (!p || p.inStock !== false) return undefined;
+      var passend = frei.filter(function (x) { return x.category === p.category; });
+      var neu = passend[eigeneId % passend.length] || null;   // je Seite ein anderer Anfang
+      frei = frei.filter(function (x) { return x !== neu; });
+      return neu;
+    });
+  }
+
+  function tauscheKarten(prods) {
+    var karten = Array.prototype.slice.call(document.querySelectorAll('.pp-similar-card'));
+    var slugs = karten.map(function (k) { return (/\/produkte\/([^'"]+)\.html/.exec(k.getAttribute('onclick')) || [])[1]; });
+    kartenAuswahl(slugs, prods, pid).forEach(function (neu, i) {
+      if (neu === undefined) return;
+      if (!neu) { karten[i].remove(); return; }
+      karten[i].removeAttribute('onclick');
+      karten[i].addEventListener('click', function () { location.href = '/produkte/' + neu.slug + '.html'; });
+      var foto = karten[i].querySelector('img');
+      foto.src = encodeURI('/' + neu.image) + '?w=320';
+      foto.alt = neu.name;
+      karten[i].querySelector('.pp-similar-name').textContent = neu.name;
+      karten[i].querySelector('.pp-similar-price').textContent = '€' + Number(neu.price).toFixed(2);
+    });
+  }
+
   // Punkt 60: das gemeinsame Versprechen der Seite (Inline-Skript bzw. app.js),
   // sonst wie bisher selbst holen. Der Bestand darin ist frisch: Das
   // Versprechen fragt mit cache:'no-cache' beim Server nach (ETag), und der
@@ -196,6 +228,7 @@
   (window.__maiosProdukte || (window.maiosProdukte && window.maiosProdukte()) ||
     fetch('/products.json').then(function (r) { return r.json(); }))
     .then(function (prods) {
+      whenReady(function () { tauscheKarten(prods); });
       var p = prods.find(function (x) { return Number(x.id) === pid; });
       // Nur bei ausdruecklichem false sperren. Fehlt das Feld, bleibt alles wie bisher.
       if (!p || p.inStock !== false) return;

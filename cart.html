@@ -113,11 +113,6 @@
     .order-summary { padding-top: 20px; display: flex; flex-direction: column; gap: 14px; }
     .payment-form { padding-bottom: 26px; display: flex; flex-direction: column; gap: 14px; margin-top: 14px; }
 
-    #cart-timer { display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 700; color: var(--warn) !important; }
-    #cart-timer::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--warn); animation: pulseDot 1.6s infinite; flex: none; }
-    #cart-timer:empty { display: none; }
-    @keyframes pulseDot { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
-
     .summary-row { display: flex; justify-content: space-between; align-items: baseline; }
     .summary-row span:first-child { font-size: 13px; letter-spacing: .1em; color: var(--muted); text-transform: uppercase; }
     .summary-row span:last-child { font-family: var(--serif); font-size: 19px; color: var(--text); }
