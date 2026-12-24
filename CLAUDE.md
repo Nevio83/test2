@@ -52,9 +52,10 @@ Sprache im Repo: Deutsch (Code-Kommentare, UI, Logs). Antworten und Commits auf 
   `produkte/kabelloses-ladepad.html`.
 - **CJ-API nur vom eigenen PC:** Die Zugangsdaten liegen in der lokalen `.env`; Skripte, die CJ
   fragen, laufen im VS-Code-Terminal.
-- **Nicht lieferbar (18.11.):** 57 Schallzahnbürste (bei CJ ausgelistet) und 66 Monitorständer (kein Bestand, kein
-  Versand nach DE) stehen in `products.json` auf `inStock: false` – das sperrt seit 18.11. auch die Kasse
-  (`dateiGesperrteIds` in `server.js`), zusätzlich zum CJ-Abgleich aus der Datenbank.
+- **Nicht lieferbar (Stand 24.12.):** 52, 53, 55, 64, 66, 70, 79, 82, 89, 94, 98, 102, 104, 109 und 111, bei CJ aus dem
+  Sortiment genommen, stehen in `products.json` auf `inStock: false` – das sperrt seit 18.11. auch die Kasse
+  (`dateiGesperrteIds` in `server.js`), zusätzlich zum CJ-Abgleich aus der Datenbank. 57 Schallzahnbürste gibt es bei
+  CJ wieder, seit 24.12. mit Nevios Ja freigegeben.
 - **Offene Punkte:** Registrierungen für Elektrogeräte und Batterien (ElektroG/stiftung ear, BattDG) und
   Verpackung (LUCID) prüfen, bevor die neuen Elektro-Produkte in größerer Zahl verkauft werden.
 
