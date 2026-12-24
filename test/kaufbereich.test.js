@@ -72,6 +72,17 @@ test('Farbwahl, Menge, Warenkorb-Knopf, Lieferzeit und Vertrauenszeile stehen in
   assert.deepStrictEqual(funde, []);
 });
 
+test('der Kaufbereich steht auf jeder Seite im Paketschein, mit genau einer Abrisskante', () => {
+  const ohne = SEITEN.filter((rel) => {
+    const h = lies(rel);
+    const start = h.indexOf('<div class="pp-zettel">');
+    const ende = start < 0 ? -1 : divEnde(h, start);
+    return ende < 0 || h.split('class="m-perfo"').length !== 2
+      || PFLICHT.some(([, merkmal]) => { const i = h.indexOf(merkmal); return i < start || i > ende; });
+  });
+  assert.deepStrictEqual(ohne, []);
+});
+
 test('jedes <div> wird genau einmal geschlossen', () => {
   const schief = SEITEN
     .map((rel) => {
@@ -82,12 +93,12 @@ test('jedes <div> wird genau einmal geschlossen', () => {
   assert.deepStrictEqual(schief, []);
 });
 
-test('GEGENPROBE: das überzählige </div> nach dem Preis fällt auf', () => {
-  // Baut den Fehler genau so nach, wie er auf allen Seiten stand.
+test('GEGENPROBE: das überzählige </div> vor dem Kaufbereich fällt auf', () => {
+  // Baut den Fehler von damals nach: Die rechte Spalte geht vor dem Kaufbereich zu.
   const echt = lies('produkte/kabelloses-ladepad.html');
   const kaputt = echt.replace(
-    /(<div class="pp-price-hint">[^\n]*<\/div>\r?\n)/,
-    (zeile) => zeile + '            </div>\n'
+    '<div class="pp-zettel">',
+    (zeile) => '</div>\n        ' + zeile
   );
   assert.notStrictEqual(kaputt, echt, 'Suchmuster trifft nichts, dann prüft der Test nichts');
   assert.deepStrictEqual(ausserhalb(echt), []);

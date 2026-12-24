@@ -175,14 +175,15 @@ class ImageColorSelection {
         
         const html = `
             <style>
-                .color-selection-wrapper { margin-bottom: 20px; }
+                .color-selection-wrapper { margin-bottom: 16px; padding-top: 16px; border-top: 1px solid var(--m-rand); }
                 .selected-color-text { margin: 0 0 8px; font-weight: 500; }
-                .color-options { display: flex; flex-wrap: wrap; gap: 8px; }
-                .color-option { display: grid; justify-items: center; gap: 4px; min-width: 72px; padding: 0; border: 0; border-radius: var(--m-radius); background: none; font-size: 14px; }
-                .color-image-container { display: block; width: 72px; height: 72px; padding: 4px; border: 1px solid var(--m-rand); border-radius: var(--m-radius); background: var(--m-flaeche); }
+                .color-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(116px, 1fr)); gap: 8px; }
+                .color-option { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; gap: 4px; padding: 3px; border: 1px solid var(--m-feld-rand); border-radius: var(--m-radius); background: var(--m-flaeche); font-size: 15px; font-weight: 500; text-align: left; transition: background-color var(--m-t-schnell) var(--m-kurve); }
+                .color-image-container { display: block; width: 40px; height: 40px; margin: 2px 0; }
                 .color-option-image { display: block; width: 100%; height: 100%; object-fit: contain; }
-                .color-option.selected .color-image-container { border-color: var(--m-text); box-shadow: inset 0 0 0 1px var(--m-text); }
-                @media (hover: hover) { .color-option:hover .color-image-container { border-color: var(--m-text); } }
+                .color-option.selected { border-color: var(--m-text); box-shadow: inset 0 0 0 1px var(--m-text); }
+                .color-option:active { background: var(--m-flaeche2); }
+                @media (hover: hover) { .color-option:hover { border-color: var(--m-text); } }
             </style>
             <div class="color-selection-wrapper" role="group" aria-labelledby="farbwahl">
                 <p class="selected-color-text" id="farbwahl">${this.auswahlText(this.productData.colors[0])}</p>

@@ -29,7 +29,7 @@ typography:
   klein:     { fontFamily: "Chivo", fontSize: 14px, fontWeight: 400, lineHeight: 1.45 }
   feld:      { fontFamily: "Chivo Mono", fontSize: 13px, fontWeight: 400, lineHeight: 1.4 }   # Beschriftungen, Nummern, Pflichthinweis
   feld-klein:{ fontFamily: "Chivo Mono", fontSize: 12px, fontWeight: 400, lineHeight: 1.3 }
-  preis:     { fontFamily: "Chivo", fontSize: 34px, fontWeight: 500, lineHeight: 1.1, fontFeature: "tnum" }
+  preis:     { fontFamily: "Chivo", fontSize: 40px, fontWeight: 500, lineHeight: 1, fontFeature: "tnum" }
 
 rounded:
   r-1: 2px
@@ -63,7 +63,7 @@ prüfbar und unverwechselbar, und die weißen CJ-Fotos stehen darin in weißen F
 **Prinzipien und woher sie kommen**
 - **IBM (Carbon):** alles auf dem 4-px-Raster; Überzeilen in Satzschreibung statt Versalien; 48 px Tippfläche; Feldzustand
   über den Rand.
-- **DJI:** Fotos als Studio-Kacheln auf Weiß mit Fugen; technische Werte groß und ruhig (Preis 34 px, Gewicht 500);
+- **DJI:** Fotos als Studio-Kacheln auf Weiß mit Fugen; technische Werte groß und ruhig (Preis 40 px, Gewicht 500);
   Kaufleiste klebt unten.
 - **Uber:** die Hauptaufgabe steht im Titelbereich („Sortiment ansehen“, dazu neun Produkte mit Preis); drei Knopfstufen ohne neue Farbe (gefüllt, Rand, Text).
 - **Querschnitt (alle 28 Systeme):** eine Kauffarbe, Foto zuerst, Vertrauen an festen Orten.
@@ -73,7 +73,7 @@ prüfbar und unverwechselbar, und die weißen CJ-Fotos stehen darin in weißen F
 - Gestrichelte Linie (`1px dashed tinte`) trennt Abschnitte wie eine Abrisskante; durchgezogene Haarlinien trennen
   Zeilen.
 - Signatur: der **Paketschein** mit Lochung (zwei halbe Kreise an der Abrisslinie). Er erscheint genau zweimal: als
-  „Tipp des Tages“ auf der Startseite und als Faktenblock auf jeder Produktseite. Sonst nirgends.
+  „Tipp des Tages“ auf der Startseite und als Kaufbereich auf jeder Produktseite. Sonst nirgends.
 - Radien klein (2 und 4 px): Papier hat Ecken.
 
 ## Colors
@@ -121,7 +121,7 @@ prüfbar und unverwechselbar, und die weißen CJ-Fotos stehen darin in weißen F
 | Titel 1 | 28 → 38 px | 500 | 1,12 | Produktname |
 | Titel 2 | 24 → 32 px | 500 | 1,2 | Abschnitte |
 | Titel 3 | 18 px | 500 | 1,3 | Kartenblöcke, Fragen |
-| Preis | 34 px | 500 | 1,1 | Produktseite, `tabular-nums` |
+| Preis | 40 px | 500 | 1 | Produktseite, `tabular-nums` |
 | Text | 16 px | 400 | 1,5 | Fließtext, max. 65 Zeichen |
 | Text groß | 18 px | 400 | 1,55 | Unterzeile der Anzeige |
 | Klein | 14–15 px | 400 | 1,45 | Kartennamen, Fuß |
@@ -209,7 +209,8 @@ Anlass“ und „Geschenkefinder“, nie eine leere Fläche. Andere Wörter für
 ### Paketschein (Signatur)
 Weiß, 1,5 px Tinte. Kopfzeile in Mono („Tipp des Tages · Nr. 056“), Foto, Felder als Raster (`dl`, Beschriftung Mono
 12 px, Wert Chivo 500), gestrichelte Abrisslinie mit zwei halben Lochungen, darunter die Handlung. Auf der Produktseite
-als zweispaltige Liste: Ab Lager · Lieferzeit · Versand · Rückgabe · Zahlung, alle Werte aus `products.json`,
+ist er der ganze Kaufbereich: oben Preis (40 px), Farbe, Menge und Kaufknopf, unter der Abrisslinie die Felder Ab Lager · Lieferzeit · Rückgabe ·
+Zahlung · Versand, Beschriftung über dem Wert. Alle Werte aus `products.json`,
 `shipping-calculator.js` und den Rechtstexten.
 
 Am Computer (ab 1100 px) liegt der „Tipp des Tages“ quer, die Abrisskante steht senkrecht vor dem Kaufknopf.
@@ -245,9 +246,12 @@ Ausverkauft: unter dem Hinweis ein lieferbares, ähnliches Produkt als Zeile mit
 nie eine Sackgasse. „Kürzlich angesehen“ (kleine Karten, seitlich zu schieben) steht auf der Startseite nach den Fakten und
 auf der Produktseite nach „Mehr aus …“, gespeichert nur im Browser und nur nach „Alle akzeptieren“.
 
-### Punkte auf dem Foto (Produktseite)
-Kreis 32 px mit Zahl, Tippfläche 44 px, Weiß mit 1,5 px Tinte, gewählt in Tinte. Der Text steht daneben, am Handy darunter, nie auf
-dem Foto. Nur bei Fotos, auf denen man das Teil wirklich sieht.
+### Auf einen Blick (Produktseite)
+Weiße Fläche mit Haarlinie. Mit `punkte` in `products.json`: Foto in der Mitte, alle Erklärungen stehen gleich da. Ab 1100 px führt je eine
+Linie waagerecht vom Text zu einem 12-px-Punkt am Teil, die Texte verteilen sich auf links und rechts. Darunter Kreise 32 px mit Zahl und eine
+nummerierte Liste, am Tablet neben dem Foto, am Handy darunter. Tippfläche 44 px, der gewählte Punkt hebt seine Erklärung hervor. Der Punkt sitzt
+am Rand des Teils, nie darüber, und nur, wo man das Teil wirklich sieht; Punkte untereinander mindestens 20 % Höhe Abstand, sonst müssen sie auf
+verschiedene Seiten passen. Ohne `punkte`: vier Sätze in vier Feldern, am Handy als Zeilen.
 
 ### Nach oben
 Rand-Knopf 48 × 48 px mit Pfeil, unten rechts über dem Kontaktknopf bzw. über der unteren Leiste. Erscheint erst nach einer

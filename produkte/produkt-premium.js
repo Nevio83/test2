@@ -358,30 +358,16 @@
     }).catch(() => { /* ohne Produktliste bleibt der Abschnitt weg */ });
   }
 
-  /* --- „Schau genauer hin“: Punkte auf dem Foto (Feld „punkte“) --- */
-  function initGenauer() {
+  /* --- „Auf einen Blick“ mit Foto (Feld „punkte“): alle Erklärungen stehen neben dem Foto, am Computer führt eine Linie zum
+         Teil, sonst eine Zahl. Ersetzt die vier festen Sätze, die ohne Punkte (und ohne JavaScript) stehen bleiben --- */
+  function initPlan() {
     if (!window.product || !window.__maiosProdukte) return;
     window.__maiosProdukte.then((produkte) => {
       const p = produkte.find((x) => Number(x.id) === Number(window.product.id));
-      const vor = document.querySelector('.pp-details');
-      if (!p || !vor || !p.punkte) return;
-      if (document.body.classList.contains('pp-neu')) { zeigePlan(p); return; }
-      vor.insertAdjacentHTML('beforebegin', `
-        <section class="m-abschnitt pp-genauer" aria-labelledby="genauer">
-          <h2 class="m-titel" id="genauer">Schau genauer hin</h2>
-          <p>Tippe auf einen Punkt.</p>
-          <div class="pp-genauer-innen">
-            <div class="pp-punkte"><img src="${encodeURI('/' + p.image)}?w=640" alt="${p.name}" loading="lazy">${p.punkte.map((q, i) =>
-              `<button type="button" style="left:${q.x}%;top:${q.y}%" aria-label="Punkt ${i + 1}: ${q.titel}" aria-pressed="false"><span>${i + 1}</span></button>`).join('')}</div>
-            <div class="pp-punkt-text" role="status"></div>
-          </div>
-        </section>`);
-      initPunkte(p.punkte);
-    }).catch(() => { /* ohne Produktliste bleibt der Abschnitt weg */ });
+      if (p && p.punkte) zeigePlan(p);
+    }).catch(() => { /* ohne Produktliste bleiben die Sätze */ });
   }
 
-  /* --- Neue Produktseite (Probe, body.pp-neu): Foto in der Mitte, alle Erklärungen stehen daneben, eine Linie führt zum
-         Punkt. Ersetzt „Auf einen Blick“. Gestaltung: produkt-neu.css --- */
   /** Verteilt die Punkte auf links und rechts: genug Abstand untereinander, beide Seiten gleich voll, dann kurze Linien */
   function planSeiten(punkte) {
     let beste = null;
@@ -417,17 +403,6 @@
       knoepfe.forEach((x, i) => x.setAttribute('aria-pressed', String(i === n)));
       texte.forEach((x, i) => x.classList.toggle('gewaehlt', i === n));
     }));
-  }
-
-  function initPunkte(punkte) {
-    const knoepfe = [...document.querySelectorAll('.pp-punkte button')];
-    const text = document.querySelector('.pp-punkt-text');
-    const zeige = (n) => {
-      knoepfe.forEach((k, i) => k.setAttribute('aria-pressed', String(i === n)));
-      text.innerHTML = `<span class="m-meta">Punkt ${n + 1}</span><h3>${punkte[n].titel}</h3><p>${punkte[n].text}</p>`;
-    };
-    knoepfe.forEach((k, i) => k.addEventListener('click', () => zeige(i)));
-    zeige(0);
   }
 
   /* --- Tasche im Kopf klappt den Warenkorb auf; mit Strg/Umschalt oder ohne JavaScript bleibt sie ein Link --- */
@@ -533,7 +508,7 @@
     initTasche();
     initKarten();
     initNacht();
-    initGenauer();
+    initPlan();
     initZuletzt();
     updateCartBadge();
     syncWishlistBtn();

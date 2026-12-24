@@ -56,24 +56,20 @@
 
 /* ── Kaufspalte ─────────────────────────────────────────── */
 .pp-buybox > .m-meta { margin: 0; }
-.pp-h1 { margin: 8px 0 12px; font: 500 clamp(26px, 8vw, 28px)/1.12 var(--m-titel-schrift); letter-spacing: -.015em; overflow-wrap: break-word; text-wrap: balance; }
-.pp-kurz { max-width: 52ch; margin: 0 0 16px; color: var(--m-text2); }
-.pp-buybox .pp-price-current { font-size: 34px; line-height: 1.1; }
-.pp-price-hint { margin: 6px 0 24px; color: var(--m-text2); font: 400 13px/1.4 var(--m-mono); }
+.pp-h1 { margin: 8px 0 12px; font: 500 clamp(26px, 8vw, 28px)/1.12 var(--m-titel-schrift); letter-spacing: -.02em; overflow-wrap: break-word; text-wrap: balance; }
+.pp-kurz { max-width: 52ch; margin: 0 0 24px; color: var(--m-text2); }
+.pp-price-hint { margin: 8px 0 16px; color: var(--m-text2); font: 400 12px/1.4 var(--m-mono); }
 .pp-qty-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
 .pp-qty-row label { font-weight: 500; }
 .pp-qty-input { width: 48px; height: 44px; padding: 0; border: 0; background: none; appearance: textfield; }
 .pp-qty-input::-webkit-inner-spin-button, .pp-qty-input::-webkit-outer-spin-button { margin: 0; -webkit-appearance: none; }
 .pp-qty-input:focus-visible { outline-offset: -4px; }
-.pp-ctas-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
-.pp-ctas-row #cartBtn { flex: 1 1 200px; }
+.pp-ctas-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.pp-ctas-row #cartBtn { flex: 1 1 176px; padding-inline: 12px; white-space: nowrap; }
 .pp-wish-btn { flex: none; width: 48px; padding: 0; font-size: 20px; }
 
 /* Vergleichen und Teilen (produkt-premium.js) */
-/* Einzeilig, damit der Kaufknopf bei 800 px Höhe frei über „Fragen? Schreib uns“ steht */
-@media (min-width: 1280px) {
-}
-.pp-mehr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: -12px 0 20px -12px; }
+.pp-mehr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0 0 8px -12px; }
 .pp-mehr > .m-knopf { min-height: 44px; font-size: 15px; }
 .pp-zum-vergleich { padding: 10px 12px; font-size: 15px; }
 .pp-teilen { flex-basis: 100%; padding: 4px 0 4px 12px; }
@@ -90,23 +86,11 @@
 @media (min-width: 700px) and (max-width: 899.98px) and (min-height: 760px), (min-width: 900px) and (min-height: 860px) { .pp-gallery { position: sticky; top: 81px; } }
 
 /* ── Auf einen Blick, Beschreibung, Technische Details ──── */
-.pp-blick { display: grid; margin-top: 12px; }
-.pp-blick li { padding: 16px 0; }
+.pp-blick { display: grid; margin-top: 24px; border: 1px solid var(--m-rand); border-radius: var(--m-radius); background: var(--m-flaeche); }
+.pp-blick li { padding: 14px 16px; }
 .pp-blick li + li { border-top: 1px solid var(--m-rand); }
 .pp-blick h3 { margin: 0 0 4px; font-size: 18px; font-weight: 500; line-height: 1.3; overflow-wrap: break-word; text-wrap: balance; -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 16 5 5; }
 .pp-blick p { margin: 0; color: var(--m-text2); }
-.pp-genauer-innen { display: grid; gap: 12px; }
-.pp-genauer-innen > * { min-width: 0; }
-.pp-genauer > p { margin: 4px 0 16px; color: var(--m-text2); }
-.pp-punkte { position: relative; aspect-ratio: 1; max-width: 560px; border: 1px solid var(--m-rand); border-radius: var(--m-radius); background: var(--m-flaeche); }
-.pp-punkte img { display: block; width: 100%; height: 100%; object-fit: contain; clip-path: inset(.8%); }
-.pp-punkte button { position: absolute; display: grid; place-items: center; width: 44px; height: 44px; margin: -22px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--m-text); }
-.pp-punkte span { display: grid; place-items: center; width: 32px; height: 32px; border: 1.5px solid var(--m-text); border-radius: 50%; background: var(--m-flaeche); font-size: 15px; font-weight: 500; transition: transform var(--m-t-schnell) var(--m-kurve); }
-.pp-punkte button:active span { transform: scale(.92); }
-.pp-punkte [aria-pressed="true"] span { outline: 2px solid var(--m-flaeche); background: var(--m-text); color: var(--m-flaeche); }
-.pp-punkt-text { min-height: 112px; padding: 14px 16px; border: 1.5px solid var(--m-text); border-radius: var(--m-radius); background: var(--m-flaeche); }
-.pp-punkt-text h3 { margin: 0 0 4px; font-size: 18px; font-weight: 500; line-height: 1.3; }
-.pp-punkt-text p { margin: 0; color: var(--m-text2); }
 .pp-details { display: grid; gap: 48px; }
 .pp-details section { min-width: 0; }
 .pp-details p { max-width: 65ch; margin: 16px 0 0; color: var(--m-text2); }
@@ -119,16 +103,14 @@
 .pp-daten dd { margin: 0; overflow-wrap: anywhere; }
 .pp-similar-img { height: 100%; }
 @media (min-width: 700px) {
-  .pp-blick { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 24px; }
-  .pp-blick li { padding: 0 16px; }
-  .pp-blick li:first-child { padding-left: 0; }
+  .pp-blick { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .pp-blick li { padding: 24px 16px; }
   .pp-blick li + li { border-top: 0; border-left: 1px solid var(--m-rand); }
-  .pp-genauer-innen { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: center; gap: 24px; }
   .pp-details { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 32px; }
 }
 @media (min-width: 900px) {
-  .pp-blick li { padding: 0 24px; }
-  .pp-genauer-innen { grid-template-columns: 560px minmax(0, 480px); gap: 32px; }
+  .pp-blick li { padding: 32px 24px; }
+  .pp-blick h3 { font-size: clamp(18px, 1.7vw, 22px); line-height: 1.2; letter-spacing: -.01em; }
   .pp-details { gap: 56px; }
 }
 
@@ -146,3 +128,81 @@
 .pp-dunkel .pp-nacht :focus-visible { outline-color: var(--m-fuss-text); }
 @media (min-width: 700px) { .pp-nacht { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 @media (min-width: 900px) { .pp-nacht { grid-template-columns: 420px minmax(0, 1fr); gap: 48px; } }
+
+/* ── Kaufspalte: ein Paketschein. Oben kaufen, unter der Abrisskante stehen Lager, Lieferzeit, Rückgabe ─ */
+.pp-zettel { border: 1.5px solid var(--m-text); border-radius: var(--m-radius); background: var(--m-flaeche); }
+.pp-zettel > :not(.m-perfo, .m-schein-felder) { margin-inline: 16px; }
+.pp-zettel > .pp-price-current { margin-top: 16px; font-size: 40px; line-height: 1; letter-spacing: -.02em; }
+.pp-kaufzeile { padding-top: 16px; border-top: 1px solid var(--m-rand); }
+
+/* Nicht lieferbar: Hinweis und Vormerkung nehmen die ganze Breite, eine Menge gibt es dann nicht */
+.pp-kaufzeile:has(.pa-notice) .pp-qty-row { display: none; }
+.pp-kaufzeile:has(.pa-notice) .pp-ctas-row { grid-column: 1 / -1; }
+
+/* Untere Hälfte: Felder wie auf einem Versandetikett, Beschriftung über dem Wert */
+.pp-zettel .m-schein-felder { grid-template-columns: 1fr 1fr; padding-top: 4px; }
+.pp-zettel .m-schein-felder > div { display: block; padding: 12px 16px; border-top: 1px solid var(--m-rand); }
+.pp-zettel .m-schein-felder > div:nth-child(-n+2) { border-top: 0; }
+.pp-zettel .m-schein-felder > div:nth-child(even) { border-left: 1px solid var(--m-rand); }
+.pp-zettel .m-schein-felder > div:last-child { grid-column: 1 / -1; }
+.pp-zettel .m-schein-felder :is(dt, dd) { padding: 0; border: 0; }
+.pp-zettel .m-schein-felder dd { margin-top: 4px; font-size: 16px; font-weight: 500; line-height: 1.35; }
+@media (min-width: 900px) {
+  .pp-zettel > :not(.m-perfo, .m-schein-felder) { margin-inline: 24px; }
+  .pp-zettel > .pp-price-current { margin-top: 24px; }
+  .pp-price-hint { font-size: 13px; }
+  .pp-zettel .m-schein-felder > div { padding-inline: 24px; }
+  /* Menge, Kaufknopf und Herz in einer Zeile */
+  .pp-kaufzeile { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 8px; }
+  .pp-kaufzeile .pp-qty-row { margin: 0 0 8px; }
+  .pp-kaufzeile .pp-qty-row label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .pp-kaufzeile .m-menge { height: 48px; }
+  .pp-kaufzeile > :not(.pp-qty-row, .pp-ctas-row) { grid-column: 1 / -1; }
+}
+
+/* ── Auf einen Blick: Foto mit Punkten, daneben alle Erklärungen ─ */
+.pp-plan { margin-top: 24px; border: 1px solid var(--m-rand); border-radius: var(--m-radius); background: var(--m-flaeche); }
+.pp-plan-foto { position: relative; max-width: 520px; aspect-ratio: 1; margin-inline: auto; }
+.pp-plan-foto img { display: block; width: 100%; height: 100%; object-fit: contain; clip-path: inset(.8%); }
+.pp-plan button { position: absolute; z-index: 2; display: grid; place-items: center; width: 44px; height: 44px; margin: -22px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--m-text); }
+.pp-plan button span, .pp-plan-nr { display: grid; place-items: center; width: 32px; height: 32px; border: 1.5px solid var(--m-text); border-radius: 50%; background: var(--m-flaeche); font-size: 15px; font-weight: 500; transition: transform var(--m-t-schnell) var(--m-kurve), background-color var(--m-t-schnell) var(--m-kurve), color var(--m-t-schnell) var(--m-kurve); }
+.pp-plan button:active span { transform: scale(.92); }
+.pp-plan [aria-pressed="true"] span, .pp-plan .gewaehlt .pp-plan-nr { background: var(--m-text); color: var(--m-flaeche); }
+.pp-plan li { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 0 12px; padding: 14px 16px; border-top: 1px solid var(--m-rand); }
+.pp-plan-nr { grid-row: span 2; }
+.pp-plan h3 { margin: 0; font-size: 18px; font-weight: 500; line-height: 1.3; }
+.pp-plan li p { grid-column: 2; margin: 2px 0 0; color: var(--m-text2); }
+/* Tablet: Foto links, Liste rechts */
+@media (min-width: 700px) and (max-width: 1099.98px) {
+  .pp-plan-innen { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
+  .pp-plan-foto { width: 100%; }
+  .pp-plan ol { align-self: stretch; display: grid; align-content: center; border-left: 1px solid var(--m-rand); }
+  .pp-plan li:first-child { border-top: 0; }
+}
+@media (min-width: 1100px) {
+  .pp-plan { container-type: inline-size; }
+  .pp-plan-innen { --foto: min(44cqw, 520px); --seite: calc((100cqw - var(--foto)) / 2); position: relative; padding: 24px 0; }
+  .pp-plan-foto { width: var(--foto); margin-inline: auto; }
+  .pp-plan li { position: absolute; top: calc(24px + var(--foto) * var(--y) / 100); display: block; width: calc(var(--seite) - 56px); padding: 14px 0 0; border: 0; }
+  .pp-plan-links { left: 32px; }
+  .pp-plan-rechts { right: 32px; }
+  /* Die Linie läuft vom Rand über das Foto bis unter den Punkt */
+  .pp-plan li::before { content: ""; position: absolute; z-index: 1; top: 0; left: 0; width: calc(var(--seite) - 32px + var(--foto) * var(--x) / 100); border-top: 1px solid var(--m-text); box-shadow: 0 0 0 1px var(--m-flaeche); }
+  .pp-plan .pp-plan-rechts::before { right: 0; left: auto; width: calc(var(--seite) - 32px + var(--foto) * (100 - var(--x)) / 100); }
+  .pp-plan .gewaehlt::before { border-top-width: 2px; }
+  .pp-plan-nr { display: none; }
+  /* Mit Linie braucht der Punkt keine Zahl: klein, damit das Teil sichtbar bleibt. Die Tippfläche bleibt 44 px */
+  .pp-plan button span { width: 12px; height: 12px; border: 0; background: var(--m-text); box-shadow: 0 0 0 3px var(--m-flaeche); font-size: 0; }
+  .pp-plan [aria-pressed="true"] span { transform: scale(1.5); }
+  .pp-plan h3 { font-size: clamp(19px, 2cqw, 24px); line-height: 1.2; letter-spacing: -.01em; }
+  .pp-plan li p { max-width: 26ch; margin-top: 4px; }
+}
+
+/* ── Beschreibung und Datenblatt ─ */
+.pp-details section:first-child > p { color: var(--m-text); font-size: 18px; line-height: 1.55; }
+.pp-daten { margin-top: 16px; border: 1px solid var(--m-rand); border-radius: var(--m-radius); background: var(--m-flaeche); }
+.pp-daten > div { padding: 14px 16px; }
+.pp-daten > div:last-child { border-bottom: 0; }
+.pp-daten dd { font-weight: 500; }
+.pp-merkmale li:last-child { border-bottom: 0; }
+@media (min-width: 900px) { .pp-daten > div { padding-inline: 24px; } }
