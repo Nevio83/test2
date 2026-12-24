@@ -2,6 +2,7 @@
 window.PRODUKTE = [
   {"id":54,"name":"Elektrische Lunchbox für Auto und Steckdose","farben":0},
   {"id":56,"name":"Hand-Dampfreiniger 1000 W","farben":0},
+  {"id":57,"name":"Elektrische Schallzahnbürste","farben":2},
   {"id":58,"name":"Mini-Massagepistole","farben":0},
   {"id":59,"name":"Körperfettwaage mit App","farben":0},
   {"id":60,"name":"Haar- und Bartschneider mit T-Klinge","farben":0},
