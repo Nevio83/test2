@@ -63,7 +63,7 @@
       <div class="info-text">
         <ul>
           <li>Lieferzeit: je nach Artikel zwischen 3 und 8 Werktagen – alle Artikel kommen aus unserem Lager in Deutschland, die genaue Angabe steht auf jeder Produktseite und im Warenkorb</li>
-          <li>Kostenloser Versand nach Deutschland, Frankreich, Italien, Spanien und Irland</li>
+          <li>Kostenloser Versand innerhalb Deutschlands</li>
           <li>In andere Länder liefern wir derzeit nicht</li>
         </ul>
       </div>
@@ -81,17 +81,13 @@
           <label class="m-label" for="shipCountry">Land</label>
           <select id="shipCountry" class="m-feld">
             <option value="DE">Deutschland</option>
-            <option value="FR">Frankreich</option>
-            <option value="IT">Italien</option>
-            <option value="ES">Spanien</option>
-            <option value="IE">Irland</option>
           </select>
         </div>
         <div>
           <span class="m-label" id="kostenName">Versandkosten</span>
           <output id="shipCost" for="shipCountry" aria-labelledby="kostenName shipCost">–</output>
         </div>
-        <p class="m-meta">Kostenfrei in alle Lieferländer</p>
+        <p class="m-meta">Kostenfrei innerhalb Deutschlands</p>
       </div>
     </section>
     <p class="info-ende"><a class="m-knopf m-knopf-rand" href="/index.html#sortiment">Weiter einkaufen</a></p>
@@ -101,7 +97,7 @@
     <div class="m-fuss-innen">
       <div class="m-fuss-marke">
         <svg viewBox="0 0 258 70" width="111" height="30" aria-hidden="true" focusable="false"><rect x="1.5" y="1.5" width="255" height="67" rx="3" fill="none" stroke="currentColor" stroke-width="3"/><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="square" stroke-linejoin="miter"><path transform="translate(18 0)" d="M3 60V10l20 32l20-32v50"/><path transform="translate(73 0)" d="M3 60l20-50l20 50M10 43h26"/><path transform="translate(128 0)" d="M3 10v50"/><path transform="translate(143 0)" d="M45 35a21 25 0 1 1-42 0a21 25 0 1 1 42 0"/><path transform="translate(200 0)" d="M37 19c-3-6-10-9-17-9c-9 0-15 5-15 12c0 14 32 10 32 25c0 8-7 13-17 13c-8 0-14-3-17-9"/></g></svg>
-        <p>Maios verschickt aus einem Lager in Deutschland nach Deutschland, Frankreich, Italien, Spanien und Irland. Versandkostenfrei, bezahlt wird mit Karte oder Klarna.</p>
+        <p>Maios verschickt aus einem Lager in Deutschland und liefert nur innerhalb Deutschlands. Versandkostenfrei, bezahlt wird mit Karte oder Klarna.</p>
         <a class="m-fuss-tiktok" href="https://www.tiktok.com/@maiosshop"><i class="bi bi-tiktok" aria-hidden="true"></i> Maios auf TikTok</a>
       </div>
       <div class="m-fuss-spalten">
@@ -151,7 +147,7 @@
       // Pauschale Versandkosten pro Lieferland (in EUR) — Kopie aus
       // shipping-calculator.js; test/rechtstexte-kasse.test.js gleicht sie ab.
       const shippingCosts = {
-        'DE': 0, 'FR': 0, 'IT': 0, 'ES': 0, 'IE': 0
+        'DE': 0
       };
 
       // Währungsumrechnung (wie in cart.js)

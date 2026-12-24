@@ -651,13 +651,9 @@ function vollerWarenkorb(cartItems, allProducts, frei, anzahl) {
                             <select id="country" class="m-feld" onchange="onCountryChange()" required autocomplete="country" aria-describedby="country-fehler country-hinweis">
                                 <option value="">Land auswählen</option>
                                 <option value="DE" ${currentCountry === 'DE' ? 'selected' : ''}>Deutschland</option>
-                                <option value="FR" ${currentCountry === 'FR' ? 'selected' : ''}>Frankreich</option>
-                                <option value="IT" ${currentCountry === 'IT' ? 'selected' : ''}>Italien</option>
-                                <option value="ES" ${currentCountry === 'ES' ? 'selected' : ''}>Spanien</option>
-                                <option value="IE" ${currentCountry === 'IE' ? 'selected' : ''}>Irland</option>
                             </select>
                             <p class="m-feld-fehler" id="country-fehler"></p>
-                            <p class="kasse-hinweis" id="country-hinweis">Versand in alle Lieferländer kostenlos</p>
+                            <p class="kasse-hinweis" id="country-hinweis">Wir liefern nur innerhalb Deutschlands, der Versand ist kostenlos</p>
                         </div>
 
                         <!-- Versteckte Felder für Validierung -->

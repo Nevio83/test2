@@ -21,9 +21,9 @@ Sprache im Repo: Deutsch (Code-Kommentare, UI, Logs). Antworten und Commits auf 
   neu vergeben.** Seit IDs ab 100 gibt es, haben die Bot-Ordner/Dateinamen eine dreistellige Nummer
   (`bot/tiktok-video-sync.js`, Muster `\d{2,}`). Die Prüfkette des Bots misst weiter an den echten
   Untertiteln des alten Wasserspenders: eingefroren in `bot/test-daten/produkt-10-wasserspender.json`.
-  **Lieferländer seit 25.11.: nur DE, FR, IT, ES, IE** (dorthin verschickt CJ DE-Lager-Ware), alle
-  versandkostenfrei. `LIEFERLAENDER` in `shipping-calculator.js`, AGB §3/§5, Versandseite, Kontakt-FAQ und
-  Warenkorb sind angepasst; `test/rechtstexte-kasse.test.js` hält sie gleich.
+  **Lieferland seit 24.12.2026: nur Deutschland**, versandkostenfrei (vorher auch FR, IT, ES, IE; dorthin
+  kostet der CJ-Versand extra oder geht gar nicht). `LIEFERLAENDER` in `shipping-calculator.js`, AGB §3/§5,
+  Versandseite, Kontakt-FAQ und Warenkorb sind angepasst; `test/rechtstexte-kasse.test.js` hält sie gleich.
 - **Preise: ca. 40 % Gewinn auf die Gesamtkosten** (Einkauf × 0,92 €/$, 19 % Einfuhr-USt bzw.
   MwSt., Versand, Klarna 2,99 % + 0,35 €). Formel und alle Zahlen: `excel/Maios Preisanalyse
   2026-06.xlsx` (nicht im Repo) und `excel/Maios Produkte.csv`. Seit 23.12.2026 mit
