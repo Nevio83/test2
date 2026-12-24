@@ -14,8 +14,9 @@
   'use strict';
 
   // ── Konfiguration ─────────────────────────────────────────
-  var REEL_IDS = [83, 100, 82, 109, 93];
-  var BEST_ORDER = [83, 100, 82, 61, 56, 110, 92, 87];
+  // Die letzten Einträge sind Reserve: gezeigt werden 5 bzw. 8, und nur, was lieferbar ist (nurLieferbare)
+  var REEL_IDS = [83, 100, 82, 109, 93, 114, 110];
+  var BEST_ORDER = [83, 100, 82, 61, 56, 110, 92, 87, 114];
   var DEAL_POOL = [83, 100, 82, 109, 93, 61, 56, 91, 92, 114];
   var REEL_SECS = 5;
   // Kennzahlen der Stats-Sektion. Nur, was nachpruefbar stimmt: keine
@@ -186,6 +187,11 @@
   // Nicht lieferbar? Kommt aus products.json — der Server mischt dort den
   // aktuellen CJ-Bestandsstand dazu (siehe server.js / cj-stock-sync.js).
   function soldOut(p) { return !!p && p.inStock === false; }
+  // Groß gezeigt wird nur, was man auch kaufen kann. Sonst landet ein gesperrtes Produkt mit
+  // „In den Warenkorb“ im Showreel oder als „Tipp des Tages“, und erst die Kasse lehnt es ab.
+  function nurLieferbare(ids) {
+    return ids.filter(function (id) { var p = byId(id); return !!p && !soldOut(p); });
+  }
 
   function isColorName(name) {
     if (!name) return false;
@@ -980,6 +986,9 @@
         try { localStorage.setItem('allProducts', JSON.stringify(all)); } catch (e) { /* voll */ }
         // ALI-Produkte auf der Startseite ausblenden (wie app.js)
         products = all.filter(function (p) { return !p.sku || String(p.sku).indexOf('ALI') !== 0; });
+        REEL_IDS = nurLieferbare(REEL_IDS).slice(0, 5);
+        BEST_ORDER = nurLieferbare(BEST_ORDER).slice(0, 8);
+        DEAL_POOL = nurLieferbare(DEAL_POOL);
         renderReel();
         setupReelTimer();
         renderCatTiles();
