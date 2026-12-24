@@ -808,18 +808,18 @@
     "shippingTime": "3-8 Werktage",
     "colors": [
       {
-        "name": "Grün",
-        "code": "#8FD18F",
-        "sku": "CJST265051002BY",
-        "price": 40.99,
-        "image": "produkt bilder/Tragbare Akku-Munddusche bilder/Tragbare Akku-Munddusche grün.jpg"
-      },
-      {
         "name": "Pink",
         "code": "#F4B6C2",
         "sku": "CJST265051001AZ",
         "price": 40.99,
         "image": "produkt bilder/Tragbare Akku-Munddusche bilder/Tragbare Akku-Munddusche pink.jpg"
+      },
+      {
+        "name": "Grün",
+        "code": "#8FD18F",
+        "sku": "CJST265051002BY",
+        "price": 40.99,
+        "image": "produkt bilder/Tragbare Akku-Munddusche bilder/Tragbare Akku-Munddusche grün.jpg"
       }
     ],
     "showInSlider": true,
