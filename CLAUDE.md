@@ -54,10 +54,11 @@ Sprache im Repo: Deutsch (Code-Kommentare, UI, Logs). Antworten und Commits auf 
   fragen, laufen im VS-Code-Terminal. Seit 08.12.2026 holt der Shop den CJ-Token über den API-Schlüssel
   (`{"apiKey": …}`), E-Mail + Passwort nur als Rückfall.
 - **Nicht lieferbar (Stand 24.12.):** 15 Produkte hat CJ aus dem Sortiment genommen („Product removed“): 52, 53, 55, 64, 66, 70, 79, 82, 89,
-  94, 98, 102, 104, 109, 111. 57 Schallzahnbürste gibt es bei CJ wieder, gesperrt bis zu Nevios Ja. Alle stehen in `products.json` auf
-  `inStock: false` – das sperrt auch die Kasse (`dateiGesperrteIds` in `server.js`), zusätzlich zum CJ-Abgleich aus der Datenbank. **Der
-  Abgleich merkt nicht, wenn CJ ein Produkt ganz entfernt**, das zeigt nur die CJ-Seite `/product/-p-<cjPid>.html` (404). **Produkt sperren:**
-  `inStock: false` setzen, `npm run seo`, aus `passtDazu` anderer Produkte und der Produktwand (`index.html`) nehmen; die Tests melden, was fehlt.
+  94, 98, 102, 104, 109, 111. Sie stehen in `products.json` auf `inStock: false` – das sperrt auch die Kasse (`dateiGesperrteIds` in
+  `server.js`), zusätzlich zum CJ-Abgleich aus der Datenbank. 57 Schallzahnbürste gibt es bei CJ wieder, seit 24.12. mit Nevios Ja
+  freigegeben (auch live). **Der Abgleich merkt nicht, wenn CJ ein Produkt ganz entfernt**, das zeigt nur die CJ-Seite
+  `/product/-p-<cjPid>.html` (404). **Produkt sperren:** `inStock: false` setzen, `npm run seo`, aus `passtDazu` anderer Produkte und der
+  Produktwand (`index.html`) nehmen; die Tests melden, was fehlt.
 - **Offene Punkte:** Registrierungen für Elektrogeräte und Batterien (ElektroG/stiftung ear, BattDG) und
   Verpackung (LUCID) prüfen, bevor die neuen Elektro-Produkte in größerer Zahl verkauft werden.
 - **Rebrand „Packzettel“ (Branch `rebrand`, fertig seit 23.12.2026, nicht auf `main`, nicht live):** Alle Kundenseiten,

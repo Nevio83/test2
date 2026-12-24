@@ -231,7 +231,7 @@
     "sku": "CJ1968223869935730689",
     "cjPid": "1968223869935730689",
     "lager": "DE",
-    "inStock": false,
+    "inStock": true,
     "shippingTime": "3-8 Werktage",
     "colors": [
       {
