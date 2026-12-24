@@ -35,8 +35,8 @@ window.renderBundlesWithImages = async function () {
   }
 
   // 2 verwandte Produkte wählen: zuerst gleiche Kategorie, dann anderen
-  // ALI-Produkte ausschließen (werden im Shop gefiltert)
-  const others  = all.filter(p => Number(p.id) !== Number(current.id) && !(p.sku && p.sku.startsWith('ALI')));
+  // ALI-Produkte (werden im Shop gefiltert) und nicht lieferbare Produkte ausschließen
+  const others  = all.filter(p => Number(p.id) !== Number(current.id) && !(p.sku && p.sku.startsWith('ALI')) && p.inStock !== false);
   const sameCat = others.filter(p => p.category === current.category);
   const pool    = sameCat.length >= 2 ? sameCat : others;
   if (pool.length < 1) return;
@@ -47,6 +47,8 @@ window.renderBundlesWithImages = async function () {
   const rel2 = pool[(seed + Math.max(1, Math.floor(pool.length / 3))) % pool.length];
 
   const picks = rel2 && rel2.id !== rel1.id ? [current, rel1, rel2] : [current, rel1];
+  // Ist das Produkt dieser Seite selbst gerade nicht lieferbar, bleibt es aus dem Set
+  if (all.some(p => Number(p.id) === Number(current.id) && p.inStock === false)) picks.shift();
 
   renderFBT(section, picks);
 };
