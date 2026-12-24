@@ -1883,6 +1883,9 @@ app.post('/stripe-webhook', express.raw({type: 'application/json'}), async (req,
 // Der Webhook-Zweig fuer payment_intent.succeeded bleibt bestehen: Stripe sendet
 // dieses Ereignis auch fuer regulaere Kassenvorgaenge.
 
+// Eingaben aus den öffentlichen Formularen stehen in den E-Mails als Text, nie als HTML
+const escHtml = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
 // Kontaktformular-Endpunkt
 app.post('/api/contact', rateLimit('contact', { windowMs: 15 * 60 * 1000, max: 5 }), async (req, res) => {
   try {
@@ -1897,10 +1900,10 @@ app.post('/api/contact', rateLimit('contact', { windowMs: 15 * 60 * 1000, max: 5
       subject: 'Kontaktanfrage – Maios',
       html: `
         <h2>Neue Kontaktanfrage</h2>
-        <p><strong>Von:</strong> ${name}</p>
-        <p><strong>E-Mail:</strong> ${email}</p>
+        <p><strong>Von:</strong> ${escHtml(name)}</p>
+        <p><strong>E-Mail:</strong> ${escHtml(email)}</p>
         <p><strong>Nachricht:</strong></p>
-        <p>${message.replace(/\n/g, '<br>')}</p>
+        <p>${escHtml(message).replace(/\n/g, '<br>')}</p>
       `,
       replyTo: email
     });
@@ -1920,7 +1923,7 @@ app.post('/api/contact', rateLimit('contact', { windowMs: 15 * 60 * 1000, max: 5
 // Oeffentlicher Endpunkt: Kunde widerruft den Vertrag. Sendet eine
 // Benachrichtigung an den Shop UND eine Eingangsbestaetigung an den Kunden
 // (gesetzlich vorgeschrieben: Bestaetigung auf dauerhaftem Datentraeger).
-app.post('/api/widerruf', async (req, res) => {
+app.post('/api/widerruf', rateLimit('widerruf', { windowMs: 15 * 60 * 1000, max: 5 }), async (req, res) => {
   try {
     const { orderId, email, name, orderDate, address, note } = req.body || {};
     if (!orderId || !email || !name) {
@@ -1944,13 +1947,15 @@ app.post('/api/widerruf', async (req, res) => {
       <p><strong>Anmerkung:</strong> ${esc(note || '—')}</p>
       <p><strong>Eingegangen:</strong> ${esc(eingegangen)}</p>`;
 
-    // 1) Benachrichtigung an den Shop
-    await emailService.sendEmail({
+    // 1) Benachrichtigung an den Shop. Kommt sie nicht an, darf der Kunde keinen Erfolg sehen:
+    // Die Seite bietet dann den Weg per E-Mail an.
+    const anBetrieb = await emailService.sendEmail({
       to: 'maioscorporation@gmail.com',
       subject: `↩️ Widerruf: ${orderId}`,
       replyTo: email,
       html: `<h2>↩️ Neuer Widerruf eingegangen</h2>${detailsHtml}`
     });
+    if (!anBetrieb.success) throw new Error(anBetrieb.error || 'E-Mail an den Betrieb nicht verschickt');
 
     // 2) Eingangsbestaetigung an den Kunden (gesetzlich vorgeschrieben)
     await emailService.sendEmail({
@@ -1976,7 +1981,7 @@ app.post('/api/widerruf', async (req, res) => {
 });
 
 // Retoure-Anfrage Endpunkt
-app.post('/api/return-request', async (req, res) => {
+app.post('/api/return-request', rateLimit('return-request', { windowMs: 15 * 60 * 1000, max: 5 }), async (req, res) => {
   try {
     const { orderId, email, reason, items } = req.body || {};
     if (!orderId || !email) {
@@ -2162,7 +2167,7 @@ app.post('/api/return-request', async (req, res) => {
                             <!-- Bestellnummer -->
                             <div style="background-color: #f8f9fa; border-left: 4px solid #dc3545; padding: 20px; margin: 0 0 20px 0; border-radius: 4px;">
                                 <p style="margin: 0; color: #666666; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;">Bestellnummer</p>
-                                <p style="margin: 5px 0 0 0; color: #1a1a1a; font-size: 24px; font-weight: 700;">${orderId}</p>
+                                <p style="margin: 5px 0 0 0; color: #1a1a1a; font-size: 24px; font-weight: 700;">${escHtml(orderId)}</p>
                                 ${orderExists ? '<p style="margin: 10px 0 0 0; color: #28a745; font-size: 13px;">✅ Bestellung in Datenbank gefunden</p>' : '<p style="margin: 10px 0 0 0; color: #ffc107; font-size: 13px;">⚠️ Bestellung nicht in Datenbank gefunden</p>'}
                             </div>
                             
@@ -2171,8 +2176,8 @@ app.post('/api/return-request', async (req, res) => {
                                 <tr>
                                     <td style="padding: 15px; background-color: #f8f9fa; border-radius: 8px;">
                                         <p style="margin: 0 0 10px 0; color: #666666; font-size: 12px; text-transform: uppercase;">Kunden-E-Mail</p>
-                                        <p style="margin: 0; color: #1a1a1a; font-size: 16px; font-weight: 600;">${email}</p>
-                                        ${orderExists && orderDetails ? `<p style="margin: 10px 0 0 0; color: #666666; font-size: 14px;">Kunde: ${orderDetails.customer_name || 'Nicht angegeben'}</p>` : ''}
+                                        <p style="margin: 0; color: #1a1a1a; font-size: 16px; font-weight: 600;">${escHtml(email)}</p>
+                                        ${orderExists && orderDetails ? `<p style="margin: 10px 0 0 0; color: #666666; font-size: 14px;">Kunde: ${escHtml(orderDetails.customer_name || 'Nicht angegeben')}</p>` : ''}
                                     </td>
                                 </tr>
                             </table>
@@ -2181,7 +2186,7 @@ app.post('/api/return-request', async (req, res) => {
                             <div style="margin: 0 0 20px 0;">
                                 <h2 style="color: #1a1a1a; font-size: 18px; font-weight: 600; margin: 0 0 10px 0;">Grund der Retoure</h2>
                                 <div style="background-color: #f8f9fa; border-radius: 8px; padding: 20px;">
-                                    <p style="margin: 0; color: #495057; font-size: 15px; line-height: 1.6;">${reason || '<em style="color: #999;">Kein Grund angegeben</em>'}</p>
+                                    <p style="margin: 0; color: #495057; font-size: 15px; line-height: 1.6;">${escHtml(reason) || '<em style="color: #999;">Kein Grund angegeben</em>'}</p>
                                 </div>
                             </div>
                             
@@ -4253,7 +4258,7 @@ app.get('/api/exchange-rates/cache-status', (req, res) => {
 });
 
 // Cache leeren (Admin)
-app.post('/api/exchange-rates/clear-cache', (req, res) => {
+app.post('/api/exchange-rates/clear-cache', requireSameOrigin, requireAdminAuth, (req, res) => {
   try {
     exchangeRateService.clearCache();
     res.json({
