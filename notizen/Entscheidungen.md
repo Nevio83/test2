@@ -11,6 +11,8 @@ Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAU
   Frankreich, Italien, Spanien und Irland. CJ verlangt dorthin je Paket 7,50 bis 28 $ oder liefert gar nicht (23 Produkte geprüft, bei allen so).
   Die Liste steht nur in [[shipping-calculator.js]] (`LIEFERLAENDER`), daraus kommen Stripe-Kasse und Strukturdaten. Mitgezogen: AGB § 3/§ 5
   ([[infos/agb.html]]), [[infos/versand.html]], [[infos/kontakt.html]], [[cart.js]], Startseite und Fußzeilen. Test: [[test/rechtstexte-kasse.test.js]].
+  Nachgezogen um 21:34 Uhr (PR 26): Auf der Live-Startseite stand noch „DE & EU“, im neuen Look nannten alle Produktseiten, die Startseite und der Warenkorb an der
+  Seite noch die alten Länder. [[index.html]], [[verkauf.js]]. Seitdem prüft [[test/lieferland.test.js]] jede Kundenseite und jedes Skript darauf.
 - **Schallzahnbürste (57) wieder freigegeben** (Nevio: „Suchen, Zahnbürste freigeben“, **live**, PR 22 auf `main`). Vorher bei CJ geprüft: beide Farben mit
   unveränderter Nummer, Einkaufspreis wie in der Preisliste, über 3.000 Stück je Farbe im deutschen Lager, Versand in Deutschland kostenlos. [[products.json]].
 - **15 Produkte sind bei CJ verschwunden, der Shop bietet sie nicht mehr an** (Nevio: „Beides“, **live seit 16:21 Uhr**, PR 19 und 20 auf `main`). CJ zeigt für
