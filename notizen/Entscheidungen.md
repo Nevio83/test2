@@ -7,6 +7,8 @@ Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in d
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
 ## 2026-12-25
+- **Vier Produkte vorerst nicht lieferbar** (Nevio per Karte): LED-Flaschenlampe (87), Elektrorasierer (98), Fensterputzroboter (100) und Akku-Poliermaschine (111),
+  im heutigen Shop und im neuen Look. Freigeben nur mit seinem Ja. [[products.json]], lieferbare Reserve für die Startseite in [[home.js]].
 - **Immer wieder neue Video-Stile** (Nevio: „merk dir das werkzeug … und das er immer wieder aus dem werkzeug neue stile nimmt für keine eintönigkeit“). Nennt er keinen Stil,
   bekommt das nächste Video einen, den es bei Maios noch nie gab, und nie läuft derselbe zweimal hintereinander: [[Marketing/VIDEO-HANDBUCH]] §4a. Das Stil-Menü zeigt dafür
   41 neue Stile aus Lemo-Opuscar mit Vorschlag der Woche und „Überrasch mich“: [[Marketing/cgi/stilmenue/index.html]], Liste [[Marketing/cgi/stilmenue/neue-stile.js]].
