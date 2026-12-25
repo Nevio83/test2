@@ -1,0 +1,21 @@
+{
+  "_hinweis": "Lichtwörter (25.12.2026, Anregung @10xvid: Foto im O von Oh?). Vorlage lichtwort.html, Ton ton/lichtwort.py. Zeiten in Schlägen (100 je Minute).",
+  "schlag": 0.6,
+  "dauer": 17.0,
+  "produktwort": "Lampen",
+  "szenen": { "oh": 0, "klick": 5, "tauch": 11, "disco": 16, "aus": 20, "an": 21 },
+  "hook2": "Schon wieder dunkel?",
+  "assets": "Marketing/cgi/spot/assets/lampen/",
+  "lampen": [
+    { "produkt": 83, "foto": "Marketing/cgi/spot/assets/lampen/83-farbe1.jpg", "aus": [0.17, 0.06, 0.62], "belege": ["16 RGB-Farben", "ohne Schirm Wasserwellen an Wand und Decke"] },
+    { "produkt": 87, "foto": "Marketing/cgi/spot/assets/lampen/87-foto.jpg", "aus": [0, 0, 1], "belege": ["einfach auf eine leere Flasche stecken", "3 Lichtfarben"] },
+    { "produkt": 114, "foto": "produkt bilder/LED-Partylicht mit 8 Strahlern.jpg", "aus": [0, 0, 1], "belege": ["mit 8 Strahlern", "Musiksteuerung"] }
+  ],
+  "zeilen": {
+    "klick1": "Auf eine leere Flasche stecken.",
+    "klick2": "3 Lichtfarben.",
+    "tauch": "Ohne Schirm: Wellen an Wand und Decke.",
+    "disco": "8 Strahler mit Musiksteuerung."
+  },
+  "ende": { "titel": "Licht an.", "knopf": "Link im Profil", "zeile": "Versandkostenfrei in Deutschland" }
+}

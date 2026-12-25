@@ -204,3 +204,9 @@ Link von Nevio (vm.tiktok.com/ZGdXcpD5t), geöffnet in Nevios Chrome, nur gelese
 - Gebaut auf Nevios „mach mal so 3 videos aus dem werkzeug“: **Bedienungsanleitung** (aus „Instruction Manual Art“), **Paket-Rätsel** (aus
   „Security X-ray“), **Pixel-Spiel** (aus „16-bit Pixel RPG“). Übernommen ist nur die Stilidee: Geschichte, Zeichnungen und Musik sind eigen,
   am Ende steht immer das echte Shopfoto. Farben und Schriften nach `DESIGN.md`, außer in Spiel und Röntgenbild selbst.
+
+## Runde 18, 25.12.2026: Große Serifenwörter im Takt (@10xvid)
+- https://www.tiktok.com/@10xvid/video/7723020125103836449 (19 s, Werbung für Kopfhörer, nur als Standbilder gesehen).
+- Prinzip: ein großes Wort je Bild auf ruhiger Fläche, bei „Oh?“ steckt ein Foto im Buchstaben O.
+- Gebaut: **Lichtwörter** (`spot/lichtwort.html`). Aus der einen Idee mit dem O wurde die Regel des ganzen Films: jede Lampe ersetzt oder trägt einen Buchstaben
+  und wirft das Licht und die Schatten ihres Wortes. Texte, Bilder und Musik sind eigen.

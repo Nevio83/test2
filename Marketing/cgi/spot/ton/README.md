@@ -7,6 +7,7 @@ Musik und Geräusche, die genau auf die Handlung eines Videos geschrieben sind. 
 | `anleitung.py` | `86_kapsel-kaffeepresse_anleitung.json` | gezupfte Streicher, Marimba, Papier, Wasser, Stempel |
 | `roentgen.py` | `roentgen_paketraetsel.json` | Kontrabass, Vibraphon, Bläser, Scanner, Katze |
 | `pixelspiel.py` | `113_stirnlampe_pixelspiel.json` | Spielkonsole, zur Schlusskarte echte Instrumente |
+| `lichtwort.py` | `lichtwort_lampen.json` | Vibraphon, Harfe unter Wasser, Disco mit Streichern |
 
 `mischung.py` hat die Geräusche, legt die Stimme auf ihre Sekunden, senkt die Musik ab und bringt alles auf −14 LUFS.
 `konsole.py` macht den Klang der alten Spielkonsole. Die Skripte lesen ihre Zeiten aus der Konfiguration des Videos. Musiknoten

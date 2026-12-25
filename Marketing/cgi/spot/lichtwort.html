@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<!--
+  Maios „Lichtwörter“ (1080x1920, deterministisch, eine Zeichenfläche). Jede Lampe IST ein Buchstabe und beleuchtet ihr Wort:
+  Pilzlampe im O von „Oh?“, Flaschenlampe auf dem l von „Klick“ (das l ist eine Flasche), Pilzlampe ohne Schirm als T von
+  „Tauch ab.“, Partylicht als i von „Disco“. Am Ende geht das Licht an: heller Packzettel mit den echten Shopfotos und Preisen.
+  Lampen = Freisteller echter Shopfotos (lampen_frei.py). Name und Preis liest die Vorlage aus products.json; sie bricht ab, wenn eine
+  Lampe gesperrt ist, nicht aus Lager DE kommt oder ein Beleg dort nicht wörtlich steht.
+  Aufruf: node Marketing/cgi/spot/render_spot.mjs Marketing/cgi/spot/lichtwort_lampen.json --seite Marketing/cgi/spot/lichtwort.html --unschaerfe 2 --out x.mp4
+-->
+<style>
+@font-face{font-family:Besley;src:url(/schriften/besley-latin.woff2) format('woff2');font-weight:400 900}
+@font-face{font-family:Besley;font-style:italic;src:url(/schriften/besley-italic-latin.woff2) format('woff2');font-weight:400 900}
+@font-face{font-family:Chivo;src:url(/schriften/chivo-latin.woff2) format('woff2');font-weight:400 800}
+html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}
+</style></head><body><canvas id="c" width="1080" height="1920"></canvas>
+<script type="module">
+try {
+const W = 1080, H = 1920, C = document.getElementById('c'), G = C.getContext('2d');
+const INK = '#17191C', PAPIER = '#F3F1EA';
+const kl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), seg = (t, a, b) => kl((t - a) / (b - a)), mix = (a, b, x) => a + (b - a) * x;
+const aus3 = x => 1 - (1 - x) ** 3, ein3 = x => x ** 3, io = x => x * x * (3 - 2 * x);
+const feder = (t, f = 2.2, d = 5.5) => t <= 0 ? 0 : 1 - Math.exp(-d * t) * Math.cos(2 * Math.PI * f * t);
+const m3 = (a, b, x) => a.map((v, i) => mix(v, b[i], x)), rgb = (c, a = 1) => `rgba(${c.map(v => Math.round(v)).join(',')},${a})`;
+const fl = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+
+const CFG = await (await fetch(new URLSearchParams(location.search).get('cfg'))).json();
+const B = CFG.schlag, S = CFG.szenen, Z = CFG.zeilen;
+const lade = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('Bild fehlt: ' + src)); i.src = '/' + src; });
+
+// ---- Prüfung gegen products.json
+const STAMM = await (await fetch('/products.json')).json(), LAMPEN = [];
+for (const l of CFG.lampen) {
+  const p = STAMM.find(q => Number(q.id) === l.produkt), text = JSON.stringify(p || '');
+  if (!p || p.inStock === false || p.lager !== 'DE') throw new Error(`Produkt ${l.produkt} fehlt, ist gesperrt oder nicht aus Lager DE`);
+  for (const b of l.belege) if (!text.includes(b)) throw new Error(`Beleg „${b}“ steht nicht bei Produkt ${l.produkt}`);
+  LAMPEN.push({ ...l, name: p.name, preis: p.price.toFixed(2).replace('.', ',') + ' €', bild: await lade(l.foto) });
+}
+const A = CFG.assets, PILZ = await lade(A + '83.png'), SCHIRM = await lade(A + '87.png'), PARTY = await lade(A + '114.png');
+const OFOTO = await Promise.all([1, 2, 3, 4].map(i => lade(A + `83-farbe${i}.jpg`)));
+await Promise.all(['800 100px Besley', 'italic 600 80px Besley', '500 40px Chivo', '700 40px Chivo'].map(f => document.fonts.load(f, 'Äa?')));
+
+// ---- Text, der gemeldet wird (text_check.mjs)
+let TEXTE = [];
+const melde = (s, x, y, w, px) => TEXTE.push({ s, x0: x, y0: y - px * .74, x1: x + w, y1: y + px * .05, px });
+const serif = (px, g = 800, k = '') => `${k} ${g} ${px}px Besley`;
+function breite(g, s, font, sp = 0) { g.font = font; g.letterSpacing = sp + 'px'; const w = g.measureText(s).width; g.letterSpacing = '0px'; return w; }
+function wort(g, s, x, y, font, sp = 0) { g.font = font; g.letterSpacing = sp + 'px'; g.fillText(s, x, y); g.letterSpacing = '0px'; }
+
+// ---- Schatten: das Wort wird von der Lampe aus viele Male größer gezeichnet, in Viertelgröße
+const SK = fl(270, 480), SG = SK.getContext('2d');
+function schatten(form, lx, ly, farbe, staerke, weit = .55, n = 26) {
+  SG.setTransform(1, 0, 0, 1, 0, 0); SG.clearRect(0, 0, 270, 480); SG.fillStyle = farbe;
+  for (let i = n; i > 0; i--) {
+    const s = 1 + weit * (i / n) ** 1.25; SG.globalAlpha = .16 * (1 - i / (n + 1));
+    SG.setTransform(s / 4, 0, 0, s / 4, (lx - lx * s) / 4, (ly - ly * s) / 4); form(SG);
+  }
+  G.save(); G.globalAlpha = staerke; G.imageSmoothingQuality = 'high'; G.drawImage(SK, 0, 0, W, H); G.restore();
+}
+function licht(x, y, r, c, a = 1, art = 'lighter') {
+  const g = G.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, rgb(c, a)); g.addColorStop(.35, rgb(c, a * .42)); g.addColorStop(.7, rgb(c, a * .1)); g.addColorStop(1, rgb(c, 0));
+  G.save(); G.globalCompositeOperation = art; G.fillStyle = g; G.fillRect(-W, -H, 3 * W, 3 * H); G.restore();
+}
+function zeile(s, t, y = 1376) {   // Beschriftung auf Tinte, wie ein Etikett
+  const a = aus3(seg(t, 0, .28)); if (a <= 0) return;
+  G.save(); G.font = '500 42px Chivo'; const w = G.measureText(s).width; G.globalAlpha = a; G.translate(0, (1 - a) * 34);
+  G.fillStyle = INK; G.beginPath(); G.roundRect(60, y - 60, w + 52, 88, 4); G.fill(); G.fillStyle = PAPIER; G.fillText(s, 86, y); G.restore();
+  if (a > .9) melde(s, 86, y, w, 42);
+}
+
+// ================================================================ 1  Oh?
+const OPX = 364, OF = serif(OPX, 800), OW = breite(G, 'O', OF, -6), OHW = breite(G, 'Oh?', OF, -6), OX = 56, OY = 900;
+const LOCH = (() => {   // Innenraum des O ausmessen
+  const c = fl(600, 600), g = c.getContext('2d', { willReadFrequently: true }); g.font = OF; g.fillText('O', 60, 450);
+  const d = g.getImageData(0, 0, 600, 600).data, an = (x, y) => d[(y * 600 + x) * 4 + 3] > 128;
+  const my = Math.round(450 - OPX * .36); let mx = Math.round(60 + OW / 2), l = mx, r = mx, o = my, u = my;
+  while (!an(l, my)) l--; while (!an(r, my)) r++; mx = Math.round((l + r) / 2); while (!an(mx, o)) o--; while (!an(mx, u)) u++;
+  return { x: OX - 60 + (l + r) / 2, y: OY - 450 + (o + u) / 2, rx: (r - l) / 2, ry: (u - o) / 2 };
+})();
+const FARBEN = [[70, 205, 255], [222, 84, 255], [255, 74, 92], [255, 176, 74]];
+function oh(t) {
+  const s = t / B, i = Math.min(3, Math.floor(s)), ue = i ? io(seg(t - i * B, 0, .14)) : 1, c = m3(FARBEN[Math.max(0, i - 1)], FARBEN[i], ue);
+  const rein = seg(t, 4 * B - .1, 5 * B), z0 = mix(1.62, 1, aus3(seg(t, 0, .62))) + .035 * t, z = z0 * Math.pow(11, ein3(rein));
+  const zx = mix(LOCH.x, W / 2, io(rein)), puls = 1 + .16 * Math.exp(-(t - i * B) * 7);
+  // Zu Beginn sitzt das O in der Bildmitte, dann rückt das Wort ins Bild
+  const vor = 1 - aus3(seg(t, 0, .62)), bx = zx + vor * (430 - LOCH.x), by = LOCH.y + vor * 60;
+  const P = (x, y) => [bx + (x - LOCH.x) * z, by + (y - LOCH.y) * z];
+  G.fillStyle = '#07070C'; G.fillRect(0, 0, W, H); licht(bx, by, 1250, c, .55 * puls);
+  const [ox, oy] = P(OX, OY), form = g => { g.save(); g.translate(ox, oy); g.scale(z, z); wort(g, 'Oh?', 0, 0, OF, -6); g.restore(); };
+  if (rein < .6) schatten(form, bx, by, '#020206', .95 * (1 - rein), .8);
+  // Foto im Loch
+  G.save(); G.translate(bx, by); G.scale(z, z); G.beginPath(); G.ellipse(0, 0, LOCH.rx + 5, LOCH.ry + 5, 0, 0, 7); G.clip();
+  const pw = LOCH.rx * 2 / .56, ob = -pw * .36, bild = j => { const o = OFOTO[j], n = o.width; G.drawImage(o, 0, 0, n, 3, -pw * .478, ob - 300, pw, 302); G.drawImage(o, 0, n - 3, n, 3, -pw * .478, ob + pw - 2, pw, 300); G.drawImage(o, -pw * .478, ob, pw, pw); };
+  G.fillStyle = '#0b1014'; G.fillRect(-900, -900, 1800, 1800); if (ue < 1) bild(i - 1); G.globalAlpha = ue; bild(i); G.restore();
+  const vg = G.createRadialGradient(bx, by, LOCH.rx * z, bx, by, 760 * z0); vg.addColorStop(0, rgb(m3(c, [255, 255, 255], .86))); vg.addColorStop(.45, rgb(m3(c, [255, 255, 255], .8))); vg.addColorStop(1, rgb(m3(c, [150, 150, 160], .6)));
+  G.fillStyle = vg; form(G);
+  if (rein <= 0) { melde('Oh?', ox, oy, OHW * z, OPX * z); }
+  licht(bx, by, 520 * z0, c, .13 * puls);
+  // zweite Zeile, Wort für Wort
+  let x = 62; const f2 = serif(74, 600, 'italic'), ws = CFG.hook2.split(' ');
+  ws.forEach((w, k) => { const a = aus3(seg(t, 0.75 + k * .13, 1.0 + k * .13)) * (1 - seg(rein, 0, .3)); G.save(); G.globalAlpha = a; G.fillStyle = rgb(m3(c, [255, 255, 255], .78)); wort(G, w, x, 1150 + (1 - a) * 30, f2); G.restore();
+    const b = breite(G, w + ' ', f2); if (a > .9) melde(w, x, 1150, breite(G, w, f2), 76); x += b; });
+  G.fillStyle = `rgba(0,0,0,${io(seg(rein, .62, 1))})`; G.fillRect(0, 0, W, H);
+}
+
+// ================================================================ 2  Klick (das l ist eine Flasche)
+const KP = 286, KF = serif(KP, 800), KY = 1020, FB = 94, kKi = breite(G, 'Ki'.replace('i', ''), KF, -8);
+const KW = [breite(G, 'K', KF, -8), FB + 44, breite(G, 'ick', KF, -8)], KX = 58, FX = KX + KW[0] + 24 + FB / 2;
+function flasche(g) {
+  const o = KY - 304, u = KY, b = FB / 2, h = 23; g.beginPath(); g.moveTo(FX - h, o); g.lineTo(FX - h, o + 88); g.bezierCurveTo(FX - h, o + 134, FX - b, o + 124, FX - b, o + 178);
+  g.lineTo(FX - b, u - 14); g.quadraticCurveTo(FX - b, u, FX - b + 14, u); g.lineTo(FX + b - 14, u); g.quadraticCurveTo(FX + b, u, FX + b, u - 14); g.lineTo(FX + b, o + 178);
+  g.bezierCurveTo(FX + b, o + 124, FX + h, o + 134, FX + h, o + 88); g.lineTo(FX + h, o); g.closePath(); g.fill();
+}
+const klickForm = g => { wort(g, 'K', KX, KY, KF, -8); flasche(g); wort(g, 'ick', KX + KW[0] + KW[1], KY, KF, -8); };
+const LF = [[[255, 208, 128], [188, 88, 20]], [[255, 238, 208], [196, 150, 98]], [[232, 243, 255], [98, 134, 184]]];   // warm, neutral, kühl
+function klick(t) {
+  const an = t < 2 * B ? 0 : 1, tl = t - 2 * B, i = Math.min(3, Math.max(0, Math.floor(tl / B))), stufe = [0, 1, 2, 0], ue = io(seg(tl - i * B, 0, .13));
+  const v = LF[stufe[Math.max(0, i - 1)]], n = LF[stufe[i]], innen = m3(v[0], n[0], i ? ue : 1), aussen = m3(v[1], n[1], i ? ue : 1), hell = an * (1 - .25 * Math.exp(-tl * 22) * Math.cos(tl * 70));
+  const z = 1 + .006 * t + .012 * an * Math.exp(-tl * 6), SW = 326, SH = SW * SCHIRM.height / SCHIRM.width;
+  G.save(); G.translate(60, 900); G.scale(z, z); G.translate(-60, -900);
+  const ly = KY - 304 - 6;
+  const g = G.createRadialGradient(FX, ly + 120, 30, FX, ly + 160, 1350), d1 = m3([40, 27, 18], innen, hell), d2 = m3([13, 9, 7], aussen, hell);
+  g.addColorStop(0, rgb(d1)); g.addColorStop(.25, rgb(m3(d1, d2, .35))); g.addColorStop(.62, rgb(m3(d1, d2, .85))); g.addColorStop(1, rgb(m3(d2, [0, 0, 0], .25)));
+  G.fillStyle = g; G.fillRect(-100, -100, W + 200, H + 200);
+  if (an) {   // Lichtkegel nach unten, der Schirm schluckt das Licht nach oben
+    const o = G.createLinearGradient(0, 0, 0, ly); o.addColorStop(0, rgb(m3(aussen, [0, 0, 0], .55), .75 * hell)); o.addColorStop(1, rgb(m3(aussen, [0, 0, 0], .4), .28 * hell));
+    G.fillStyle = o; G.beginPath(); G.moveTo(-100, -100); G.lineTo(W + 100, -100); G.lineTo(W + 100, ly - 40); G.lineTo(FX + SW / 2, ly - 10); G.lineTo(FX - SW / 2, ly - 10); G.lineTo(-100, ly - 40); G.fill();
+    schatten(klickForm, FX, ly - 20, rgb(m3(aussen, [0, 0, 0], .72)), .62 * hell, .85);
+  }
+  const tief = [27, 17, 11], bl = m3([112, 90, 74], tief, hell); G.fillStyle = rgb(bl); klickForm(G);
+  if (an) { // Glanz auf der Flasche
+    G.fillStyle = rgb(innen, .5 * hell); G.beginPath(); G.roundRect(FX - FB / 2 + 14, KY - 156, 8, 128, 5); G.fill(); G.beginPath(); G.roundRect(FX - 13, KY - 276, 5, 50, 3); G.fill(); }
+  // Schirm fällt, federt, sitzt
+  const f = seg(t, .12, B), sy = mix(-1000, 0, ein3(f)), nach = t > B ? -26 * Math.exp(-(t - B) * 9) * Math.abs(Math.sin((t - B) * 17)) : 0, kipp = t > B ? .05 * Math.exp(-(t - B) * 6) * Math.sin((t - B) * 24) : -.10 * (1 - f);
+  const sx = FX, bo = ly + 34 + sy + nach;
+  G.save(); G.translate(sx, bo); G.rotate(kipp); G.filter = `brightness(${mix(1.5, 1.12, hell)})`; G.drawImage(SCHIRM, -SW / 2, -SH, SW, SH); G.filter = 'none';
+  if (an) { const e = G.createLinearGradient(0, -70, 0, -34); e.addColorStop(0, rgb(innen, 0)); e.addColorStop(1, rgb(m3(innen, [255, 255, 255], .5), .95 * hell)); G.fillStyle = e; G.fillRect(-SW / 2 + 3, -58, SW - 6, 15); }
+  G.restore();
+  if (an) licht(FX, ly + 30, 420, innen, .5 * hell, 'soft-light');
+  G.restore();
+  melde('Klick', KX, KY, KW[0] + KW[1] + KW[2], KP);
+  if (t < 3.2 * B) zeile(Z.klick1, t - .35 * B); else zeile(Z.klick2, t - 3.2 * B);
+}
+
+// ================================================================ 3  Tauch ab. (das T ist die Lampe ohne Schirm)
+const KA = fl(216, 384), KG = KA.getContext('2d'), KI = KG.createImageData(216, 384);
+function wellenlicht(t) {   // Netz aus Lichtlinien wie Wasser an der Wand
+  const d = KI.data; let k = 0;
+  for (let y = 0; y < 384; y++) for (let x = 0; x < 216; x++) {
+    const u = x / 216 * 7.6 - 250, v = y / 216 * 7.6 - 250 + .35 * t; let a = u, b = v, c = 1;
+    for (let n = 0; n < 5; n++) { const q = t * .8 * (1 - 3.5 / (n + 1)), a2 = u + Math.cos(q - a) + Math.sin(q + b), b2 = v + Math.sin(q - b) + Math.cos(q + a); a = a2; b = b2; c += 1 / Math.hypot(u * .005 / Math.sin(a + q), v * .005 / Math.cos(b + q)); }
+    const h = Math.min(1.1, Math.abs(1.17 - Math.pow(c / 5, 1.4)) ** 8), e = kl(1.2 - Math.hypot((x - 50) / 216, (y - 110) / 216) * .62, .2, 1);
+    const f = .5 + .5 * Math.sin(x * .021 + y * .013 + t * .9), p = kl(Math.sin(x * .017 - y * .02 + t * .6)) ** 2, l = h * .8;
+    d[k++] = (12 + 40 * p + l * mix(60, 150, p)) * e; d[k++] = (24 + 26 * f + l * mix(200, 90, p)) * e; d[k++] = (92 + 30 * f + l * 190) * e; d[k++] = 255;
+  }
+  KG.putImageData(KI, 0, 0);
+}
+const TW = fl(720, 620), TG = TW.getContext('2d');
+function tauch(t) {
+  wellenlicht(t + 2); G.imageSmoothingQuality = 'high'; G.drawImage(KA, 0, 0, W, H);
+  const LX = 58, LB = 372, LH = LB * PILZ.height / PILZ.width, ein = feder(t - .02, 1.15, 4.2), LY = 420 + (1 - ein) * -520 + 7 * Math.sin(t * 2.4), hx = LX + LB / 2, hy = LY + LB * .2;
+  licht(hx, hy, 900, [120, 150, 255], .5); 
+  const px = 234, f = serif(px, 800), s1 = 'auch', s2 = 'ab.', x1 = LX + 268, y1 = 865, y2 = 1125;
+  const form = g => { g.save(); wort(g, s1, x1, y1, f, -7); wort(g, s2, x1, y2, f, -7); g.restore(); }, da = aus3(seg(t, .1, .5));
+  schatten(form, hx, hy, '#02061e', .8 * da, .5);
+  TG.clearRect(0, 0, 720, 620); TG.fillStyle = '#F6FBFF'; wort(TG, s1, 20, 245, f, -7); wort(TG, s2, 20, 505, f, -7);
+  G.save(); G.globalAlpha = da; const amp = mix(26, 5.5, aus3(seg(t, 0, 1.1)));
+  for (let y = 0; y < 620; y += 3) G.drawImage(TW, 0, y, 720, 3, x1 - 20 + amp * Math.sin(y * .024 + t * 5), y1 - 245 + y + (1 - da) * 80, 720, 3.6);
+  G.restore();
+  G.save(); G.shadowColor = 'rgba(2,6,30,.6)'; G.shadowBlur = 40; G.shadowOffsetX = -14; G.shadowOffsetY = 22; G.drawImage(PILZ, LX, LY, LB, LH); G.restore();
+  licht(hx, hy, 330, [205, 190, 255], .55 + .08 * Math.sin(t * 5));
+  if (da > .9) { melde('Tauch', LX, y1, x1 - LX + breite(G, s1, f, -7), px); melde(s2, x1, y2, breite(G, s2, f, -7), px); }
+  zeile(Z.tauch, t - .8 * B, 1420);
+}
+function pegel(t) {   // Wasser steigt über die Klick-Szene
+  const p = io(seg(t, 0, 1.0 * B)), y = mix(H + 80, -90, p); G.beginPath(); G.moveTo(-30, H + 20);
+  for (let x = -30; x <= W + 30; x += 20) G.lineTo(x, y + 34 * Math.sin(x * .0075 + t * 9) + 14 * Math.sin(x * .019 - t * 13)); G.lineTo(W + 30, H + 20); G.closePath();
+}
+
+// ================================================================ 4  Disco (das i ist das Partylicht)
+const STR = fl(540, 960), RG = STR.getContext('2d'), DP = 232, DF = serif(DP, 800), PH = 416, PW = PH * PARTY.width / PARTY.height;
+const DW = [breite(G, 'D', DF, -6), PW + 24, breite(G, 'sco', DF, -6)], DX = 56, DY = 1010, PX = DX + DW[0] + 8, PY = DY - PH + 14;
+const LI = [[.475, .25], [.475, .415], [.47, .58], [.46, .74], [.87, .255], [.865, .41], [.865, .57], [.865, .725]];
+const LC = [[255, 40, 50], [40, 255, 90], [60, 130, 255], [245, 240, 255], [245, 240, 255], [60, 130, 255], [40, 255, 90], [255, 40, 50]];
+function disco(t) {
+  const s = Math.floor(t / B), r = t - s * B, hit = Math.exp(-r * 5), z = 1 + .005 * t + .012 * hit;
+  G.save(); G.translate(60, 860); G.scale(z, z); G.translate(-60, -860);
+  G.fillStyle = '#080512'; G.fillRect(-100, -100, W + 200, H + 200); licht(PX + PW / 2, PY + PH / 2, 1000, [92, 50, 190], .5 + .2 * hit);
+  RG.globalCompositeOperation = 'source-over'; RG.clearRect(0, 0, 540, 960); RG.globalCompositeOperation = 'lighter';
+  LI.forEach(([lx, ly], i) => { const li = i < 4, x = (PX + lx * PW) / 2, y = (PY + ly * PH) / 2, c = LC[(i + s * 3) % 8], sw = Math.sin(t * 2.6 + i * .5 + s * .9) * .30, a = (li ? Math.PI : 0) + (li ? -1 : 1) * ((i % 4) - 1.5) * .47 + sw, L = 1000, w = .062;
+    const g = RG.createRadialGradient(x, y, 4, x, y, L); g.addColorStop(0, rgb(c, .95)); g.addColorStop(.12, rgb(c, .62)); g.addColorStop(.5, rgb(c, .26)); g.addColorStop(1, rgb(c, .04)); RG.fillStyle = g;
+    for (const [k, al] of [[1, .55], [.45, .65]]) { RG.globalAlpha = al * (.72 + .28 * hit); RG.beginPath(); RG.moveTo(x, y - 8); RG.lineTo(x + Math.cos(a - w * k) * L, y + Math.sin(a - w * k) * L); RG.lineTo(x + Math.cos(a + w * k) * L, y + Math.sin(a + w * k) * L); RG.lineTo(x, y + 8); RG.fill(); } });
+  RG.globalAlpha = 1; G.save(); G.globalCompositeOperation = 'lighter'; G.filter = 'blur(9px)'; G.drawImage(STR, 0, 0, W, H); G.restore();
+  const teile = [['D', DX], ...(() => { let x = DX + DW[0] + DW[1]; return [...'sco'].map(ch => { const q = [ch, x]; x += breite(G, ch, DF, -6); return q; }); })()];
+  schatten(g => teile.forEach(([ch, x]) => wort(g, ch, x, DY, DF, -6)), PX + PW / 2, PY + PH / 2, '#04020a', .85, .6, 18);
+  teile.forEach(([ch, x], i) => { const h = 20 * Math.exp(-kl(r - i * .03, 0, 9) * 9) * (r > i * .03 ? 1 : 0), c = m3(LC[(i + s) % 3], [255, 255, 255], .74); G.fillStyle = rgb(c); wort(G, ch, x, DY - h, DF, -6); });
+  licht(PX + PW * .6, PY + PH / 2, 330, [150, 120, 255], .55);
+  const e = .9 + .1 * feder(t, 2.4, 7); G.save(); G.translate(PX + PW / 2, DY + 14); G.scale(e, e); G.filter = 'brightness(1.55) contrast(1.04)'; G.drawImage(PARTY, -PW / 2, -PH, PW, PH); G.restore();
+  LI.forEach(([lx, ly], i) => licht(PX + lx * PW, PY + ly * PH, 64 + 26 * hit, LC[(i + s * 3) % 8], .85));
+  G.restore(); melde('D', DX, DY, DW[0], DP); melde('sco', DX + DW[0] + DW[1], DY, DW[2], DP); zeile(Z.disco, t - .4 * B, 1376);
+}
+
+// ================================================================ 5  Licht an.
+function umbruch(s, w) { const z = ['']; for (const q of s.split(' ')) { const n = (z.at(-1) + ' ' + q).trim(); if (G.measureText(n).width > w && z.at(-1)) z.push(q); else z[z.length - 1] = n; } return z; }
+function an(t) {
+  const h = 1 - .35 * Math.exp(-t * 16) * Math.cos(t * 60) - .65 * Math.exp(-t * 14); G.fillStyle = PAPIER; G.fillRect(0, 0, W, H);
+  G.save(); const zt = 1 + .012 * (1 - Math.exp(-t)); G.translate(490, 900); G.scale(zt, zt); G.translate(-490, -900);
+  const f = serif(172, 800); G.fillStyle = INK; wort(G, CFG.ende.titel, 54, 460, f, -5); melde(CFG.ende.titel, 54, 460, breite(G, CFG.ende.titel, f, -5), 172);
+  LAMPEN.forEach((l, i) => {
+    const e = seg(t, .28 + i * .16, .75 + i * .16), a = aus3(e), y = 540 + i * 236 + (1 - a) * 90; if (!e) return; G.save(); G.globalAlpha = kl(e * 3);
+    G.fillStyle = '#fff'; G.strokeStyle = INK; G.lineWidth = 3; G.beginPath(); G.roundRect(60, y, 860, 214, 4); G.fill(); G.save(); G.clip();
+    const [ax, ay, as] = l.aus, bw = l.bild.width; G.drawImage(l.bild, ax * bw, ay * bw, as * bw, as * bw, 60, y, 214, 214); G.restore(); G.stroke(); G.beginPath(); G.moveTo(274, y); G.lineTo(274, y + 214); G.stroke();
+    G.fillStyle = INK; G.font = '500 40px Chivo'; const zl = umbruch(l.name, 590); zl.forEach((s, k) => { G.fillText(s, 304, y + 54 + k * 46); if (e === 1) melde(s, 304, y + 54 + k * 46, G.measureText(s).width, 40); });
+    G.font = '500 66px Chivo'; G.fillText(l.preis, 302, y + 184); if (e === 1) melde(l.preis, 302, y + 184, G.measureText(l.preis).width, 66); G.restore();
+  });
+  const k = seg(t, .95, 1.3), ka = aus3(k), tipp = Math.exp(-(((t - 2.6) / .09) ** 2)) * .05; if (k) { G.save(); G.globalAlpha = ka; G.translate(490, 1340 + (1 - ka) * 40); G.scale(1 - tipp, 1 - tipp); G.fillStyle = '#B83A0B'; G.beginPath(); G.roundRect(-430, -60, 860, 120, 4); G.fill(); G.fillStyle = '#fff'; G.font = '500 52px Chivo'; const w = G.measureText(CFG.ende.knopf).width; G.fillText(CFG.ende.knopf, -w / 2, 18); G.restore();
+    G.save(); G.globalAlpha = ka; G.fillStyle = INK; G.font = '500 40px Chivo'; const w2 = G.measureText(CFG.ende.zeile).width; G.fillText(CFG.ende.zeile, 490 - w2 / 2, 1466); G.restore(); if (k === 1) { melde(CFG.ende.knopf, 490 - w / 2, 1358, w, 52); melde(CFG.ende.zeile, 490 - w2 / 2, 1466, w2, 40); } }
+  G.restore();
+  if (h < .995) { G.fillStyle = `rgba(6,5,5,${kl(1 - h)})`; G.fillRect(0, 0, W, H); }
+}
+
+function schilder(hell) {
+  G.font = '500 32px Chivo'; const a = G.measureText('Werbung').width, b = G.measureText(CFG.produktwort).width, v = hell ? INK : PAPIER, n = hell ? PAPIER : INK;
+  G.fillStyle = v; G.beginPath(); G.roundRect(60, 200, a + 40, 60, 4); G.fill(); G.fillStyle = n; G.fillText('Werbung', 80, 241); G.strokeStyle = v; G.lineWidth = 2.5; G.fillStyle = hell ? 'rgba(255,255,255,.6)' : 'rgba(23,25,28,.55)'; G.beginPath(); G.roundRect(a + 114, 201, b + 40, 58, 4); G.fill(); G.stroke(); G.fillStyle = v; G.fillText(CFG.produktwort, a + 134, 241);
+  melde('Werbung', 80, 241, a, 32); melde(CFG.produktwort, a + 134, 241, b, 32);
+}
+const KORN = (() => { const c = fl(256, 256), g = c.getContext('2d'), d = g.createImageData(256, 256); let s = 7; for (let i = 0; i < d.data.length; i += 4) { s = (s * 16807) % 2147483647; const v = s % 256; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 13; } g.putImageData(d, 0, 0); return G.createPattern(c, 'repeat'); })();
+
+window.__frame = t => {
+  TEXTE = []; G.setTransform(1, 0, 0, 1, 0, 0); G.globalAlpha = 1; const s = t / B; let hell = false;
+  if (s < S.klick) oh(t);
+  else if (s < S.tauch - .6) klick(t - S.klick * B);
+  else if (s < S.tauch + .4) { klick(t - S.klick * B); TEXTE = []; const p = t - (S.tauch - .6) * B; G.save(); pegel(p); G.clip(); tauch(Math.max(0, p - .1)); G.restore(); G.save(); pegel(p); G.strokeStyle = 'rgba(214,240,255,.9)'; G.lineWidth = 9; G.stroke(); G.restore(); TEXTE = []; }
+  else if (s < S.disco) tauch(t - (S.tauch - .6) * B - .1);
+  else if (s < S.aus) disco(t - S.disco * B);
+  else if (s < S.an) { G.fillStyle = '#060505'; G.fillRect(0, 0, W, H); licht(490, 700, 700, [92, 50, 190], .35 * Math.exp(-(t - S.aus * B) * 9)); }
+  else { an(t - S.an * B); hell = t - S.an * B > .1; }
+  schilder(hell); G.fillStyle = KORN; G.fillRect(0, 0, W, H);
+};
+window.__texte = t => { window.__frame(t); return TEXTE; };
+window.__dauer = CFG.dauer; window.__events = []; window.__frame(0); window.__ready = true;
+} catch (e) { window.__fehler = e.stack || String(e); }
+</script></body></html>

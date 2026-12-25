@@ -7,6 +7,8 @@ Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in d
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
 ## 2026-12-25
+- **Neues Videoformat „Lichtwörter“** (Nevio: „Ja“ zu einem kurzen Lampen-Spot nach einem TikTok von @10xvid): drei Lampen stecken als Buchstaben in großen Wörtern. Noch nicht
+  abgenommen, nicht gepostet. [[Marketing/cgi/spot/lichtwort.html]], [[Marketing/VIDEO-HANDBUCH]], Vorbild in [[Marketing/cgi/vorbilder]].
 - **Immer wieder neue Video-Stile** (Nevio: „merk dir das werkzeug … und das er immer wieder aus dem werkzeug neue stile nimmt für keine eintönigkeit“). Nennt er keinen Stil,
   bekommt das nächste Video einen, den es bei Maios noch nie gab, und nie läuft derselbe zweimal hintereinander: [[Marketing/VIDEO-HANDBUCH]] §4a. Das Stil-Menü zeigt dafür
   41 neue Stile aus Lemo-Opuscar mit Vorschlag der Woche und „Überrasch mich“: [[Marketing/cgi/stilmenue/index.html]], Liste [[Marketing/cgi/stilmenue/neue-stile.js]].
