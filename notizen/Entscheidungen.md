@@ -7,6 +7,8 @@ Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in d
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
 ## 2026-12-25
+- **Altes schwarzes Logo wieder im Browser-Tab** (Nevio: „mach mal das logo noch zum alten in der adresse“), statt des orangen M, noch nicht live. App-Symbole und Lesezeichen
+  zeigen das ganze alte Logo. Im Tab steht nur das geschwungene M daraus, der Schriftzug war bei 16 Pixeln nicht lesbar. [[images/favicon.svg]]. Der Rest des neuen Looks bleibt.
 - **Neue Produktseite** (Nevio: „das ist super“ zur Probe am Retro-Wasserkocher, danach auf alle 64 Seiten gebracht, noch nicht live). Der Kaufbereich ist ein Paketschein mit
   Abrisskante. „Auf einen Blick“ zeigt bei 18 Produkten das Foto mit Linien und Erklärungen und ersetzt „Schau genauer hin“, sonst vier Sätze auf Weiß.
   [[produkte/produkt-premium.css]], [[produkte/produkt-premium.js]], [[DESIGN]]. Test: [[test/kaufbereich.test.js]].
