@@ -75,7 +75,7 @@
       '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/>' +
       '<line x1="12" y1="16" x2="12.01" y2="16"/></svg>' +
       '<span>Derzeit nicht lieferbar' +
-      '<small>Der Artikel ist beim Lieferanten ausverkauft. Schau in ein paar Tagen wieder vorbei.</small></span>';
+      '<small>Wir können den Artikel gerade nicht liefern. Schau später wieder vorbei.</small></span>';
 
     var vormerkung = buildNotifyForm();
 
