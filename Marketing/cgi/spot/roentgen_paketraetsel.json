@@ -1,0 +1,20 @@
+{
+  "_hinweis": "Paket-Rätsel im Röntgenbild (25.12.2026). Vorlage roentgen.html. Zeiten in Sekunden, passend zur Stimme in roentgen_paketraetsel.stimme.json. Preise und Lieferbarkeit liest die Vorlage aus products.json.",
+  "dauer": 27.5,
+  "runden": [
+    { "produkt": 92, "modell": "wasserkocher", "frage": ["Was ist", "im Paket?"], "loesung": "Wasserkocher", "lpx": 122, "zusatz": "1,7 Liter, mit Thermometer", "zusatzAb": 5.2, "kurz": "Retro-Wasserkocher",
+      "beleg": ["Retro-Wasserkocher 1,7 l mit Thermometer", "Innen Edelstahl 304"], "mitte": [505, 480], "skala": 1.27, "klein": 0.8, "von": [82, -300], "kachel": [195, 170, 620],
+      "lupe": [[5.3, 980, 300, 0], [5.75, 705, 420, 150], [6.2, 453, 540, 165], [6.65, 450, 715, 165], [7.0, 100, 860, 0]],
+      "zeiten": { "an": -0.5, "scan": 1.05, "nah": 1.8, "zahl": 3.0, "loes": 4.5 } },
+    { "produkt": 85, "modell": "oelflasche", "frage": ["Und in", "Paket zwei?"], "loesung": "Öl-Sprühflasche", "lpx": 112, "zusatz": "Sprühen oder gießen, 470 ml", "zusatzAb": 11.25, "kurz": "Öl-Sprühflasche",
+      "beleg": ["sprühen oder gießen. 470 ml", "Flasche aus Glas"], "mitte": [422, 468], "skala": 1.42, "klein": 0.9, "von": [-84, 300], "kachel": [115, 160, 615],
+      "lupe": [[11.3, 60, 120, 0], [11.8, 395, 360, 160], [12.15, 400, 380, 165], [12.6, 484, 690, 165], [13.0, 860, 860, 0]],
+      "zeiten": { "an": 7.0, "scan": 8.2, "nah": 8.85, "zahl": 9.0, "loes": 10.5 } },
+    { "produkt": 112, "modell": "flugscheiben", "frage": ["Paket drei", "ist gemein."], "loesung": "Katzenspielzeug", "lpx": 112, "zusatz": "Werfer mit 10 Flugscheiben", "zusatzAb": 18.4, "kurz": "Flugscheiben-Werfer",
+      "beleg": ["10 Flugscheiben dabei", "Für Katzen jeden Alters"], "mitte": [600, 602], "mitteY": 1118, "skala": 0.83, "klein": 1.0, "gross": 1.42, "von": [18, -330], "kachel": [0, 525, 665], "schild": [790, 1134, 30, 34],
+      "lupe": [[18.35, 40, 1200, 0], [18.75, 176, 1000, 130], [19.2, 180, 720, 135], [19.45, 190, 700, 135], [19.95, 955, 850, 214], [20.75, 965, 845, 214], [21.02, 965, 845, 0]],
+      "zeiten": { "an": 13.0, "scan": 14.2, "nah": 14.9, "streu": 16.45, "zahl": 16.0, "loes": 17.5 } }
+  ],
+  "legende": [2.0, 8.15, 15.0],
+  "zeiten": { "katze": 20.0, "zettel": 21.5, "frage": 21.68, "zeilen": 21.66, "haken": 23.0, "kommentar": 23.4, "link": 24.85 }
+}

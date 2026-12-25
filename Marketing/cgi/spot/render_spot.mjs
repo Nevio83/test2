@@ -6,6 +6,7 @@
 //             --unschaerfe 4   Bewegungsunschärfe: 4 Zwischenbilder je Bild über einen halben Bildabstand (180°-Verschluss),
 //                              gemittelt. Kostet 4× Rechenzeit, nur für schnelle Fahrten/Einrasten (Idee: Remotion motion-blur)
 //             --seite Marketing/cgi/spot/vision.html   andere Vorlage mit derselben Schnittstelle (Standard: spot.html)
+//             --teile 3        Video in 3 Teilen gleichzeitig rendern und verlustfrei zusammensetzen (etwa halbe Wartezeit)
 //
 // <cfg.json> liegt neben spot.html oder irgendwo im Repo. Nebenbei entsteht <out>.events.json
 // (Klang-Ereignisse: tipp/klick/whoosh/pop/ting mit Sekunde), die spot_ton.py liest.
@@ -32,6 +33,21 @@ const CHROME = opt('chrome', ['C:/Program Files/Google/Chrome/Application/chrome
   path.join(process.env.LOCALAPPDATA || '', 'Google/Chrome/Application/chrome.exe'),
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', '/usr/bin/google-chrome', '/usr/bin/chromium'].find(p => fs.existsSync(p)));
 if (!CHROME) { console.error('Kein Chrome/Edge gefunden, --chrome <pfad> angeben'); process.exit(1); }
+
+// --- mehrere Teile gleichzeitig: sich selbst je Teil aufrufen, danach ohne Neukodieren zusammensetzen ---
+const TEILE = Math.max(1, Math.round(+opt('teile', 1))), [TEIL, VONTEILEN] = opt('teil', '0/1').split('/').map(Number);
+if (OUT && TEILE > 1) {
+  const rest = arg.filter((a, i) => !['--teile', '--out'].includes(a) && !['--teile', '--out'].includes(arg[i - 1]));
+  const name = (i) => path.resolve(OUT).replace(/\.mp4$/, '') + `.teil${i}.mp4`, ereignisse = (f) => f.replace(/\.mp4$/, '') + '.events.json';
+  const lauf = (cmd, a) => new Promise((r) => spawn(cmd, a, { stdio: 'inherit' }).on('close', r));
+  const codes = await Promise.all(Array.from({ length: TEILE }, (_, i) => lauf(process.execPath, [fileURLToPath(import.meta.url), ...rest, '--out', name(i), '--teil', `${i}/${TEILE}`])));
+  if (codes.some((c) => c)) { console.error('FEHLER: ein Teil ist nicht fertig geworden'); process.exit(1); }
+  const liste = path.resolve(OUT) + '.teile.txt';
+  fs.writeFileSync(liste, Array.from({ length: TEILE }, (_, i) => `file '${name(i).split(path.sep).join('/')}'`).join('\n'));
+  const code = await lauf('ffmpeg', ['-nostdin', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', liste, '-c', 'copy', path.resolve(OUT)]);
+  if (!code) { fs.renameSync(ereignisse(name(0)), ereignisse(path.resolve(OUT))); fs.rmSync(liste); for (let i = 0; i < TEILE; i++) { fs.rmSync(name(i)); if (i) fs.rmSync(ereignisse(name(i))); } console.log(`fertig: ${OUT} aus ${TEILE} Teilen`); }
+  process.exit(code);
+}
 
 // --- kleiner Server, nur lesend, nur 127.0.0.1, nur innerhalb des Repo-Stamms ---
 const TYP = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json',
@@ -91,16 +107,16 @@ try {
     const misch = UNSCH > 1 ? ['-vf', `tmix=frames=${UNSCH},select='eq(mod(n,${UNSCH}),${UNSCH - 1})',setpts=N/(${FPS}*TB)`, '-r', String(FPS)] : [];
     const ff = spawn('ffmpeg', ['-nostdin', '-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(FPS * UNSCH), '-i', '-',
       ...misch, '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-pix_fmt', 'yuv420p', OUT], { stdio: ['pipe', 'inherit', 'inherit'] });
-    const t0 = Date.now();
-    for (let i = 0; i < n; i++) {
+    const t0 = Date.now(), ab = Math.floor(n * TEIL / VONTEILEN), bis = Math.floor(n * (TEIL + 1) / VONTEILEN);
+    for (let i = ab; i < bis; i++) {
       for (let k = 0; k < UNSCH; k++) {   // k = 0 ist das scharfe Bild; weitere über einen halben Bildabstand verteilt
         await js(`window.__frame(${((i + k * 0.5 / UNSCH) / FPS).toFixed(5)})`);
         const b = await shot(); if (!ff.stdin.write(b)) await new Promise(r => ff.stdin.once('drain', r));
       }
-      if (i % 30 === 0) process.stdout.write(`Bild ${i}/${n}  ${((Date.now() - t0) / 1000 / (i + 1)).toFixed(2)} s/Bild\n`);
+      if ((i - ab) % 30 === 0) process.stdout.write(`Bild ${i}/${n}  ${((Date.now() - t0) / 1000 / (i - ab + 1)).toFixed(2)} s/Bild\n`);
     }
     ff.stdin.end(); await new Promise(r => ff.on('close', r));
-    console.log(`fertig: ${OUT}  ${n} Bilder, ${dauer.toFixed(2)} s, ${((Date.now() - t0) / 1000).toFixed(0)} s Rechenzeit`);
+    console.log(`fertig: ${OUT}  ${bis - ab} Bilder, ${dauer.toFixed(2)} s, ${((Date.now() - t0) / 1000).toFixed(0)} s Rechenzeit`);
   }
   ende(0);
 } catch (e) { console.error('FEHLER', e.message); ende(1); }

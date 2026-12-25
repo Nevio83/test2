@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Maios Paket-Rätsel</title>
+<!--
+  Maios Paket-Rätsel (seit 25.12.2026): Ein Paket fährt durch den Scanner, im Röntgenbild dreht sich das Produkt, nach „3, 2, 1“ wischt
+  der Scan das echte Shopfoto frei. Drei Runden, am Ende der Packzettel mit Preisen.
+  Die Röntgenbilder sind gerechnet: Körper nach den Fotos vermessen (lib/roentgen_teile.js), durchstrahlte Dicke je Material (lib/roentgen.js).
+  Farben wie am Prüfgerät: Blau = Metall, Grün = Glas, Orange = Kunststoff. Stilidee „Security X-ray“ aus Lemo-Opuscar (LemoLab), Code eigen.
+  Schnittstelle wie spot.html: window.__ready, __dauer, __frame(t), __events, __texte(t).
+  Rendern:  node Marketing/cgi/spot/render_spot.mjs Marketing/cgi/spot/roentgen_paketraetsel.json --seite Marketing/cgi/spot/roentgen.html --out x.mp4 --teile 3
+  Ansehen:  roentgen.html?cfg=/Marketing/cgi/spot/roentgen_paketraetsel.json&t=3
+  Bricht ab, wenn ein Produkt gesperrt ist, nicht aus Lager DE kommt oder ein „beleg“ nicht wörtlich in products.json steht.
+-->
+<style>
+@font-face{font-family:'Chivo';src:url(/schriften/chivo-latin.woff2) format('woff2');font-weight:400 800}
+@font-face{font-family:'Chivo Mono';src:url(/schriften/chivo-mono-latin.woff2) format('woff2');font-weight:400 800}
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#D3CEC0}canvas{display:block}
+</style>
+</head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script type="module">
+import { Roentgen, M, D, kasten, rohr, FARBEN } from './lib/roentgen.js';
+import * as TE from './lib/roentgen_teile.js';
+const Q = new URLSearchParams(location.search), c = document.getElementById('c'), G = c.getContext('2d');
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), seg = (t, a, b) => clamp((t - a) / (b - a)), lerp = (a, b, p) => a + (b - a) * p;
+const E = { out: (x) => 1 - Math.pow(1 - x, 3), in: (x) => x * x * x, io: (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2, sanft: (x) => x * x * (3 - 2 * x),
+  feder: (x) => x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.exp(-6.5 * x) * Math.cos(9.5 * x) * (1 - x) };
+const EV = [], ev = (t, typ, st = 1) => EV.push({ t: +Math.max(0, t).toFixed(3), typ, staerke: st });
+const PAPIER = '#F3F1EA', TIEF = '#E8E5DB', TINTE = '#17191C', TEXT2 = '#474B52', ORANGE = '#B83A0B', KARTE = '#FFFFFF';
+const W = 1080, H = 1920, YS = 604;                                                    // YS: Oberkante des Prüfbilds
+let CFG, DAUER, RU, ENDE, XR, TX = [];
+
+/* ---------- Text ---------- */
+function text(g, s, x, y, px, o = {}) {
+  g.save(); g.font = `${o.g ?? 700} ${px}px ${o.mono ? '"Chivo Mono"' : 'Chivo'}`; g.letterSpacing = (o.lauf ?? (px > 60 ? -.02 : -.005)) * px + 'px'; g.textBaseline = 'alphabetic'; g.textAlign = o.an || 'left'; g.fillStyle = o.f || TINTE; g.globalAlpha *= o.a ?? 1;
+  const w = g.measureText(s).width; g.fillText(s, x, y); g.restore();
+  if ((o.a ?? 1) > .5 && !o.deko) { const m = g.getTransform(), x0 = o.an === 'right' ? x - w : o.an === 'center' ? x - w / 2 : x; TX.push({ s, x0: m.a * x0 + m.e, x1: m.a * (x0 + w) + m.e, y0: m.d * (y - px * .74) + m.f, y1: m.d * (y + px * .02) + m.f, px: px * m.d }); }
+  return w;
+}
+function schreib(g, s, x, y, px, p, o = {}) {                                          // Wort für Wort
+  if (p <= 0) return; const w = s.split(' '); g.save(); g.font = `${o.g ?? 700} ${px}px Chivo`; g.letterSpacing = (px > 60 ? -.02 : -.005) * px + 'px'; const sp = g.measureText(' ').width; let xx = x;
+  w.forEach((q, i) => { const a = clamp(p * w.length - i), ww = g.measureText(q).width; if (a > 0) text(g, q, xx, y + 26 * (1 - E.out(a)), px, { ...o, a: clamp(a * 1.6) * (o.a ?? 1) }); xx += ww + sp; }); g.restore();
+}
+const rrect = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+function pille(g, x, y, s, dunkel) { g.save(); g.font = '700 28px Chivo'; const w = g.measureText(s).width + 44; g.fillStyle = dunkel ? TINTE : KARTE; g.fillRect(x, y, w, 60); g.lineWidth = 4; g.strokeStyle = TINTE; g.strokeRect(x + 2, y + 2, w - 4, 56); g.restore(); text(g, s, x + 22, y + 40, 28, { f: dunkel ? '#fff' : TINTE }); return w; }
+
+/* ---------- Drehungen als Quaternion (für das Ausbreiten der Scheiben) ---------- */
+const quat = (m) => { const [a, b, cc, , d, e, f, , g, h, i] = m, s = a + e + i; if (s > 0) { const q = Math.sqrt(s + 1) * 2; return [(f - h) / q, (g - cc) / q, (b - d) / q, q / 4]; } if (a > e && a > i) { const q = Math.sqrt(1 + a - e - i) * 2; return [q / 4, (d + b) / q, (g + cc) / q, (f - h) / q]; } if (e > i) { const q = Math.sqrt(1 + e - a - i) * 2; return [(d + b) / q, q / 4, (h + f) / q, (g - cc) / q]; } const q = Math.sqrt(1 + i - a - e) * 2; return [(g + cc) / q, (h + f) / q, q / 4, (b - d) / q]; };
+const slerp = (p, q, t) => { let d = p.reduce((s, v, i) => s + v * q[i], 0); const r = d < 0 ? q.map((v) => -v) : q; d = Math.min(1, Math.abs(d)); const w = Math.acos(d), n = Math.sin(w); return w < 1e-4 ? r : p.map((v, i) => (v * Math.sin((1 - t) * w) + r[i] * Math.sin(t * w)) / n); };
+const vonQ = ([x, y, z, w], ort, s = 1) => [s * (1 - 2 * (y * y + z * z)), s * 2 * (x * y + z * w), s * 2 * (x * z - y * w), 0, s * 2 * (x * y - z * w), s * (1 - 2 * (x * x + z * z)), s * 2 * (y * z + x * w), 0, s * 2 * (x * z + y * w), s * 2 * (y * z - x * w), s * (1 - 2 * (x * x + y * y)), 0, ...ort, 1];
+
+/* ---------- Paket ---------- */
+const PK = { w: 640, h: 590, d: 480, al: 15 * D, dr: -31 * D };                        // Karton in Bildpixeln, Blick und Drehung
+const pkM = () => M.mal(M.dx(PK.al), M.dy(PK.dr)), PM = pkM();
+const PKT = (() => { const { w, h, d } = PK, a = [.011, 0, 0], q = (b, hh, t, k, y = 0, x = 0, z = 0) => ({ netz: kasten([x, y, z], [b, hh, t]), a, k });
+  return [q(w, h, d, 1), q(w - 13, h - 13, d - 13, -1), q(w - 2, 6, d / 2 - 6, 1.6, h / 2 - 12, 0, d / 4), q(w - 2, 6, d / 2 - 6, 1.6, h / 2 - 12, 0, -d / 4), q(w - 2, 6, d / 2 - 6, 1.6, -h / 2 + 12, 0, d / 4), q(w - 2, 6, d / 2 - 6, 1.6, -h / 2 + 12, 0, -d / 4), q(w * .36, 6, d - 14, 1.4, h / 2 - 18, -w * .31), q(w * .36, 6, d - 14, 1.4, h / 2 - 18, w * .31)]; })();
+const ROLLEN = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => ({ i, teile: [{ netz: rohr([[0, 0, -430], [0, 0, 430]], 30, { n: 30 }), a: [0, 0, .11], k: .34 }, { netz: rohr([[0, 0, -431], [0, 0, 431]], 24, { n: 30 }), a: [0, 0, .11], k: -.34 }, { netz: rohr([[0, 0, -460], [0, 0, 460]], 7, { n: 14 }), a: [0, 0, .11], k: .3 }] }));
+const zufall = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+function pappe(w, h, hell, o = {}) {                                                   // Kartonfläche mit Fasern und Wellen
+  const k = document.createElement('canvas'); k.width = w; k.height = h; const g = k.getContext('2d'), r = zufall(o.saat || 7); g.fillStyle = hell; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < w * h / 260; i++) { const x = r() * w, y = r() * h, l = 8 + r() * 42; g.fillStyle = r() < .55 ? `rgba(92,60,24,${.03 + r() * .05})` : `rgba(255,240,214,${.05 + r() * .08})`; g.fillRect(x, y, l, 1 + r() * 1.4); }
+  for (let x = 0; x < w; x += 11) { g.fillStyle = 'rgba(92,60,24,.045)'; g.fillRect(x, 0, 4, h); }
+  const v = g.createLinearGradient(0, 0, 0, h); v.addColorStop(0, 'rgba(255,246,226,.18)'); v.addColorStop(.5, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(70,42,12,.16)'); g.fillStyle = v; g.fillRect(0, 0, w, h);
+  if (o.band) { const [x, y, b, hh] = o.band; g.fillStyle = 'rgba(178,136,78,.62)'; g.fillRect(x, y, b, hh); const l = g.createLinearGradient(x, 0, x + b, 0); l.addColorStop(0, 'rgba(255,255,255,.30)'); l.addColorStop(.16, 'rgba(255,255,255,.04)'); l.addColorStop(.62, 'rgba(255,255,255,.20)'); l.addColorStop(1, 'rgba(90,56,16,.16)'); g.fillStyle = l; g.fillRect(x, y, b, hh); g.fillStyle = 'rgba(80,50,16,.35)'; g.fillRect(x - 1, y, 2, hh); g.fillRect(x + b - 1, y, 2, hh); }
+  g.strokeStyle = 'rgba(70,42,12,.55)'; g.lineWidth = 3; g.strokeRect(1.5, 1.5, w - 3, h - 3); return k;
+}
+function aufkleber(k, nr) {                                                            // Versandetikett auf der Vorderseite
+  const g = k.getContext('2d'); g.save(); g.translate(54, 250); g.rotate(-.012); g.shadowColor = 'rgba(60,36,10,.35)'; g.shadowBlur = 10; g.shadowOffsetY = 4; g.fillStyle = '#fff'; g.fillRect(0, 0, 372, 262); g.shadowColor = 'transparent';
+  g.fillStyle = TINTE; g.fillRect(0, 0, 372, 66); g.font = '800 44px Chivo'; g.letterSpacing = '-1px'; g.fillStyle = '#fff'; g.fillText('MAIOS', 20, 49); g.font = '700 32px "Chivo Mono"'; g.textAlign = 'right'; g.fillText(`${nr} / 3`, 352, 45); g.textAlign = 'left';
+  g.fillStyle = TINTE; g.font = '700 58px Chivo'; g.fillText('Inhalt: ?', 20, 134); const r = zufall(40 + nr); for (let x = 20; x < 352;) { const b = 3 + Math.floor(r() * 4) * 2.4; g.fillRect(x, 160, b, 82); x += b + 3 + r() * 7; } g.restore();
+}
+let FL; const flaechen = (nr) => (FL ||= {})[nr] ||= (() => { const { w, h, d } = PK, v = pappe(w, h, '#CDAA7B', { saat: nr * 7, band: [w / 2 - 38, 0, 76, 118] }); aufkleber(v, nr); return { vorn: v, seite: pappe(d, h, '#B08C5F', { saat: nr * 7 + 1 }), oben: pappe(w, d, '#DDBF93', { saat: nr * 7 + 2, band: [w / 2 - 38, 0, 76, d] }) }; })();
+const pkt = (x, y, z) => { const m = PM; return [m[0] * x + m[4] * y + m[8] * z, -(m[1] * x + m[5] * y + m[9] * z)]; };      // Karton → Bild
+function karton(g, X, Y, nr, sk) {
+  const { w, h, d } = PK, F = flaechen(nr), male = (k, o, u, v) => { g.save(); const [ox, oy] = o, a = [u[0] - ox, u[1] - oy], b = [v[0] - ox, v[1] - oy]; g.transform(a[0] / k.width, a[1] / k.width, b[0] / k.height, b[1] / k.height, ox, oy); g.drawImage(k, 0, 0); g.restore(); };
+  g.save(); g.translate(X, Y); g.scale(sk, sk); const a = w / 2, b = h / 2, e = d / 2;
+  g.save(); g.filter = 'blur(16px)'; g.fillStyle = 'rgba(20,14,6,.55)'; g.beginPath(); [[-a - 16, -b, e + 26], [a + 40, -b, e + 6], [a + 46, -b, -e], [-a, -b, -e]].map((p) => pkt(...p)).forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.fill(); g.restore();
+  male(F.seite, pkt(a, b, e), pkt(a, b, -e), pkt(a, -b, e)); male(F.vorn, pkt(-a, b, e), pkt(a, b, e), pkt(-a, -b, e)); male(F.oben, pkt(-a, b, -e), pkt(a, b, -e), pkt(-a, b, e)); g.restore();
+}
+
+/* ---------- Welt vor dem Scanner: Band und Karton ---------- */
+const BODEN = (sk) => -pkt(0, -PK.h / 2, 0)[1] * 0 + pkt(0, -PK.h / 2, 0)[1] * sk;      // Standfläche unter der Kartonmitte
+function draussen(g, X, Y, nr, lauf) {
+  g.fillStyle = TIEF; g.fillRect(0, YS, W, H - YS);
+  const y = Y + BODEN(1), t = 470 * Math.sin(PK.al), o = y - t, u = y + t;                                     // Bandfläche
+  const b = g.createLinearGradient(0, o, 0, u); b.addColorStop(0, '#33373D'); b.addColorStop(1, '#24272C'); g.fillStyle = b; g.fillRect(0, o, W, u - o);
+  g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = 3; for (let x = ((lauf % 60) + 60) % 60 - 60; x < W + 60; x += 60) { g.beginPath(); g.moveTo(x, o); g.lineTo(x, u); g.stroke(); }
+  g.fillStyle = TINTE; g.fillRect(0, u, W, 54); g.fillStyle = '#C9C4B4'; g.fillRect(0, u + 54, W, H - u - 54); g.fillStyle = 'rgba(23,25,28,.16)'; g.fillRect(0, u + 54, W, 26);
+  for (const x of [150, 690]) { g.fillStyle = 'rgba(23,25,28,.20)'; g.fillRect(x + 22, u + 54, 74, H); g.fillStyle = '#3A3E45'; g.fillRect(x, u + 54, 74, H); g.fillStyle = 'rgba(255,255,255,.10)'; g.fillRect(x, u + 54, 10, H); }
+  for (let i = 0; i < 10; i++) { const x = i * 128 - 30; g.fillStyle = '#8D9096'; g.beginPath(); g.arc(x, u + 27, 15, 0, 7); g.fill(); g.strokeStyle = '#24272C'; g.lineWidth = 4; const w = lauf / 30; g.beginPath(); g.moveTo(x - 10 * Math.cos(w), u + 27 - 10 * Math.sin(w)); g.lineTo(x + 10 * Math.cos(w), u + 27 + 10 * Math.sin(w)); g.stroke(); }
+  karton(g, X, Y, nr, 1);
+}
+
+/* ---------- Eine Runde ---------- */
+// Zeiten je Runde: an (Paket kommt), scan (Paket durch), nah (Karton weg, Produkt groß), zahl (3-2-1 beginnt), loes (Foto), weg (nächstes Paket)
+const TAKT = .5;
+function lage(R, t) {                                                                  // Drehung und Lage des Produkts zur Zeit t
+  const z = R.z, n = E.io(seg(t, z.scan - .12, z.nah)), p = E.sanft(seg(t, z.scan - .1, z.loes - .25)), q = E.io(seg(t, z.loes - 1.35, z.loes - .2)), m = R.modell;
+  const kx = paketX(R, t), ky = R.paketY, s = lerp(lerp(R.klein, R.s * (R.gross || 1), n), R.s, R.gross ? E.io(seg(t, z.streu, z.loes - .12)) : 1 * (n >= 1));
+  return { s, X: lerp(lerp(kx, 540, n), R.X, q), Y: lerp(ky, lerp(R.mitteY, R.Y, q), n), al: lerp(R.von[0] * D, m.al || 0, p), w: lerp(R.von[1] * D, 0, p), n };
+}
+const paketX = (R, t) => { const z = R.z, p = seg(t, z.an, z.scan); return lerp(R.start, 540, 1 - Math.pow(1 - p, 2.2)); };
+const linieX = (R, t) => {                                                             // Scanner: kommt mit dem Paket und fährt ihm entgegen
+  const z = R.z, h = R.halt; if (R.nr === 1) return lerp(h, -70, E.io(seg(t, z.an + .62, z.scan)));
+  return t < z.an + .5 ? lerp(-70, h, E.out(seg(t, z.an, z.an + .5))) : lerp(h, -70, E.io(seg(t, z.an + .72, z.scan)));
+};
+function roentgenbild(R, t) {
+  const L = lage(R, t), z = R.z, m = R.modell, K = (X, Y, s) => M.kette(M.hin(X, Y - YS), [s, 0, 0, 0, 0, -s, 0, 0, 0, 0, s, 0, 0, 0, 0, 1]), T = [], REF = 900 / m.groesse, dichte = REF / L.s;
+  const KO = K(L.X, L.Y, L.s), dazu = (teile, mat, k = 1) => { for (const q of teile) { q.v ||= XR.lade(q.netz); T.push({ vao: q.v, a: q.a, k: (q.k ?? 1) * k, m: mat }); } };
+  if (m.teile) dazu(m.teile, M.kette(KO, M.dx(L.al), M.dy(L.w)), dichte);
+  else {                                                                               // Gruppen: erst gebündelt im Paket, dann breiten sie sich aus
+    const buendel = M.mal(M.dx(L.al), M.dy(L.w));
+    m.gruppen.forEach((g, i) => {
+      const t0 = z.streu + g.warte, p = seg(t, t0, t0 + .62), e = E.io(p), B = M.mal(buendel, TE.lageM(g.pack.ort, g.pack.w, g.pack.dreh || 0)), F = TE.lageM(g.ort, g.w), sk = lerp(g.pack.s ?? 1, 1, e);
+      const spin = (g.dreh || 0) + (g.name === 'scheibe' ? (1 - E.out(seg(t, t0, z.loes - .02 + (i % 3) * .05))) * -(9 + i % 4 * 2) : 0), q = slerp(quat(B), quat(F), e), o = [0, 1, 2].map((j) => lerp(B[12 + j], F[12 + j], e) + (j === 1 ? 70 * Math.sin(Math.PI * e) : 0));
+      let k = dichte; if (g.name === 'schachtel') k *= E.sanft(seg(t, z.loes - .5, z.loes - .1)); if (k > 0) dazu(g.teile, M.kette(KO, vonQ(q, o, sk), M.dz(spin)), k / sk);
+    });
+  }
+  const kp = 1 - E.sanft(seg(t, z.scan + .05, z.nah - .1));
+  if (kp > 0) { const s = lerp(1, 1.5, L.n), mx = M.kette(K(lerp(paketX(R, t), 540, L.n), lerp(R.paketY, R.mitteY, L.n), s), PM); dazu(PKT, mx, kp / s);
+    for (const r of ROLLEN) dazu(r.teile, M.kette(K(r.i * 128 - 30, R.paketY + BODEN(1) + 34 + 260 * L.n, 1), M.dx(PK.al)), kp * kp); }
+  return XR.bild(T, M.eins(), { kante: 5, staerke: .9, decke: 2.6, korn: .05 });
+}
+const RASTER = (() => { const k = document.createElement('canvas'); k.width = W; k.height = H - YS; const g = k.getContext('2d'); g.strokeStyle = '#DAD6C9'; g.lineWidth = 2; for (let y = 72; y < k.height; y += 108) for (let x = 0; x <= W; x += 108) { g.beginPath(); g.moveTo(x - 8, y); g.lineTo(x + 8, y); g.moveTo(x, y - 8); g.lineTo(x, y + 8); g.stroke(); } return k; })();
+function pruefbild(g, R, t) {
+  const z = R.z, zu = seg(t, z.loes, z.loes + .5);
+  g.save(); g.beginPath(); g.rect(0, YS, W, H - YS); g.clip(); g.fillStyle = '#fff'; g.fillRect(0, YS, W, H - YS);
+  const lx = lerp(-30, W + 30, E.sanft(zu));
+  if (zu < 1) {
+    g.drawImage(RASTER, 0, YS);
+    for (let i = 0; i < 3; i++) { const a = z.zahl + i * TAKT; if (t >= a && t < a + TAKT + (i === 2 ? .5 : 0)) { const p = E.out(seg(t, a, a + .16)); g.save(); g.translate(540, 1110); g.scale(lerp(1.2, 1, p), lerp(1.2, 1, p)); text(g, String(3 - i), 0, 470, 1360, { an: 'center', g: 800, f: '#E9E5D8', a: p, deko: true }); g.restore(); } }
+    g.globalCompositeOperation = 'multiply'; g.drawImage(roentgenbild(R, t), 0, YS); g.globalCompositeOperation = 'source-over';
+  }
+  if (zu > 0) {                                                                        // das echte Shopfoto
+    const k = 1 + .035 * (E.feder(seg(t, z.loes + .3, z.loes + .95)) - 1) * (zu < 1 ? 0 : 1) + .012 * Math.max(0, t - z.loes - .5), b = R.modell.groesse * R.s;
+    g.save(); g.beginPath(); g.rect(0, YS, lx, H - YS); g.clip(); g.fillStyle = '#fff'; g.fillRect(0, YS, W, H - YS); g.translate(540, R.mitteY); g.scale(k, k); g.drawImage(R.foto, R.fx - 540, R.fy - R.mitteY, b, b); if (zu >= 1) lupe(g, R, t); g.restore();
+    if (zu < 1) strich(g, lx, 1);
+  }
+  g.restore();
+}
+const fertigbild = (R) => { if (!R.xr) { const k = R.xr = document.createElement('canvas'); k.width = W; k.height = H - YS; k.getContext('2d').drawImage(roentgenbild(R, R.z.loes), 0, 0); } return R.xr; };   // Röntgenbild in Fotolage
+function lupe(g, R, t) {                                                               // Röntgen-Lupe wandert über das Foto (Weg in Foto-Pixeln: [Zeit, x, y, Radius])
+  const L = R.lupe; if (!L || t <= L[0][0] || t >= L.at(-1)[0]) return; let i = L.findIndex((q) => q[0] > t) - 1; const a = L[i], b = L[i + 1], p = E.io(seg(t, a[0], b[0])), [x, y, r] = [1, 2, 3].map((k) => lerp(a[k], b[k], p)); if (r < 4) return;
+  const X = R.fx - 540 + x * R.s, Y = R.fy - R.mitteY + y * R.s; g.save(); g.lineCap = 'round'; g.strokeStyle = 'rgba(23,25,28,.16)'; g.lineWidth = Math.min(26, r * .3); g.beginPath(); g.arc(X + 8, Y + 14, r, 0, 7); g.stroke();
+  g.strokeStyle = TINTE; g.lineWidth = Math.min(40, r * .24); g.beginPath(); g.moveTo(X + r * .74, Y + r * .74); g.lineTo(X + r * 1.28, Y + r * 1.28); g.stroke();
+  g.save(); g.beginPath(); g.arc(X, Y, r, 0, 7); g.clip(); g.fillStyle = '#fff'; g.fillRect(X - r, Y - r, 2 * r, 2 * r); g.drawImage(RASTER, -540, YS - R.mitteY); g.globalCompositeOperation = 'multiply'; g.drawImage(fertigbild(R), -540, YS - R.mitteY); g.restore();
+  g.lineWidth = Math.min(14, r * .2); g.beginPath(); g.arc(X, Y, r, 0, 7); g.stroke(); g.restore();
+}
+function strich(g, x, ri) {                                                            // Scanlinie mit Kopf auf der Schiene
+  const v = g.createLinearGradient(x, 0, x + ri * 90, 0); v.addColorStop(0, 'rgba(23,25,28,.20)'); v.addColorStop(1, 'rgba(23,25,28,0)'); g.fillStyle = v; g.fillRect(Math.min(x, x + ri * 90), YS, 90, H - YS);
+  g.fillStyle = TINTE; g.fillRect(x - 5, YS, 10, H - YS); g.fillRect(x - 40, YS, 80, 54); g.fillStyle = ORANGE; g.fillRect(x - 22, YS + 22, 44, 12);
+}
+const CHIPS = [['Metall', FARBEN.metall], ['Glas', FARBEN.glas], ['Kunststoff', FARBEN.kunststoff]], rgb = (a) => `rgb(${a.map((v) => Math.round(v * 255)).join(',')})`;
+function legende(g, t) {                                                                 // Aufkleber wie die Pillen oben, damit sie auch auf dem Band lesbar bleiben
+  const letzte = RU.at(-1), a = 1 - seg(t, letzte.z.loes - .1, letzte.z.loes + .1); if (a <= 0) return; let x = 50; g.save(); g.globalAlpha = a;
+  CHIPS.forEach(([n, f], i) => { const p = E.feder(seg(t, CFG.legende[i], CFG.legende[i] + .5)); if (p <= 0) return; g.save(); g.font = '700 40px Chivo'; g.letterSpacing = '-.2px'; const w = g.measureText(n).width + 100; g.translate(x + w / 2, 1490); g.scale(lerp(.6, 1, p), lerp(.6, 1, p)); g.globalAlpha *= clamp(p * 3);
+    g.fillStyle = KARTE; g.fillRect(-w / 2, -40, w, 76); g.lineWidth = 4; g.strokeStyle = TINTE; g.strokeRect(-w / 2 + 2, -38, w - 4, 72); g.fillStyle = rgb(f); g.fillRect(-w / 2 + 20, -20, 36, 36); g.strokeRect(-w / 2 + 20, -20, 36, 36); text(g, n, -w / 2 + 74, 12, 40); g.restore(); x += w + 14; }); g.restore();
+}
+function kopf(g, t) {
+  g.fillStyle = PAPIER; g.fillRect(0, 0, W, YS); g.fillStyle = TINTE; g.fillRect(0, YS - 6, W, 6);
+  const i = RU.findIndex((r, k) => t < (RU[k + 1]?.z.an ?? 1e9)), R = RU[i], z = R.z, x = 50 + pille(g, 50, 200, 'Werbung', true) + 14; pille(g, x, 200, `Paket ${i + 1} von ${RU.length}`);
+  const l = seg(t, z.loes + .02, z.loes + .2), a0 = i ? z.an + .12 : -1, raus = seg(t, z.loes - .1, z.loes + .05), ab = i < RU.length - 1 ? 1 - seg(t, RU[i + 1].z.an - .02, RU[i + 1].z.an + .12) : 1;
+  if (raus < 1) R.frage.forEach((s, k) => schreib(g, s, 60, 410 + k * 138 - 40 * E.in(raus), R.fpx || 144, seg(t, a0 + k * .16, a0 + k * .16 + .3), { g: 800, a: 1 - raus }));
+  if (l > 0) { const p = E.feder(seg(t, z.loes + .05, z.loes + .55)); g.save(); g.translate(60, 416); g.scale(lerp(.8, 1, p), lerp(.8, 1, p)); text(g, R.loesung, 0, 0, R.lpx, { g: 800, a: clamp(p * 4) * ab }); g.restore(); schreib(g, R.zusatz, 62, 518, 58, seg(t, R.zusatzAb, R.zusatzAb + .45), { g: 500, f: TEXT2, a: ab }); }
+}
+function katzenschild(g, R, t) {                                                       // „Nicht im Paket.“ zeigt auf die Katze
+  const p = E.feder(seg(t, CFG.zeiten.katze, CFG.zeiten.katze + .5)); if (p <= 0 || !R.schild) return; const [x, y, zx, zy] = R.schild; g.save(); g.translate(x, y); g.scale(lerp(.6, 1, p), lerp(.6, 1, p)); g.rotate(-.03); g.globalAlpha = clamp(p * 4);
+  g.font = '700 48px Chivo'; g.letterSpacing = '-.24px'; const s = 'Nicht dabei.', w = g.measureText(s).width + 52; g.fillStyle = TINTE; g.beginPath(); g.moveTo(-w / 2, -76); g.lineTo(w / 2, -76); g.lineTo(w / 2, 0); g.lineTo(zx + 24, 0); g.lineTo(zx, zy); g.lineTo(zx - 24, 0); g.lineTo(-w / 2, 0); g.closePath(); g.fill(); text(g, s, 0, -22, 48, { f: '#fff', an: 'center' }); g.restore();
+}
+
+/* ---------- Packzettel am Ende ---------- */
+function packzettel(g, t) {
+  const z = CFG.zeiten, p = E.out(seg(t, z.zettel, z.zettel + .42)); if (p <= 0) return; g.save(); g.translate(0, (1 - p) * H);
+  g.fillStyle = PAPIER; g.fillRect(0, 0, W, H + 60); if (p < 1) { g.fillStyle = TINTE; g.fillRect(0, -6, W, 6); }
+  const x = 50 + pille(g, 50, 200, 'Werbung', true) + 14; pille(g, x, 200, 'Packzettel');
+  const nah = lerp(.978, 1, seg(t, z.zettel, DAUER)); g.translate(490, 860); g.scale(nah, nah); g.translate(-490, -860);                // bleibt in Bewegung
+  schreib(g, 'Wie viele', 60, 396, 128, seg(t, z.frage, z.frage + .25), { g: 800 }); schreib(g, 'hattest du?', 60, 518, 128, seg(t, z.frage + .2, z.frage + .45), { g: 800 });
+  const X = 50, Y = 572, HZ = 228; g.fillStyle = KARTE; g.fillRect(X, Y, 980, HZ * 3); g.lineWidth = 6; g.strokeStyle = TINTE; g.strokeRect(X, Y, 980, HZ * 3);
+  RU.forEach((R, i) => { const y = Y + i * HZ, q = E.feder(seg(t, z.zeilen + i * .16, z.zeilen + i * .16 + .5)); if (i) { g.fillStyle = TINTE; g.fillRect(X, y - 2, 980, 4); } if (q <= 0) return;
+    g.save(); g.translate((1 - q) * 60, 0); g.globalAlpha = clamp(q * 3); const b = 212, [a0, b0, br] = R.kachel, f = R.foto.naturalWidth / R.modell.groesse; g.drawImage(R.foto, a0 * f, b0 * f, br * f, br * f, X + 24, y + 8, b, b);
+    const u = t - z.link + .75 - i * .3, um = u < 0 ? 0 : u % 2.3, v0 = um < .4 ? 0 : seg(um, 1.15, 1.55), v1 = seg(um, 0, .4); if (u > 0 && v1 > v0) {        // Scan läuft über das kleine Bild: Röntgen und zurück
+      const bx = X + 24, by = y + 8, s = R.s; g.save(); g.beginPath(); g.rect(bx + v0 * b, by, (v1 - v0) * b, b); g.clip(); g.fillStyle = '#fff'; g.fillRect(bx, by, b, b); g.drawImage(fertigbild(R), R.fx + a0 * s, R.fy - YS + b0 * s, br * s, br * s, bx, by, b, b); g.restore(); g.fillStyle = TINTE; if (v1 < 1) g.fillRect(bx + v1 * b - 3, by, 6, b); if (v0 > 0 && v0 < 1) g.fillRect(bx + v0 * b - 3, by, 6, b); }
+    text(g, R.kurz, X + 266, y + 92, 46); text(g, R.preis, X + 264, y + 178, 80, { g: 800 });
+    const hk = seg(t, z.haken + i * .25, z.haken + i * .25 + .18), kx = X + 780, ky = y + 72; g.lineWidth = 6; g.strokeStyle = TINTE; g.strokeRect(kx, ky, 88, 88); if (hk > 0) { g.lineWidth = 16; g.lineCap = g.lineJoin = 'round'; g.setLineDash([190 * E.out(hk), 999]); g.beginPath(); g.moveTo(kx + 16, ky + 46); g.lineTo(kx + 40, ky + 70); g.lineTo(kx + 104, ky - 14); g.stroke(); } g.restore(); });
+  text(g, 'Versandkostenfrei in Deutschland', 60, 1322, 46, { g: 500, a: E.out(seg(t, z.zeilen + .5, z.zeilen + .8)) });
+  const k = E.feder(seg(t, z.link, z.link + .5)); if (k > 0) { g.save(); g.translate(50 + 260, 1416); const at = 1 + .03 * Math.max(0, Math.sin((t - z.link - .7) * Math.PI * 2)) * (t > z.link + .7 ? 1 : 0); g.scale(lerp(.7, 1, k) * at, lerp(.7, 1, k) * at); g.globalAlpha = clamp(k * 4); g.fillStyle = ORANGE; g.fillRect(-260, -64, 520, 128); text(g, 'Link im Profil', 0, 21, 62, { f: '#fff', an: 'center' }); g.restore(); }
+  const km = E.out(seg(t, z.kommentar, z.kommentar + .3)); if (km > 0) { text(g, 'Schreib’s in', 606, 1404, 40, { g: 500, a: km }); text(g, 'die Kommentare.', 606, 1452, 40, { g: 500, a: km }); }
+  text(g, 'Röntgenbilder: Grafik', 62, 1524, 30, { mono: true, g: 500, f: TEXT2, a: E.out(seg(t, z.zeilen + .5, z.zeilen + .8)) }); g.restore();
+}
+
+/* ---------- Bild ---------- */
+function bild(t) {
+  TX = []; G.setTransform(1, 0, 0, 1, 0, 0); G.globalAlpha = 1; const zt = CFG.zeiten.zettel;
+  if (t < zt + .42) {
+    const i = RU.findIndex((r, k) => t < (RU[k + 1]?.z.an ?? 1e9)), R = RU[i], z = R.z, alt = RU[i - 1], sx = linieX(R, t);
+    const raus = alt ? seg(t, z.an, z.an + .55) : 1;
+    if (alt && raus < 1) { G.save(); G.beginPath(); G.rect(0, YS, W, H - YS); G.clip(); G.fillStyle = '#fff'; G.fillRect(0, YS, W, H - YS); G.translate(1120 * E.in(raus) * .4 + 1120 * raus * .6, 0); G.beginPath(); G.rect(0, YS, W, H - YS); G.clip(); pruefbild(G, alt, z.an); G.restore();
+      if (sx > -60) { G.save(); G.beginPath(); G.rect(0, YS, sx, H - YS); G.clip(); draussen(G, paketX(R, t), R.paketY, R.nr, paketX(R, t)); G.restore(); strich(G, sx, 1); } }
+    else { pruefbild(G, R, t); if (sx > -60) { G.save(); G.beginPath(); G.rect(0, YS, Math.max(0, sx), H - YS); G.clip(); draussen(G, paketX(R, t), R.paketY, R.nr, paketX(R, t)); G.restore(); strich(G, sx, 1); } }
+    if (R.schild) katzenschild(G, R, t); TX = []; kopf(G, t); legende(G, t); if (R.schild) katzenschild(G, R, t);
+  }
+  if (t >= zt) { if (t > zt + .3) TX = []; packzettel(G, t); }
+}
+
+/* ---------- Aufbau ---------- */
+const fehler = (s) => { window.__fehler = s; document.title = 'FEHLER'; throw new Error(s); };
+async function los() {
+  const pfad = Q.get('cfg') || '/Marketing/cgi/spot/roentgen_paketraetsel.json', f0 = pfad.split('/').pop(); CFG = await (await fetch(pfad)).json();
+  const liste = await (await fetch('/products.json')).json(), eur = (n) => new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2 }).format(n) + ' €';
+  await Promise.all(['700 40px Chivo', '500 40px Chivo', '800 40px Chivo', '700 30px "Chivo Mono"', '500 30px "Chivo Mono"'].map((s) => document.fonts.load(s)));
+  XR = new Roentgen(W, H - YS); DAUER = CFG.dauer;
+  RU = await Promise.all(CFG.runden.map(async (r, i) => {
+    const p = liste.find((q) => Number(q.id) === r.produkt); if (!p) fehler(`${f0}: Produkt ${r.produkt} fehlt in products.json`); if (p.inStock === false) fehler(`${f0}: Produkt ${r.produkt} ist gesperrt`); if (p.lager !== 'DE') fehler(`${f0}: Produkt ${r.produkt} kommt nicht aus dem Lager DE`);
+    const alles = JSON.stringify(p); for (const b of r.beleg || []) if (!alles.includes(b)) fehler(`${f0}: „${b}“ steht nicht wörtlich bei Produkt ${r.produkt}`);
+    const foto = new Image(); foto.src = '/' + encodeURI((r.foto || p.image).replace(/^\//, '')); await foto.decode();
+    const m = TE[r.modell](), s = r.skala, [cx, cy] = r.mitte, mitteY = r.mitteY || 1030; if (m.gruppen) { m.x0 = m.y0 = m.groesse / 2; packen(m); }
+    return { ...r, nr: i + 1, z: r.zeiten, foto, modell: m, s, mitteY, X: 540 + (m.x0 - cx) * s, Y: mitteY + (m.y0 - cy) * s, fx: 540 - cx * s, fy: mitteY - cy * s, klein: s * (r.klein || .62), paketY: 1092, start: i ? -470 : 400, halt: i ? 640 : 455, preis: eur(p.price) };
+  }));
+  for (const R of RU) { const z = R.z; ev(z.an, 'whoosh', .5); ev(z.zahl, 'tick', .6); ev(z.zahl + TAKT, 'tick', .6); ev(z.zahl + 2 * TAKT, 'tick', .8); ev(z.loes + .3, 'kling', 1); } ev(CFG.zeiten.zettel, 'whoosh', .7); ev(CFG.zeiten.link, 'pop', .8);
+  EV.sort((a, b) => a.t - b.t);
+  window.__dauer = DAUER; window.__events = EV; window.__texte = (t) => { bild(t); return TX; };
+  window.__frame = async (t) => { bild(t); }; bild(Number(Q.get('t') || 0)); window.__ready = true;
+}
+// So liegen Werfer, Scheiben und Kabel im Paket: Scheiben als Stapel, Werfer daneben, Kabel dahinter
+function packen(m) {
+  let n = 0; for (const g of m.gruppen) {
+    if (g.name === 'werfer') { g.pack = { ort: [-150, -10, 40], w: [0, .5, 0] }; g.warte = .16; }
+    else if (g.name === 'kabel') { g.pack = { ort: [95, 6, -120], w: [0, -.5, .35] }; g.warte = .30; }
+    else if (g.name === 'schachtel') { g.pack = { ort: g.ort, w: g.w }; g.warte = 0; }
+    else { g.pack = { ort: [130, -190 + n * 34, 40], w: [-Math.PI / 2, 0, 0], dreh: n * .7, s: 128 / g.R }; g.warte = n * .045; n++; }
+  }
+}
+los().catch((e) => { window.__fehler = String(e.stack || e); document.title = 'FEHLER'; console.error(e); });
+</script>
+</body>
+</html>

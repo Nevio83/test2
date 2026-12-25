@@ -196,3 +196,11 @@ Link von Nevio (vm.tiktok.com/ZGdXcpD5t), geöffnet in Nevios Chrome, nur gelese
 - https://www.tiktok.com/@nicksaraev.daily/video/7720359003536182531 (44 s, „5 GitHub-Repos“). Die gezeigten Programme wurden nicht installiert.
 - Prinzip: heller Grund, Karten mit dickem Rand und hartem Schatten, eine Akzentfarbe, Fortschritt aus Kästchen, „2 von 5“, Untertitel im Kasten Wort für Wort, jeder Punkt mit eigenem Aufbau.
 - Gebaut: **Zähl-Liste** (`spot/liste.html`), nur die Idee, alles eigen gezeichnet, echte Shopfotos statt Symbole. Kein Maskottchen (verworfen), keine Stimme.
+
+## Runde 17, 25.12.2026: Stil-Sammlung Lemo-Opuscar (LemoLab)
+- https://github.com/lemomo-ai/lemo-opuscar: Bauanleitungen für gezeichnete Filme in vielen Stilen, dazu Werkzeuge für Zeichnung, Pixel und Ton.
+- Rechte: eigene Filme gehören uns, auch Werbung, ohne Nennung. Der Programmcode steht unter MIT, zwei Dateien liegen mit Lizenztext in
+  `spot/lib/zeichnung/`, auch die Pixelschrift (`spot/lib/pixel/zeichen.js`) baut auf einer Vorlage von dort auf. Die Texte (`.md`) stehen unter CC BY-NC und gehören **nicht** in dieses öffentliche Repo.
+- Gebaut auf Nevios „mach mal so 3 videos aus dem werkzeug“: **Bedienungsanleitung** (aus „Instruction Manual Art“), **Paket-Rätsel** (aus
+  „Security X-ray“), **Pixel-Spiel** (aus „16-bit Pixel RPG“). Übernommen ist nur die Stilidee: Geschichte, Zeichnungen und Musik sind eigen,
+  am Ende steht immer das echte Shopfoto. Farben und Schriften nach `DESIGN.md`, außer in Spiel und Röntgenbild selbst.

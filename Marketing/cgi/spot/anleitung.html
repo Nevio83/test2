@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Maios Bedienungsanleitung</title>
+<!--
+  Maios Bedienungsanleitung (seit 25.12.2026): ein gedrucktes Blatt in zwei Farben (Tinte + Orange), die Kamera fährt von Schritt
+  zu Schritt; was im Schritt neu ist, ist orange. Am Ende richtet sich die Zeichnung auf und wird zum echten Shopfoto.
+  Stilidee „Instruction Manual Art“ aus Lemo-Opuscar (LemoLab); zwei Dateien von dort (MIT) liegen in lib/zeichnung/, der Rest ist eigen.
+  Schnittstelle wie spot.html: window.__ready, __dauer, __frame(t), __events, __texte(t).
+  Rendern:  node Marketing/cgi/spot/render_spot.mjs Marketing/cgi/spot/86_kapsel-kaffeepresse_anleitung.json --seite Marketing/cgi/spot/anleitung.html --out x.mp4 --unschaerfe 2
+  Ansehen:  anleitung.html?cfg=/Marketing/cgi/spot/86_kapsel-kaffeepresse_anleitung.json&t=9
+  Bricht ab, wenn das Produkt gesperrt ist, nicht aus Lager DE kommt oder ein „beleg“ nicht wörtlich in products.json steht.
+-->
+<style>
+@font-face{font-family:'Chivo';src:url(/schriften/chivo-latin.woff2) format('woff2');font-weight:400 800}
+@font-face{font-family:'Chivo Mono';src:url(/schriften/chivo-mono-latin.woff2) format('woff2');font-weight:400 800}
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#D3CEC0}canvas{display:block}
+</style>
+</head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script type="module">
+import { makeView, arrow2 } from './lib/zeichnung/iso.js';
+import { hand } from './lib/zeichnung/hand.js';
+import * as K from './lib/zeichnung/koerper.js';
+const { TINTE, PAPIER, TON, PRESSE_ECHT, misch, mischTon, sicht, P, linie, flaeche } = K;
+const Q = new URLSearchParams(location.search), c = document.getElementById('c'), G = c.getContext('2d');
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), seg = (t, a, b) => clamp((t - a) / (b - a)), lerp = (a, b, p) => a + (b - a) * p;
+const E = { out: (x) => 1 - Math.pow(1 - x, 3), in: (x) => x * x * x, io: (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2, sanft: (x) => x * x * (3 - 2 * x),
+  feder: (x) => x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.exp(-6.5 * x) * Math.cos(9.5 * x) * (1 - x) };
+const EV = [], ev = (t, typ, st = 1, d) => EV.push({ t: +Math.max(0, t).toFixed(3), typ, staerke: st, ...(d ? { d } : {}) });
+let CFG, FOTO, PREIS, NAME, DAUER, PAP, KORN, Z;
+const ORANGE = '#B83A0B', KARTE = '#FFFFFF';
+
+/* ---------- Blatt ---------- */
+const BW = 2160, FW = 1080, FH = 1280, OBEN = 500, BH = OBEN + 3 * FH + 330;        // Blatt, Feld, Kopf
+const FELD = (i) => [(i % 2) * FW, OBEN + Math.floor(i / 2) * FH];
+let TX = [];                                                                          // sichtbare Texte (für die Prüfung)
+function text(g, s, x, y, px, o = {}) {
+  g.save(); g.font = `${o.g ?? 700} ${px}px ${o.mono ? '"Chivo Mono"' : 'Chivo'}`; g.letterSpacing = (o.lauf ?? (px > 60 ? -.02 : -.005)) * px + 'px'; g.textBaseline = 'alphabetic'; g.textAlign = o.an || 'left'; g.fillStyle = o.f || TINTE; g.globalAlpha *= o.a ?? 1;
+  const w = g.measureText(s).width; g.fillText(s, x, y); g.restore();
+  if ((o.a ?? 1) > .5) { const m = g.getTransform(), x0 = o.an === 'right' ? x - w : o.an === 'center' ? x - w / 2 : x; TX.push({ s, x0: m.a * x0 + m.e, x1: m.a * (x0 + w) + m.e, y0: m.d * (y - px * .74) + m.f, y1: m.d * (y + px * .02) + m.f, px: px * m.d }); }
+  return w;
+}
+function schreib(g, s, x, y, px, p, o = {}) {                                          // Wort für Wort gestempelt
+  const w = s.split(' '); g.save(); g.font = `${o.g ?? 700} ${px}px Chivo`; g.letterSpacing = (px > 60 ? -.02 : -.005) * px + 'px'; const sp = g.measureText(' ').width; let xx = x;
+  w.forEach((q, i) => { const a = clamp(p * w.length - i); const ww = g.measureText(q).width; if (a > 0) text(g, q, xx, y - 14 * (1 - E.out(a)), px, { ...o, a: a * (o.a ?? 1) }); xx += ww + sp; }); g.restore();
+}
+function titel(g, nr, z1, z2, t, t1, t2) {
+  text(g, String(nr), 74, 196, 236, { g: 800, lauf: -.04, f: ORANGE });
+  const x = 74 + (nr === 1 ? 146 : 162);
+  schreib(g, z1, x, 104, 78, seg(t, t1, t1 + .22)); if (z2) schreib(g, z2, x, 182, 62, seg(t, t2, t2 + .3), { g: 500 });
+}
+const kreuz = (g, x, y, r, p, lw = 26) => { if (p <= 0) return; const q = clamp(p * 2), q2 = clamp(p * 2 - 1); for (const f of [PAPIER, ORANGE]) { const l = f === ORANGE ? lw : lw + 14; g.save(); g.lineCap = 'round'; g.lineWidth = l; g.strokeStyle = f; g.beginPath(); g.moveTo(x - r, y - r); g.lineTo(x - r + 2 * r * q, y - r + 2 * r * q); if (q2 > 0) { g.moveTo(x + r, y - r); g.lineTo(x + r - 2 * r * q2, y - r + 2 * r * q2); } g.stroke(); g.restore(); } };
+const haken = (g, x, y, r, p, lw = 26) => { if (p <= 0) return; const L = [[-1, .05], [-.3, .75], [1.05, -.8]].map(([a, b]) => [x + a * r, y + b * r]); g.save(); g.lineCap = g.lineJoin = 'round'; g.setLineDash([r * 3.4 * p, 9999]); g.lineWidth = lw; g.strokeStyle = TINTE; g.beginPath(); K.weg(g, L, false); g.stroke(); g.restore(); };
+const pfeil = (g, pts, w, p, f = TINTE) => { if (p <= 0) return; const e = pts.at(-1), a = pts[0], z = [lerp(a[0], e[0], p), lerp(a[1], e[1], p)]; arrow2(g, [a, z], w, { fill: f, haloColor: PAPIER, headL: Math.min(w * 1.7, Math.hypot(z[0] - a[0], z[1] - a[1]) * .9) }); };
+function hände(g, V, o) { const v = makeView({ cx: V.cx, cy: V.cy, s: V.s, az: 0, el: V.el }); const r = hand(v, { lw: V.lw * .9, skin: '#FFFFFF', ...o }); v.flush(g); return r; }
+
+/* ---------- Titelfeld: Zeichnung im weißen Feld, am Ende das Foto ---------- */
+const TF = { x: 80, y: 262, w: 820, h: 800 };                                          // weißes Feld im Titelfeld
+function presse(g, V, b, o = {}) {                                                     // fertige Presse, echt = 0…1 mischt die Fotofarben
+  const e = o.echt || 0, M = (k) => mischTon(TON.weiss, PRESSE_ECHT[k], e), neu = o.neu || 0, N = (T) => mischTon(T, TON.neu, neu);
+  K.stand(g, V, b, { dreh: o.dreh ?? 0, ton: N(M('stand')), kopfTon: N(M('kopf')), inhalt: o.inhalt });
+  K.zylinder(g, V, b, { neu, inhalt: (gg, B) => K.kolben(gg, V, B, o.h || 0, N(TON.weiss), { teil: 'schaft', schaft: N(M('schaft')), deckelTon: N(M('deckel')) }), markenFarbe: misch(TINTE, '#FFFFFF', e) });
+  K.kolben(g, V, b, o.h || 0, N(TON.weiss), { teil: 'deckel', deckelTon: N(M('deckel')) });
+}
+function titelfeld(g, t) {
+  const f = seg(t, Z.foto - 1.15, Z.foto), auf = E.io(f), ende = t > Z.zurueck + .4, blass = 1 - seg(t, Z.zurueck + .1, Z.zurueck + .4);
+  // Überschrift
+  if (!ende) { text(g, 'Diese Kaffeemaschine', 74, 116, 81, { a: blass }); const w = text(g, 'hat ', 74, 212, 81, { a: blass }); text(g, 'keinen Stecker.', 74 + w + 2, 212, 81, { f: ORANGE, a: blass }); }
+  else { const p = E.out(seg(t, Z.foto - .5, Z.foto - .1)); text(g, 'Manuelle', 74, 116, 81, { a: p }); text(g, 'Kapsel-Kaffeepresse', 74, 212, 81, { a: p }); }
+  const F = TF; g.save(); g.beginPath(); g.rect(F.x, F.y, F.w, F.h); g.fillStyle = KARTE; g.fill(); g.clip();
+  // Zeichnung: Fotomaß 1134 px, Fuß 27,5 px je cm
+  const FM = 1134, sc = (F.h - 84) / 1103, cx = F.x + F.w / 2, oben = F.y + 50 - 29 * sc, V = sicht(cx, 0, 27.5 * sc, lerp(30, 15.4, auf));
+  V.cy = lerp(F.y + 712, oben + 1079 * sc, auf); V.lw = lerp(5, 2.5, auf);
+  const foto = seg(t, Z.foto - .12, Z.foto + .22);
+  if (foto < 1) {
+    if (t < 4 || t > Z.uebersicht) {
+      const kp = seg(t, Z.kreuz + .28, Z.kreuz + 1.0), s0 = 1 - kp;                                              // Kabel hängt, nach dem Kreuz fällt alles ab
+      if (t < 4 && kp < 1) {
+        const sw = .2 * Math.sin(t * 4.2 + .5), fall = E.in(kp) * 1150, ruck = t > Z.kreuz ? 10 * Math.exp(-(t - Z.kreuz) * 16) * Math.sin(t * 90) : 0, X = F.x + 676 + ruck, Y0 = F.y + 372;
+        const x1 = X + 70 * sw, y1 = Y0 + fall, k = [], an = P(V, [6.2, 6.2, 3]), S = [[an[0], an[1] + fall * .8], [an[0] + 150, an[1] - 40 + fall], [an[0] + 40, F.y - 150 + fall], [X + 10, F.y - 130 + fall], [x1 - 60 * sw, y1 - 60], [x1, y1]];
+        for (let i = 0; i <= 48; i++) { const q = i / 48, L = S.map((p) => p.slice()); for (let n = L.length - 1; n > 0; n--) for (let j = 0; j < n; j++) { L[j][0] += (L[j + 1][0] - L[j][0]) * q; L[j][1] += (L[j + 1][1] - L[j][1]) * q; } k.push(L[0]); }
+        K.rohr(g, k, 13, TON.weiss[1], 4.5);
+        K.stecker(g, x1, y1, 36, -sw + kp * 1.6);
+      }
+    }
+    presse(g, V, [0, 0, 0], { dreh: lerp(24, 0, auf), echt: E.sanft(seg(t, Z.foto - .85, Z.foto - .1)) });
+    if (t < 4) { const kp = seg(t, Z.kreuz, Z.kreuz + .2); if (t < Z.kreuz + 1.2) kreuz(g, F.x + 676, F.y + 470, 104, kp * (t < Z.kreuz + .95 ? 1 : 0) || 0, 30); }
+  }
+  if (foto > 0) { g.globalAlpha = E.sanft(foto); const w = FM * sc; g.fillStyle = '#fff'; g.fillRect(F.x, F.y, F.w, F.h); g.drawImage(FOTO, cx - 583 * sc, oben, w, w); g.globalAlpha = 1; }
+  g.restore();
+  linie(g, [[F.x, F.y], [F.x + F.w, F.y], [F.x + F.w, F.y + F.h], [F.x, F.y + F.h]], 6, TINTE, true);
+  if (!ende) schreib(g, 'Das ist kein Fehler.', 74, 1168, 78, seg(t, Z.fehler, Z.fehler + .5), { a: blass });
+  else {
+    const weg0 = seg(t, Z.preis - .12, Z.preis); if (weg0 < 1) schreib(g, 'Kein Strom, kein Akku.', 74, 1168, 78, seg(t, Z.strom, Z.strom + 1.1), { a: 1 - weg0 });
+    const p = E.feder(seg(t, Z.preis, Z.preis + .5)), q = E.feder(seg(t, Z.link, Z.link + .5));
+    if (p > 0) { g.save(); g.translate(74, 1186); g.scale(lerp(.8, 1, p), lerp(.8, 1, p)); text(g, PREIS, 0, 0, 116, { g: 800, a: clamp(p * 3) }); g.restore(); text(g, 'Versandkostenfrei in Deutschland', 76, 1246, 40, { g: 500, a: E.out(seg(t, Z.preis + .15, Z.preis + .5)) }); }
+    if (q > 0) { const d = 7 * Math.sin(Math.PI * seg(t, Z.link + .75, Z.link + 1.05)); g.save(); g.translate(708, 1140 + d * .6); const at = 1 + .035 * Math.max(0, Math.sin((t - Z.link - 1.2) * Math.PI * 2)) * (t > Z.link + 1.2 ? 1 : 0); g.scale(lerp(.7, 1, q) * at, lerp(.7, 1, q) * at); g.globalAlpha = clamp(q * 3); g.fillStyle = TINTE; g.fillRect(-192 + 9 - d, -54 + 9 - d, 384, 108); g.fillStyle = ORANGE; g.fillRect(-192, -54, 384, 108); text(g, 'Link im Profil', 0, 17, 50, { an: 'center', f: '#fff' }); g.restore(); }
+  }
+}
+/* ---------- Karton ---------- */
+function teile(g, t) {
+  const V = sicht(652, 792, 12.3, 30), b = [0, 0, 0], M = [20.5, 38], z = Z.karton, auf = E.io(seg(t, z + .15, z + .55)), neu = 1 - seg(t, z + 2.0, z + 2.5);
+  const hoch = E.out(seg(t, z + .5, z + 1.0)), rueber = E.io(seg(t, z + .9, z + 1.45)), ab = E.in(seg(t, z + 1.2, z + 1.6)), weit = -31;
+  const pz = [weit * rueber, 2 + 33 * hoch - 35 * ab, 3 * rueber], raus = rueber > .5;
+  const pr = () => { if (auf > .3) presse(g, V, pz, { dreh: 24, neu }); };
+  K.karton(g, V, b, M, auf, { teil: 'hinten' });
+  if (!raus) pr();
+  const dz = seg(t, z + .7, z + 1.1); if (dz > 0 && ab < .9) K.punktlinie(g, P(V, [weit, 36, 3]), P(V, [weit, 1, 3]), dz, 5);
+  K.karton(g, V, b, M, auf, { teil: 'vorn', schein: (gg, q) => { const F = (a, e, y0, y1, f, l) => { const p = [q(a, y0), q(e, y0), q(e, y1), q(a, y1)]; if (f) flaeche(gg, p, f); if (l) linie(gg, p, l, TINTE, true); }; F(.2, .8, .3, .62, '#fff', 3.4); linie(gg, [q(.2, .52), q(.8, .52)], 2.6); for (const [i, w] of [[.26, 2], [.31, 5], [.38, 3], [.43, 6], [.5, 2], [.55, 5], [.62, 3], [.68, 5], [.74, 2]]) linie(gg, [q(i, .34), q(i, .48)], w); linie(gg, [q(.26, .57), q(.58, .57)], 5); } });
+  if (raus) pr();
+  const kt = seg(t, Z.karton, Z.karton + .25); if (kt > 0) { g.save(); g.font = '700 81px Chivo'; g.letterSpacing = '-1.62px'; g.lineWidth = 26; g.lineJoin = 'round'; g.strokeStyle = PAPIER; if (raus && ab < .8) g.strokeText('Im Karton:', 74, 116); g.restore(); schreib(g, 'Im Karton:', 74, 116, 81, kt); }
+  text(g, '1×', 378, 812, 62, { a: seg(t, z + 1.6, z + 1.75) });
+  // „Hast du schon“
+  const p = seg(t, Z.schon, Z.schon + .3); if (p > 0) {
+    g.save(); g.setLineDash([16, 14]); g.lineWidth = 5; g.strokeStyle = TINTE; g.globalAlpha = E.out(p); g.strokeRect(80, 922, 820, 300); g.restore();
+    g.save(); g.globalAlpha = E.out(p); g.fillStyle = PAPIER; g.fillRect(112, 892, 446, 60); g.restore(); text(g, 'Hast du schon:', 126, 940, 56, { a: E.out(p) });
+    const auftritt = (tt, x, fn) => { const q = E.feder(seg(t, tt, tt + .45)); if (q <= 0) return; g.save(); g.translate(x, 1190); g.scale(lerp(.6, 1, q), lerp(.6, 1, q)); g.globalAlpha = clamp(q * 4); fn(); g.restore(); };
+    const VV = sicht(0, 0, 21, 30);
+    auftritt(Z.schon + .1, 216, () => K.kapsel(g, { ...VV, s: 34, cy: -34 }, [0, 0, 0], TON.weiss));
+    auftritt(Z.schon + .72, 480, () => { const v = { ...VV, s: 14.5, cy: -30 }; K.kanne(g, v, K.pt(v, [0, 0, 0], Math.PI / 2, 6.6, 12.2), 0, TON.weiss); });
+    auftritt(Z.schon + 1.3, 742, () => K.tasse(g, { ...VV, s: 20.5, cy: -34 }, [0, 0, 0], {}));
+  }
+}
+/* ---------- Schritt 1: Kapsel ---------- */
+const VS = () => sicht(474, 1152, 22, 30);                                              // Presse in den Schritten 2 und 3
+function schritt1(g, t) {
+  const V = sicht(486, 1128, 30, 30), z = Z.s1, p = E.in(seg(t, z + .5, z + 1.2)), neu = 1 - seg(t, z + 1.5, z + 2.0), y = lerp(12.6, 0, p), hops = .5 * Math.sin(Math.PI * seg(t, z + 1.2, z + 1.42));
+  K.stand(g, V, [0, 0, 0], { dreh: 20, offen: true, inhalt: (gg) => K.tasse(gg, V, [0, 2.8, 0], { henkel: 64 }) });
+  const o = P(V, [0, 18.6 + 12.4, 0]), u = P(V, [0, 22.9, 0]);
+  if (p < .98) K.punktlinie(g, o, u, seg(t, z - .2, z + .35) * (1 - p), 6);
+  K.kapselImKopf(g, V, [0, 0, 0], y + hops + .35 * Math.sin(t * 3) * (1 - clamp(p * 9)), mischTon(TON.weiss, TON.neu, neu));
+  const pf = E.out(seg(t, z + .15, z + .5)) * (1 - seg(t, z + 1.02, z + 1.18)); if (pf > 0) pfeil(g, [[668, 268], [668, 268 + 220]], 38, pf);
+  if (t > z + 1.2) { const m = P(V, [0, 22, 0]); klick(g, m[0] + 104, m[1] - 62, seg(t, z + 1.2, z + 1.55)); klick(g, m[0] - 104, m[1] - 62, seg(t, z + 1.2, z + 1.55), true); }
+  titel(g, 1, 'Kapsel einlegen.', '', t, Z.s1 + .1);
+}
+const klick = (g, x, y, p, links) => { if (p <= 0 || p >= 1) return; for (const a of [-1.25, -.7, -.15]) { const r0 = 16 + 40 * p, r1 = r0 + 52 * (1 - p), c = Math.cos(a) * (links ? -1 : 1); linie(g, [[x + c * r0, y + Math.sin(a) * r0], [x + c * r1, y + Math.sin(a) * r1]], 8); } };
+/* ---------- Schritt 2: Wasser ---------- */
+const ZY1 = 22.4, VOLL = 30.4;
+function schritt2(g, t) {
+  const V = VS(), z = Z.s2, ab = E.in(seg(t, z - .1, z + .4)), neu = 1 - seg(t, z + .55, z + .9), stand = lerp(ZY1, VOLL, E.sanft(seg(t, z + 1.0, z + 2.2)));
+  const kip = E.io(seg(t, z + .55, z + 1.0)) - E.io(seg(t, z + 2.2, z + 2.6)), giesst = t > z + .97 && t < z + 2.28;
+  K.stand(g, V, [0, 0, 0], { dreh: 20, offen: ab < 1, inhalt: (gg) => K.tasse(gg, V, [0, 2.8, 0], { henkel: 64 }) });
+  if (ab < 1) K.kapselImKopf(g, V, [0, 0, 0], 0, TON.weiss);
+  const oben = P(V, [0, 37.4, 0]), tu = [oben[0] + 4, oben[1] - 84];
+  if (ab < 1) K.punktlinie(g, P(V, [0, 32, 0]), P(V, [0, 24, 0]), 1 - ab, 6);
+  K.zylinder(g, V, [0, lerp(9.5, 0, ab), 0], { neu, inhalt: (gg, B) => { K.wasser(gg, V, B, stand); if (giesst) { const y1 = P(V, [0, stand, 0])[1]; K.rohr(gg, [[tu[0], tu[1] + 4], [tu[0], y1]], 15, TON.wasser[0], 3); for (let i = 0; i < 3; i++) { const a = (t * 2.2 + i / 3) % 1; gg.save(); gg.globalAlpha = 1 - a; linie(gg, K.ring(V, [0, 0, 0], .5 + 2.4 * a, stand), 3, TINTE, true); gg.restore(); } } } });
+  const re = E.out(seg(t, z + .15, z + .6)); if (re > 0) {
+    const kp = clamp(kip), x = lerp(1500, tu[0], re), y = lerp(tu[1] - 10, tu[1], kp);
+    if (giesst) K.rohr(g, [[tu[0], tu[1]], [tu[0], oben[1] + 8]], 15, TON.wasser[0], 3);
+    K.kanne(g, V, [x + 70 * (1 - kp), y], lerp(6, 54, kp), mischTon(TON.weiss, TON.neu, 1 - seg(t, z + 2.45, z + 2.8)), { links: true });
+    if (re >= 1 && kp > .5) K.dampf(g, tu[0] - 92, tu[1] + 26, t, 5, 2);
+  }
+  if (t > z + .4) { const m = P(V, [0, 22, 0]); klick(g, m[0] + 130, m[1] - 20, seg(t, z + .4, z + .75)); klick(g, m[0] - 130, m[1] - 20, seg(t, z + .4, z + .75), true); }
+  titel(g, 2, 'Wasser rein.', '', t, Z.s2 + .6);
+}
+/* ---------- Schritt 3: Drücken ---------- */
+function schritt3(g, t) {
+  const V = VS(), z = Z.s3, d = E.sanft(seg(t, z + .6, z + 2.6)), rein = E.out(seg(t, z - .1, z + .45)), H0 = VOLL - 21.8, h = lerp(lerp(19, H0, rein), 0, d), neu = 1 - seg(t, z + 2.9, z + 3.3);
+  const st = lerp(VOLL, 22.9, d), fl = seg(t, z + .8, z + .95) * (1 - seg(t, z + 2.7, z + 2.8)), voll = E.sanft(seg(t, z + .9, z + 2.7)) * .92, N = mischTon(TON.weiss, TON.neu, neu);
+  K.stand(g, V, [0, 0, 0], { dreh: 20, inhalt: (gg) => {
+    K.tasse(gg, V, [0, 2.8, 0], { henkel: 64, voll });
+    if (fl > 0) { const a = P(V, [0, 15.4, 0]), rand = K.pt(V, [0, 2.8, 0], 0, 3.4, 8.2)[1] - 3, ziel = Math.min(rand, P(V, [0, 2.8 + .6 + 6.6 * voll, 0])[1]); const y = lerp(a[1], ziel, seg(t, z + .8, z + .92)), y0 = lerp(a[1], ziel, seg(t, z + 2.6, z + 2.75)); if (y - y0 > 3) linie(gg, [[a[0], y0], [a[0], y]], 11 + 1.5 * Math.sin(t * 40), TON.kaffee[1]); } } });
+  K.zylinder(g, V, [0, 0, 0], { inhalt: (gg, B) => { K.wasser(gg, V, B, st); K.kolben(gg, V, B, h, N, { teil: 'schaft' }); } });
+  K.kolben(g, V, [0, 0, 0], h, N, { teil: 'deckel' });
+  // Hand von rechts, Handfläche auf dem Deckel
+  const lift = 14 * E.io(seg(t, z + 2.9, z + 3.3)), hr = E.out(seg(t, z + .02, z + .5)), zit = d > 0 && d < 1 ? .1 * Math.sin(t * 46) : 0;
+  hände(g, V, { palmAt: [lerp(46, 1.4, hr) + lift * .8, 41.1 + h + lift * .6 + zit, 0], dir: [-1, -.10, .24], palm: [0, -1, .02], side: 'r', pose: 'flat', fingers: [[8, 16, 10, 6], [8, 18, 12, 1], [9, 18, 12, -5], [10, 18, 12, -11]], sleeve: TON.neu[1], frame: { x: -100, y: -400, w: 1400, h: 2200 } });
+  const pf = E.out(seg(t, z + .3, z + .6)) * (1 - seg(t, z + 2.5, z + 2.7)); if (pf > 0) pfeil(g, [[208, 420 + 60 * d], [208, 420 + 60 * d + 300]], 46, pf);
+  titel(g, 3, 'Drücken.', 'Mit der Hand.', t, Z.s3 + .55, Z.hand);
+}
+/* ---------- Schritt 4: Tasse festhalten ---------- */
+function schritt4(g, t) {
+  const z = Z.s4, X = 80, W = 820, H1 = 500, Y1 = 236, Y2 = Y1 + H1, S = 29, HX = 5.65, HY = 4.35;
+  titel(g, 4, 'Tasse festhalten.', 'Kollegen sind schnell.', t, Z.s4 + .55, Z.koll - .45);
+  g.save(); g.fillStyle = KARTE; g.fillRect(X, Y1, W, 2 * H1); g.restore();
+  const zelle = (y, fn) => { g.save(); g.beginPath(); g.rect(X, y, W, H1); g.clip(); linie(g, [[X, y + 318], [X + W, y + 318]], 5); fn(sicht(X + 330, y + 404, S, 30), { x: X - 60, y: y - 60, w: W + 120, h: H1 + 260 }); g.restore(); };
+  // richtig: eigene Hand am Henkel, ein Kollege versucht es trotzdem
+  zelle(Y1, (V, HF) => {
+    const p = E.out(seg(t, z + .25, z + .7)), zug = seg(t, z + 1.0, z + 1.35) * (1 - seg(t, z + 1.75, z + 2.1)), wk = zug * 5 * Math.sin(t * 34), VT = { ...V, cx: V.cx + wk };
+    K.dampf(g, V.cx + wk * .5, Y1 + 128, t, 5, 3);
+    K.tasse(g, VT, [0, 0, 0], { henkel: 90, voll: .92 });
+    const gr = P(VT, [HX, HY, 0]); K.faust(g, gr[0] + 560 * (1 - p), gr[1] + 40 * (1 - p), S, { aermel: TON.neu, w: 9 });
+  });
+  haken(g, X + W - 100, Y1 + 92, 52, E.out(seg(t, z + .85, z + 1.12)), 24);
+  // falsch: Tasse stand allein da, die eigene Hand greift ins Leere
+  zelle(Y2, (V) => {
+    const k = Z.koll, an = E.out(seg(t, k - .15, k + .25)), w = E.in(seg(t, k + .5, k + .85)), dx = -760 * w, ich = E.out(seg(t, k + .85, k + 1.15)), zuck = t > k + 1.15 ? 7 * Math.exp(-(t - k - 1.15) * 5) * Math.sin((t - k - 1.15) * 30) : 0;
+    if (w > .02) { g.save(); g.globalAlpha = seg(w, .02, .12); linie(g, K.ring(V, [0, 0, 0], 2.6, 0, .5, 5.9), 9, TON.kaffee[0]); g.restore(); }
+    if (w < 1) {
+      const VT = { ...V, cx: V.cx + dx, cy: V.cy - 34 * Math.sin(Math.PI * clamp(w * 1.4)) }, gr = P(VT, [-3.3, HY - .2, 0]);
+      K.dampf(g, V.cx + dx * .7, Y2 + 128, t, 5, 3); K.tasse(g, VT, [0, 0, 0], { henkel: 90, voll: .92 }); K.faust(g, gr[0] - 420 * (1 - an), gr[1] + 30 * (1 - an), S, { aermel: TON.tinte, w: 7, links: true });
+    }
+    const st = seg(t, k + .52, k + 1.0); if (st > 0 && st < 1) for (const [yy, l, v] of [[0, 260, 1], [54, 360, .86], [112, 300, 1.1], [164, 200, .9]]) { const e = V.cx + dx + 150 + 20 * v, z2 = Math.min(X + W - 40, e + l * clamp(st * 2)), a = Math.max(e, X + 60 * st * v); if (z2 > a + 8) { g.save(); g.globalAlpha = 1 - seg(st, .7, 1); linie(g, [[a, Y2 + 188 + yy], [z2, Y2 + 188 + yy]], 7); g.restore(); } }
+    if (ich > 0) { const gr = P(V, [HX, HY, 0]); K.faust(g, gr[0] + 560 * (1 - ich) + zuck, gr[1] + 40 * (1 - ich), S, { aermel: TON.neu, w: 9 }); }
+    const q = seg(t, k + 1.15, k + 1.3); if (q > 0) { const gr = P(V, [HX, HY, 0]); g.save(); g.globalAlpha = q; for (const w0 of [-2.55, -2.05, -1.55]) linie(g, [[gr[0] - 34 + Math.cos(w0) * 118, gr[1] - 6 + Math.sin(w0) * 118], [gr[0] - 34 + Math.cos(w0) * (118 + 40 * q), gr[1] - 6 + Math.sin(w0) * (118 + 40 * q)]], 7); g.restore(); }
+  });
+  kreuz(g, X + W - 100, Y2 + 96, 46, E.out(seg(t, Z.koll + 1.25, Z.koll + 1.5)), 24);
+  linie(g, [[X, Y1], [X + W, Y1], [X + W, Y2 + H1], [X, Y2 + H1]], 6, TINTE, true); linie(g, [[X, Y2], [X + W, Y2]], 6);
+}
+/* ---------- Fuß des Blatts: ohne Stecker, ohne Batterie ---------- */
+function zeichen(g, x, y, p1, p2, a = 1) {
+  const durch = (xx, yy, r, p) => { if (p > 0) for (const [f, l] of [[PAPIER, 30], [ORANGE, 16]]) linie(g, [[xx - r, yy + r], [xx - r + 2 * r * p, yy + r - 2 * r * p]], l, f); };
+  g.save(); g.globalAlpha = a; K.stecker(g, x + 20, y + 66, 32, 0); durch(x + 20, y + 160, 96, p1);
+  for (const [k, b, w, h, f] of [[186, 96, 210, 120, '#fff'], [396, 132, 22, 48, TINTE]]) { g.fillStyle = f; g.fillRect(x + k, y + b, w, h); linie(g, [[x + k, y + b], [x + k + w, y + b], [x + k + w, y + b + h], [x + k, y + b + h]], 6, TINTE, true); }
+  linie(g, [[x + 222, y + 156], [x + 258, y + 156]], 8); linie(g, [[x + 240, y + 138], [x + 240, y + 174]], 8); linie(g, [[x + 330, y + 156], [x + 362, y + 156]], 8); durch(x + 294, y + 156, 96, p2); g.restore();
+}
+function fuss(g) {
+  zeichen(g, 170, OBEN + 3 * FH, 1, 1);
+  text(g, `Nr. ${String(CFG.produkt).padStart(3, '0')}`, BW - 80, OBEN + 3 * FH + 196, 110, { an: 'right', g: 800 });
+}
+function stempel(g, t) {                                                               // „Fertig.“ quer über dem ganzen Blatt
+  const p = seg(t, Z.stempel - .1, Z.stempel); if (p <= 0 || t > Z.zurueck + .8) return;
+  g.save(); g.translate(1100, 2760); g.rotate(-.14); const k = lerp(1.7, 1, E.in(p)) * (1 + .03 * Math.exp(-(t - Z.stempel) * 14) * Math.sin((t - Z.stempel) * 60) * (t > Z.stempel ? 1 : 0)); g.scale(k, k); g.globalAlpha = clamp(p * 1.6) * .96;
+  g.fillStyle = ORANGE; g.beginPath(); g.roundRect(-860, -330, 1720, 660, 34); g.fill(); g.strokeStyle = PAPIER; g.lineWidth = 16; g.beginPath(); g.roundRect(-818, -288, 1636, 576, 18); g.stroke();
+  text(g, 'Fertig.', 0, 150, 440, { an: 'center', g: 800, f: PAPIER }); g.restore();
+}
+const FELDER = [titelfeld, teile, schritt1, schritt2, schritt3, schritt4];
+
+/* ---------- Kamera ---------- */
+let KAM = [];
+const steht = (i) => { const [x, y] = FELD(i); return [x + 540, y - 270 + 960, 1, 0]; };
+function kamera(t) {
+  let k = KAM[0].z; for (const q of KAM) { if (t < q.a) break; const p = (q.e || E.io)(seg(t, q.a, q.b)), von = q.von; const z = Math.exp(lerp(Math.log(von[2]), Math.log(q.z[2]), p)) * (1 - (q.dip || 0) * Math.sin(Math.PI * p)); k = [lerp(von[0], q.z[0], p), lerp(von[1], q.z[1], p), z, lerp(von[3], q.z[3], p)]; }
+  const s = CFG.zittern && t > Z.kreuz && t < Z.kreuz + .35 ? 7 * Math.exp(-(t - Z.kreuz) * 13) * Math.sin((t - Z.kreuz) * 95) : 0;
+  const q = t > Z.stempel ? 9 * Math.exp(-(t - Z.stempel) * 12) * Math.sin((t - Z.stempel) * 80) : 0;
+  return [k[0] + s, k[1] + 5 * Math.sin(t * .9) + s * .6 + q, k[2] * (1 + .006 * Math.sin(t * .8)), k[3]];
+}
+const RAND = 260, WELT = document.createElement('canvas'); WELT.width = 1080 + 2 * RAND; WELT.height = 1920 + 2 * RAND; const WG = WELT.getContext('2d');
+function welt(g, t, k, rand) {                                                         // das Blatt durch die Kamera k = [x, y, zoom, drehung]
+  const [x, y, z, r] = k, B = 1080 + 2 * rand, H = 1920 + 2 * rand; TX = [];
+  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#D3CEC0'; g.fillRect(0, 0, B, H);
+  g.setTransform(z, 0, 0, z, B / 2, H / 2); g.rotate(r); g.translate(-x, -y);
+  if (z < .98) { g.fillStyle = TINTE; g.fillRect(26, 26, BW, BH); }
+  g.drawImage(PAP, 0, 0, BW, BH);
+  const x0 = x - B / 2 / z - 60, x1 = x + B / 2 / z + 60, y0 = y - H / 2 / z - 60, y1 = y + H / 2 / z + 60;
+  text(g, 'Bedienungsanleitung', 74, 260, 150, { g: 800 }); text(g, `Kapsel-Kaffeepresse, Nr. ${String(CFG.produkt).padStart(3, '0')}`, 80, 372, 62, { g: 500 });
+  linie(g, [[60, 440], [BW - 60, 440]], 6);
+  FELDER.forEach((f, i) => { const [fx, fy] = FELD(i); if (fx > x1 || fx + FW < x0 || fy > y1 || fy + FH < y0) return; g.save(); g.beginPath(); g.rect(fx, fy - (i > 1 ? 0 : 60), FW, FH + (i > 1 ? 0 : 60)); g.clip(); g.translate(fx, fy); f(g, t); g.restore(); });
+  for (const yy of [1, 2, 3]) linie(g, [[60, OBEN + yy * FH - 6], [BW - 60, OBEN + yy * FH - 6]], yy === 3 ? 6 : 4);
+  linie(g, [[FW, 440], [FW, OBEN + 3 * FH - 6]], 4);
+  const rest = seg(t, Z.zurueck + .35, Z.zurueck + .75); if (rest > 0) { g.save(); g.globalAlpha = rest; g.fillStyle = PAPIER; g.fillRect(6, OBEN + FH - 14, FW - 12, FH); g.fillRect(FW - 12, 446, FW, 2 * FH); g.restore(); zeichen(g, 170, OBEN + FH + 10, seg(t, Z.strom + .25, Z.strom + .5), seg(t, Z.strom + 1.05, Z.strom + 1.3), rest); }
+  fuss(g); stempel(g, t);
+  linie(g, [[0, 0], [BW, 0], [BW, BH], [0, BH]], 6, TINTE, true);
+  g.save(); g.beginPath(); g.rect(0, 0, BW, BH); g.rect(TF.x, OBEN + TF.y, TF.w, TF.h); g.clip('evenodd'); g.fillStyle = KORN; g.fillRect(Math.max(0, x0), Math.max(0, y0), Math.min(BW, x1) - Math.max(0, x0), Math.min(BH, y1) - Math.max(0, y0)); g.restore();
+}
+function frame(t) {
+  const VS_ = .5 / 30, k0 = kamera(t), k1 = kamera(t + VS_), weg = Math.max(Math.hypot(k1[0] - k0[0], k1[1] - k0[1]) * k0[2], Math.abs(k1[2] / k0[2] - 1) * 960), n = Math.min(32, Math.ceil(weg / 5));
+  if (n < 2) welt(G, t, k0, 0);
+  else {                                                                               // schnelle Fahrt: ein Bild mit Rand, entlang der Fahrt gemittelt
+    const m = kamera(t + VS_ / 2); welt(WG, t, m, RAND);
+    for (let j = 0; j < n; j++) { const k = kamera(t + VS_ * j / (n - 1)), z = k[2] / m[2]; G.setTransform(1, 0, 0, 1, 540, 960); G.rotate(k[3] - m[3]); G.scale(z, z); const c = Math.cos(m[3]), si = Math.sin(m[3]), dx = (m[0] - k[0]) * m[2], dy = (m[1] - k[1]) * m[2]; G.translate(dx * c - dy * si, dx * si + dy * c); G.globalAlpha = 1 / (j + 1); G.drawImage(WELT, -540 - RAND, -960 - RAND); }
+    G.globalAlpha = 1;
+  }
+  // Pflichtzeile, fest im Bild
+  G.setTransform(1, 0, 0, 1, 0, 0); G.fillStyle = TINTE; G.fillRect(50, 200, 156, 60); text(G, 'Werbung', 128, 241, 30, { an: 'center', f: PAPIER, g: 500, lauf: 0 });
+  G.font = '500 30px Chivo'; const w = G.measureText(CFG.wort).width + 44; G.fillStyle = '#fff'; G.fillRect(220, 200, w, 60); linie(G, [[220, 200], [220 + w, 200], [220 + w, 260], [220, 260]], 3, TINTE, true); text(G, CFG.wort, 242, 241, 30, { g: 500, lauf: 0 });
+}
+function papier() {
+  const k = document.createElement('canvas'); k.width = BW; k.height = BH; const g = k.getContext('2d'); g.fillStyle = PAPIER; g.fillRect(0, 0, BW, BH); let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 9000; i++) { const x = r() * BW, y = r() * BH, a = r() * Math.PI, l = 5 + r() * 20; g.strokeStyle = r() < .5 ? 'rgba(110,98,74,.07)' : 'rgba(255,255,255,.34)'; g.lineWidth = .8 + r() * .8; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l * .4); g.stroke(); }
+  return k;
+}
+function korn() {                                                                      // feine Aussetzer im Druck
+  const k = document.createElement('canvas'); k.width = k.height = 720; const g = k.getContext('2d'); let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 9000; i++) { g.fillStyle = r() < .72 ? `rgba(255,252,244,${.10 + .26 * r()})` : `rgba(60,50,34,${.05 + .07 * r()})`; const w = 1 + r() * 1.7; g.fillRect(r() * 720, r() * 720, w, w); }
+  return G.createPattern(k, 'repeat');
+}
+async function start() {
+  CFG = await (await fetch(Q.get('cfg'))).json(); Z = CFG.zeiten; DAUER = CFG.dauer;
+  const alle = await (await fetch('/products.json')).json(), p = alle.find((q) => Number(q.id) === CFG.produkt);
+  if (!p) throw new Error('Produkt fehlt'); if (p.inStock === false) throw new Error('nicht lieferbar'); if (p.lager !== 'DE') throw new Error('nicht aus Lager DE');
+  const txt = [p.name, p.description, ...p.features].join('\n'); for (const b of CFG.beleg) if (!txt.includes(b)) throw new Error('steht nicht in products.json: ' + b);
+  PREIS = p.price.toFixed(2).replace('.', ',') + ' €'; NAME = p.name;
+  FOTO = new Image(); FOTO.src = '/' + encodeURI(p.image); await FOTO.decode();
+  await Promise.all(['500 40px Chivo', '700 40px Chivo', '800 40px Chivo'].map((f) => document.fonts.load(f, 'MAIOSü×€'))); if (!document.fonts.check('700 40px Chivo')) throw new Error('Schrift fehlt');
+  PAP = papier(); KORN = korn();
+  const [f0] = [steht(0)], ganz = [BW / 2 + 6, BH / 2 - 56, .386, .026];
+  KAM = [{ a: -1, b: 0, von: f0, z: f0 }]; let l = f0; const fahr = (a, d, z, o = {}) => { KAM.push({ a, b: a + d, von: l, z, ...o }); l = z; ev(a - .02, 'wisch', o.st ?? .6, d); };
+  fahr(Z.karton - .42, .55, steht(1), { dip: .06 }); fahr(Z.s1 - .5, .55, steht(2), { dip: .1 }); fahr(Z.s2 - .5, .55, steht(3), { dip: .06 }); fahr(Z.s3 - .5, .55, steht(4), { dip: .1 }); fahr(Z.s4 - .5, .55, steht(5), { dip: .06 });
+  fahr(Z.uebersicht, .8, ganz, { st: .8 }); fahr(Z.zurueck, .75, f0, { st: .8 });
+  // Klänge
+  ev(Z.kreuz, 'stempel', 1); ev(Z.kreuz + .42, 'fall', .7); ev(Z.karton + .2, 'karton', .8); ev(Z.karton + .6, 'hoch', .6); ev(Z.karton + 1.7, 'stellen', .9); [.1, .72, 1.3].forEach((d) => ev(Z.schon + d + .06, 'plopp', .8));
+  ev(Z.s1 + 1.2, 'klack', 1); ev(Z.s2 + .4, 'klack', 1); ev(Z.s2 + 1.0, 'giessen', 1, 1.3); ev(Z.s3 + .45, 'stellen', .5); ev(Z.s3 + .6, 'druecken', 1, 2.0); ev(Z.s3 + .85, 'kaffee', 1, 1.8);
+  ev(Z.s4 + .85, 'haken', .9); ev(Z.koll + .52, 'schnapp', 1, .4); ev(Z.koll + 1.02, 'greifen', .5); ev(Z.koll + 1.27, 'stempel', .7); ev(Z.stempel, 'stempel', 1.2); ev(Z.foto, 'glanz', 1); ev(Z.preis, 'plopp', 1); ev(Z.link + .78, 'klick', 1);
+  window.__dauer = DAUER; window.__events = EV.sort((a, b) => a.t - b.t); window.__ready = true; frame(+(Q.get('t') || 0));
+}
+window.__texte = (t) => { frame(t); return TX.slice(); };
+window.__frame = (t) => new Promise((res) => { frame(t); requestAnimationFrame(() => requestAnimationFrame(() => res(true))); });
+start().catch((e) => { document.title = 'FEHLER ' + e.message; console.error(e); window.__fehler = String(e.stack || e); });
+</script>
+</body>
+</html>

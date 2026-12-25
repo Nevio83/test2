@@ -11,7 +11,8 @@
 //             --json bericht.json  Ergebnis zusätzlich als Datei
 //             --chrome <pfad>
 //
-// Was gemessen wird (Text im DOM; Text in <canvas>/Bildern sieht die Prüfung nicht):
+// Was gemessen wird (Text im DOM; Text in <canvas> nur, wenn die Vorlage ihn über window.__texte(t) meldet,
+// als Liste {s, x0, y0, x1, y1, px}; Text in Bildern sieht die Prüfung nicht):
 //   FEHLER  am Bildrand abgeschnitten            (mehr als 3 px außerhalb von 1080×1920)
 //   FEHLER  überdeckt anderen Text               (Schnittfläche > 20 % des kleineren Kastens)
 //   FEHLER  im eigenen Kasten abgeschnitten      (overflow:hidden und Inhalt größer)
@@ -106,6 +107,10 @@ const SAMMELN = `(() => {
   return { kaesten: [...g.values()].map(x => ({ id: x.id, text: x.teile.join(' '), x0: x.x0, y0: x.y0, x1: x.x1, y1: x.y1, px: Math.round(x.px), deck: x.deck })), zu };
 })()`;
 
+// Text, den eine Vorlage in ein <canvas> malt (anleitung.html, roentgen.html, pixelspiel.html)
+const GEMALT = (t) => `(window.__texte ? window.__texte(${t}) : []).map(q => ({ id: 'canvas', text: q.s, x0: q.x0, y0: q.y0, x1: q.x1, y1: q.y1, px: Math.round(q.px || q.y1 - q.y0), deck: 1 }))`;
+const sammle = async (t) => { const r = await js(SAMMELN); return { ...r, kaesten: [...r.kaesten, ...await js(GEMALT(t))] }; };
+
 try {
   await cdp('Emulation.setDeviceMetricsOverride', { width: 1080, height: 1920, deviceScaleFactor: 1, mobile: false });
   const rel = path.relative(STAMM, path.resolve(cfg)).split(path.sep).join('/');
@@ -119,7 +124,7 @@ try {
 
   if (opt('dump') !== undefined) {
     await js(`window.__frame(${+opt('dump')})`);
-    const { kaesten } = await js(SAMMELN);
+    const { kaesten } = await sammle(+opt('dump'));
     console.log(JSON.stringify(kaesten.map(b => ({ ...b, x0: Math.round(b.x0), y0: Math.round(b.y0), x1: Math.round(b.x1), y1: Math.round(b.y1) })), null, 1));
     ende(0); await new Promise(() => {});
   }
@@ -136,7 +141,7 @@ try {
   for (let t = 0; t <= dauer + 1e-9; t += SCHRITT) {
     const tt = Math.round(t * 1000) / 1000;
     await js(`window.__frame(${tt})`);
-    const { kaesten, zu } = await js(SAMMELN);
+    const { kaesten, zu } = await sammle(tt);
     const B = kaesten.filter(b => b.x1 - b.x0 > 2 && b.y1 - b.y0 > 2 && !OHNE.some(o => b.id.includes(o)));
     if (tt === 0) bild0 = B.filter(b => b.deck > 0.5);
     const gesehen = new Set();
@@ -165,6 +170,7 @@ try {
   }
   for (const s of stuecke.values()) {
     if (s.start === null || OHNE.some(o => s.id.includes(o))) continue;
+    if (s.id === 'canvas' && [...stuecke.values()].some(o => o !== s && o.text.startsWith(s.text))) continue;   // Schreibmaschine: Anfang eines längeren Textes
     const zeichen = s.text.replace(/\s/g, '').length, noetig = Math.max(1.2, 0.6 + zeichen / 14);
     if (s.lauf + 1e-6 < noetig && s.lauf < dauer - 0.05) merke('WARNUNG', `zu kurz zu lesen (${s.lauf.toFixed(2)} s, braucht ${noetig.toFixed(2)} s)`, kurz(s.text), s.start);
   }

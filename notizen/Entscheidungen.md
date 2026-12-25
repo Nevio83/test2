@@ -7,6 +7,10 @@ Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in d
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
 ## 2026-12-25
+- **Drei Videos in neuen Stilen** (Nevio: „mach mal so 3 videos aus dem werkzeug“, gemeint ist Lemo-Opuscar): Kaffeepresse als Bedienungsanleitung, Paket-Rätsel im
+  Röntgenbild, Stirnlampe als Pixel-Spiel. Mit kostenloser Google-Stimme und eigener Musik, noch nicht abgenommen und nicht gepostet.
+  [[Marketing/cgi/spot/anleitung.html]], [[Marketing/cgi/spot/roentgen.html]], [[Marketing/cgi/spot/pixelspiel.html]], Musik: [[Marketing/cgi/spot/ton/README]],
+  Regeln: [[Marketing/VIDEO-HANDBUCH]], Herkunft: [[Marketing/cgi/vorbilder]].
 - **Altes schwarzes Logo wieder im Browser-Tab** (Nevio: „mach mal das logo noch zum alten in der adresse“), statt des orangen M, noch nicht live. App-Symbole und Lesezeichen
   zeigen das ganze alte Logo. Im Tab steht nur das geschwungene M daraus, der Schriftzug war bei 16 Pixeln nicht lesbar. [[images/favicon.svg]]. Der Rest des neuen Looks bleibt.
 - **Neue Produktseite** (Nevio: „das ist super“ zur Probe am Retro-Wasserkocher, danach auf alle 64 Seiten gebracht, noch nicht live). Der Kaufbereich ist ein Paketschein mit
