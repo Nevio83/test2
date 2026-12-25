@@ -15,14 +15,19 @@ import argparse, subprocess, json, os
 from fractions import Fraction
 
 ap = argparse.ArgumentParser(); ap.add_argument('bild'); ap.add_argument('ton'); ap.add_argument('ziel')
-ap.add_argument('--titel', type=float, default=None); ap.add_argument('--maxrate', default='4800k')
+ap.add_argument('--titel', type=float, default=None); ap.add_argument('--maxrate', default=None)
 ap.add_argument('--loop', type=float, default=None)
 a = ap.parse_args()
+if a.maxrate is None:                                # so viel, wie bei dieser Laenge in 9,5 MB passt (hoechstens 4800k)
+    sek = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', a.bild], capture_output=True, text=True, check=True).stdout)
+    a.maxrate = f'{min(4800, int(9.5e6 * 8 / sek / 1000 - 272))}k'
+# Farben als BT.709 rechnen und kennzeichnen: die Bilder kommen als JPEG (BT.601), Handys nehmen sonst die falschen Farben an
+FARBE = 'scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int+full_chroma_inp,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709'
 # Ton 256k statt 192k: 192k schoss bei Klick-/Ting-Klängen bis +3,7 dB über die Spitze (gemessen 15.11.)
 enc = ['-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-maxrate', a.maxrate, '-bufsize', '9600k', '-profile:v', 'high', '-level', '4.1',
        '-pix_fmt', 'yuv420p', '-r', '30', '-c:a', 'aac', '-b:a', '256k', '-ar', '48000', '-movflags', '+faststart']
 if a.loop is None:
-    subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-y', '-i', a.bild, '-i', a.ton, '-map', '0:v:0', '-map', '1:a:0',
+    subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-y', '-i', a.bild, '-i', a.ton, '-map', '0:v:0', '-map', '1:a:0', '-vf', FARBE,
                     *enc, '-shortest', a.ziel], check=True)
 else:
     st = json.loads(subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-count_frames', '-show_entries',
@@ -39,12 +44,13 @@ else:
           f'[v2]trim=start_frame={n - f}:end_frame={n},setpts=PTS-STARTPTS[ende];'
           f'[v3]trim=start_frame=0:end_frame={f},setpts=PTS-STARTPTS[anfang];'
           f'[ende][anfang]xfade=transition=fade:duration={x:.6f}:offset=0[naht];'
-          f'[mitte][naht]concat=n=2:v=1:a=0[v];'
+          f'[mitte][naht]concat=n=2:v=1:a=0,{FARBE}[v];'
           f'[1:a]atrim=end={d:.6f},asetpts=PTS-STARTPTS,asplit=3[a1][a2][a3];'
           f'[a1]atrim=start={l:.6f}:end={d - l:.6f},asetpts=PTS-STARTPTS[amitte];'
           f'[a2]atrim=start={d - l:.6f},asetpts=PTS-STARTPTS[aende];'
           f'[a3]atrim=end={l:.6f},asetpts=PTS-STARTPTS[aanfang];'
-          f'[aende][aanfang]acrossfade=d={l:.6f}:c1=tri:c2=tri[anaht];'
+          f'[aende]afade=t=out:d={l:.6f}:curve=tri[a4];[aanfang]afade=t=in:d={l:.6f}:curve=tri[a5];'
+          f'[a4][a5]amix=inputs=2:normalize=0[anaht];'    # nicht acrossfade: das gibt mit ffmpeg 6 hier gar keinen Ton zurueck
           f'[amitte][anaht]concat=n=2:v=0:a=1[a]')
     subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-y', '-i', a.bild, '-i', a.ton, '-filter_complex', fc,
                     '-map', '[v]', '-map', '[a]', *enc, a.ziel], check=True)

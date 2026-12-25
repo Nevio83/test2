@@ -1,0 +1,25 @@
+{
+  "_hinweis": "Pixel-Spiel „Strom weg!“ mit der Stirnlampe (25.12.2026). Vorlage pixelspiel.html. Zeiten in Sekunden, passend zur Stimme in 113_stirnlampe_pixelspiel.stimme.json. Preis und Lieferbarkeit liest die Vorlage aus products.json.",
+  "produkt": 113,
+  "dauer": 29.2,
+  "beleg": ["Q5-LED mit Zoom-Kopf", "3 Modi: hell, gedimmt, SOS", "Kopf bis 90° neigbar"],
+  "pixelfoto": { "datei": "produkt bilder/LED-Stirnlampe mit Zoom bilder/LED-Stirnlampe mit Zoom 04.jpg", "ausschnitt": [60, 0, 955, 740], "breite": 132 },
+  "zeiten": {
+    "aus": 0.5, "satz2": 1.85, "fahrt": 3.0, "satz3": 3.2,
+    "wahl": 5.2, "handy": 6.2, "kerze": 7.8, "pust": 8.15, "waehle": 8.6, "nimm": 8.8,
+    "fund": 9.2, "haende": 11.6,
+    "treppe": 12.8, "hell": 12.85, "gedimmt": 13.45, "sos": 14.2, "los": 15.0, "neigen": 15.2, "klotz": 15.95, "sprung": 16.3,
+    "monster": 17.6, "zoom": 19.5, "miau": 20.15, "nur": 20.75, "socke": 21.5,
+    "kasten": 22.4, "klack": 22.9, "licht": 23.2,
+    "karte": 24.8, "frage": 25.75, "preis": 26.5, "link": 27.5
+  },
+  "saetze": {
+    "weg": "Der Strom ist weg!", "kasten": ["Und der", "Sicherungskasten?"], "keller": "Natürlich im Keller.",
+    "frage": "Was nimmst du?", "wahl": ["Handy in den Mund", "Kerze", "Stirnlampe"],
+    "erhaelt": "Du erhältst:", "lampe": "LED-Stirnlampe!", "haende": ["Und zwei", "freie Hände."],
+    "modi": "3 Modi", "modus": ["Hell", "Gedimmt", "SOS"], "neigen": "Kopf neigen.", "klotz": "Vorsicht, Bauklotz!",
+    "monster": "Kellermonster", "katze": "Katze", "erscheint": ["Ein Kellermonster", "erscheint!"], "zoom": "Zoom", "flucht": "Weglaufen", "nurKatze": "Nur die Katze.", "socke": "Mit deiner Socke.",
+    "jetzt": "Und jetzt …", "klack": "Klack!", "wieder": "Strom wieder da!",
+    "karte": ["Die Lampe", "gibt es wirklich."], "frage2": ["Handy, Kerze oder Lampe?", "Schreib’s uns."], "link": "Link im Profil", "versand": "Versandkostenfrei in Deutschland"
+  }
+}

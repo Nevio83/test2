@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Maios Pixel-Spiel</title>
+<!--
+  Pixel-Spiel (25.12.2026): eine kleine Geschichte im Look eines alten Rollenspiels, am Ende das echte Produkt auf einer Karte im Look „Packzettel“.
+  Gerendert mit render_spot.mjs --seite Marketing/cgi/spot/pixelspiel.html, Konfiguration: 113_stirnlampe_pixelspiel.json (Zeiten, Sätze, Produkt).
+  Gerechnet wird auf 180 × 320 Punkten mit fester Farbtafel, jeder Punkt wird 6 × 6 groß ausgegeben. Baukasten: lib/pixel/ (pixel.js Schrift, Licht, Fenster · haus.js Räume · figur.js, gross.js Figuren · szenen.js Ablauf).
+  Stilidee „16-bit Pixel RPG“ aus Lemo-Opuscar (LemoLab), Grundlage der Pixelschrift ebenfalls von dort (MIT, lib/zeichnung/LICENSE-lemo-opuscar.txt), Figuren, Haus, Licht und Geschichte eigen.
+  Bricht ab, wenn das Produkt gesperrt ist, nicht aus Lager DE kommt oder ein „beleg“ nicht wörtlich in products.json steht.
+-->
+<style>
+@font-face{font-family:'Chivo';src:url(/schriften/chivo-latin.woff2) format('woff2');font-weight:400 800}
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#0B0E1C}canvas{display:block}
+</style>
+</head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script type="module">
+import { B, H, GROB, F, LEER, LUT, ausFoto, einfaerben, punkt, eng, mix, anteil, weich, auslauf } from './lib/pixel/pixel.js';
+import { Spiel } from './lib/pixel/szenen.js';
+const Q = new URLSearchParams(location.search), G = document.getElementById('c').getContext('2d', { willReadFrequently: false }), TINTE = '#17191C', ORANGE = '#B83A0B', W = 1080, HH = 1920;
+const flaeche = (b, h) => { const k = document.createElement('canvas'); k.width = b; k.height = h; return k; }, KLEIN = flaeche(B, H), KG = KLEIN.getContext('2d'), DATEN = KG.createImageData(B, H), U32 = new Uint32Array(DATEN.data.buffer);
+const feder = (x) => x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.exp(-6.5 * x) * Math.cos(9.5 * x) * (1 - x);
+let CFG, SPIEL, FOTO, PFOTO, P, PREIS, TX = [];
+
+/* ---------- Spielbild ---------- */
+function spielbild(t) { const d = SPIEL.bild(t); einfaerben(SPIEL.w, SPIEL.L.d, SPIEL.ui, U32, d); KG.putImageData(DATEN, 0, 0); G.imageSmoothingEnabled = false; G.drawImage(KLEIN, 0, 0, W, HH); TX = SPIEL.ui.texte; }
+
+/* ---------- Karte mit dem echten Produkt ---------- */
+function text(s, x, y, px, o = {}) {
+  G.save(); G.font = `${o.g ?? 700} ${px}px Chivo`; G.letterSpacing = (px > 60 ? -.02 : -.005) * px + 'px'; G.fillStyle = o.f || TINTE; G.globalAlpha *= o.a ?? 1; const w = G.measureText(s).width; G.fillText(s, x, y); const m = G.getTransform(); G.restore();
+  if ((o.a ?? 1) > .5) TX.push({ s, x0: m.a * x + m.e, x1: m.a * (x + w) + m.e, y0: m.d * (y - px * .74) + m.f, y1: m.d * (y + px * .02) + m.f, px: px * m.d }); return w;
+}
+function schreib(s, x, y, px, p, o = {}) { if (p <= 0) return; const w = s.split(' '); G.save(); G.font = `${o.g ?? 700} ${px}px Chivo`; G.letterSpacing = (px > 60 ? -.02 : -.005) * px + 'px'; const L = G.measureText(' ').width; let xx = x; const br = w.map((q) => G.measureText(q).width); G.restore(); w.forEach((q, i) => { const a = eng(p * w.length - i); if (a > 0) text(q, xx, y + 26 * (1 - auslauf(a)), px, { ...o, a: eng(a * 1.6) * (o.a ?? 1) }); xx += br[i] + L; }); }
+function karte(t) {                                                      // Rahmen, Figur, Fenster und „Die Lampe“ kommen aus dem Spiel, Foto, Preis und „gibt es wirklich“ sind echt
+  const z = CFG.zeiten, S = CFG.saetze, a = z.karte; spielbild(t); TX = [...TX]; G.imageSmoothingEnabled = true; const dy = SPIEL.dy * GROB;
+  if (SPIEL.strahler) lichtstrahl(SPIEL.strahler, t, eng((t - z.preis) * 8));
+  schreib(S.karte[1], 50, 484, 94, anteil(t, a + .76, a + 1.26), { g: 800 });
+  // Lampe aus dem Spiel, dann wischt eine Linie dasselbe Bild als echtes Foto frei
+  const X = 48, Y = 522, KB = 984, KH = 444, [ax, ay, ab, ah] = CFG.pixelfoto.ausschnitt, nah = 1 + .07 * anteil(t, a + 1.3, CFG.dauer), fh = 428 * nah, fb = fh * ab / ah, fx = X + KB / 2 - fb / 2, fy = Y + KH / 2 - fh / 2 + dy, wisch = weich(anteil(t, a + .85, a + 1.5)), gx = mix(fx - 40, fx + fb + 40, wisch), oben = Math.max(Y + dy, SPIEL.trauf * GROB);
+  if (Y + dy + KH > oben) { G.save(); G.beginPath(); G.rect(X, oben, KB, Y + dy + KH - oben); G.clip(); if (wisch > 0) { G.save(); G.beginPath(); G.rect(X, Y, gx - X, KH); G.clip(); G.drawImage(FOTO, ax, ay, ab, ah, fx, fy, fb, fh); G.restore(); } if (wisch < 1) { G.save(); G.beginPath(); G.rect(gx, 0, W, HH); G.clip(); G.imageSmoothingEnabled = false; G.drawImage(PFOTO, fx, fy, fb, fh); G.imageSmoothingEnabled = true; G.restore(); if (wisch > 0) { G.fillStyle = ORANGE; G.fillRect(gx - 4, Y, 8, KH); } } G.restore(); }
+  for (const s of [a + 1.5, z.link + .05]) if (t > s && t < s + .4) glanz(fx + fb * .1665, fy + fh * .827, Math.round(Math.sin((t - s) / .4 * Math.PI) * 11));
+  schreib(P.name, 50, 1042, 50, anteil(t, a + .55, a + .95));
+  const pp = feder(anteil(t, z.preis - .05, z.preis + .45)); if (pp > 0) { G.save(); G.translate(48, 1184); G.scale(mix(.7, 1, pp), mix(.7, 1, pp)); text(PREIS, 0, 0, 150, { g: 800, a: eng(pp * 4) }); G.restore(); text(S.versand, 50, 1240, 35, { g: 500, a: anteil(t, z.preis + .12, z.preis + .35) }); }
+}
+function glanz(x, y, r) {                                                // Lichtstern auf der Linse, im Punktraster des Spiels
+  const X = Math.round(x / GROB), Y = Math.round(y / GROB), P = (i, j, c) => { G.fillStyle = c; G.fillRect((X + i) * GROB, (Y + j) * GROB, GROB, GROB); }, k = Math.round(r * .45), L = (d, m) => { for (let q = -r; q <= r; q++) { const b = Math.abs(q) < r * .35 ? 1 : 0; for (let w = -b - d; w <= b + d; w++) { P(q, w, m); P(w, q, m); } } for (let q = -k; q <= k; q++) for (let w = -d; w <= d; w++) { P(q + w, q, m); P(q + w, -q, m); } };
+  if (r > 0) { L(1, '#FFD554'); L(0, '#FFFFFF'); }
+}
+function lichtstrahl([ox, oy], t, an) {                                  // Lampe der Figur leuchtet auf den Preis, Punkte wie im Spiel
+  const wi = Math.PI * .93 - .045 * Math.sin(t * 3.2); G.save(); G.globalAlpha = .6; G.fillStyle = '#FFD554'; for (let y = 170; y < 209; y++) for (let x = 0; x < ox; x++) { const dx = x - ox, dy = y - oy, r = Math.hypot(dx, dy), v = Math.abs(Math.atan2(dy, -dx) - (Math.PI - wi)); if (v < .25 && punkt(x, y) < (1 - weich(anteil(v, .16, .25))) * .95 * an * (1 - anteil(r, 70, 150) * .75)) G.fillRect(x * GROB, y * GROB, GROB, GROB); } G.restore();
+}
+function bild(t) { G.setTransform(1, 0, 0, 1, 0, 0); G.globalAlpha = 1; if (t < CFG.zeiten.karte) spielbild(t); else karte(t); }
+
+/* ---------- Aufbau ---------- */
+const fehler = (s) => { window.__fehler = s; document.title = 'FEHLER'; throw new Error(s); }, lade = async (s) => { const b = new Image(); b.src = '/' + encodeURI(s.replace(/^\//, '')); await b.decode(); return b; };
+async function los() {
+  const pfad = Q.get('cfg') || '/Marketing/cgi/spot/113_stirnlampe_pixelspiel.json', n = pfad.split('/').pop(); CFG = await (await fetch(pfad)).json(); const liste = await (await fetch('/products.json')).json(); P = liste.find((q) => Number(q.id) === CFG.produkt);
+  if (!P) fehler(`${n}: Produkt ${CFG.produkt} fehlt in products.json`); if (P.inStock === false) fehler(`${n}: Produkt ${P.id} ist gesperrt`); if (P.lager !== 'DE') fehler(`${n}: Produkt ${P.id} kommt nicht aus Lager DE`); const alles = JSON.stringify(P); for (const b of CFG.beleg) if (!alles.includes(b)) fehler(`${n}: „${b}“ steht nicht wörtlich bei Produkt ${P.id}`);
+  PREIS = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2 }).format(P.price) + ' €'; await Promise.all(['500 40px Chivo', '700 40px Chivo', '800 40px Chivo'].map((s) => document.fonts.load(s)));
+  const pf = CFG.pixelfoto, [x, y, b, h] = pf.ausschnitt, zb = pf.breite, zh = Math.round(zb * h / b), k = flaeche(zb, zh); let q = k.getContext('2d', { willReadFrequently: true }); q.imageSmoothingQuality = 'high'; FOTO = await lade(pf.datei); q.drawImage(FOTO, x, y, b, h, 0, 0, zb, zh);
+  const lampe = ausFoto(q.getImageData(0, 0, zb, zh).data, zb, zh, ['tinte', 'schatten', 'grau1', 'grau2', 'grau3', 'grau4', 'linie', 'weiss', 'gold0', 'gold1', 'gold2', 'gold3', 'gold4'].map((s) => F[s])); SPIEL = new Spiel(CFG, lampe);
+  PFOTO = flaeche(zb, zh); q = PFOTO.getContext('2d'); const pd = q.createImageData(zb, zh), pu = new Uint32Array(pd.data.buffer); lampe.d.forEach((c, i) => { pu[i] = c === LEER ? 0 : LUT[3][c]; }); q.putImageData(pd, 0, 0);
+  window.__dauer = CFG.dauer; window.__events = []; window.__texte = (t) => { bild(t); return TX; }; window.__frame = async (t) => { bild(t); }; bild(Number(Q.get('t') || 0)); window.__ready = true;
+}
+los().catch((e) => { window.__fehler = String(e.stack || e); document.title = 'FEHLER'; console.error(e); });
+</script>
+</body>
+</html>

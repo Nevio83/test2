@@ -31,6 +31,31 @@ test('jeder Stil hat Konfiguration, Vorlage, Clip und Standbild', () => {
     assert.strictEqual(fehlt.join('\n'), '');
 });
 
+// „Neue Stile“ = Looks, die es bei Maios noch nie gab (VIDEO-HANDBUCH §4a). Ist einer gebaut, wandert er nach stile.js.
+test('neue Stile: je ein Clip und ein Standbild, nichts doppelt, nichts übrig', () => {
+    const { STILE } = lade('stile.js');
+    const { NEUE } = lade('neue-stile.js');
+    const ids = [...STILE, ...NEUE].map((s) => s.id);
+    assert.strictEqual(ids.filter((id, i) => ids.indexOf(id) !== i).join('\n'), '', 'gebaut, aber noch in neue-stile.js');
+    const soll = NEUE.flatMap((s) => [s.id + '.jpg', s.id + '.mp4']).sort();
+    assert.strictEqual(fs.readdirSync(path.join(MENUE, 'vorschau', 'neu')).sort().join('\n'), soll.join('\n'));
+});
+
+test('neue Stile: jeder Zweck hat seinen Filter, für jedes Produkt bleibt mindestens ein Vorschlag', () => {
+    const { NEUE } = lade('neue-stile.js');
+    const seite = fs.readFileSync(path.join(MENUE, 'index.html'), 'utf8');
+    const filter = [...seite.match(/const ARTEN = (.*)/)[1].matchAll(/\['(\w+)'/g)].map((m) => m[1]);
+    assert.strictEqual(NEUE.filter((s) => !filter.includes(s.art)).map((s) => s.id).join('\n'), '');
+    assert.ok(NEUE.some((s) => s.passt === 'alle'), 'Liste auffüllen, VIDEO-HANDBUCH §4a');
+});
+
+test('Ausschnitte fremder Filme nennen Urheber und Lizenz (CC BY 4.0)', () => {
+    const fuss = fs.readFileSync(path.join(MENUE, 'index.html'), 'utf8').match(/<footer[\s\S]*?<\/footer>/)[0];
+    for (const muss of ['https://github.com/lemomo-ai/lemo-opuscar', 'Lemomo (LemoLab)', 'https://creativecommons.org/licenses/by/4.0/', 'zugeschnitten']) {
+        assert.ok(fuss.includes(muss), 'Nennung fehlt: ' + muss);
+    }
+});
+
 test('Produktliste stimmt mit products.json überein (sonst: npm run stilmenue)', () => {
     const { PRODUKTE } = lade('produkte.js');
     const daten = require('../products.json');
@@ -40,10 +65,10 @@ test('Produktliste stimmt mit products.json überein (sonst: npm run stilmenue)'
 });
 
 test('empfohlene Produkt-IDs gibt es noch', () => {
-    const { STILE } = lade('stile.js');
+    const alle = [...lade('stile.js').STILE, ...lade('neue-stile.js').NEUE];
     const daten = require('../products.json');
     const ids = new Set((Array.isArray(daten) ? daten : daten.products).map((p) => p.id));
-    const weg = STILE.flatMap((s) => (Array.isArray(s.passt) ? s.passt : [])).filter((id) => !ids.has(id));
+    const weg = alle.flatMap((s) => (Array.isArray(s.passt) ? s.passt : [])).filter((id) => !ids.has(id));
     assert.strictEqual(weg.join('\n'), '');
 });
 

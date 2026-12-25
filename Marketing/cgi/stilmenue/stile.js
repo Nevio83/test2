@@ -1,9 +1,15 @@
 // Stil-Menü: eine Karte je Video-Stil. Quelle der Regeln bleibt Marketing/VIDEO-HANDBUCH.md §4.
-// konfig + seite = woraus vorschau_bauen.mjs den Vorschau-Clip vorschau/<id>.mp4 rendert.
+// konfig + seite = woraus vorschau_bauen.mjs den Vorschau-Clip vorschau/<id>.mp4 rendert, bild = Sekunde des Standbilds (sonst 2).
 // passt = Produkt-IDs laut Handbuch, "alle" = jedes lieferbare Produkt, "farben3"/"farben4" = so viele Farben mit Foto,
 // stimme: true = gibt es nur mit Erzählerstimme; bei allen anderen wählt man das auf der Seite.
 // "mehrere" = mehrere Produkte in einem Video, "marke" = ohne einzelnes Produkt.
 window.STILE = [
+  { id: 'anleitung', name: 'Bedienungsanleitung', art: 'zeigen', sek: 27, ok: true, passt: [56, 57, 63, 76, 77, 84, 85, 86, 90, 92, 98, 110, 113], bild: 12, seite: 'anleitung', skill: 'maios-video',
+    konfig: 'spot/86_kapsel-kaffeepresse_anleitung.json', text: 'Ein gezeichnetes Faltblatt, Handgriff für Handgriff. Am Ende wird die Zeichnung zum echten Foto.' },
+  { id: 'roentgen', name: 'Paket-Rätsel', art: 'mitmachen', sek: 28, ok: true, passt: 'mehrere', seite: 'roentgen', skill: 'maios-video',
+    konfig: 'spot/roentgen_paketraetsel.json', text: 'Pakete fahren durch den Scanner. Wer erkennt im Röntgenbild, was drin ist?' },
+  { id: 'pixelspiel', name: 'Pixel-Spiel', art: 'geschichte', sek: 29, ok: true, passt: [56, 61, 63, 69, 78, 83, 86, 91, 96, 97, 101, 105, 112, 113], seite: 'pixelspiel', skill: 'maios-video',
+    konfig: 'spot/113_stirnlampe_pixelspiel.json', text: 'Eine kleine Geschichte wie in einem alten Videospiel. Das Produkt ist die Rettung.' },
   { id: 'zerlegt', name: 'Zerlegt', art: 'zeigen', sek: 11, ok: true, passt: [52, 56, 58, 60], seite: 'zerlegt', skill: 'maios-zerlegt',
     konfig: 'spot/58_mini-massagepistole_zerlegt.json', text: 'Das Produkt schwebt im dunklen Studio, Zubehör reiht sich mit Nummern auf.' },
   { id: 'haus3d', name: 'Puppenhaus', art: 'geschichte', sek: 12, ok: true, passt: [64, 69, 71], seite: 'haus3d', skill: 'maios-video',

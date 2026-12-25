@@ -19,7 +19,8 @@ Je Vorschlag, eine Zeile pro Punkt:
 - **Risiko:** was schiefgehen kann (Foto mit Fremdtext, Gesundheitsnähe, Lesezeit)
 
 Die drei Vorschläge **müssen sich unterscheiden**: anderer Hook-Typ oder andere Erzählform (`hooks.md` §3), nicht drei
-Formulierungen derselben Idee.
+Formulierungen derselben Idee. **Mindestens einer ist ein Stil, den es bei Maios noch nie gab** (seit 25.12.2026, `Marketing/VIDEO-HANDBUCH.md`
+§4a, Liste in `stilmenue/neue-stile.js`).
 
 | Format | Was sich zwischen den 3 Vorschlägen ändert |
 |---|---|

@@ -1,0 +1,9 @@
+{
+  "_hinweis": "Bedienungsanleitung für die Kapsel-Kaffeepresse (25.12.2026). Vorlage anleitung.html. Zeiten in Sekunden, passend zur Stimme in 86_kapsel-kaffeepresse_anleitung.stimme.json. Preis und Lieferbarkeit liest die Vorlage aus products.json.",
+  "produkt": 86,
+  "wort": "Kapsel-Kaffeepresse",
+  "dauer": 27.25,
+  "zittern": true,
+  "beleg": ["Kapsel einlegen, Wasser rein, von Hand drücken", "ohne Strom und Akku"],
+  "zeiten": { "kreuz": 1.75, "fehler": 2.6, "karton": 3.6, "schon": 5.0, "s1": 7.8, "s2": 10.1, "s3": 12.9, "hand": 14.3, "s4": 15.9, "koll": 17.75, "uebersicht": 20.2, "stempel": 21.0, "zurueck": 22.1, "strom": 22.3, "foto": 23.5, "preis": 24.0, "link": 24.7 }
+}
