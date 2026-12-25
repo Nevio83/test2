@@ -901,7 +901,7 @@
     "sku": "CJ2090719214553784322",
     "cjPid": "2090719214553784322",
     "lager": "DE",
-    "inStock": true,
+    "inStock": false,
     "shippingTime": "3-8 Werktage",
     "colors": [
       {
@@ -1301,7 +1301,7 @@
     "sku": "CJTX255699901AZ",
     "cjPid": "1977645327899582465",
     "lager": "DE",
-    "inStock": true,
+    "inStock": false,
     "shippingTime": "5-8 Werktage",
     "showInSlider": true,
     "tags": [
@@ -1355,7 +1355,7 @@
     "sku": "CJQX324570001AZ",
     "cjPid": "2109461063528398850",
     "lager": "DE",
-    "inStock": true,
+    "inStock": false,
     "shippingTime": "3-8 Werktage",
     "showInSlider": true,
     "tags": [
@@ -1652,7 +1652,7 @@
     "sku": "CJJT28033010001",
     "cjPid": "2036672157996679169",
     "lager": "DE",
-    "inStock": true,
+    "inStock": false,
     "shippingTime": "3-8 Werktage",
     "showInSlider": true,
     "tags": [

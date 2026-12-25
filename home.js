@@ -15,8 +15,8 @@
 
   // ── Konfiguration ─────────────────────────────────────────
   // Die letzten Einträge sind Reserve: gezeigt werden 5 bzw. 8, und nur, was lieferbar ist (nurLieferbare)
-  var REEL_IDS = [83, 100, 82, 109, 93, 114, 110];
-  var BEST_ORDER = [83, 100, 82, 61, 56, 110, 92, 87, 114];
+  var REEL_IDS = [83, 100, 82, 109, 93, 114, 110, 92];
+  var BEST_ORDER = [83, 100, 82, 61, 56, 110, 92, 87, 114, 58, 96];
   var DEAL_POOL = [83, 100, 82, 109, 93, 61, 56, 91, 92, 114];
   var REEL_SECS = 5;
   // Kennzahlen der Stats-Sektion. Nur, was nachpruefbar stimmt: keine
