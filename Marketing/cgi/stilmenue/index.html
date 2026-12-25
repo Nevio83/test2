@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <title>Stil-Menü für Maios-Videos</title>
-<meta name="claude:search" content="Bewegte Übersicht aller Video-Stile von Maios. Man sieht jeden Stil als kurzen Clip, filtert nach Zweck oder Produkt, wählt bis zu drei aus und kopiert den fertigen Auftrag. Heller Packpapier-Look mit Hochkant-Karten, auch Style-Menü oder Vorlagen-Galerie.">
+<meta name="claude:search" content="Bewegte Übersicht aller Video-Stile von Maios, dazu 41 neue Stile aus dem Werkzeug Lemo-Opuscar mit Vorschlag der Woche und „Überrasch mich“. Man sieht jeden Stil als kurzen Clip, filtert nach Zweck oder Produkt, wählt bis zu drei aus und kopiert den fertigen Auftrag. Heller Packpapier-Look, auch Style-Menü oder Vorlagen-Galerie.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<!-- Internes Werkzeug, keine Kundenseite. Öffnen per Doppelklick; Inhalte: stile.js, produkte.js, vorschau/ (vorschau_bauen.mjs). -->
+<!-- Internes Werkzeug, keine Kundenseite. Öffnen per Doppelklick; Inhalte: stile.js, neue-stile.js, produkte.js, vorschau/ (vorschau_bauen.mjs). -->
 <style>
 @font-face { font-family: Chivo; src: url(../../../schriften/chivo-latin.woff2) format('woff2'); font-weight: 400 800; font-display: swap; }
 @font-face { font-family: 'Chivo Mono'; src: url(../../../schriften/chivo-mono-latin.woff2) format('woff2'); font-weight: 400 800; font-display: swap; }
@@ -16,21 +16,33 @@
 html { scroll-padding: 80px 0 220px; }
 body { margin: 0; background: var(--grund); color: var(--tinte); font: 400 16px/1.5 Chivo, system-ui, sans-serif; }
 .breite { max-width: 1280px; margin: 0 auto; padding-inline: 16px; }
-header { padding-block: 32px 24px; }
+header { display: grid; gap: 24px 48px; padding-block: 32px 24px; }
 h1 { margin: 0 0 8px; font-size: clamp(30px, 4.4vw, 48px); font-weight: 500; line-height: 1.06; letter-spacing: -.02em; }
 header p { margin: 0; max-width: 60ch; color: var(--text2); }
+.tipp { display: grid; grid-template-columns: 128px 1fr; gap: 12px 16px; padding: 12px; background: var(--weiss); border: 1px solid var(--rand); border-radius: 4px; }
+.tipp h2 { margin: 2px 0 4px; font-size: 24px; font-weight: 500; line-height: 1.15; letter-spacing: -.01em; }
+.tipp p { font-size: 15px; line-height: 1.4; }
+.tipp .info { margin: 0; }
+.tipp .gruppe { grid-column: 1/-1; }
+.tipp .gruppe button { flex: 1 1 auto; }
+.teile { display: flex; margin: 0 0 16px; }
+.teile button { flex: 0 1 auto; min-height: 48px; border: 1.5px solid var(--tinte); font-weight: 500; }
+.teile button:first-child { border-radius: 4px 0 0 4px; }
+.teile button:last-child { border-radius: 0 4px 4px 0; margin-left: -1.5px; }
+.teile span { font: 13px/1.4 var(--mono); }
 .wahl { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: end; padding: 16px 0; border-top: 1px dashed var(--tinte); }
 .filter { display: flex; flex-wrap: wrap; gap: 8px; }
 button, select, textarea { font: inherit; color: inherit; border-radius: 4px; }
 button { min-height: 44px; padding: 0 16px; background: var(--weiss); border: 1px solid var(--text3); cursor: pointer; }
-.filter button[aria-pressed=true], .stimme button[aria-pressed=true] { background: var(--tinte); color: var(--grund); border-color: var(--tinte); }
+.filter button[aria-pressed=true], .teile button[aria-pressed=true], .stimme button[aria-pressed=true], #nehmen[aria-pressed=true] { background: var(--tinte); color: var(--grund); border-color: var(--tinte); }
 label { display: grid; gap: 4px; font: 13px/1.4 var(--mono); color: var(--text3); }
 select { height: 44px; padding: 0 12px; width: min(360px, 100%); background: var(--weiss); border: 1px solid var(--text3); font: 16px Chivo, sans-serif; color: var(--tinte); }
 .produkt { flex: 1 1 260px; }
 #anzahl { margin: 0 0 12px; font: 13px/1.4 var(--mono); color: var(--text3); }
-#raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(210px, calc(50% - 6px)), 1fr)); gap: 24px 12px; padding: 0 0 48px; margin: 0; list-style: none; }
+.raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(210px, calc(50% - 6px)), 1fr)); gap: 24px 12px; padding: 0 0 48px; margin: 0; list-style: none; }
 .karte { display: block; width: 100%; height: auto; min-height: 0; padding: 0; text-align: left; background: none; border: 0; }
 .bild { position: relative; display: block; aspect-ratio: 9/16; background: var(--tinte); border-radius: 4px; overflow: hidden; outline: 1px solid var(--rand); }
+.neu .bild, .tipp .bild { aspect-ratio: 1; }
 .bild video { display: block; width: 100%; height: 100%; object-fit: cover; }
 .plus { position: absolute; right: 8px; bottom: 8px; display: grid; place-items: center; width: 40px; height: 40px; background: var(--weiss); color: var(--tinte); border: 1.5px solid var(--tinte); border-radius: 4px; }
 .karte[aria-pressed=true] .bild { outline: 4px solid var(--tinte); outline-offset: 2px; }
@@ -40,6 +52,9 @@ select { height: 44px; padding: 0 12px; width: min(360px, 100%); background: var
 .name { display: block; margin-top: 12px; font-size: 18px; font-weight: 500; line-height: 1.3; }
 .satz { display: block; margin-top: 2px; font-size: 15px; line-height: 1.4; color: var(--text2); }
 .info { display: block; margin-top: 6px; font: 13px/1.4 var(--mono); color: var(--text3); }
+footer { padding-block: 16px 48px; border-top: 1px dashed var(--tinte); font-size: 14px; color: var(--text2); }
+footer p { margin: 0; max-width: 75ch; }
+a { color: inherit; text-underline-offset: 3px; }
 :focus-visible { outline: 2px solid var(--tinte); outline-offset: 3px; }
 #leiste { position: sticky; bottom: 0; background: var(--weiss); border-top: 1.5px solid var(--tinte); }
 #leiste .breite { display: grid; grid-template-columns: 1fr auto; gap: 12px 24px; align-items: center; padding-block: 12px; }
@@ -54,22 +69,39 @@ select { height: 44px; padding: 0 12px; width: min(360px, 100%); background: var
 details { grid-column: 1/-1; }
 summary { cursor: pointer; padding: 6px 0; font-size: 14px; }
 textarea { display: block; width: 100%; height: 150px; padding: 12px; background: var(--grund); border: 1px solid var(--text3); font-size: 16px; line-height: 1.45; resize: vertical; }
-@media (max-width: 520px) { #leiste .breite { grid-template-columns: 1fr; } #kopieren { grid-area: auto; width: 100%; } .satz { font-size: 14px; } }
+@media (hover: hover) { button:hover { background: var(--band); } .karte:hover { background: none; } }
+@media (min-width: 620px) { .tipp { grid-template-columns: 224px 1fr; grid-template-rows: 1fr auto; } .tipp .bild { grid-row: 1/3; } .tipp .gruppe { grid-column: 2; } .tipp .gruppe button { flex: 0 1 auto; } }
+@media (min-width: 1000px) { header { grid-template-columns: 1fr 600px; align-items: center; } }
+@media (max-width: 520px) { .teile button { flex: 1 1 0; padding: 0 8px; } #leiste .breite { grid-template-columns: 1fr; } #kopieren { grid-area: auto; width: 100%; } .satz { font-size: 14px; } }
 </style>
 </head>
 <body>
 <header class="breite">
-  <h1>Welcher Stil soll es sein?</h1>
-  <p>Alle Video-Stile von Maios in Bewegung. Tippe bis zu drei an, wähle ein Produkt, mit oder ohne Stimme, und schick Claude den fertigen Auftrag.</p>
+  <div>
+    <h1>Welcher Stil soll es sein?</h1>
+    <p>Tippe bis zu drei an, wähle ein Produkt, mit oder ohne Stimme, und schick Claude den fertigen Auftrag. Unter „Neue Stile“ liegt, was es bei Maios noch nie gab.</p>
+  </div>
+  <section class="tipp" aria-labelledby="tipp-name">
+    <span class="bild"><video id="tipp-clip" muted loop playsinline preload="none" aria-hidden="true"></video></span>
+    <div aria-live="polite">
+      <p class="info" id="tipp-was"></p>
+      <h2 id="tipp-name"></h2>
+      <p id="tipp-text"></p>
+    </div>
+    <div class="gruppe"><button type="button" id="nehmen">Diesen nehmen</button><button type="button" id="ueberraschen">Überrasch mich</button></div>
+  </section>
 </header>
 <main class="breite">
   <div class="wahl">
     <label class="produkt" for="produkt">Produkt<select id="produkt"><option value="">Noch offen</option></select></label>
     <div class="filter" id="filter" role="group" aria-label="Zweck"></div>
   </div>
+  <div class="teile" id="teile" role="group" aria-label="Welche Stile"><button type="button" data-neu="">Fertige Stile <span></span></button><button type="button" data-neu="1">Neue Stile <span></span></button></div>
   <p id="anzahl" role="status"></p>
-  <ul id="raster"></ul>
+  <ul class="raster" id="fertig"></ul>
+  <ul class="raster neu" id="neue" hidden></ul>
 </main>
+<footer class="breite"><p>Die Clips bei den neuen Stilen sind kurze, stumme Ausschnitte aus den Beispielfilmen von <a href="https://github.com/lemomo-ai/lemo-opuscar">Lemo-Opuscar</a> von Lemomo (LemoLab), <a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>, zugeschnitten und verkleinert. In unsere Videos kommt davon nichts: Geschichte, Zeichnung und Ton sind immer eigen.</p></footer>
 <div id="leiste" hidden>
   <div class="breite">
     <div><p id="gewaehlt"></p><p id="hinweis" role="status"></p></div>
@@ -82,13 +114,17 @@ textarea { display: block; width: 100%; height: 150px; padding: 12px; background
   </div>
 </div>
 <script src="stile.js"></script>
+<script src="neue-stile.js"></script>
 <script src="produkte.js"></script>
 <script>
 {
   const $ = (id) => document.getElementById(id);
   const ARTEN = [['', 'Alle'], ['zeigen', 'Produkt zeigen'], ['mitmachen', 'Mitmachen'], ['geschichte', 'Geschichte'], ['shop', 'Shop und Marke']];
   const MAX = 3;
-  let art = '', wahl = [], stimme = '';
+  const NEU = NEUE.map((s) => ({ ...s, neu: true }));
+  const stil = (id) => STILE.find((s) => s.id === id) || NEU.find((s) => s.id === id);
+  const datei = (s) => `vorschau/${s.neu ? 'neu/' : ''}${s.id}`;
+  let art = '', wahl = [], stimme = '', neu = false;
 
   const produkt = () => PRODUKTE.find((p) => p.id === Number($('produkt').value));
   const passt = (s, p) => {
@@ -106,6 +142,7 @@ textarea { display: block; width: 100%; height: 150px; padding: 12px; background
     b.onclick = () => { art = wert; for (const x of $('filter').children) x.setAttribute('aria-pressed', x === b); zeige(); };
     return b;
   }));
+  for (const b of $('teile').children) b.onclick = () => { neu = !!b.dataset.neu; zeige(); };
 
   // Clips laufen nur, solange sie zu sehen sind; bei „Bewegung reduzieren“ bleibt das Standbild.
   const ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -113,22 +150,50 @@ textarea { display: block; width: 100%; height: 150px; padding: 12px; background
     for (const e of liste) if (e.isIntersecting) e.target.play().catch(() => {}); else e.target.pause();
   }, { threshold: .25 });
 
-  $('raster').innerHTML = STILE.map((s) => `<li id="k-${s.id}"><button class="karte" type="button" aria-pressed="false" data-id="${s.id}">
-    <span class="bild"><video src="vorschau/${s.id}.mp4" poster="vorschau/${s.id}.jpg" muted loop playsinline preload="none" aria-hidden="true"></video>
+  const info = (s) => (s.neu ? ['noch nie gebaut', offen(s)]
+    : [`${s.sek} s`, s.ok ? 'von dir abgenommen' : 'noch nicht abgenommen', offen(s), s.stimme ? 'immer mit Stimme' : '']).filter(Boolean).join(' · ');
+  function baue(ul, liste) {
+    ul.innerHTML = liste.map((s) => `<li><button class="karte" type="button" aria-pressed="false" data-id="${s.id}">
+    <span class="bild"><video src="${datei(s)}.mp4" poster="${datei(s)}.jpg" muted loop playsinline preload="none" aria-hidden="true"></video>
     <span class="plus" aria-hidden="true"><svg class="kreuz" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 3v14M3 10h14"/></svg><svg class="haken" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5l5 5 9-11"/></svg></span></span>
     <span class="name">${s.name}</span><span class="satz">${s.text}</span>
-    <span class="info">${[`${s.sek} s`, s.ok ? 'von dir abgenommen' : 'noch nicht abgenommen', offen(s), s.stimme ? 'immer mit Stimme' : ''].filter(Boolean).join(' · ')}</span></button></li>`).join('');
-  if (!ruhig) document.querySelectorAll('video').forEach((v) => sicht.observe(v));
+    <span class="info">${info(s)}</span></button></li>`).join('');
+    if (!ruhig) ul.querySelectorAll('video').forEach((v) => sicht.observe(v));
+    ul.onclick = (e) => { const k = e.target.closest('.karte'); if (k) tippe(k.dataset.id); };
+  }
+  baue($('fertig'), STILE);
 
-  $('raster').onclick = (e) => {
-    const id = e.target.closest('.karte')?.dataset.id;
-    if (!id) return;
+  function tippe(id) {
     if (wahl.includes(id)) wahl = wahl.filter((x) => x !== id);
     else if (wahl.length < MAX) wahl.push(id);
     else { $('hinweis').textContent = 'Höchstens drei. Tippe zuerst einen gewählten Stil wieder ab.'; return; }
     zeige();
+  }
+
+  // Gegen Eintönigkeit: jede Woche schlägt die Seite den nächsten neuen Stil vor, „Überrasch mich“ würfelt unter den übrigen.
+  const passende = () => NEU.filter((s) => passt(s, produkt()));
+  let tipp, gesehen = [];
+  function schlageVor(s, was) {
+    tipp = s; gesehen.push(s.id);
+    $('tipp-was').textContent = was; $('tipp-name').textContent = s.name; $('tipp-text').textContent = s.text;
+    $('tipp-clip').poster = datei(s) + '.jpg'; $('tipp-clip').src = datei(s) + '.mp4';
+    if (!ruhig) $('tipp-clip').play().catch(() => {});
+  }
+  function dieseWoche() {
+    const da = passende(), woche = Math.floor((Date.now() - Date.parse('2026-12-21')) / 6048e5);
+    schlageVor(da[Math.max(0, woche) % da.length], 'Neu diese Woche');
+  }
+  dieseWoche();
+  if (!ruhig) sicht.observe($('tipp-clip'));
+  $('nehmen').onclick = () => tippe(tipp.id);
+  $('ueberraschen').onclick = () => {
+    let rest = passende().filter((s) => !gesehen.includes(s.id));
+    if (!rest.length) { gesehen = []; rest = passende().filter((s) => s !== tipp); }
+    schlageVor(rest[Math.floor(Math.random() * rest.length)], 'Wie wäre es damit?');
+    zeige();
   };
-  $('produkt').onchange = zeige;
+
+  $('produkt').onchange = () => { if (!passt(tipp, produkt())) dieseWoche(); zeige(); };
 
   // Hörprobe: alle Stimmen sprechen denselben Satz; hört auf, sobald die Wahl sich ändert.
   const ton = new Audio();
@@ -150,34 +215,43 @@ textarea { display: block; width: 100%; height: 150px; padding: 12px; background
   }
 
   function auftrag() {
-    const p = produkt(), stile = wahl.map((id) => STILE.find((s) => s.id === id));
+    const p = produkt(), stile = wahl.map(stil), neue = stile.filter((s) => s.neu);
     const einer = stile.length === 1;
-    const zeilen = stile.map((s) => `- ${s.name} (Skill ${s.skill}, Vorlage Marketing/cgi/spot/${s.seite}.html, Beispiel Marketing/cgi/${s.konfig})`);
+    const zeilen = stile.map((s) => s.neu ? `- ${s.name}: neuer Stil „${s.id}“ aus Lemo-Opuscar, den es bei Maios noch nicht gibt. Idee: ${s.text}`
+      : `- ${s.name} (Skill ${s.skill}, Vorlage Marketing/cgi/spot/${s.seite}.html, Beispiel Marketing/cgi/${s.konfig})`);
+    const nummern = [...new Set(neue.flatMap((s) => (Array.isArray(s.passt) ? s.passt : [])))].filter((id) => PRODUKTE.some((x) => x.id === id)).join(', ');
     const ohne = stile.every((s) => s.passt === 'marke' || s.passt === 'mehrere');
-    const wofuer = p ? `Produkt: ${p.name} (Nr. ${p.id}).` : ohne ? 'Produkte: schlag mir passende vor.' : 'Produkt: schlag mir ein passendes, lieferbares vor.';
+    const wofuer = p ? `Produkt: ${p.name} (Nr. ${p.id}).` : ohne ? 'Produkte: schlag mir passende vor.' : `Produkt: schlag mir ein passendes, lieferbares vor${nummern && `, zum Beispiel Nr. ${nummern}`}.`;
     return [einer ? 'Bau mir ein Maios-Video in diesem Stil:' : `Mach mir je einen Vorschlag für ein Maios-Video in diesen ${stile.length} Stilen, ich wähle dann aus:`, ...zeilen, wofuer, stimmZeile(stile),
-      'Lies zuerst Marketing/VIDEO-HANDBUCH.md. Aussagen und Preis nur aus products.json, nur eigene Fotos.',
+      `Lies zuerst Marketing/VIDEO-HANDBUCH.md${neue.length ? ', für neue Stile Abschnitt 4a' : ''}. Aussagen und Preis nur aus products.json, nur eigene Fotos.`,
       einer && stile[0].ok ? 'Schick mir das fertige Video mit Caption.' : 'Zeig mir zuerst Hook, Ablauf und Standbilder, bevor du das ganze Video renderst.'].join('\n');
   }
 
   function zeige() {
-    const p = produkt();
-    const da = STILE.filter((s) => (!art || s.art === art) && passt(s, p));
+    const p = produkt(), da = (s) => (!art || s.art === art) && passt(s, p);
     // Was nicht mehr zum Produkt passt, fliegt aus der Auswahl; der Zweck-Filter blendet nur aus.
-    wahl = wahl.filter((id) => passt(STILE.find((s) => s.id === id), p));
-    for (const s of STILE) {
-      const li = $('k-' + s.id);
-      li.hidden = !da.includes(s);
-      li.firstElementChild.setAttribute('aria-pressed', wahl.includes(s.id));
+    wahl = wahl.filter((id) => passt(stil(id), p));
+    if (neu && !$('neue').children.length) baue($('neue'), NEU);
+    $('fertig').hidden = neu; $('neue').hidden = !neu;
+    for (const k of document.querySelectorAll('.karte')) {
+      k.parentElement.hidden = !da(stil(k.dataset.id));
+      k.setAttribute('aria-pressed', wahl.includes(k.dataset.id));
     }
-    $('anzahl').textContent = da.length === 0 ? 'Kein Stil passt zu dieser Auswahl.' : `${da.length} ${da.length === 1 ? 'Stil' : 'Stile'}${p ? ' für ' + p.name : ''}`;
+    for (const b of $('teile').children) {
+      b.setAttribute('aria-pressed', !!b.dataset.neu === neu);
+      b.lastElementChild.textContent = (b.dataset.neu ? NEU : STILE).filter(da).length;
+    }
+    $('nehmen').setAttribute('aria-pressed', wahl.includes(tipp.id));
+    $('nehmen').textContent = wahl.includes(tipp.id) ? 'Ausgewählt' : 'Diesen nehmen';
+    const n = (neu ? NEU : STILE).filter(da).length;
+    $('anzahl').textContent = n === 0 ? 'Kein Stil passt zu dieser Auswahl.' : `${n} ${neu ? (n === 1 ? 'neuer Stil' : 'neue Stile') : (n === 1 ? 'fertiger Stil' : 'fertige Stile')}${p ? ' für ' + p.name : ''}`;
     $('leiste').hidden = !wahl.length;
     if (!wahl.length) still();
     for (const b of $('stimme').children) b.setAttribute('aria-pressed', !!b.dataset.wert === !!stimme);
     $('wer').hidden = !stimme;
     $('hinweis').textContent = p ? p.name : 'Noch kein Produkt gewählt, Claude schlägt dann eins vor.';
     if (!wahl.length) return;
-    $('gewaehlt').textContent = wahl.map((id) => STILE.find((s) => s.id === id).name).join(', ');
+    $('gewaehlt').textContent = wahl.map((id) => stil(id).name).join(', ');
     $('auftrag').value = auftrag();
   }
 

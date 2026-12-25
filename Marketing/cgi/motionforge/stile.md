@@ -135,6 +135,9 @@ Quelle: github.com/lemomo-ai/lemo-opuscar, 99 Filmstile. Code MIT, die Stil-Text
 eigene Kurzfassungen, nichts übernommen. Durchgesehen wurden die Stile mit Produkt-, Marken- und Erklär-Bezug.
 Stile, die erfundene Innenteile bräuchten (Röntgen, aufgeschnittene Mechanik), sind raus.
 
+**Seit 25.12. gibt es dafür eine eigene Liste zum Ansehen:** „Neue Stile“ im Stil-Menü (`../stilmenue/`), Regel und Ablauf in `../../VIDEO-HANDBUCH.md` §4a.
+Das Röntgenbild ist inzwischen als Paket-Rätsel gebaut, mit Teilen, die Foto oder products.json belegen.
+
 | Stil | Was wir daraus nehmen | Wo |
 |---|---|---|
 | `teardown` | Kamera fährt durch, Einrasten statt Federn, Schweben, Etiketten-Text gleitet nach, Maßlinien | ✅ in `cutaway.html` (v3) |

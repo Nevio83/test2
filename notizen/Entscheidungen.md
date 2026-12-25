@@ -7,8 +7,12 @@ Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in d
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
 ## 2026-12-25
+- **Immer wieder neue Video-Stile** (Nevio: „merk dir das werkzeug … und das er immer wieder aus dem werkzeug neue stile nimmt für keine eintönigkeit“). Nennt er keinen Stil,
+  bekommt das nächste Video einen, den es bei Maios noch nie gab, und nie läuft derselbe zweimal hintereinander: [[Marketing/VIDEO-HANDBUCH]] §4a. Das Stil-Menü zeigt dafür
+  41 neue Stile aus Lemo-Opuscar mit Vorschlag der Woche und „Überrasch mich“: [[Marketing/cgi/stilmenue/index.html]], Liste [[Marketing/cgi/stilmenue/neue-stile.js]].
+  Test: [[test/stilmenue.test.js]].
 - **Drei Videos in neuen Stilen** (Nevio: „mach mal so 3 videos aus dem werkzeug“, gemeint ist Lemo-Opuscar): Kaffeepresse als Bedienungsanleitung, Paket-Rätsel im
-  Röntgenbild, Stirnlampe als Pixel-Spiel. Mit kostenloser Google-Stimme und eigener Musik, noch nicht abgenommen und nicht gepostet.
+  Röntgenbild, Stirnlampe als Pixel-Spiel. Mit kostenloser Google-Stimme und eigener Musik, von Nevio am selben Tag abgenommen („das ist gut“), nicht gepostet.
   [[Marketing/cgi/spot/anleitung.html]], [[Marketing/cgi/spot/roentgen.html]], [[Marketing/cgi/spot/pixelspiel.html]], Musik: [[Marketing/cgi/spot/ton/README]],
   Regeln: [[Marketing/VIDEO-HANDBUCH]], Herkunft: [[Marketing/cgi/vorbilder]].
 - **Altes schwarzes Logo wieder im Browser-Tab** (Nevio: „mach mal das logo noch zum alten in der adresse“), statt des orangen M, noch nicht live. App-Symbole und Lesezeichen
