@@ -516,7 +516,7 @@ function frame(t) {
 await document.fonts.ready;
 await Promise.all(['800 68px Inter', '600 42px Inter', '400 140px Marcellus'].map(f => document.fonts.load(f)));
 // Hook muss vor der rechten Sperrzone enden (x 930): notfalls Schrift verkleinern, nie unter 56 px
-for (let fs = 68; fs >= 56 && $('hook').getBoundingClientRect().right > 924; fs -= 2) $('hook').style.fontSize = fs + 'px';
+for (let fs = 68; fs >= (CFG.eigen ? 30 : 56) && $('hook').getBoundingClientRect().right > 924; fs -= 2) $('hook').style.fontSize = fs + 'px';
 if ($('hook').getBoundingClientRect().right > 924) throw new Error('Hook zu lang für eine Zeile (rechte Sperrzone) – kürzer fassen');
 renderer.compile(scene, camera);
 frame(0); frame(DAUER * 0.5); frame(0);

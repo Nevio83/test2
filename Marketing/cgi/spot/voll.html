@@ -464,7 +464,7 @@ B.zeichen={bau(r,s){
 async function start(){
   CFG=await (await fetch(Q.get('cfg'))).json();
   document.getElementById('pwort').textContent=CFG.wort;document.getElementById('pwort').style.left='250px';
-  const ob=document.getElementById('oben');if(CFG.oben)ob.firstChild.textContent=CFG.oben;else ob.style.display='none';
+  const ob=document.getElementById('oben');if(CFG.oben){ob.firstChild.textContent=CFG.oben.replace(/\|/g,'\n');ob.firstChild.style.whiteSpace='pre-line';}else ob.style.display='none';
   let t=0;const root=document.getElementById('szenen');
   for(const s of CFG.szenen){s.t0=t;s.r=el('div','sz',root);B[s.typ].bau(s.r,s);SZ.push(s);t+=s.dauer;}
   DAUER=t;window.__dauer=DAUER;window.__events=EV.sort((a,b)=>a.t-b.t);

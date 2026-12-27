@@ -142,7 +142,8 @@ function kamera(t) {
 
 // ---------------------------------------------------------------- Texte
 $('pp').textContent = CFG.produktwort;
-const HOOKW = CFG.texte.hook.split(' ').map((w, i, arr) => { const s = document.createElement('span'); s.className = 'w'; s.textContent = w + (i < arr.length - 1 ? ' ' : ''); $('hook').appendChild(s); return s; });
+const HOOKW = CFG.texte.hook.split('|').flatMap((z, n) => { if (n) $('hook').appendChild(document.createElement('br')); return z.split(' ').map((w, i, arr) => { const s = document.createElement('span'); s.className = 'w'; s.textContent = w + (i < arr.length - 1 ? ' ' : ''); $('hook').appendChild(s); return s; }); });
+if (CFG.texte.hook.includes('|')) { $('hook').style.cssText = 'top:276px;font-size:62px'; $('zeile').style.top = '414px'; }   // zwei Zeilen: etwas höher und kleiner
 $('zeile').textContent = CFG.texte.zeile || '';
 for (const p of ZEIG) {
   const d = document.createElement('div'); d.className = 'tag';
@@ -200,6 +201,7 @@ function frame(t) {
 }
 
 await document.fonts.ready;
+for (let fs = parseFloat(getComputedStyle($('hook')).fontSize); fs > 30 && $('hook').getBoundingClientRect().right > 924; fs -= 2) $('hook').style.fontSize = fs + 'px';
 await Promise.all(['800 70px Inter', '600 42px Inter', '400 84px Marcellus'].map(f => document.fonts.load(f)));
 frame(0); frame(DAUER * 0.5); frame(0);
 window.__dauer = DAUER;

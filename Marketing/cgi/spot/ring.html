@@ -49,7 +49,7 @@ const EV=[];const ev=(t,typ,st=1)=>{if(t>=0)EV.push({t:+t.toFixed(3),typ,staerke
 let CFG,B,DAUER,P;const S={};                        // S = Startzeiten der Szenen
 const cv=document.getElementById('c'),c=cv.getContext('2d'),txt=document.getElementById('txt');
 const IMG=new Map();
-function bild(src){if(!IMG.has(src)){const i=new Image();i.src='/'+encodeURI(src).replace(/#/g,'%23');IMG.set(src,i)}return IMG.get(src)}
+function bild(src){if(!IMG.has(src)){const i=new Image();i.src=src.startsWith('data:')?src:'/'+encodeURI(src).replace(/#/g,'%23');IMG.set(src,i)}return IMG.get(src)}
 function el(cls,parent,html){const e=document.createElement('div');e.className=cls;if(html!=null)e.textContent=html;parent.appendChild(e);return e}
 
 /* ---------- Text ---------- */
@@ -292,6 +292,7 @@ async function start(){
   for(const x of alle){const p=P.get(x.produkt);if(!p)throw new Error('Produkt fehlt: '+x.produkt);
     if(p.inStock===false)throw new Error('nicht lieferbar: '+p.id+' '+p.name);if(p.lager!=='DE')throw new Error('nicht aus Lager DE: '+p.id);
     if(!x.src)x.src=p.image}
+  if(alle.some(x=>x.frei)){const {studio}=await import('./lib/studio.js');for(const x of alle)if(x.frei)x.src=await studio(x.src)}  // Freisteller statt Foto
   for(const p of liste){if(p.inStock===false)continue;const m=/(\d+)\s*[-–]\s*(\d+)/.exec(p.shippingTime||'');if(!m||+m[1]<CFG.zeit.von||+m[2]>CFG.zeit.bis)throw new Error('Lieferzeit passt nicht: '+p.id+' '+p.shippingTime)}
   alle.forEach(x=>bild(x.src));
   await Promise.all([...IMG.values()].map(i=>i.decode().catch(()=>{throw new Error('Bild fehlt: '+decodeURI(i.src))})));
@@ -307,7 +308,8 @@ async function start(){
   document.getElementById('pwort').style.left=(50+document.querySelector('.pw').offsetWidth+14)+'px';
 
   /* Hook */
-  const gr=236,ab=226;let O;
+  // So groß, wie das längste Wort zwischen die Ränder passt
+  const breite=w=>{mess.font='700 236px Chivo';return [...w].reduce((a,ch)=>a+(ch==='O'?cap*236*1.06+12:mess.measureText(ch).width)+8.3,0)},gr=Math.min(236,236*840/Math.max(...CFG.hook.map(breite))),ab=226*(.35+.65*gr/236);let O;
   CFG.hook.forEach((w,i)=>{O=zeile(w,gr,CY+(i-1)*ab,0,S.wand-.26+i*.03,0,true)||O});
   let h0=0;CFG.hook_fotos.forEach(h=>{HF.push({...h,s:h0*B});h0+=h.schlaege});
   /* Ring-Fahrplan */

@@ -53,4 +53,4 @@ const WENN = {
   120: ['der Jahrmarkt *zu dir* kommt', 'cloud balloon people calendar-x house-heart stopwatch magic lightning-charge']
 };
 
-module.exports = Object.fromEntries(Object.entries(WENN).map(([id, [frage, zeichen]]) => [id, { frage: `Was wäre, wenn ${frage}?`, zeichen: zeichen.split(' ') }]));
+module.exports = Object.fromEntries(Object.entries(WENN).map(([id, [frage, zeichen]]) => [id, { frage, zeichen: zeichen.split(' ') }]));

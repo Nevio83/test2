@@ -10,6 +10,7 @@ const path = require('node:path');
 const { stilDatei, folgeEltern, TYPEN } = require('./pfade.js');
 const ff = require('./ffmpeg.js');
 const { BILD } = require('./film.js');
+const { faerbe } = require('./farbton.js');
 const { unsichtbar, ausschnitt, markenStil, markenFarben, zeigt, verdecke } = require('./fenster.js');
 
 const B = 1080, H = 1920, KANTE = 4;
@@ -30,11 +31,13 @@ protocol.registerSchemesAsPrivileged([{ scheme: 'maios', privileges: { standard:
 
 const KOPF = { 'Content-Security-Policy': "default-src 'self' data: blob: 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" };
 
+/** Dateien des Stils; mit ?ton= kommen Vorlage und Maler umgefärbt. */
 async function liefere(anfrage) {
-  const pfad = new URL(anfrage.url).pathname, datei = pfad === '/products.json' ? auftrag.liste : stilDatei(pfad, auftrag.ordner);
+  const { pathname: pfad, searchParams } = new URL(anfrage.url), ton = searchParams.get('ton'), datei = pfad === '/products.json' ? auftrag.liste : stilDatei(pfad, auftrag.ordner);
   try {
     if (!datei) throw new Error('gesperrt');
-    return new Response(await fs.promises.readFile(datei), { headers: { ...KOPF, 'Content-Type': TYPEN[path.extname(datei).toLowerCase()] || 'application/octet-stream' } });
+    const inhalt = await fs.promises.readFile(datei);
+    return new Response(ton ? faerbe(inhalt.toString('utf8'), JSON.parse(ton)) : inhalt, { headers: { ...KOPF, 'Content-Type': TYPEN[path.extname(datei).toLowerCase()] || 'application/octet-stream' } });
   } catch { return new Response(`fehlt: ${pfad}`, { status: 404, headers: KOPF }); }
 }
 
@@ -145,7 +148,7 @@ app.whenReady().then(async () => {
   session.defaultSession.setSpellCheckerEnabled(false);
   session.defaultSession.webRequest.onBeforeRequest((d, weiter) => weiter({ cancel: !/^(maios|data|blob|devtools):/.test(d.url) }));
   protocol.handle('maios', liefere);
-  const buehne = new Buehne(), info = await buehne.lade(`maios://stil${auftrag.vorlage}?cfg=/auftrag/${encodeURIComponent(auftrag.cfg)}`);
+  const buehne = new Buehne(), info = await buehne.lade(`maios://stil${auftrag.vorlage}${auftrag.vorlage.includes('?') ? '&' : '?'}cfg=/auftrag/${encodeURIComponent(auftrag.cfg)}`);
   melde({ bereit: true, dauer: info.dauer, ereignisse: info.ereignisse });
   if (auftrag.bilder) await bilder(buehne, info);
   if (auftrag.ziel) await film(buehne, info);

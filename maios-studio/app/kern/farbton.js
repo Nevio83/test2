@@ -24,26 +24,34 @@ function rgb([L, C, h]) {
   return probe(c).map((v) => Math.round(255 * gamma(Math.max(0, Math.min(1, v)))));
 }
 
-/** dreh: Grad im Farbkreis; toene: [Farbton, Buntheit] tönt Grau; kraft: Faktor für die Buntheit; ausser: Farben, die bleiben (Haut, Obst …). */
-function umfaerber({ dreh = 0, kraft = 1, toene = null, ausser = [] }) {
+/**
+ * dreh: Grad im Farbkreis; toene: [Farbton, Buntheit] tönt Grau; grund: Farbton für fast schwarze und fast weiße Flächen, also für den Hintergrund;
+ * kraft: Faktor für die Buntheit; ausser: Farben, die bleiben (Haut, Obst …).
+ */
+function umfaerber({ dreh = 0, kraft = 1, toene = null, grund = null, ausser = [] }) {
   const fest = new Set(ausser.map((f) => f.toUpperCase()));
   return (farbe) => {
     if (fest.has(hex(farbe))) return farbe;
     const [L, C, h] = oklch(farbe);
+    if (grund !== null && C < .035 && L > .07 && L < .985 && (L < .36 || L > .86)) return rgb(L < .5 ? [L + .16 * (1 - L / .36), .06, grund] : [L - .03, .04, grund]);
     if (C < (toene ? .04 : .012)) return toene && L > .04 && L < .985 ? rgb([L, toene[1] * Math.min(1, 4 * L * (1 - L) + .15), toene[0]]) : farbe;
     return rgb([L, C * kraft, h + dreh]);
   };
 }
 const hex = (f) => `#${f.map((v) => v.toString(16).padStart(2, '0')).join('').toUpperCase()}`;
 
-/** Findet die Farbwerte in einem Quelltext: '#RRGGBB', '#RGB', rgb(…), rgba(…) und '255,90,90' in Anführungszeichen. */
+/** Findet die Farbwerte in einem Quelltext: #RRGGBB, '#RGB', 0xRRGGBB, rgb(…), rgba(…) und '255,90,90' in Anführungszeichen. */
 function faerbe(text, wie) {
   const um = umfaerber(wie), zahlen = (a, b, c) => [a, b, c].map(Number);
   return text
     .replace(/#([0-9a-f]{6})([0-9a-f]{2})?(?![0-9a-z])/gi, (_, f, a = '') => hex(um([0, 2, 4].map((n) => parseInt(f.slice(n, n + 2), 16)))) + a)
+    .replace(/\b0x([0-9a-f]{6})\b/gi, (_, f) => `0x${hex(um([0, 2, 4].map((n) => parseInt(f.slice(n, n + 2), 16)))).slice(1)}`)
     .replace(/(['"`])#([0-9a-f]{3})\1/gi, (_, z, f) => z + hex(um([...f].map((c) => parseInt(c + c, 16)))) + z)
     .replace(/(rgba?\(\s*)(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})/g, (_, vor, ...f) => vor + um(zahlen(...f)).join(','))
     .replace(/(['"`])(\d{1,3}),\s?(\d{1,3}),\s?(\d{1,3})(?=\1)/g, (_, z, ...f) => z + um(zahlen(...f)).join(','));
 }
 
-module.exports = { faerbe, oklch, rgb, hex };
+/** Dasselbe für die Angaben eines Plans. */
+const faerbeCfg = (cfg, wie) => JSON.parse(faerbe(JSON.stringify(cfg), wie));
+
+module.exports = { faerbe, faerbeCfg, oklch, rgb, hex };

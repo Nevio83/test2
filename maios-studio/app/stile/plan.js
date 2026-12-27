@@ -4,6 +4,8 @@ const inhalte = require('./inhalte.js');
 const { beitrag } = require('./beitrag.js');
 const { wuerfel, flach } = require('./hilfen.js');
 const { regie } = require('./regie.js');
+const { farbton } = require('./farben.js');
+const { faerbeCfg } = require('../kern/farbton.js');
 
 const STILE = { ...require('./fertig.js'), ...require('./marke.js') };
 for (const name of ['zerlegt', 'cutaway']) STILE[name] = require('./zerlegt.js')[name];
@@ -29,7 +31,10 @@ async function plane({ stil, produkte = [], saat = 1, folge = { stil: saat, prod
   const x = { ps, p: ps[0], i: r.inhalt, z, saat, stimme, sage, alle, inhalte, seite, wunsch: wunsch || {}, wahl: r.wahl, text: r.text, stueck: r.stueck };
   // Erst beim Lesen gezogen: Stile mit eigenem Einstieg lassen den des Produkts liegen
   Object.defineProperty(x, 'hook', { get: r.haken });
-  const plan = await macher(x);
+  const plan = await macher(x), ton = plan.vorlage.endsWith('/leinwand.html') ? null : farbton(stil, x);
+  // Die Leinwand färbt ihren Maler selbst um, bei den anderen Vorlagen sind es Vorlage und Angaben
+  if (Object.keys((wunsch && wunsch.texte) || {}).length) plan.cfg.eigen = true;
+  if (ton) Object.assign(plan, { vorlage: `${plan.vorlage}?ton=${encodeURIComponent(JSON.stringify(ton))}`, cfg: faerbeCfg(plan.cfg, ton) });
   const gezeigt = plan.produkte || ps;
   let frei = 0;
   // Kein Satz beginnt, bevor der vorige zu Ende ist.

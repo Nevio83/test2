@@ -334,10 +334,11 @@ function bild(b) {
   return b;
 }
 
-async function wissen({ p, i, sage, saat, hook }) {
+async function wissen(x) {
+  const { p, i, sage, saat } = x;
   const thema = THEMEN[ZU[p.id]];
   if (!thema) throw new Error('Für dieses Produkt gibt es noch keine Geschichte.');
-  const stueck = ['ruhig', 'neugier', 'lofi'][(saat - 1) % 3];
+  const stueck = x.stueck('ruhig', 'neugier', 'lofi');
   const folge = [...thema.s, ...(thema.zu?.[p.id] ? [[thema.zu[p.id], F]] : []), [i.sagt[(thema.sagt || SAGT)[p.id] ?? SAGT[p.id] ?? 0], F], [PROFIL, ['F', 'link']]];
   const saetze = [], sprache = [];
   let t = .12;
@@ -356,7 +357,7 @@ async function wissen({ p, i, sage, saat, hook }) {
   const frage = titel.worte.map((w) => w.w).join(' ');
   return {
     vorlage: '/studio/leinwand.html', musik: { stueck }, titelbild: Math.min(1.1, saetze[0].bis - .15), hook: frage,
-    cfg: { stil: 'wissen', produkt: p.id, wort: i.wort, foto: freisteller(p.id), dauer, schlag: schlagVon(stueck), saat, farbe: farbwelt(p.id, saat), saetze, ende: ende(p), lieferzeit: lieferzeit(p) },
+    cfg: { stil: 'wissen', produkt: p.id, wort: i.wort, foto: freisteller(p.id), dauer, schlag: schlagVon(stueck), saat, farbe: farbwelt(x), saetze, ende: ende(p), lieferzeit: lieferzeit(p) },
     beitrag: (() => { const b = beitrag({ gezeigt: [p], hook: frage, i, stimme: sprache.length > 0 }); return { ...b, text: `${b.text}\n\nQuellen: ${thema.quellen.join(' · ')}` }; })(),
     sprache
   };

@@ -20,8 +20,22 @@ function wechsel(n, k, name = '') {
 /** Reihenfolgen für vier Angaben; jede darf einmal vorne stehen. */
 const FOLGEN = [[0, 1, 2, 3], [2, 0, 3, 1], [1, 3, 0, 2], [3, 2, 1, 0], [0, 2, 3, 1], [1, 0, 2, 3]];
 
-/** Was der Nutzer selbst schreibt: Ein Zeilenumbruch bricht auch im Film um. */
-const eigenerText = (t) => String(t).replace(/\s*(?:\n|\|)\s*/g, '|').replace(/[ \t]+/g, ' ').trim();
+/**
+ * Was der Nutzer selbst schreibt. Wo der Film mehrere Zeilen zeigt, bricht ein Zeilenumbruch auch dort um, und lange Einzeiler teilt die
+ * App in zwei oder drei etwa gleich lange; sonst bleibt alles in einer Zeile.
+ */
+function eigenerText(roh, mehrzeilig = true) {
+  const t = String(roh).replace(/[<>]/g, '');                     // die Vorlagen lesen Texte als HTML
+  if (!mehrzeilig) return t.replace(/[\s|]+/g, ' ').trim();
+  const s = t.replace(/\s*(?:\n|\|)\s*/g, '|').replace(/[ \t]+/g, ' ').replace(/^\||\|$/g, '').trim(), worte = s.split(' ');
+  if (s.includes('|') || s.length <= 24 || worte.length < 2) return s;
+  const n = s.length > 52 && worte.length > 2 ? 3 : 2, zeilen = [''];
+  for (const w of worte) {
+    const i = zeilen.length - 1, bisher = zeilen.join(' ').length, soll = s.length / n * (i + 1);
+    if (zeilen[i] && i < n - 1 && bisher + w.length / 2 > soll) zeilen.push(w); else zeilen[i] = `${zeilen[i]} ${w}`.trim();
+  }
+  return zeilen.join('|');
+}
 
 /**
  * folge = { stil, produkt }: das wievielte Video dieses Stils und dieses Produkts es ist, ab 1.
@@ -32,7 +46,7 @@ function regie({ stil, p, i, folge, wunsch = {} }) {
   const wahl = (name, liste, von = 'stil') => liste[wechsel(folge[von] - 1, liste.length, `${von === 'stil' ? stil : p.id}:${name}`)];
   /** Text für den Film; merkt sich, was benutzt wurde, damit man es im Drehbuch ändern kann. */
   const text = (name, vorgabe) => {
-    if (!texte.has(name)) texte.set(name, { text: eigen[name] ? eigenerText(eigen[name]) : vorgabe, vorgabe });
+    if (!texte.has(name)) texte.set(name, { text: eigen[name] ? eigenerText(eigen[name], name === 'haken' || vorgabe.includes('|')) : vorgabe, vorgabe });
     return texte.get(name).text;
   };
   const offen = (name, liste) => liste.reduce((l, s, n) => Object.defineProperty(l, n, { enumerable: true, get: () => text(`${name}${n + 1}`, s) }), []);

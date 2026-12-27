@@ -2,9 +2,6 @@
 // schon gebaut sind und wo einer in der App für mehr Produkte geht als im Menü.
 
 const { STILE } = require('./plan.js');
-const { HAUS } = require('./geschichte.js');
-const { ROENTGEN } = require('./roentgen.js');
-const { NUR } = require('./neue/reihe.js');
 
 module.exports = {
   kann: Object.keys(STILE),

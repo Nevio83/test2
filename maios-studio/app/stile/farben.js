@@ -55,13 +55,19 @@ const MALFARBE = {
   'flat-space-explainer': { leit: 277 }, 'halftone-dossier': { leit: 87 }, 'circuit-board': { leit: 150 }, 'thermal-camera': { leit: 297 }, chalkboard: { leit: 167 }, 'scratch-film': { leit: 95 }, woodcut: { leit: 30 },
   'silkscreen-poster': { leit: 82 }, 'transit-map': { leit: 17 }, microgame: { leit: 297 }, 'assembly-line-diagram': { leit: 77 }
 };
+// Die Vorlagen mit fast schwarzem oder fast weißem Grund: grund tönt ihn, dreh wechselt die Schmuckfarbe. Gold auf Nachtblau, Minze auf Tanne …
+const GRUND = [{ dreh: 0 }, { dreh: 0, grund: 262 }, { dreh: 90, grund: 172 }, { dreh: 270, grund: 352 }, { dreh: 0, grund: 150 }, { dreh: 180, grund: 290 }, { dreh: 315, grund: 25 }, { dreh: 120, grund: 215 }];
+for (const n of ['ausbruch', 'route', 'knopf', 'edel', 'katalog', 'zerlegt', 'cutaway', 'wasweare', 'vision']) MALFARBE[n] = { leit: 82, karten: GRUND, grund: true };
+for (const n of ['liste', 'ring', 'roentgen', 'haus3d', 'anleitung']) MALFARBE[n] = { leit: 40, karten: GRUND, grund: true };
+MALFARBE.cutaway.ausser = ['#FF00FF'];                              // damit stellt die Vorlage frei
+MALFARBE.akte = { leit: 62 };
 /** Wie dieses Video umgefärbt wird, oder null für die Farben aus dem Menü. */
 function farbton(stil, x) {
   const m = MALFARBE[stil], w = WUNSCH[x.wunsch.farbe];
   if (!m || x.wunsch.farbe === 'original') return null;
   const karten = m.karten || KREIS, grau = karten.some((k) => k.toene);
-  const k = w ? (grau ? { toene: [w.ton, .05] } : { dreh: Math.round((w.ton - m.leit + 720) % 360) }) : x.wahl('farbe', karten);
-  return k.dreh || k.toene ? { ...k, ...(m.ausser && { ausser: m.ausser }) } : null;
+  const k = w ? (grau ? { toene: [w.ton, .05] } : { dreh: Math.round((w.ton - m.leit + 720) % 360), ...(m.grund && { grund: w.ton }) }) : x.wahl('farbe', karten);
+  return k.dreh || k.toene || k.grund ? { ...k, ...(m.ausser && { ausser: m.ausser }) } : null;
 }
 
 module.exports = { WELTEN, WAHL, WUNSCH, MALFARBE, farbwelt, farbton };

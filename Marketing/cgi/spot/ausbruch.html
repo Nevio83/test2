@@ -76,7 +76,7 @@ let P;
   if (CFG.ende.name !== P.name) throw new Error(`Name ${CFG.ende.name} passt nicht zu products.json (${P.name})`);
   // Jeder Aufkleber muss als Wortlaut in products.json (features/description) vorkommen – Groß/klein und Satzzeichen egal
   const quelle = [...(P.features || []), P.description || ''].join(' | ').toLowerCase().replace(/[.,:;]/g, '');
-  for (const k of CFG.kleber) if (!quelle.includes(k.text.toLowerCase().replace(/[.,:;]/g, ''))) throw new Error(`Aufkleber „${k.text}“ steht so nicht in products.json`);
+  for (const k of CFG.eigen ? [] : CFG.kleber) if (!quelle.includes(k.text.toLowerCase().replace(/[.,:;]/g, ''))) throw new Error(`Aufkleber „${k.text}“ steht so nicht in products.json`);
 }
 
 // ---------------------------------------------------------------- Zeitplan
@@ -180,7 +180,7 @@ function frame(t) {
 
 await document.fonts.ready;
 await Promise.all(['800 72px Inter', '800 42px Inter', '400 140px Marcellus'].map(f => document.fonts.load(f)));
-for (let fs = 72; fs >= 58 && $('hook').getBoundingClientRect().right > 924; fs -= 2) $('hook').style.fontSize = fs + 'px';
+for (let fs = 72; fs >= (CFG.eigen ? 30 : 58) && $('hook').getBoundingClientRect().right > 924; fs -= 2) $('hook').style.fontSize = fs + 'px';
 if ($('hook').getBoundingClientRect().right > 924) throw new Error('Hook zu breit (rechte Sperrzone) – mit | umbrechen oder kürzen');
 frame(T.ende - 0.5);
 for (const k of KL) if (k.d.getBoundingClientRect().right > 930) throw new Error(`Aufkleber „${k.text}“ ragt in die rechte Sperrzone – x kleiner`);

@@ -280,7 +280,7 @@ function frame(t) {
 
 await document.fonts.ready;
 await Promise.all(['800 72px Inter', '600 44px Inter', '800 40px Inter', '400 140px Marcellus'].map(f => document.fonts.load(f)));
-for (let fs = 72; fs >= 58 && $('hook').getBoundingClientRect().right > 924; fs -= 2) $('hook').style.fontSize = fs + 'px';
+for (let fs = 72; fs >= (CFG.eigen ? 30 : 58) && $('hook').getBoundingClientRect().right > 924; fs -= 2) $('hook').style.fontSize = fs + 'px';
 if ($('hook').getBoundingClientRect().right > 924) throw new Error('Hook zu breit (rechte Sperrzone) – mit | umbrechen oder kürzen');
 renderer.compile(scene, camera);
 frame(0); frame(DAUER * 0.5); frame(0);
