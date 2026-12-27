@@ -11,6 +11,7 @@
   Schnittstelle wie spot.html: window.__ready, __dauer, __frame(t), __events, __texte(t).
   Rendern:  node Marketing/cgi/spot/render_spot.mjs Marketing/cgi/spot/roentgen_paketraetsel.json --seite Marketing/cgi/spot/roentgen.html --out x.mp4 --teile 3
   Ansehen:  roentgen.html?cfg=/Marketing/cgi/spot/roentgen_paketraetsel.json&t=3
+  cfg.kiste = karton (Vorgabe), geschenk oder koffer; cfg.zaehler = zahl (Vorgabe), uhr oder punkte; cfg.was, cfg.zettel, cfg.schluss = Wörter dazu.
   Bricht ab, wenn ein Produkt gesperrt ist, nicht aus Lager DE kommt oder ein „beleg“ nicht wörtlich in products.json steht.
 -->
 <style>
@@ -21,7 +22,7 @@ html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#D3CEC0
 </head>
 <body><canvas id="c" width="1080" height="1920"></canvas>
 <script type="module">
-import { Roentgen, M, D, kasten, rohr, FARBEN } from './lib/roentgen.js';
+import { Roentgen, M, D, kasten, rohr, kreis, FARBEN } from './lib/roentgen.js';
 import * as TE from './lib/roentgen_teile.js';
 const Q = new URLSearchParams(location.search), c = document.getElementById('c'), G = c.getContext('2d');
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), seg = (t, a, b) => clamp((t - a) / (b - a)), lerp = (a, b, p) => a + (b - a) * p;
@@ -54,8 +55,14 @@ const vonQ = ([x, y, z, w], ort, s = 1) => [s * (1 - 2 * (y * y + z * z)), s * 2
 /* ---------- Paket ---------- */
 const PK = { w: 640, h: 590, d: 480, al: 15 * D, dr: -31 * D };                        // Karton in Bildpixeln, Blick und Drehung
 const pkM = () => M.mal(M.dx(PK.al), M.dy(PK.dr)), PM = pkM();
-const PKT = (() => { const { w, h, d } = PK, a = [.011, 0, 0], q = (b, hh, t, k, y = 0, x = 0, z = 0) => ({ netz: kasten([x, y, z], [b, hh, t]), a, k });
-  return [q(w, h, d, 1), q(w - 13, h - 13, d - 13, -1), q(w - 2, 6, d / 2 - 6, 1.6, h / 2 - 12, 0, d / 4), q(w - 2, 6, d / 2 - 6, 1.6, h / 2 - 12, 0, -d / 4), q(w - 2, 6, d / 2 - 6, 1.6, -h / 2 + 12, 0, d / 4), q(w - 2, 6, d / 2 - 6, 1.6, -h / 2 + 12, 0, -d / 4), q(w * .36, 6, d - 14, 1.4, h / 2 - 18, -w * .31), q(w * .36, 6, d - 14, 1.4, h / 2 - 18, w * .31)]; })();
+let NETZE; const kistenNetze = () => NETZE ||= (() => {                                 // was der Scanner vom Paket selbst sieht
+  const { w, h, d } = PK, a = [.011, 0, 0], blank = [0, 0, .06], q = (b, hh, t, k, y = 0, x = 0, z = 0, stoff = a) => ({ netz: kasten([x, y, z], [b, hh, t]), a: stoff, k });
+  if (CFG.kiste === 'geschenk') { const schlaufe = (x) => ({ netz: rohr(kreis([x, h / 2 + 44, 0], 1, [76, 0, 0], [0, 40, 0]), [3, 40], { rund: true, n: 12 }), a, k: 3 });
+    return [q(w, h, d, .7), q(w - 9, h - 9, d - 9, -.7), q(90, h + 10, d + 10, 1.6), q(90, h, d, -1.6), q(w + 10, h + 10, 90, 1.6), q(w, h, 90, -1.6), schlaufe(-78), schlaufe(78)]; }
+  if (CFG.kiste === 'koffer') { const stange = (x, z) => ({ netz: rohr([[x, -h / 2 + 24, z], [x, h / 2 - 12, z]], 8, { n: 14 }), a: blank, k: 1.4 }), griff = { netz: rohr([[-96, h / 2, 0], [-88, h / 2 + 54, 0], [88, h / 2 + 54, 0], [96, h / 2, 0]], 13, { n: 14 }), a, k: 4 };
+    return [q(w, h, d, 1.3), q(w - 16, h - 16, d - 16, -1.3), q(w + 6, h + 6, 18, 1, 0, 0, 0, blank), q(w - 8, h - 8, 18, -1, 0, 0, 0, blank), ...[-240, -120, 0, 120, 240].flatMap((x) => [q(26, h - 70, 9, 3, 0, x, d / 2 - 12), q(26, h - 70, 9, 3, 0, x, -d / 2 + 12)]), stange(-82, -d / 2 + 34), stange(82, -d / 2 + 34), griff]; }
+  return [q(w, h, d, 1), q(w - 13, h - 13, d - 13, -1), q(w - 2, 6, d / 2 - 6, 1.6, h / 2 - 12, 0, d / 4), q(w - 2, 6, d / 2 - 6, 1.6, h / 2 - 12, 0, -d / 4), q(w - 2, 6, d / 2 - 6, 1.6, -h / 2 + 12, 0, d / 4), q(w - 2, 6, d / 2 - 6, 1.6, -h / 2 + 12, 0, -d / 4), q(w * .36, 6, d - 14, 1.4, h / 2 - 18, -w * .31), q(w * .36, 6, d - 14, 1.4, h / 2 - 18, w * .31)];
+})();
 const ROLLEN = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => ({ i, teile: [{ netz: rohr([[0, 0, -430], [0, 0, 430]], 30, { n: 30 }), a: [0, 0, .11], k: .34 }, { netz: rohr([[0, 0, -431], [0, 0, 431]], 24, { n: 30 }), a: [0, 0, .11], k: -.34 }, { netz: rohr([[0, 0, -460], [0, 0, 460]], 7, { n: 14 }), a: [0, 0, .11], k: .3 }] }));
 const zufall = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
 function pappe(w, h, hell, o = {}) {                                                   // Kartonfläche mit Fasern und Wellen
@@ -71,13 +78,39 @@ function aufkleber(k, nr) {                                                     
   g.fillStyle = TINTE; g.fillRect(0, 0, 372, 66); g.font = '800 44px Chivo'; g.letterSpacing = '-1px'; g.fillStyle = '#fff'; g.fillText('MAIOS', 20, 49); g.font = '700 32px "Chivo Mono"'; g.textAlign = 'right'; g.fillText(`${nr} / 3`, 352, 45); g.textAlign = 'left';
   g.fillStyle = TINTE; g.font = '700 58px Chivo'; g.fillText('Inhalt: ?', 20, 134); const r = zufall(40 + nr); for (let x = 20; x < 352;) { const b = 3 + Math.floor(r() * 4) * 2.4; g.fillRect(x, 160, b, 82); x += b + 3 + r() * 7; } g.restore();
 }
-let FL; const flaechen = (nr) => (FL ||= {})[nr] ||= (() => { const { w, h, d } = PK, v = pappe(w, h, '#CDAA7B', { saat: nr * 7, band: [w / 2 - 38, 0, 76, 118] }); aufkleber(v, nr); return { vorn: v, seite: pappe(d, h, '#B08C5F', { saat: nr * 7 + 1 }), oben: pappe(w, d, '#DDBF93', { saat: nr * 7 + 2, band: [w / 2 - 38, 0, 76, d] }) }; })();
+const leinen = (w, h, grund, male) => { const k = document.createElement('canvas'); k.width = w; k.height = h; const g = k.getContext('2d'); g.fillStyle = grund; g.fillRect(0, 0, w, h); male(g); const v = g.createLinearGradient(0, 0, 0, h); v.addColorStop(0, 'rgba(255,255,255,.12)'); v.addColorStop(.5, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.16)'); g.fillStyle = v; g.fillRect(0, 0, w, h); return k; };
+const papier = (w, h, grund, baender, hell) => leinen(w, h, grund, (g) => {               // Geschenkpapier mit Punkten und Schleifenband
+  g.fillStyle = PAPIER; g.globalAlpha = hell; for (let y = 34, n = 0; y < h + 20; y += 50, n++) for (let x = n % 2 ? 24 : 66; x < w + 20; x += 84) { g.beginPath(); g.arc(x, y, 8.5, 0, 7); g.fill(); } g.globalAlpha = 1;
+  for (const [x, y, b, hh] of baender) { g.fillStyle = 'rgba(0,0,0,.20)'; g.fillRect(x - 3, y - 3, b + 6, hh + 6); g.fillStyle = PAPIER; g.fillRect(x, y, b, hh); g.fillStyle = 'rgba(23,25,28,.10)'; if (hh > b) { g.fillRect(x + 12, y, 4, hh); g.fillRect(x + b - 16, y, 4, hh); } else { g.fillRect(x, y + 12, b, 4); g.fillRect(x, y + hh - 16, b, 4); } }
+});
+const schale = (w, h, grund, o = {}) => leinen(w, h, grund, (g) => {                       // Kofferschale mit Rillen, Gurt und Kantenschutz
+  if (o.rillen) for (let x = w / 2 - 240; x < w - 40; x += 120) { g.fillStyle = 'rgba(0,0,0,.30)'; g.fillRect(x - 15, 34, 30, h - 68); g.fillStyle = 'rgba(255,255,255,.13)'; g.fillRect(x + 11, 34, 5, h - 68); }
+  g.fillStyle = 'rgba(255,255,255,.16)'; if (o.naht === 'quer') g.fillRect(0, h / 2 - 9, w, 18); if (o.naht === 'hoch') g.fillRect(w / 2 - 9, 0, 18, h);
+  if (o.gurt) { const [x, y, b, hh] = o.gurt; g.fillStyle = 'rgba(0,0,0,.34)'; g.fillRect(x, y - 4, b, hh + 8); g.fillStyle = ORANGE; g.fillRect(x, y, b, hh); g.fillStyle = 'rgba(255,255,255,.22)'; if (b > hh) { g.fillRect(x, y + 10, b, 4); g.fillRect(x, y + hh - 14, b, 4); } else { g.fillRect(x + 10, y, 4, hh); g.fillRect(x + b - 14, y, 4, hh); } if (o.schnalle) { g.fillStyle = TINTE; g.beginPath(); g.roundRect(o.schnalle - 60, y - 13, 120, hh + 26, 10); g.fill(); g.fillStyle = '#8D9096'; g.fillRect(o.schnalle - 34, y + 9, 68, hh - 18); } }
+  g.fillStyle = '#A5A7AC'; for (const [x, y] of [[0, 0], [w, 0], [0, h], [w, h]]) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + (x ? -58 : 58), y); g.arc(x, y, 58, x ? Math.PI : 0, y ? (x ? 1.5 : -.5) * Math.PI : .5 * Math.PI, !!x !== !!y); g.closePath(); g.fill(); }
+});
+let FL; const flaechen = (nr) => (FL ||= {})[nr] ||= (() => {
+  const { w, h, d } = PK; let vorn, seite, oben;
+  if (CFG.kiste === 'geschenk') [vorn, seite, oben] = [papier(w, h, '#C1430F', [[w / 2 - 45, 0, 90, h]], .5), papier(d, h, '#96300A', [[d / 2 - 45, 0, 90, h]], .34), papier(w, d, '#D45A24', [[w / 2 - 45, 0, 90, d], [0, d / 2 - 45, w, 90]], .55)];
+  else if (CFG.kiste === 'koffer') [vorn, seite, oben] = [schale(w, h, '#4A4F58', { rillen: true, gurt: [0, 112, w, 74], schnalle: w - 130 }), schale(d, h, '#363A41', { naht: 'hoch', gurt: [0, 112, d, 74] }), schale(w, d, '#5C626C', { naht: 'quer' })];
+  else [vorn, seite, oben] = [pappe(w, h, '#CDAA7B', { saat: nr * 7, band: [w / 2 - 38, 0, 76, 118] }), pappe(d, h, '#B08C5F', { saat: nr * 7 + 1 }), pappe(w, d, '#DDBF93', { saat: nr * 7 + 2, band: [w / 2 - 38, 0, 76, d] })];
+  aufkleber(vorn, nr); return { vorn, seite, oben };
+})();
+/** Was oben auf dem Paket sitzt: Schleife oder Koffergriff. */
+function obenauf(g) {
+  const h = PK.h / 2;
+  if (CFG.kiste === 'geschenk') { const [x, y] = pkt(0, h, 0); g.save(); g.translate(x, y + 2);
+    for (const r of [-1, 1]) { g.fillStyle = '#D9D3C3'; g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(r * 30, 40, r * 96, 60, r * 128, 44); g.lineTo(r * 112, 12); g.bezierCurveTo(r * 70, 16, r * 30, 6, 0, -8); g.fill(); }
+    for (const r of [-1, 1]) { g.fillStyle = PAPIER; g.beginPath(); g.moveTo(0, -10); g.bezierCurveTo(r * 34, -112, r * 178, -118, r * 164, -34); g.bezierCurveTo(r * 150, 18, r * 46, 14, 0, 2); g.fill(); g.fillStyle = '#CFC8B6'; g.beginPath(); g.moveTo(r * 34, -26); g.bezierCurveTo(r * 60, -78, r * 134, -84, r * 132, -36); g.bezierCurveTo(r * 122, -8, r * 60, -10, r * 34, -26); g.fill(); }
+    g.fillStyle = '#E4DFD1'; g.beginPath(); g.roundRect(-26, -34, 52, 46, 14); g.fill(); g.fillStyle = 'rgba(23,25,28,.14)'; g.fillRect(-9, -32, 4, 42); g.fillRect(6, -32, 4, 42); g.restore(); }
+  if (CFG.kiste === 'koffer') { const p = [[-96, h, 0], [-88, h + 54, 0], [88, h + 54, 0], [96, h, 0]].map((q) => pkt(...q)); g.save(); g.lineCap = g.lineJoin = 'round'; for (const [f, b, y] of [[TINTE, 34, 0], ['#3A3E45', 22, -2], ['rgba(255,255,255,.28)', 4, -8]]) { g.strokeStyle = f; g.lineWidth = b; g.beginPath(); p.forEach(([a, c], i) => (i ? g.lineTo(a, c + y) : g.moveTo(a, c + y))); g.stroke(); } g.restore(); }
+}
 const pkt = (x, y, z) => { const m = PM; return [m[0] * x + m[4] * y + m[8] * z, -(m[1] * x + m[5] * y + m[9] * z)]; };      // Karton → Bild
 function karton(g, X, Y, nr, sk) {
   const { w, h, d } = PK, F = flaechen(nr), male = (k, o, u, v) => { g.save(); const [ox, oy] = o, a = [u[0] - ox, u[1] - oy], b = [v[0] - ox, v[1] - oy]; g.transform(a[0] / k.width, a[1] / k.width, b[0] / k.height, b[1] / k.height, ox, oy); g.drawImage(k, 0, 0); g.restore(); };
   g.save(); g.translate(X, Y); g.scale(sk, sk); const a = w / 2, b = h / 2, e = d / 2;
   g.save(); g.filter = 'blur(16px)'; g.fillStyle = 'rgba(20,14,6,.55)'; g.beginPath(); [[-a - 16, -b, e + 26], [a + 40, -b, e + 6], [a + 46, -b, -e], [-a, -b, -e]].map((p) => pkt(...p)).forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.fill(); g.restore();
-  male(F.seite, pkt(a, b, e), pkt(a, b, -e), pkt(a, -b, e)); male(F.vorn, pkt(-a, b, e), pkt(a, b, e), pkt(-a, -b, e)); male(F.oben, pkt(-a, b, -e), pkt(a, b, -e), pkt(-a, b, e)); g.restore();
+  male(F.seite, pkt(a, b, e), pkt(a, b, -e), pkt(a, -b, e)); male(F.vorn, pkt(-a, b, e), pkt(a, b, e), pkt(-a, -b, e)); male(F.oben, pkt(-a, b, -e), pkt(a, b, -e), pkt(-a, b, e)); obenauf(g); g.restore();
 }
 
 /* ---------- Welt vor dem Scanner: Band und Karton ---------- */
@@ -95,7 +128,7 @@ function draussen(g, X, Y, nr, lauf) {
 
 /* ---------- Eine Runde ---------- */
 // Zeiten je Runde: an (Paket kommt), scan (Paket durch), nah (Karton weg, Produkt groß), zahl (3-2-1 beginnt), loes (Foto), weg (nächstes Paket)
-const TAKT = .5;
+let TAKT = .5;                                                                         // Abstand im Zähler, cfg.takt legt ihn auf die Musik
 function lage(R, t) {                                                                  // Drehung und Lage des Produkts zur Zeit t
   const z = R.z, n = E.io(seg(t, z.scan - .12, z.nah)), p = E.sanft(seg(t, z.scan - .1, z.loes - .25)), q = E.io(seg(t, z.loes - 1.35, z.loes - .2)), m = R.modell;
   const kx = paketX(R, t), ky = R.paketY, s = lerp(lerp(R.klein, R.s * (R.gross || 1), n), R.s, R.gross ? E.io(seg(t, z.streu, z.loes - .12)) : 1 * (n >= 1));
@@ -119,18 +152,25 @@ function roentgenbild(R, t) {
     });
   }
   const kp = 1 - E.sanft(seg(t, z.scan + .05, z.nah - .1));
-  if (kp > 0) { const s = lerp(1, 1.5, L.n), mx = M.kette(K(lerp(paketX(R, t), 540, L.n), lerp(R.paketY, R.mitteY, L.n), s), PM); dazu(PKT, mx, kp / s);
+  if (kp > 0) { const s = lerp(1, 1.5, L.n), mx = M.kette(K(lerp(paketX(R, t), 540, L.n), lerp(R.paketY, R.mitteY, L.n), s), PM); dazu(kistenNetze(), mx, kp / s);
     for (const r of ROLLEN) dazu(r.teile, M.kette(K(r.i * 128 - 30, R.paketY + BODEN(1) + 34 + 260 * L.n, 1), M.dx(PK.al)), kp * kp); }
   return XR.bild(T, M.eins(), { kante: 5, staerke: .9, decke: 2.6, korn: .05 });
 }
 const RASTER = (() => { const k = document.createElement('canvas'); k.width = W; k.height = H - YS; const g = k.getContext('2d'); g.strokeStyle = '#DAD6C9'; g.lineWidth = 2; for (let y = 72; y < k.height; y += 108) for (let x = 0; x <= W; x += 108) { g.beginPath(); g.moveTo(x - 8, y); g.lineTo(x + 8, y); g.moveTo(x, y - 8); g.lineTo(x, y + 8); g.stroke(); } return k; })();
+function zaehler(g, z, t) {                                                            // hinter dem Röntgenbild: eine Uhr, die abläuft, oder drei Punkte
+  const rein = E.out(seg(t, z.zahl, z.zahl + .2)); if (rein <= 0) return; const schritt = (t - z.zahl) / TAKT; g.save(); g.translate(540, 1110); g.scale(lerp(1.15, 1, rein), lerp(1.15, 1, rein)); g.globalAlpha = rein;
+  if (CFG.zaehler === 'uhr') { const rest = 1 - clamp((Math.floor(schritt) + E.io(clamp(schritt % 1 * 2.2))) / 3); g.fillStyle = '#F1EEE4'; g.beginPath(); g.arc(0, 0, 440, 0, 7); g.fill(); if (rest > .002) { g.fillStyle = '#DEDACD'; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 440, -Math.PI / 2 - rest * 2 * Math.PI, -Math.PI / 2); g.fill(); }
+    g.fillStyle = '#C9C4B4'; for (let i = 0; i < 12; i++) { g.save(); g.rotate(i * Math.PI / 6); g.fillRect(-6, -424, 12, i % 3 ? 34 : 62); g.restore(); } }
+  else for (let i = 0; i < 3; i++) { const p = 1 - E.in(seg(schritt, i + .86, i + 1.1)), q = E.feder(seg(schritt, i, i + .5)); if (p <= 0) continue; g.fillStyle = schritt >= i ? '#CFCABB' : '#E6E2D5'; g.beginPath(); g.arc((i - 1) * 330, 0, (132 + 18 * q) * p, 0, 7); g.fill(); }
+  g.restore();
+}
 function pruefbild(g, R, t) {
   const z = R.z, zu = seg(t, z.loes, z.loes + .5);
   g.save(); g.beginPath(); g.rect(0, YS, W, H - YS); g.clip(); g.fillStyle = '#fff'; g.fillRect(0, YS, W, H - YS);
   const lx = lerp(-30, W + 30, E.sanft(zu));
   if (zu < 1) {
     g.drawImage(RASTER, 0, YS);
-    for (let i = 0; i < 3; i++) { const a = z.zahl + i * TAKT; if (t >= a && t < a + TAKT + (i === 2 ? .5 : 0)) { const p = E.out(seg(t, a, a + .16)); g.save(); g.translate(540, 1110); g.scale(lerp(1.2, 1, p), lerp(1.2, 1, p)); text(g, String(3 - i), 0, 470, 1360, { an: 'center', g: 800, f: '#E9E5D8', a: p, deko: true }); g.restore(); } }
+    if (CFG.zaehler === 'uhr' || CFG.zaehler === 'punkte') zaehler(g, z, t); else for (let i = 0; i < 3; i++) { const a = z.zahl + i * TAKT; if (t >= a && t < a + TAKT + (i === 2 ? .5 : 0)) { const p = E.out(seg(t, a, a + .16)); g.save(); g.translate(540, 1110); g.scale(lerp(1.2, 1, p), lerp(1.2, 1, p)); text(g, String(3 - i), 0, 470, 1360, { an: 'center', g: 800, f: '#E9E5D8', a: p, deko: true }); g.restore(); } }
     g.globalCompositeOperation = 'multiply'; g.drawImage(roentgenbild(R, t), 0, YS); g.globalCompositeOperation = 'source-over';
   }
   if (zu > 0) {                                                                        // das echte Shopfoto
@@ -160,13 +200,13 @@ function legende(g, t) {                                                        
 }
 function kopf(g, t) {
   g.fillStyle = PAPIER; g.fillRect(0, 0, W, YS); g.fillStyle = TINTE; g.fillRect(0, YS - 6, W, 6);
-  const i = RU.findIndex((r, k) => t < (RU[k + 1]?.z.an ?? 1e9)), R = RU[i], z = R.z, x = 50 + pille(g, 50, 200, 'Werbung', true) + 14; pille(g, x, 200, `Paket ${i + 1} von ${RU.length}`);
+  const i = RU.findIndex((r, k) => t < (RU[k + 1]?.z.an ?? 1e9)), R = RU[i], z = R.z, x = 50 + pille(g, 50, 200, 'Werbung', true) + 14; pille(g, x, 200, `${CFG.was || 'Paket'} ${i + 1} von ${RU.length}`);
   const l = seg(t, z.loes + .02, z.loes + .2), a0 = i ? z.an + .12 : -1, raus = seg(t, z.loes - .1, z.loes + .05), ab = i < RU.length - 1 ? 1 - seg(t, RU[i + 1].z.an - .02, RU[i + 1].z.an + .12) : 1;
   if (raus < 1) R.frage.forEach((s, k) => schreib(g, s, 60, 410 + k * 138 - 40 * E.in(raus), R.fpx || 144, seg(t, a0 + k * .16, a0 + k * .16 + .3), { g: 800, a: 1 - raus }));
   if (l > 0) { const p = E.feder(seg(t, z.loes + .05, z.loes + .55)); g.save(); g.translate(60, 416); g.scale(lerp(.8, 1, p), lerp(.8, 1, p)); text(g, R.loesung, 0, 0, R.lpx, { g: 800, a: clamp(p * 4) * ab }); g.restore(); schreib(g, R.zusatz, 62, 518, 58, seg(t, R.zusatzAb, R.zusatzAb + .45), { g: 500, f: TEXT2, a: ab }); }
 }
 function katzenschild(g, R, t) {                                                       // „Nicht im Paket.“ zeigt auf die Katze
-  const p = E.feder(seg(t, CFG.zeiten.katze, CFG.zeiten.katze + .5)); if (p <= 0 || !R.schild) return; const [x, y, zx, zy] = R.schild; g.save(); g.translate(x, y); g.scale(lerp(.6, 1, p), lerp(.6, 1, p)); g.rotate(-.03); g.globalAlpha = clamp(p * 4);
+  const ab = R.schildAb ?? CFG.zeiten.katze, p = E.feder(seg(t, ab, ab + .5)); if (p <= 0 || !R.schild) return; const [x, y, zx, zy] = R.schild; g.save(); g.translate(x, y); g.scale(lerp(.6, 1, p), lerp(.6, 1, p)); g.rotate(-.03); g.globalAlpha = clamp(p * 4);
   g.font = '700 48px Chivo'; g.letterSpacing = '-.24px'; const s = 'Nicht dabei.', w = g.measureText(s).width + 52; g.fillStyle = TINTE; g.beginPath(); g.moveTo(-w / 2, -76); g.lineTo(w / 2, -76); g.lineTo(w / 2, 0); g.lineTo(zx + 24, 0); g.lineTo(zx, zy); g.lineTo(zx - 24, 0); g.lineTo(-w / 2, 0); g.closePath(); g.fill(); text(g, s, 0, -22, 48, { f: '#fff', an: 'center' }); g.restore();
 }
 
@@ -174,9 +214,9 @@ function katzenschild(g, R, t) {                                                
 function packzettel(g, t) {
   const z = CFG.zeiten, p = E.out(seg(t, z.zettel, z.zettel + .42)); if (p <= 0) return; g.save(); g.translate(0, (1 - p) * H);
   g.fillStyle = PAPIER; g.fillRect(0, 0, W, H + 60); if (p < 1) { g.fillStyle = TINTE; g.fillRect(0, -6, W, 6); }
-  const x = 50 + pille(g, 50, 200, 'Werbung', true) + 14; pille(g, x, 200, 'Packzettel');
+  const x = 50 + pille(g, 50, 200, 'Werbung', true) + 14; pille(g, x, 200, CFG.zettel || 'Packzettel');
   const nah = lerp(.978, 1, seg(t, z.zettel, DAUER)); g.translate(490, 860); g.scale(nah, nah); g.translate(-490, -860);                // bleibt in Bewegung
-  schreib(g, 'Wie viele', 60, 396, 128, seg(t, z.frage, z.frage + .25), { g: 800 }); schreib(g, 'hattest du?', 60, 518, 128, seg(t, z.frage + .2, z.frage + .45), { g: 800 });
+  const [s1, s2 = ''] = CFG.schluss || ['Wie viele', 'hattest du?'], spx = CFG.spx || 128; schreib(g, s1, 60, 396, spx, seg(t, z.frage, z.frage + .25), { g: 800 }); schreib(g, s2, 60, 518, spx, seg(t, z.frage + .2, z.frage + .45), { g: 800 });
   const X = 50, Y = 572, HZ = 228; g.fillStyle = KARTE; g.fillRect(X, Y, 980, HZ * 3); g.lineWidth = 6; g.strokeStyle = TINTE; g.strokeRect(X, Y, 980, HZ * 3);
   RU.forEach((R, i) => { const y = Y + i * HZ, q = E.feder(seg(t, z.zeilen + i * .16, z.zeilen + i * .16 + .5)); if (i) { g.fillStyle = TINTE; g.fillRect(X, y - 2, 980, 4); } if (q <= 0) return;
     g.save(); g.translate((1 - q) * 60, 0); g.globalAlpha = clamp(q * 3); const b = 212, [a0, b0, br] = R.kachel, f = (R.foto.naturalWidth || R.foto.width) / R.modell.groesse; g.drawImage(R.foto, a0 * f, b0 * f, br * f, br * f, X + 24, y + 8, b, b);
@@ -210,7 +250,7 @@ async function los() {
   const pfad = Q.get('cfg') || '/Marketing/cgi/spot/roentgen_paketraetsel.json', f0 = pfad.split('/').pop(); CFG = await (await fetch(pfad)).json();
   const liste = await (await fetch('/products.json')).json(), eur = (n) => new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2 }).format(n) + ' €';
   await Promise.all(['700 40px Chivo', '500 40px Chivo', '800 40px Chivo', '700 30px "Chivo Mono"', '500 30px "Chivo Mono"'].map((s) => document.fonts.load(s)));
-  XR = new Roentgen(W, H - YS); DAUER = CFG.dauer; const RE = CFG.runden.some((r) => r.relief) && await import(CFG.relief);   // Körper aus Umriss und Tiefe des Freistellers (App)
+  XR = new Roentgen(W, H - YS); DAUER = CFG.dauer; TAKT = CFG.takt || TAKT; const RE = CFG.runden.some((r) => r.relief) && await import(CFG.relief);   // Körper aus Umriss und Tiefe des Freistellers (App)
   RU = await Promise.all(CFG.runden.map(async (r, i) => {
     const p = liste.find((q) => Number(q.id) === r.produkt); if (!p) fehler(`${f0}: Produkt ${r.produkt} fehlt in products.json`); if (p.inStock === false) fehler(`${f0}: Produkt ${r.produkt} ist gesperrt`); if (p.lager !== 'DE') fehler(`${f0}: Produkt ${r.produkt} kommt nicht aus dem Lager DE`);
     const alles = JSON.stringify(p); for (const b of r.beleg || []) if (!alles.includes(b)) fehler(`${f0}: „${b}“ steht nicht wörtlich bei Produkt ${r.produkt}`);

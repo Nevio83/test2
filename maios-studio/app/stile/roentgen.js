@@ -1,8 +1,9 @@
 // Paket-Rätsel: drei Pakete fahren durch den Scanner. Für Wasserkocher, Ölflasche und Flugscheiben-Werfer gibt es nach Fotos vermessene
 // Körper (Marketing/cgi/spot/lib/roentgen_teile.js), alle anderen Röntgenbilder entstehen aus Umriss und Tiefe des Fotos (leinwand/relief.js).
-// In BAUPLAN steht nur, was die Beschreibung nennt oder das Foto zeigt: Akku, Motor, Kabel, Stecker, Glas.
+// In BAUPLAN steht nur, was die Beschreibung nennt oder das Foto zeigt: Akku, Motor, Kabel, Stecker, Glas. Deko vom Foto (Geschirr,
+// Flaschen, Bildschirm) liegt nicht im Paket: Der Scanner sieht sie nicht, und ein Schild sagt es dazu.
 
-const { freisteller, textBreite, PROFIL } = require('./hilfen.js');
+const { freisteller, textBreite, flach, schlagVon, aufSchlag, PROFIL } = require('./hilfen.js');
 const { auswahl, KANN } = require('./sets.js');
 
 /** Maße in Hundertsteln: Orte vom Freisteller, Längen von seiner langen Seite. w = Drehung in Grad, 'z' = zeigt zum Betrachter. */
@@ -48,6 +49,20 @@ const BAUPLAN = {
   113: { teile: [['linse', 14, 86, 6, 7, 40], ['ring', 14, 86, 9, 9.6, 1.4], ['ring', 14, 86, 6.6, 7.4, 1], ['platine', 32, 78, 9, 14, { w: -10 }], ['akku', 66, 47, 30, 4.4, { w: 8 }], ['akku', 66, 58, 30, 4.4, { w: 8 }], ['kabel', [[50, 48], [38, 52], [32, 62], [30, 74]], .5], ['schraube', 32, 22, .9, { w: 'z' }], ['schraube', 64, 74, .9, { w: 'z' }]] },
   114: { dick: .7, teile: [...[[47, 25], [48, 42], [48, 58], [47, 74], [86, 25], [86, 42], [86, 58], [86, 74]].flatMap(([x, y]) => [['linse', x, y, 4.6, 5, 34], ['scheibe', x, y, 5.4, 5.8, 6, 'm', .5, { z: -5 }]]), ['motor', 47, 6, 9, 4, { w: 90 }], ['motor', 77, 7, 8, 3.6, { w: 90 }], ['platine', 20, 50, 12, 46, { z: -6 }], ['kabel', [[20, 28], [34, 12], [47, 10]], .5], ['kabel', [[20, 72], [36, 92], [60, 94]], .5]] },
   115: { dick: .3, teile: [['tank', 41, 72, 26, 16, 'm', .8], ['ring', 41, 82, 11, 2.4, 1], ['kabel', [[41, 84], [56, 88], [66, 86]], .5], ['stab', 41, 77, 4, .8, { w: 'z' }]] },
+  116: { leer: true, blick: [[50, 82], [26, 64]], teile: [
+    ['flaeche', [[.5, 39.5], [50, 76, 24], [50, 88, 24], [1, 51.5]], .9, 'm', .5], ['flaeche', [[50, 76, 24], [95, 41.5], [95, 53], [50, 88, 24]], .9, 'm', .5], ['flaeche', [[.5, 39.5], [45, 5, -24], [45, 15, -24], [1, 51.5]], .9, 'm', .5], ['flaeche', [[45, 5, -24], [95, 41.5], [95, 53], [45, 15, -24]], .9, 'm', .5],
+    ['flaeche', [[1, 51.5], [50, 88, 24], [95, 53], [45, 15, -24]], .4, 'm', .5], ['flaeche', [[27, 71, 13], [50, 88, 24], [95, 53], [71, 33, -12]], .4, 'm', .5], ['flaeche', [[27, 59, 13], [28.6, 60.2, 13.6], [28.6, 72, 13.6], [27, 71, 13]], 1.6, 'm', 1],
+    ['flaeche', [[52, 84, 22], [100, 44, -2], [100, 48, -2], [52, 88, 22]], .8, 'm', 1.2], ['flaeche', [[3, 47, 0], [48, 13, -23], [48, 17, -23], [3, 51, 0]], .8, 'm', 1.2], ['flaeche', [[20, 66, 8], [21.6, 67, 8], [21.6, 98, 8], [20, 98, 8]], .8, 'm', 1], ['flaeche', [[78, 66, 4], [98.6, 77.5, 4], [98.6, 80, 4], [78, 68.5, 4]], .8, 'm', 1],
+    ...[[27.8, 63, 14.4], [27.8, 68, 14.4], [95, 45, 1], [95, 49, 1], [4, 45, 1]].map(([x, y, z]) => ['schraube', x, y, .6, { w: 'z', z }])
+  ] },
+  117: { leer: true, blick: [[51, 46], [51, 65]], teile: [
+    ['rohr', 51, 50, 97, 1, 'm', 1, { w: 90 }], ['rohr', 51, 22, 34, .8, 'm', 1, { w: 90 }], ['stab', 51, 1, 1.4, 2, { w: 90 }], ['stab', 51, 99, 1.4, 2, { w: 90 }], ['feder', 51, 10, 10, .7, 9, 1.6, { w: 90 }],
+    ...[[24.5, 28.6], [43.5, 48], [62, 67.2], [83, 88.4]].flatMap(([o, u]) => {
+      const rand = (y) => [[4, y, 4], [28, y + .9, 11], [74, y + .9, 11], [95, y, 4], [95, y - .7, -1], [51, y - 1.3, -11], [4, y - .7, -1], [4, y, 4]], a = rand(o), b = rand(u);
+      return [['kabel', a, .3, { blank: true }], ['kabel', b, .3, { blank: true }], ...a.slice(0, 7).map((p, k) => ['kabel', [p, b[k]], .22, { blank: true }]), ...[.2, .4, .6, .8].map((q) => ['kabel', [[4 + 91 * q, u + .7, 9], [4 + 91 * q, u - .9, -6]], .18, { blank: true }]), ['ring', 51, u + .4, 1.5, .5, .5, 'k', 3]];
+    })
+  ] },
+  118: { stoff: 'h', blick: [[77, 80], [24, 74]], dick: .16, voll: true, steg: 1.8, maske: [[0, 69], [38, 64.4], [66, 64.4], [100, 64.4], [100, 100], [0, 100]], teile: [['schraube', 96.5, 76, .9, { w: 'z', z: 4 }], ['schraube', 77, 81, .9, { w: 'z', z: 4 }], ...[[8, 76], [39, 79], [80, 73], [96, 70]].map(([x, y]) => ['stab', x, y, 5, .5, { w: 90 }]), ['stab', 24, 72, 4, .5, { w: 90 }], ['stab', 62, 73, 4, .5, { w: 90 }]] },
   119: { teile: [['stab', 49, 11, 22, 1.5, { w: 90 }], ['stab', 49, 40, 46, 1, { w: 90 }], ['scheibe', 49, 27, 13, 3, 10, 'd', 2], ['ring', 49, 45, 9, 3, 1], ['ring', 49, 60, 8, 3, 1]] },
   120: { teile: [['motor', 52, 62, 20, 9, { w: -90 }], ['ring', 50, 29, 10, 4, 1.4], ['ring', 50, 31, 14, 5.6, .9], ['kabel', [[52, 74], [64, 84], [84, 82]], .7], ['block', 76, 75, 5, 7, 'm', .5], ['schraube', 35, 63, .9, { w: 'z' }], ['schraube', 66, 63, .9, { w: 'z' }], ['schraube', 30, 90, .9, { w: 'z' }]] }
 };
@@ -58,53 +73,70 @@ const VERMESSEN = {
   85: { modell: 'oelflasche', mitte: [422, 468], skala: 1.42, klein: .9, von: [-84, 300], kachel: [115, 160, 615], lupe: [[.8, 60, 120, 0], [1.3, 395, 360, 160], [1.65, 400, 380, 165], [2.1, 484, 690, 165], [2.5, 860, 860, 0]] },
   112: { modell: 'flugscheiben', mitte: [600, 602], mitteY: 1118, skala: .83, klein: 1, gross: 1.42, von: [18, -330], kachel: [0, 525, 665], schild: [790, 1134, 30, 34], lupe: [[.85, 40, 1200, 0], [1.25, 176, 1000, 130], [1.7, 180, 720, 135], [1.95, 190, 700, 135], [2.45, 955, 850, 214], [3.25, 965, 845, 214], [3.52, 965, 845, 0]] }
 };
+/** Deko vom Foto, auf die nach der Lösung das Schild „Nicht dabei.“ zeigt: Ort des Schilds und seiner Spitze im Bild. */
+const DEKO = { 116: [770, 726, -70, 74], 117: [772, 838, -116, 74], 118: [748, 712, -60, 96] };
 /** Was der Scanner färbt. Holz und Stoff sind im Röntgenbild so orange wie Kunststoff. */
-const FARBE = { m: ['Metall', 'metall', 'Blau ist Metall.'], g: ['Glas', 'glas', 'Grün ist Glas.'], k: ['Kunststoff', 'kunststoff', 'Orange ist Kunststoff.'] };
-const STOFFE = { 59: 'gm', 85: 'gk', 92: 'mk', 112: 'km', 95: 'gmk', 113: 'gm', 114: 'gm', 86: 'k', 105: 'mk', 106: 'k', 107: 'k', 108: 'k', 119: 'k', 71: 'm', 91: 'm', 77: 'm', 60: 'm', 98: 'm', 87: 'mk' };
+const FARBE = { m: ['Metall', 'metall', 'Blau ist Metall.'], g: ['Glas', 'glas', 'Grün ist Glas.'], k: ['Kunststoff', 'kunststoff', 'Orange ist Kunststoff.'], h: ['Holz', 'kunststoff', 'Orange ist Holz.'] };
+const STOFFE = { 59: 'gm', 85: 'gk', 92: 'mk', 112: 'km', 95: 'gmk', 113: 'gm', 114: 'gm', 86: 'k', 105: 'mk', 106: 'k', 107: 'h', 108: 'h', 116: 'm', 117: 'm', 118: 'h', 119: 'k', 71: 'm', 91: 'm', 77: 'm', 60: 'm', 98: 'm', 87: 'mk' };
 /** Schwer zu erkennen, kommt deshalb als letztes Paket dran. */
-const GEMEIN = [112, 105, 106, 86, 119, 108, 61, 71, 65, 103, 115, 107, 59, 114, 97, 87];
-const ROENTGEN = [...Object.keys(BAUPLAN), ...Object.keys(VERMESSEN)].map(Number);
+const GEMEIN = [112, 105, 106, 86, 119, 108, 61, 71, 65, 103, 115, 107, 118, 59, 116, 114, 97, 87];
+
+/** Was durch den Scanner fährt: Einzahl, Mehrzahl und wie die Liste am Ende heißt. */
+const KISTE = { karton: ['Paket', 'Pakete', 'Packzettel'], koffer: ['Koffer', 'Koffer', 'Gepäckliste'], geschenk: ['Geschenk', 'Geschenke', 'Wunschzettel'] };
+/** Die drei Fragen: was oben steht und, wenn es anders klingen soll, was die Stimme sagt. */
+const FRAGEN = (w, viele) => [
+  [[`Was ist|im ${w}?`], [`Und in|${w} zwei?`, `${w} zwei.`], [`${w} drei|ist gemein.`, `${w} drei ist richtig gemein.`]],
+  [['Erkennst|du es?', 'Erkennst du es im Röntgenbild?'], ['Und was|ist das?'], ['Jetzt wird|es schwer.', 'Jetzt wird es richtig schwer.']],
+  [['Rate mal,|was drin ist.'], ['Zu leicht?|Dann hier.'], ['Und jetzt?|Gut gucken.', 'Und jetzt? Gut hingucken.']],
+  [[`Drei ${viele},|drei Rätsel.`], ['Nummer|zwei.'], ['Das letzte|ist fies.']]
+];
+const SCHLUSS = [['Wie viele|hattest du?'], ['Alle drei|erkannt?', 'Hast du alle drei erkannt?'], ['Drei von|drei?', 'Hast du drei von drei?']];
 
 const passend = (text, breite, groesste) => { let px = groesste; while (textBreite(text, px) > breite && px > 40) px -= 2; return px; };
 const EIN = { der: 'Ein', die: 'Eine', das: 'Ein' };
 
 async function roentgen(x) {
-  if (x.p && !ROENTGEN.includes(x.p.id)) throw new Error(`„${x.p.name}“ gibt es im Paket-Rätsel noch nicht.`);
-  const { z, saat, inhalte, sage } = x, wahl = auswahl(x, 3, (id) => ROENTGEN.includes(id));
-  const ps = wahl.ps.map((p) => [GEMEIN.includes(p.id) ? 30 - GEMEIN.indexOf(p.id) + z() * 6 : z() * 10, p]).sort((a, b) => a[0] - b[0]).map((e) => e[1]);
-  const lang = (s, ohne) => (s ? s.dauer : ohne), sprache = [], chips = [], runden = [], FRAGE = [['Was ist', 'im Paket?'], ['Und in', 'Paket zwei?'], ['Paket drei', 'ist gemein.']], ANSAGE = ['Was ist im Paket?', 'Paket zwei.', 'Paket drei ist richtig gemein.'];
-  const sag = (ab, satz) => { if (satz) sprache.push({ ab, satz }); };
+  const { z, inhalte, sage } = x, kiste = x.wahl('kiste', Object.keys(KISTE)), [was, viele, zettelwort] = KISTE[kiste], stueck = x.stueck('neugier', 'pop', 'druck'), B = schlagVon(stueck);
+  const ps = auswahl(x, 3).ps.map((p) => [GEMEIN.includes(p.id) ? 30 - GEMEIN.indexOf(p.id) + z() * 6 : z() * 10, p]).sort((a, b) => a[0] - b[0]).map((e) => e[1]);
+  const lang = (s, ohne) => (s ? s.dauer : ohne), sprache = [], chips = [], runden = [], fragen = x.wahl('fragen', FRAGEN(was, viele)), hell = x.wahl('schluss', SCHLUSS);
+  /** Text fürs Bild in zwei Zeilen und der Satz für die Stimme. Wer den Text ändert, hört auch den geänderten. */
+  const rede = (name, [zeigt, sagt = flach(zeigt)]) => { const t = x.text(name, zeigt); return [t.split('|').slice(0, 2), t === zeigt ? sagt : flach(t)]; };
+  const groesse = (zeilen, px) => Math.min(...zeilen.map((s) => passend(s, 850, px))), sag = (ab, satz) => { if (satz) sprache.push({ ab, satz }); };
   let an = -.5;
   for (const [n, p] of ps.entries()) {
-    const i = inhalte[p.id], eigen = VERMESSEN[p.id], tipp = [...(STOFFE[p.id] || 'mk')].find((k) => !chips.some((c) => c[1] === FARBE[k][1]));
-    const frage = await sage(ANSAGE[n]), hilfe = tipp && await sage(n ? FARBE[tipp][2] : `Kleiner Tipp: ${FARBE[tipp][2]}`), loesung = await sage(`${EIN[i.der]} ${i.wort}!`), dazu = await sage(p.id === 112 ? 'Nur die Katze ist nicht dabei.' : `${i.der[0].toUpperCase()}${i.der.slice(1)} ${KANN[p.id]}.`);
+    const i = inhalte[p.id], eigen = VERMESSEN[p.id], plan = BAUPLAN[p.id] || {}, schild = eigen?.schild || DEKO[p.id], [zeilen, satz] = rede(['haken', 'satz1', 'satz2'][n], fragen[n]);
+    const tipp = [...(STOFFE[p.id] || 'mk')].find((k) => !chips.some((c) => c[0] === FARBE[k][0]));
+    const frage = await sage(satz), hilfe = tipp && await sage(n ? FARBE[tipp][2] : `Kleiner Tipp: ${FARBE[tipp][2]}`), loesung = await sage(`${EIN[i.der]} ${i.wort}!`), dazu = await sage(p.id === 112 ? 'Nur die Katze ist nicht dabei.' : `${i.der[0].toUpperCase()}${i.der.slice(1)} ${KANN[p.id]}.`);
     const ab = n ? an + .4 : .1, tippAb = ab + lang(frage, n === 2 ? 1.7 : 1.1) + (n ? .12 : .55), tippEnde = tipp ? tippAb + lang(hilfe, 1.6) : tippAb;
-    const scan = n ? an + 1.2 : 1.05, nah = scan + (n ? .65 : .75), zahl = Math.max(nah + (eigen?.gross ? 1.1 : n ? .3 : 1.1), tippEnde - .9), loes = zahl + 1.5, dazuAb = loes - .06 + lang(loesung, .9) + .16;
+    // Der Zähler läuft im Takt der Musik, die Lösung fällt auf einen Schlag
+    const scan = n ? an + 1.2 : 1.05, nah = scan + (n ? .65 : .75), zahl = aufSchlag(Math.max(nah + (eigen?.gross ? 1.1 : n ? .3 : .9), tippEnde - .9), B), loes = zahl + 3 * B, dazuAb = loes - .06 + lang(loesung, .9) + .16;
     sag(ab, frage); if (tipp) { sag(tippAb, hilfe); chips.push([...FARBE[tipp].slice(0, 2), +(tippAb + (hilfe ? .25 : 0)).toFixed(2)]); }
     sag(loes - .06, loesung); sag(dazuAb, dazu);
-    const plan = BAUPLAN[p.id], zeit = { an, scan, nah, zahl, loes, ...(eigen?.gross ? { streu: nah + 1.55 } : {}) };
-    const fakt = i.fakten.find((f) => textBreite(f, 58) < 800) || i.fakten[0], blick = plan && punkte(plan);
+    const passt = i.fakten.map((f, k) => k).filter((k) => textBreite(i.fakten[k], 58) < 800), mein = x.p?.id === p.id && x.i.fakten.roh.findIndex((f) => textBreite(f, 58) < 800);
     runden.push({
-      produkt: p.id, frage: FRAGE[n], fpx: 144, loesung: i.wort, lpx: passend(i.wort, 800, 122), zusatz: fakt, zusatzAb: loes + .7, kurz: i.wort, zeiten: zeit,
-      ...(eigen ? { ...eigen, lupe: eigen.lupe.map(([t, ...r]) => [loes + t, ...r]) } : { relief: { bild: freisteller(p.id), plan }, modell: 'relief', mitte: [450, 450], skala: 1, klein: .6, von: [[26, -84], [-22, 80], [30, 88]][n], kachel: null, lupe: null, blick })
+      produkt: p.id, frage: zeilen, fpx: groesse(zeilen, 144), loesung: i.wort, lpx: passend(i.wort, 800, 122), zusatz: mein >= 0 && mein !== false ? x.i.fakten[mein] : i.fakten[passt.length ? z.aus(passt) : 0], zusatzAb: loes + .7, kurz: i.wort,
+      zeiten: { an, scan, nah, zahl, loes, ...(eigen?.gross ? { streu: nah + 1.55 } : {}) }, ...(schild ? { schild, schildAb: loes + (eigen ? 2.5 : 1.1) } : {}),
+      ...(eigen ? { ...eigen, lupe: eigen.lupe.map(([t, ...r]) => [loes + t, ...r]) } : { relief: { bild: freisteller(p.id), plan }, modell: 'relief', mitte: [450, 450], skala: 1, klein: .6, von: [[26, -84], [-22, 80], [30, 88]][n], kachel: null, lupe: null, blick: plan.blick || punkte(plan) })
     });
-    an = Math.max(loes + (eigen?.schild ? 3.9 : 2.5), dazuAb + lang(dazu, 1.3) + .1);
+    an = Math.max(loes + (eigen?.schild ? 3.9 : schild ? 3 : 2.5), dazuAb + lang(dazu, 1.3) + .1);
   }
-  const zettel = an, und = await sage('Und?'), viele = await sage('Wie viele hattest du?'), schluss = await sage(PROFIL.replace('Den Link', 'Alle drei').replace('im Profil', 'über den Link im Profil'));
-  sag(zettel + .22, und); const vielAb = zettel + .22 + lang(und, .3) + .1; sag(vielAb, viele);
-  const link = Math.max(zettel + 2.6, vielAb + lang(viele, 1.1) + 1.1); sag(link - 1, schluss);
-  const katze = runden.find((r) => r.schild)?.zeiten.loes ?? 0;
+  const zettel = an, [schluss, ruf] = rede('frage', hell), und = await sage('Und?'), wieviele = await sage(ruf), link2 = await sage(PROFIL.replace('Den Link', 'Alle drei').replace('im Profil', 'über den Link im Profil'));
+  sag(zettel + .22, und); const vielAb = zettel + .22 + lang(und, .3) + .1; sag(vielAb, wieviele);
+  const link = aufSchlag(Math.max(zettel + 2.6, vielAb + lang(wieviele, 1.1) + 1.1), B); sag(link - 1, link2);
   return {
-    vorlage: '/Marketing/cgi/spot/roentgen.html', musik: { stueck: 'neugier' }, titelbild: runden[0].zeiten.nah + .5, produkte: ps, sprache, hook: 'Was ist im Paket?', titel: `Paket-Rätsel: ${ps.map((p) => inhalte[p.id].wort).join(', ')}`, crf: 21,
-    cfg: { relief: '/studio/leinwand/relief.js', dauer: +(Math.max(link + 2.6, link - 1 + lang(schluss, 0) + .5)).toFixed(3), runden, chips, legende: [], zeiten: { katze: katze + 2.5, zettel, frage: zettel + .18, zeilen: zettel + .16, haken: Math.min(vielAb + lang(viele, 1.1) * .6, zettel + 2), kommentar: vielAb + lang(viele, 1.1), link } }
+    vorlage: '/Marketing/cgi/spot/roentgen.html', musik: { stueck }, titelbild: runden[0].zeiten.nah + .5, produkte: ps, sprache, hook: flach(runden[0].frage.join(' ')), titel: `Paket-Rätsel: ${ps.map((p) => inhalte[p.id].wort).join(', ')}`, crf: 21,
+    cfg: {
+      relief: '/studio/leinwand/relief.js', kiste, was, zettel: zettelwort, zaehler: x.wahl('zaehler', ['zahl', 'uhr', 'punkte']), takt: B, schluss, spx: groesse(schluss, 128), dauer: +(Math.max(link + 2.6, link - 1 + lang(link2, 0) + .5)).toFixed(3), runden, chips, legende: [],
+      zeiten: { katze: 1e9, zettel, frage: zettel + .18, zeilen: zettel + .16, haken: Math.min(vielAb + lang(wieviele, 1.1) * .6, zettel + 2), kommentar: vielAb + lang(wieviele, 1.1), link }
+    }
   };
 }
 
 /** Zwei Stellen, auf denen nach der Lösung die Röntgenlupe stehen bleibt: die ersten großen Teile im Bauplan. */
-function punkte(plan) {
+function punkte({ teile = [] }) {
   const RANG = ['motor', 'akku', 'platine', 'spule', 'linse', 'stecker', 'tank', 'feder', 'block', 'scheibe', 'stab'], rang = (t) => RANG.indexOf(t[0]);
-  const o = plan.teile.filter((t) => rang(t) >= 0).sort((a, b) => rang(a) - rang(b)).map((t) => [t[1], t[2]]), a = o[0] || [50, 40], b = o.find((q) => Math.hypot(q[0] - a[0], q[1] - a[1]) > 22) || [100 - a[0], 100 - a[1]];
+  const o = teile.filter((t) => rang(t) >= 0).sort((a, b) => rang(a) - rang(b)).map((t) => [t[1], t[2]]), a = o[0] || [50, 40], b = o.find((q) => Math.hypot(q[0] - a[0], q[1] - a[1]) > 22) || [100 - a[0], 100 - a[1]];
   return [a, b];
 }
 
-module.exports = { roentgen, ROENTGEN };
+module.exports = { roentgen };
