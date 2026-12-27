@@ -18,6 +18,7 @@ Nur für den eigenen Gebrauch bei Maios. Lizenzen der mitgelieferten Teile: `wer
   Beitragstext. Hochladen macht der Mensch.
 
 Preise und Lieferbarkeit holt die App beim Start von maiosshop.com. Ohne Internet gelten die eingebauten Werte.
+Was gesperrt ist oder im Shop noch fehlt, kommt in keinem Film vor, auch nicht als Nebenprodukt.
 
 ## Entwickeln
 
