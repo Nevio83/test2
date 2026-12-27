@@ -18,7 +18,7 @@
   // Auf den großen Plätzen stehen nur Produkte, deren Hauptfoto auf Weiß steht (DESIGN.md, Fotogeometrie).
   // Die letzten Einträge sind Reserve: gezeigt werden 5 bzw. 8, und nur, was lieferbar ist (nurLieferbare).
   var REEL_IDS = [92, 109, 110, 89, 101, 114, 84];
-  var BEST_ORDER = [58, 87, 52, 96, 80, 85, 93, 61, 100];
+  var BEST_ORDER = [58, 87, 52, 96, 80, 85, 93, 61, 100, 63, 60];
   var DEAL_POOL = [56, 92, 89, 110, 101, 93, 84, 96, 91, 114];
   // 7 s je Produkt: Name, Beschreibung und Preis wollen gelesen werden (Baymard: langsam drehen, 5–7 s).
   var REEL_SECS = 7;
@@ -28,7 +28,7 @@
     'Haushalt und Küche':    { label: 'Haushalt & Küche',        fotos: [92, 85, 101] },
     'Körperpflege/Wellness': { label: 'Körperpflege & Wellness', fotos: [84, 58, 60] },
     'Technik/Gadgets':       { label: 'Technik & Gadgets',       fotos: [96, 80, 63] },
-    'Beleuchtung':           { label: 'Beleuchtung',             fotos: [87, 78, 114] }
+    'Beleuchtung':           { label: 'Beleuchtung',             fotos: [113, 78, 114] }
   };
 
   var COLOR_WORDS = ['schwarz','weiß','weiss','white','black','blau','blue','navy','marine','hellblau','dunkelblau','grün','gruen','green','mint','oliv','rot','red','gelb','yellow','lila','violett','violet','purple','grau','gray','grey','anthrazit','braun','brown','orange','beige','sand','khaki','gold','golden','silber','silver','rosa','pink','türkis','tuerkis','turquoise','cyan','magenta','creme','cream','champagner','champagne','bronze','kupfer','copper','natur','transparent','klar','clear','elfenbein','ivory','roségold','rosegold'];

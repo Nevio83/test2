@@ -207,7 +207,7 @@
     ],
     "passtDazu": [
       101,
-      100
+      91
     ],
     "anlaesse": [
       "putzen"
@@ -1088,8 +1088,8 @@
       "E12-LED-Birne und USB-C-Kabel dabei"
     ],
     "passtDazu": [
-      87,
       83,
+      78,
       68
     ],
     "anlaesse": [
@@ -1129,8 +1129,8 @@
       "IP44 spritzwassergeschützt, Tasten und IR-Fernbedienung"
     ],
     "passtDazu": [
-      87,
-      114
+      114,
+      78
     ],
     "anlaesse": [
       "abend"
@@ -1287,7 +1287,7 @@
     "sku": "CJ2090719214553784322",
     "cjPid": "2090719214553784322",
     "lager": "DE",
-    "inStock": true,
+    "inStock": false,
     "shippingTime": "3-8 Werktage",
     "colors": [
       {
@@ -1836,7 +1836,7 @@
     "sku": "CJTX255699901AZ",
     "cjPid": "1977645327899582465",
     "lager": "DE",
-    "inStock": true,
+    "inStock": false,
     "shippingTime": "5-8 Werktage",
     "showInSlider": true,
     "tags": [
@@ -1913,7 +1913,7 @@
     "sku": "CJQX324570001AZ",
     "cjPid": "2109461063528398850",
     "lager": "DE",
-    "inStock": true,
+    "inStock": false,
     "shippingTime": "3-8 Werktage",
     "showInSlider": true,
     "tags": [
@@ -1965,7 +1965,7 @@
     ],
     "passtDazu": [
       56,
-      100
+      91
     ],
     "anlaesse": [
       "auto",
@@ -2346,7 +2346,7 @@
     "sku": "CJJT28033010001",
     "cjPid": "2036672157996679169",
     "lager": "DE",
-    "inStock": true,
+    "inStock": false,
     "shippingTime": "3-8 Werktage",
     "showInSlider": true,
     "tags": [
@@ -2492,8 +2492,7 @@
     ],
     "passtDazu": [
       120,
-      83,
-      87
+      83
     ],
     "anlaesse": [
       "abend"

@@ -57,8 +57,9 @@ Sprache im Repo: Deutsch (Code-Kommentare, UI, Logs). Antworten und Commits auf 
 - **CJ-API nur vom eigenen PC:** Die Zugangsdaten liegen in der lokalen `.env`; Skripte, die CJ
   fragen, laufen im VS-Code-Terminal. Seit 08.12.2026 holt der Shop den CJ-Token über den API-Schlüssel
   (`{"apiKey": …}`), E-Mail + Passwort nur als Rückfall.
-- **Nicht lieferbar (Stand 24.12.):** 13 Produkte hat CJ aus dem Sortiment genommen („Product removed“): 52, 53, 55, 64, 66, 70, 79, 82, 89,
-  94, 102, 104, 109. Dazu 54 und 88: bei CJ je nur noch 1 Stück und kein Versandweg mehr. Alle stehen in `products.json` auf
+- **Nicht lieferbar (Stand 25.12.):** 13 Produkte hat CJ aus dem Sortiment genommen („Product removed“): 52, 53, 55, 64, 66, 70, 79, 82, 89,
+  94, 102, 104, 109. Dazu 54 und 88: bei CJ je nur noch 1 Stück und kein Versandweg mehr. Seit 25.12. vorerst auch 87, 98, 100 und 111,
+  freigeben nur mit Nevios Ja. Alle stehen in `products.json` auf
   `inStock: false` – das sperrt auch die Kasse (`dateiGesperrteIds` in `server.js`), zusätzlich zum CJ-Abgleich aus der Datenbank.
   95 Lupenleuchte gibt es nur noch in Weiß, Schwarz ist im deutschen Lager leer. 57 Schallzahnbürste gibt es bei CJ wieder, seit 24.12. mit Nevios Ja freigegeben (auch live). **98 Elektrorasierer und 111
   Poliermaschine** waren auch entfernt; seit 24.12. kommen dieselben Geräte von einem anderen CJ-Lieferanten (neue `cjPid`/`sku`/Preise,

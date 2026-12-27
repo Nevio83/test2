@@ -98,7 +98,7 @@
     notice.innerHTML =
       '<i class="bi bi-box-seam" aria-hidden="true"></i>' +
       '<span><strong>Zurzeit nicht lieferbar</strong>' +
-      '<small>Der Artikel ist beim Lieferanten ausverkauft. Schau in ein paar Tagen wieder vorbei.</small></span>';
+      '<small>Wir können den Artikel gerade nicht liefern. Schau später wieder vorbei.</small></span>';
 
     var vormerkung = buildNotifyForm();
 

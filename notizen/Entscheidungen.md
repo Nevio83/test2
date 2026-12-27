@@ -11,6 +11,8 @@ Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAU
   aussieht wie beim Artefakt nur ohne claude und als app für Nutzung sparen“ und „es sollen auch nur die aus den artefakten drin sein … das man es andrückt und dan erstellt“.
   Drin sind genau die 62 Stile aus dem Stil-Menü (21 fertige, 41 neue), gerechnet wird auf dem Laptop, mit echten Produktfotos, Texten nur aus `products.json` und auf Wunsch
   einer Stimme, die ohne Internet läuft. KI-Clips, Konto und Kontingent sind wieder raus. [[maios-studio/README]].
+- **Vier Produkte vorerst nicht lieferbar** (Nevio per Karte): LED-Flaschenlampe (87), Elektrorasierer (98), Fensterputzroboter (100) und Akku-Poliermaschine (111),
+  im heutigen Shop und im neuen Look. Freigeben nur mit seinem Ja. [[products.json]], lieferbare Reserve für die Startseite in [[home.js]].
 - **Immer wieder neue Video-Stile** (Nevio: „merk dir das werkzeug … und das er immer wieder aus dem werkzeug neue stile nimmt für keine eintönigkeit“). Nennt er keinen Stil,
   bekommt das nächste Video einen, den es bei Maios noch nie gab, und nie läuft derselbe zweimal hintereinander: [[Marketing/VIDEO-HANDBUCH]] §4a. Das Stil-Menü zeigt dafür
   41 neue Stile aus Lemo-Opuscar mit Vorschlag der Woche und „Überrasch mich“: [[Marketing/cgi/stilmenue/index.html]], Liste [[Marketing/cgi/stilmenue/neue-stile.js]].
