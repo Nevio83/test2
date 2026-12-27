@@ -40,11 +40,11 @@ async function anleitung(x) {
   const s5 = await sage(i.sagt[0]), s6 = await sage(stempel), s7 = await sage(PROFIL);
   // Wohin die Kamera nach dem Titel fährt, wechselt; das Blatt bleibt gleich
   const Z = { teile: Math.max(1.1, lang(s0, 0) * .55), schritte: [], takt: Math.max(.42, Math.min(.8, (lang(s5, 0) - .4) / 4)) }, sprache = [];
-  let t = aufSchlag(Math.max(3.3, lang(s0, 0) + .6), schlag);
+  let t = aufSchlag(Math.max(3.3 * x.mal, lang(s0, 0) + .6), schlag);
   for (const halt of x.wahl('weg', ['karton schritte vier', 'vier karton schritte', 'schritte vier karton', 'karton schritte vier']).split(' ')) {
-    if (halt === 'karton') { Z.karton = t; Z.gut = t + Math.max(1.55, lang(s1, 0) + .1); sprache.push([t + .05, s1]); t = aufSchlag(Z.gut + 1.9, schlag); }
-    if (halt === 'schritte') for (const s of S) { Z.schritte.push(t); sprache.push([t, s]); t = aufSchlag(t + Math.max(2.55, lang(s, 0) + 1), schlag); }
-    if (halt === 'vier') { Z.vier = t; sprache.push([t + .1, s5]); t = aufSchlag(t + Math.max(.9 + 4 * Z.takt + .3, lang(s5, 0) + .45), schlag); }
+    if (halt === 'karton') { Z.karton = t; Z.gut = t + Math.max(1.55 * x.mal, lang(s1, 0) + .1); sprache.push([t + .05, s1]); t = aufSchlag(Z.gut + 1.9 * x.mal, schlag); }
+    if (halt === 'schritte') for (const s of S) { Z.schritte.push(t); sprache.push([t, s]); t = aufSchlag(t + Math.max(2.55 * x.mal, lang(s, 0) + 1), schlag); }
+    if (halt === 'vier') { Z.vier = t; sprache.push([t + .1, s5]); t = aufSchlag(t + Math.max((1.2 + 4 * Z.takt) * x.mal, lang(s5, 0) + .45), schlag); }
   }
   Z.uebersicht = t; Z.stempel = t + .85; Z.zurueck = aufSchlag(Z.stempel + 1.05, schlag); Z.foto = Z.zurueck + 1.05; Z.preis = Z.foto + .5; Z.link = Z.preis + .6;
   const dauer = Math.max(Z.link + 1.9, Z.link + lang(s7, 0) + .5), w = (s) => textBreite(s, 1), ton = farbton('anleitung', x);

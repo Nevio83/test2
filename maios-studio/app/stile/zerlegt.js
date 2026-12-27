@@ -86,7 +86,7 @@ async function zerlegt(x) {
 async function dreh3d(x, saetze, teile) {
   const { p, i, sage } = x, stueck = x.stueck('ruhig', 'neugier', 'edel', 'lofi'), B = schlagVon(stueck), s = [];
   for (const satz of saetze) s.push(await sage(satz && flach(satz)));
-  const takt = (n, satz, luft) => Math.max(n, Math.ceil((lang(satz, 0) + luft) / B)), sek = (n) => Math.ceil(n / B);
+  const takt = (n, satz, luft) => Math.max(n, Math.ceil((lang(satz, 0) + luft) / B)), sek = (n) => Math.ceil(n * x.mal / B);
   const tipp = Math.max(1.5, Math.ceil((lang(s[0], 0) + .1) / B * 2) / 2), explosion = tipp + sek(2.8), nah = explosion + takt(sek(2.6 + .3 * teile), s[1], .5), zusammen = nah + takt(sek(2.7), s[2], .4), T_ende = zusammen * B + .9;
   return {
     vorlage: spot('cutaway'), musik: { stueck }, titelbild: 1, klangDb: 2, hook: flach(saetze[0]),

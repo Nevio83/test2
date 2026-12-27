@@ -71,7 +71,7 @@ async function produktkarte(x) {
   const { p, i, hook, sage } = x;
   const w = farbwelt(x), stueck = x.stueck('pop', 'house', 'lofi', 'neugier'), schlag = schlagVon(stueck);
   const s1 = await sage(flach(hook)), s2 = await sage(i.sagt[0]), s3 = await sage(i.sagt[1]), s4 = await sage(PROFIL), [erst, dann] = x.wahl('ablauf', [['haken', 'zahl'], ['nah', 'haken'], ['zahl', 'haken'], ['nah', 'zahl']]);
-  const a = aufSchlag(Math.max(3, lang(s1, 0) + .5), schlag), b = aufSchlag(Math.max(3, lang(s2, 0) + .35), schlag), c = aufSchlag(Math.max(dann === 'haken' ? 3 : 2.5, lang(s3, 0) + .3), schlag);
+  const a = aufSchlag(Math.max(3 * x.mal, lang(s1, 0) + .5), schlag), b = aufSchlag(Math.max(3 * x.mal, lang(s2, 0) + .35), schlag), c = aufSchlag(Math.max((dann === 'haken' ? 3 : 2.5) * x.mal, lang(s3, 0) + .3), schlag);
   return {
     vorlage: spot('spot'), musik: { stueck }, titelbild: 1.2,
     cfg: {
@@ -91,8 +91,8 @@ async function raetsel(x) {
   const [u, v, zoom, frage0, a1, a2, antwort0, geheim] = x.wahl('raetsel', [i.detail, RAETSEL[p.id]], 'produkt'), nach = x.wahl('ablauf', ['haken', 'zahl']);
   const frage = x.text('frage', frage0), f1 = x.text('tipp1', a1), f2 = x.text('tipp2', a2), antwort = x.text('antwort', antwort0);
   const s1 = await sage(frage), s2 = await sage(f1), s3 = await sage(f2), s4 = await sage(flach(antwort)), s5 = await sage(i.sagt[0]), s6 = await sage(PROFIL);
-  const t1 = .12 + lang(s1, 1) + .2, t2 = t1 + lang(s2, .6) + .25, auf = aufSchlag(Math.max(3.1, t2 + lang(s3, .6) + .3), schlag);
-  const a = aufSchlag(auf + Math.max(2, lang(s4, 0) + .9), schlag), b = aufSchlag(Math.max(3, lang(s5, 0) + .35), schlag);
+  const t1 = .12 + lang(s1, 1) + .2, t2 = t1 + lang(s2, .6) + .25, auf = aufSchlag(Math.max(3.1 * x.mal, t2 + lang(s3, .6) + .3), schlag);
+  const a = aufSchlag(auf + Math.max(2 * x.mal, lang(s4, 0) + .9), schlag), b = aufSchlag(Math.max(3 * x.mal, lang(s5, 0) + .35), schlag);
   return {
     vorlage: spot('spot'), musik: { stueck }, titelbild: .5, hook: frage,
     cfg: {
@@ -111,7 +111,7 @@ async function akte(x) {
   const { p, i, sage } = x, stueck = x.stueck('neugier', 'nacht', 'lofi', 'druck'), schlag = schlagVon(stueck), nr = String(p.id).padStart(3, '0'), [kopf0, ...vier0] = i.vier, vier = x.wahl('orte', [vier0, [2, 0, 3, 1].map((n) => vier0[n]), [1, 3, 0, 2].map((n) => vier0[n])]);
   const kopf = x.text('haken', x.wahl('haken', [kopf0, ...i.hooks.map(flach).filter((h) => h.length < 34)], 'produkt')), [u, v] = x.wahl('beweis', [i.detail, ...i.teile], 'produkt'), geloest = x.wahl('stempel', ['Fall gelöst', 'Überführt', 'Geklärt']);
   const s1 = await sage(flach(kopf)), s2 = await sage(i.sagt[0]), s3 = await sage(i.sagt[1]), s4 = await sage(`${geloest}.`), s5 = await sage(PROFIL);
-  const A = aufSchlag(Math.max(2.6, lang(s1, 0) + .4), schlag), B = Math.max(4.2, lang(s2, 0) + .3), C = aufSchlag(A + B, schlag), D = aufSchlag(C + Math.max(2, lang(s3, 0) + .3), schlag), F = aufSchlag(D + 1.5, schlag);
+  const A = aufSchlag(Math.max(2.6 * x.mal, lang(s1, 0) + .4), schlag), B = Math.max(4.2 * x.mal, lang(s2, 0) + .3), C = aufSchlag(A + B, schlag), D = aufSchlag(C + Math.max(2.1 * x.mal, lang(s3, 0) + .3), schlag), F = aufSchlag(D + 1.5, schlag);
   // Lupe auf die gleiche Stelle wie im Rätsel: Prozent des Freistellers in Prozent des Polaroids umrechnen
   const [b, h] = masse(freistellerDatei(p.id)), k = 86 / Math.max(b, h), lupe = [50 + (u - 50) * .8 / 100 * b * k, 50 + (v - 50) * .9 / 100 * h * k];
   const platz = x.wahl('zettel', [[[30, 1080, -4], [250, 1150, 3], [470, 1095, -2], [690, 1160, 4]], [[30, 1160, 3], [250, 1085, -3], [470, 1160, 4], [690, 1090, -2]]]), takt = (B - .9) / 4;
@@ -157,10 +157,10 @@ async function mischen(x) {
   frage = x.text('frage', frage);
   danach = `Hattest du ${i.der === 'das' && farben.length < 3 ? 'es' : i.der === 'der' ? 'ihn' : 'sie'}?`;
   const s1 = await sage(flach(oben)), s2 = await sage(frage), s3 = await sage(danach), s4 = await sage(i.sagt[0]), s5 = await sage(PROFIL);
-  const farbe = farben.length >= 3 ? farben.find((f) => f.name === name).nr : 0, zu = Math.max(1.4, lang(s1, 0) + .15), ab = aufSchlag(zu + .4, schlag), paare = [[1, 2], [0, 1], [2, 0], [0, 1], [1, 2], [0, 2]], tausch = z.mische(paare).slice(0, 5), td = schlag - .04;
+  const farbe = farben.length >= 3 ? farben.find((f) => f.name === name).nr : 0, zu = Math.max(1.5 * x.mal, lang(s1, 0) + .15), ab = aufSchlag(zu + .4, schlag), paare = [[1, 2], [0, 1], [2, 0], [0, 1], [1, 2], [0, 2]], tausch = z.mische(paare).slice(0, 5), td = schlag - .04;
   // Zweimal hintereinander dasselbe Paar wäre kein Mischen
   for (let j = 1; j < tausch.length; j++) if (tausch[j].slice().sort().join() === tausch[j - 1].slice().sort().join()) tausch[j] = [(tausch[j - 1][0]), 3 - tausch[j - 1][0] - tausch[j - 1][1]];
-  const fr = ab + 5 * schlag + .1, auf = fr + Math.max(1.3, lang(s2, 0) + .5), a = aufSchlag(auf + Math.max(1.7, lang(s3, 0) + 1.1), schlag), b = aufSchlag(Math.max(3, lang(s4, 0) + .35), schlag);
+  const fr = ab + 5 * schlag + .1, auf = fr + Math.max(1.4 * x.mal, lang(s2, 0) + .5), a = aufSchlag(auf + Math.max(1.8 * x.mal, lang(s3, 0) + 1.1), schlag), b = aufSchlag(Math.max(3 * x.mal, lang(s4, 0) + .35), schlag);
   return {
     vorlage: spot('spot'), musik: { stueck }, titelbild: fr + .6, hook: flach(oben), produkte: [p],
     cfg: {
@@ -185,7 +185,7 @@ async function route(x) {
   const { p, i, sage } = x, stueck = x.stueck('nacht', 'lofi', 'neugier', 'house');
   const hook = x.text('haken', x.wahl('haken', ['Dein Paket nimmt|die kurze Strecke.', 'Rate mal,|wo dein Paket losfährt.', 'So kurz ist|der Weg zu dir.', 'Keine Weltreise|für dein Paket.', `Hier wartet|${i.der} ${i.wort}.`, 'Einmal quer|durch die Stadt.']));
   const s1 = await sage(flach(hook)), s2 = await sage(`${Der[i.der]} ${i.wort} liegt schon in Deutschland im Lager.`), s3 = await sage(`Nach ${lieferzeit(p)} ist ${er[i.der]} bei dir. Versandkostenfrei.`), s4 = await sage(PROFIL);
-  const schnell = Math.max(2.8, lang(s1, 0) + .5), fahrt = Math.max(3, lang(s2, 0) + .5), halt = Math.max(3, lang(s3, 0) + .6);
+  const schnell = Math.max(2.8 * x.mal, lang(s1, 0) + .5), fahrt = Math.max(3 * x.mal, lang(s2, 0) + .5), halt = Math.max(3 * x.mal, lang(s3, 0) + .6);
   return {
     vorlage: spot('route'), musik: { stueck }, titelbild: schnell + fahrt + 1.4, hook: flach(hook), klangDb: 2,
     cfg: {
@@ -202,7 +202,7 @@ async function knopf(x) {
   const { p, i, sage, seite } = x, stueck = x.stueck('house', 'pop', 'neugier', 'druck'), [zahl, einheit, wofuer] = i.zahlen[0];
   const hook = x.text('haken', x.wahl('haken', ['Dieser Knopf|hat es in sich.', 'Was passiert,|wenn du tippst?', 'Hinter diesem Knopf|wartet etwas.', 'Trau dich.|Einmal tippen.', 'Nicht drücken.|Oder doch?', 'Ein Tipp,|und du weißt es.']));
   const foto = seite(p), s1 = await sage(flach(hook)), s2 = await sage(`${Der[i.der]} ${i.wort}.`), s3 = await sage(i.sagt[0]), s4 = await sage(PROFIL);
-  const tipp = Math.max(2.6, lang(s1, 0) + 1), hoch = tipp + 2.2, halt = Math.max(1.6, lang(s2, 0) + lang(s3, 0) - .1);
+  const tipp = Math.max(2.6 * x.mal, lang(s1, 0) + 1), hoch = tipp + 2.2, halt = Math.max(1.8 * x.mal, lang(s2, 0) + lang(s3, 0) - .1);
   return {
     vorlage: spot('knopf'), musik: { stueck }, titelbild: .4, hook: flach(hook), klangDb: 2,
     cfg: {

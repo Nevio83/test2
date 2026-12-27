@@ -50,8 +50,14 @@ function regie({ stil, p, i, folge, wunsch = {} }) {
     return texte.get(name).text;
   };
   const offen = (name, liste) => liste.reduce((l, s, n) => Object.defineProperty(l, n, { enumerable: true, get: () => text(`${name}${n + 1}`, s) }), Object.defineProperty([], 'roh', { value: liste }));
-  /** Musikstück: das gewünschte, sonst eins von denen, die zum Stil passen. */
-  const stueck = (...liste) => (TEMPO[wunsch.musik] ? wunsch.musik : wahl('musik', liste));
+  /** Musikstück: das gewünschte, sonst eins von denen, die zum Stil passen. Nach ihrem Takt wird geschnitten, ein Wunsch nach mehr oder weniger Tempo sucht deshalb hier aus. */
+  const stueck = (...liste) => {
+    if (TEMPO[wunsch.musik]) return wunsch.musik;
+    const soll = { ruhig: ([a, b]) => b <= 104 && a !== 'mittelalter', flott: ([a, b]) => b >= 112 && !['konsole', 'stummfilm'].includes(a) }[wunsch.tempo], gut = soll && Object.entries(TEMPO).filter(soll).map(([n]) => n);
+    if (!gut) return wahl('musik', liste);
+    const eigene = liste.filter((n) => gut.includes(n));
+    return wahl('musik', eigene.length > 1 ? eigene : [...new Set([...eigene, ...gut])]);
+  };
 
   let inhalt = i, haken = [];
   if (i) {

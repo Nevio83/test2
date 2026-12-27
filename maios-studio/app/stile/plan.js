@@ -2,7 +2,7 @@
 
 const inhalte = require('./inhalte.js');
 const { beitrag } = require('./beitrag.js');
-const { wuerfel, flach } = require('./hilfen.js');
+const { wuerfel, flach, farbenVon } = require('./hilfen.js');
 const { regie } = require('./regie.js');
 const { farbton } = require('./farben.js');
 const { faerbeCfg } = require('../kern/farbton.js');
@@ -16,32 +16,53 @@ STILE.wissen = require('./wissen.js').wissen;
 for (const name of ['haus3d', 'wasweare']) STILE[name] = require('./geschichte.js')[name];
 Object.assign(STILE, require('./neue/zeichnung.js'), require('./neue/reihe.js').STILE);
 
+/** Wunsch nach Tempo: wie viel länger oder kürzer eine Szene steht, wo sie nicht am Takt oder an der Stimme hängt. */
+const MAL = { ruhig: 1.2, flott: .86 };
+
+/**
+ * Gibt es ein Produkt in mehreren Farben, wechselt auch die von Video zu Video, oder es gilt die gewünschte (wunsch.produktfarbe = { id: nr }).
+ * Zeigt der Film ohnehin mehrere Farben oder die echte Produktseite, bleibt es bei der ersten.
+ */
+function produktfarben(cfg, ps, { wahl, wunsch }) {
+  let roh = JSON.stringify(cfg);
+  if (/"seite":"\//.test(roh)) return cfg;
+  for (const p of ps) {
+    const farben = farbenVon(p), bild = `/freisteller/${p.id}`;
+    if (farben.length < 2 || new RegExp(`${bild}-\\d`).test(roh)) continue;
+    const nr = farben.find((f) => f.nr === (wunsch.produktfarbe || {})[p.id])?.nr ?? wahl(`produktfarbe${p.id}`, farben).nr;
+    if (nr) for (const e of ['.webp', '-tiefe.webp']) roh = roh.replaceAll(bild + e, `${bild}-${nr}${e}`);
+  }
+  return JSON.parse(roh);
+}
+
 /**
  * plane({ stil, produkte: [ids], saat, folge, stimme, sage, liste, wunsch })
  * sage(text) spricht einen Satz und liefert { text, ton, rate, dauer }, ohne Stimme null; seite(p) liefert die Adresse eines Fotos der Produktseite.
  * folge = { stil, produkt } zählt die Videos und sorgt für Abwechslung, wunsch enthält eigene Texte, Farbe, Musik … (beides in regie.js).
- * Rückgabe: { vorlage, cfg, sprache: [{ab, satz}], musik: {stueck, db, ab}, klangDb, ereignisse, titel, titelbild, produkte, beitrag, texte }
+ * Rückgabe: { vorlage, cfg, sprache: [{ab, satz}], musik: {stueck, db, ab} | null, stueck, stumm, klangDb, ereignisse, titel, titelbild, produkte, beitrag, texte };
+ * stueck ist das Musikstück, nach dem geschnitten wurde, stumm heißt ohne Geräusche.
  */
-async function plane({ stil, produkte = [], saat = 1, folge = { stil: saat, produkt: saat }, stimme = false, sage, liste, seite, wunsch }) {
+async function plane({ stil, produkte = [], saat = 1, folge = { stil: saat, produkt: saat }, stimme = false, sage, liste, seite, wunsch = {} }) {
   const macher = STILE[stil];
   if (!macher) throw new Error(`Diesen Stil gibt es nicht: ${stil}`);
   const alle = new Map(liste.map((p) => [Number(p.id), p])), z = wuerfel(saat);
   const ps = produkte.map((id) => alle.get(Number(id))).filter(Boolean);
   const r = regie({ stil, p: ps[0], i: ps[0] && inhalte[ps[0].id], folge, wunsch });
-  const x = { ps, p: ps[0], i: r.inhalt, z, saat, stimme, sage, alle, inhalte, seite, wunsch: wunsch || {}, wahl: r.wahl, text: r.text, stueck: r.stueck };
+  const x = { ps, p: ps[0], i: r.inhalt, z, saat, stimme, sage, alle, inhalte, seite, wunsch, mal: MAL[wunsch.tempo] || 1, wahl: r.wahl, text: r.text, stueck: r.stueck };
   // Erst beim Lesen gezogen: Stile mit eigenem Einstieg lassen den des Produkts liegen
   Object.defineProperty(x, 'hook', { get: r.haken });
   const plan = await macher(x), ton = plan.vorlage.endsWith('/leinwand.html') ? null : farbton(stil, x);
   // Die Leinwand färbt ihren Maler selbst um, bei den anderen Vorlagen sind es Vorlage und Angaben
-  if (Object.keys((wunsch && wunsch.texte) || {}).length) plan.cfg.eigen = true;
+  if (Object.keys(wunsch.texte || {}).length) plan.cfg.eigen = true;
   if (ton) Object.assign(plan, { vorlage: `${plan.vorlage}?ton=${encodeURIComponent(JSON.stringify(ton))}`, cfg: faerbeCfg(plan.cfg, ton) });
   const gezeigt = plan.produkte || ps;
+  plan.cfg = produktfarben(plan.cfg, gezeigt, { wahl: r.wahl, wunsch });
   let frei = 0;
   // Kein Satz beginnt, bevor der vorige zu Ende ist.
   const sprache = (plan.sprache || []).map((s) => { const ab = Math.max(s.ab, frei); frei = ab + s.satz.dauer + .05; return { ...s, ab }; });
   const einstieg = plan.hook || (r.texte.has('haken') && r.texte.get('haken').text);
   return {
-    titelbild: 1, klangDb: 0, ...plan, sprache,
+    titelbild: 1, klangDb: 0, ...plan, sprache, stueck: plan.musik.stueck, musik: wunsch.musik === 'ohne' ? null : plan.musik, stumm: wunsch.geraeusche === false,
     produkte: gezeigt.map((p) => p.id),
     titel: plan.titel || (gezeigt.length === 1 ? gezeigt[0].name : 'Maios Shop'),
     beitrag: plan.beitrag || beitrag({ gezeigt, hook: einstieg && flach(einstieg), i: gezeigt.length === 1 ? (gezeigt[0] === ps[0] && r.inhalt) || inhalte[gezeigt[0].id] : null, stimme }),
