@@ -1,12 +1,15 @@
 // Wissensvideo: eine wahre Geschichte zum Produkt, gesprochen und mitgeschrieben. Jede Geschichte steht auf mindestens zwei Quellen.
+// Zuerst kommt die eigene Geschichte des Produkts, danach verwandte und die rund um Paket und Einkauf (unten, BEI_ALLEN).
 //
 // Ein Satz: [Text, Bild, Bild …]. „/“ im Text wechselt zum nächsten Bild, {1888|achtzehnhundert…} zeigt das eine und spricht das andere.
-// Bilder: F Produkt · J Jahr · Z Zahl · P Kopf · W Wort wird zu Wort · X Wort wird durchgestrichen · V zwei Dinge nebeneinander · S Zeichen · E eigene Zeichnung (leinwand/bilder.js)
+// Bilder: F Produkt · J Jahr · Z Zahl · P Kopf · W Wort wird zu Wort · X Wort wird durchgestrichen · V zwei Dinge nebeneinander · S Zeichen · E eigene Zeichnung (leinwand/bilder.js, bilder-einkauf.js)
+// zu: der Satz, der von der Geschichte zum Produkt führt. Ohne ihn passt eine Geschichte nur zu dem Produkt, dem sie in ZU gehört.
 
 const { PROFIL, schlagVon, ende, freisteller, lieferzeit } = require('./hilfen.js');
 const { umrisse } = require('./zeichen.js');
 const { farbwelt } = require('./farben.js');
 const { beitrag } = require('./beitrag.js');
+const { TEMPO } = require('./neue/geruest.js');
 
 const F = ['F'], E = (n, ...a) => ['E', n, ...a], S = (z, wort) => ['S', z, wort], J = (jahr, wort) => ['J', jahr, wort], Z = (zahl, einheit, wort) => ['Z', zahl, einheit, wort], P = (wer, name, wort) => ['P', wer, name, wort], X = (wort) => ['X', wort], W = (a, b, wort) => ['W', a, b, wort], V = (a, b, mitte) => ['V', a, b, mitte];
 
@@ -17,21 +20,21 @@ const THEMEN = {
     ['Bei {100|hundert} Grad reißen sich die Wasserteilchen voneinander los / und schwirren als Dampf davon.', E('teilchen', 0), E('teilchen', 1)],
     ['Und der braucht rund {1.700-mal|siebzehnhundertmal} so viel Platz wie vorher.', Z(1700, 'mal', 'so viel Platz')],
     ['Dieser Druck hat früher ganze Lokomotiven angetrieben.', E('lok')]
-  ] },
+  ], zu: { 92: 'Wie heiß es gerade ist, zeigt dieser hier vorne an.', 108: 'Diese Lok hier kommt ganz ohne Dampf aus.' } },
   zahnbuerste: { quellen: ['TIME', 'Wikipedia, Electric toothbrush'], s: [
     ['Für wen wurde die elektrische Zahnbürste erfunden?', F],
     ['Nicht für Bequeme.', X('Bequeme')],
     ['{1954|Neunzehnhundertvierundfünfzig} baute Doktor Woog in der Schweiz die erste.', P('woog', 'Philippe-Guy Woog', 'Schweiz, 1954')],
     ['Sie hieß Broxodent / und hing mit Kabel an der Steckdose.', E('broxodent', 0), E('broxodent', 1)],
     ['Gedacht war sie für Menschen, die ihre Hände schlecht bewegen können, / und für alle mit Zahnspange.', S('hand-index-thumb', 'für schwache Hände'), E('spange')]
-  ] },
+  ], zu: { 90: 'Heute stecken Timer und zwei Modi mit drin.' } },
   nylon: { quellen: ['Smithsonian Magazine', 'Royal Society of Chemistry'], s: [
     ['Was war das erste Produkt aus Nylon?', S('question-lg', 'Nylon')],
     ['Fast alle sagen: Strümpfe.', E('strumpf')],
     ['Es war aber eine Zahnbürste.', E('buerste')],
     ['Vorher steckten in Bürsten nämlich Borsten vom Schwein.', E('schwein')],
     ['{1938|Neunzehnhundertachtunddreißig} kamen die ersten aus Nylon, / und erst danach die Strümpfe.', J(1938, 'die erste Nylonbürste'), V(['buerste', 'zuerst'], ['strumpf', 'danach'], '1.')]
-  ], zu: { 90: 'Auch diese hier putzt mit Borsten aus Nylon.' } },
+  ], zu: { 57: 'Und heute? Stoppt die Bürste sogar die Zeit.', 84: 'Und wo keine Borste hinkommt? Kommt Wasser hin.', 90: 'Auch diese hier putzt mit Borsten aus Nylon.' } },
   titanic: { quellen: ['ESPN', 'All That’s Interesting'], s: [
     ['Auf der Titanic gab es ein Kamel.', E('schiff')],
     ['Kein echtes. / Es war ein Sattel mit Motor.', X('echt'), E('kamel')],
@@ -75,14 +78,14 @@ const THEMEN = {
     ['Ajay Bhatt und sein Team bei Intel wollten es aber billig halten.', P('bhatt', 'Ajay Bhatt', 'Erfinder von USB')],
     ['Heute gibt er zu: Ein bisschen leichter hätte es sein dürfen.', E('usb', 0)],
     ['Erst USB-C passt von beiden Seiten.', E('usbc')]
-  ] },
+  ], zu: { 61: 'Dieser Stecker hier muss nur ein einziges Mal passen.', 62: 'Hier steckst du am Handy gar nichts mehr ein.', 65: 'Hier steckst du am Handy gar nichts mehr ein.', 96: 'Ein Kabel mit USB-C liegt hier gleich dabei.', 97: 'Hier brauchst du nicht mal ein Kabel.' } },
   faraday: { quellen: ['Lernhelfer Physik', 'futurezone.at'], s: [
     ['Kabelloses Laden ist fast {200|zweihundert} Jahre alt.', Z(200, 'Jahre', 'fast')],
     ['Zumindest der Trick dahinter.', S('magic', 'der Trick')],
     ['{1831|Achtzehnhunderteinunddreißig} legte Michael Faraday zwei Drahtspulen nebeneinander.', P('faraday', 'Michael Faraday', 'London, 1831')],
     ['Schaltete er in der einen den Strom ein, / zuckte es in der anderen. Ohne jede Verbindung.', E('spulen', 0), E('spulen', 1)],
     ['Heute liegt die eine Spule im Ladegerät / und die andere in deinem Handy.', E('laden', 0), E('laden', 1)]
-  ] },
+  ], zu: { 62: 'So lädt auch dieser Halter im Auto.', 65: 'Genau so lädt auch dieses Pad.' } },
   volta: { quellen: ['IEEE Spectrum', 'Lernhelfer Chemie'], s: [
     ['Die Batterie verdanken wir einem Frosch.', E('frosch', 0)],
     ['Um {1780|siebzehnhundertachtzig} sah Luigi Galvani, / wie ein Froschschenkel an zwei Metallen zuckte.', P('galvani', 'Luigi Galvani', 'Bologna, um 1780'), E('frosch', 1)],
@@ -90,7 +93,7 @@ const THEMEN = {
     ['Er stapelte Kupfer, Zink und nasse Pappe, immer abwechselnd.', E('saeule', 0)],
     ['Und es floss Strom, ganz ohne Frosch.', E('saeule', 1)],
     ['Von ihm hat das Volt seinen Namen.', W('Volta', 'Volt')]
-  ] },
+  ], zu: { 58: 'Und heute? Läuft auch das hier ohne Kabel.', 60: 'Und heute? Läuft auch das hier ohne Kabel.', 63: 'Und heute? Läuft auch das hier ohne Kabel.', 68: 'Und heute laden hier bis zu sieben Geräte an einer Steckdose.', 78: 'Und heute? Läuft auch das hier ohne Kabel.', 84: 'Und heute? Läuft auch das hier ohne Kabel.', 93: 'Und heute? Läuft auch das hier ohne Kabel.', 98: 'Und heute? Läuft auch das hier ohne Kabel.', 99: 'Und heute? Läuft auch das hier ohne Kabel.', 110: 'Und heute? Läuft auch das hier ohne Kabel.', 113: 'Und heute? Läuft auch das hier ohne Kabel.' } },
   mikrowelle: { quellen: ['Parkes-Observatorium, arXiv 1504.02165', 'National Geographic'], s: [
     ['Jahrelang rätselten Forscher über Signale aus dem All.', E('teleskop', 0)],
     ['Komisch war nur: / Sie kamen am liebsten zur Mittagszeit.', S('question-lg', 'Signal'), E('mittag')],
@@ -111,14 +114,14 @@ const THEMEN = {
     ['Die Leute warfen sie den Hunden hin. / Die ließen sie liegen.', E('hund'), E('hund')],
     ['{1756|Siebzehnhundertsechsundfünfzig} kam noch ein Kartoffelbefehl: / anbauen, und zwar alle.', E('befehl'), E('acker')],
     ['Heute streiten wir höchstens noch, ob Pommes oder Bratkartoffeln.', V(['pommes', 'Pommes'], ['kartoffel', 'Bratkartoffeln'], 'oder')]
-  ] },
+  ], zu: { 85: 'Das Öl für die Bratkartoffeln kommt hier raus.' } },
   urkilo: { quellen: ['National Geographic', 'Forschung & Lehre'], s: [
     ['Das Kilo ist leichter geworden.', E('urkilo', 0)],
     ['Bis {2019|zweitausendneunzehn} war ein Kilo genau so schwer / wie ein Stück Metall in einem Tresor bei Paris.', J(2019, 'bis dahin'), E('urkilo', 1)],
     ['Es lag unter drei Glasglocken. / Trotzdem fehlten ihm im Vergleich zu seinen Kopien {50|fünfzig} Mikrogramm.', E('urkilo', 1), Z(50, 'µg', 'weniger als die Kopien')],
     ['Das ist ungefähr so viel, wie ein Salzkorn wiegt.', E('salz')],
     ['Seitdem hängt das Kilo an einer Naturkonstante. / Und die nimmt nicht ab.', S('infinity', 'ändert sich nie'), E('urkilo', 0)]
-  ], zu: { 77: 'Deine Küchenwaage merkt davon nichts.' } },
+  ], zu: { 59: 'Auf dieser Waage merkst du davon nichts.', 77: 'Deine Küchenwaage merkt davon nichts.' } },
   koerperfett: { quellen: ['AOK Magazin', 'Withings'], s: [
     ['Diese Waage schickt Strom durch dich.', F],
     ['So wenig, dass du ihn kaum spürst.', S('lightning-charge', 'ganz schwach')],
@@ -140,7 +143,7 @@ const THEMEN = {
     ['Und ohne Blau kein Weiß, / denn weißes Licht braucht alle drei Farben.', E('mischung', 0), E('mischung', 1)],
     ['Drei Jahrzehnte lang bissen sich Labore daran die Zähne aus.', Z(30, 'Jahre', 'ohne blaues Licht')],
     ['Drei Forscher aus Japan gaben nicht auf / und bekamen {2014|zweitausendvierzehn} den Nobelpreis.', E('forscher'), E('medaille')]
-  ], sagt: { 83: 1 } },
+  ], zu: { 78: 'Auch hier drin steckt eine LED.', 83: 'Und heute? Wechselt diese Lampe durch sechzehn Farben.', 95: 'Hier leuchten gleich zweiundsiebzig LEDs.', 113: 'Auch hier drin steckt eine LED.', 114: 'Hier leuchten heute Rot, Grün, Blau und Weiß.' } },
   franklin: { quellen: ['US-Nationalarchiv, Franklins Brief von 1773', 'Physics Today'], s: [
     ['Kann ein Teelöffel Öl einen Teich glätten?', E('teich', 0)],
     ['Probiert hat das Benjamin Franklin, / an einem windigen Tag in London.', P('franklin', 'Benjamin Franklin', 'London, um 1770'), S('wind', 'windig')],
@@ -153,7 +156,7 @@ const THEMEN = {
     ['{1819|Achtzehnhundertneunzehn} zeigte ihm der junge Chemiker Friedlieb Runge, / wie ein Pflanzensaft die Pupille einer Katze weitet.', P('runge', 'Friedlieb Runge', 'Chemiker, 1819'), E('katze')],
     ['Goethe war begeistert / und schenkte ihm eine Schachtel Kaffeebohnen. Zum Untersuchen.', E('katze'), E('bohnen')],
     ['Kurz darauf hatte Runge den Stoff gefunden, / der uns wach hält.', E('kolben'), W('Kaffee', 'Koffein')]
-  ], zu: { 86: 'Und den Kaffee dazu gibt es heute überall.' } },
+  ], zu: { 86: 'Und den Kaffee dazu gibt es heute überall.', 92: 'Das heiße Wasser für den Kaffee macht der hier.' } },
   krebs: { quellen: ['Science News', 'Wikipedia, Alpheidae'], s: [
     ['Dieser Krebs schießt mit Blasen.', E('krebs', 0)],
     ['Der Pistolenkrebs schnappt so schnell zu, / dass im Wasser eine Blase entsteht.', E('krebs', 0), E('krebs', 1)],
@@ -194,7 +197,7 @@ const THEMEN = {
     ['Otto von Guericke hatte zwei halbe Kugeln aus Kupfer aufeinandergesetzt / und die Luft herausgepumpt.', P('guericke', 'Otto von Guericke', 'Magdeburg, um 1655'), E('kugel', 0)],
     ['Geklebt war da nichts. / Allein die Luft von außen drückte sie zusammen.', X('Kleber'), E('kugel', 1)],
     ['Erst als er Luft hineinließ, / gingen sie auseinander.', E('kugel', 0), E('kugel', 2)]
-  ], zu: { 100: 'Mit demselben Trick hält sich dieser Roboter an der Scheibe.' } },
+  ], zu: { 63: 'Luft hat also Kraft. Im Reifen auch.', 100: 'Mit demselben Trick hält sich dieser Roboter an der Scheibe.' } },
   scheibe: { quellen: ['daswetter.com', 'donnerwetter.de'], s: [
     ['Warum friert die Scheibe bei plus drei Grad?', E('auto', 0)],
     ['Die Wetter-App nennt die Luft in zwei Metern Höhe. / Deine Scheibe ist kälter.', S('phone', '+3 °C'), E('auto', 0)],
@@ -215,20 +218,20 @@ const THEMEN = {
     ['Er fuhr am Anfang aber nur zweimal am Tag. / Alle anderen Züge zogen Pferde.', Z(2, 'mal', 'am Tag mit Dampf'), E('pferdebahn')],
     ['Der Grund: / Die Kohle musste teuer aus Sachsen geholt werden.', S('credit-card', 'teuer'), E('kohle')],
     ['Erst {1863|achtzehnhundertdreiundsechzig} hatten die Pferde endgültig frei.', J(1863, 'Feierabend')]
-  ], zu: { 108: 'Diese Lok hier braucht weder Kohle noch Hafer.' } },
+  ], zu: { 56: 'Für diesen Dampf hier reicht eine Steckdose.', 108: 'Diese Lok hier braucht weder Kohle noch Hafer.' } },
   mond: { quellen: ['Digital Trends', 'Smithsonian Air and Space Museum'], s: [
     ['Den Akkubohrer hat nicht die NASA erfunden.', X('NASA')],
     ['Das erzählen zwar viele, / aber den ersten gab es schon {1961|neunzehnhunderteinundsechzig}.', S('megaphone', 'sagt man'), J(1961, 'der erste Akkubohrer')],
     ['Erst danach fragte die NASA beim Hersteller an. / Auf dem Mond gibt es schließlich keine Steckdose.', E('mond', 0), E('mond', 0)],
     ['Der Mondbohrer kam rund drei Meter tief in den Boden / und flog bei drei Apollo-Missionen mit.', Z(3, 'Meter', 'tief in den Mond'), E('mond', 1)]
-  ], zu: { 110: 'Für dein Regal reicht eine Nummer kleiner.' } },
+  ], zu: { 110: 'Für dein Regal reicht eine Nummer kleiner.', 119: 'Und deine Bohrmaschine? Kann heute sogar schrubben.' } },
   wachs: { quellen: ['Utopia', 't-online'], s: [
     ['Was haben Gummibärchen und Autos gemeinsam?', V(['baer', 'Gummibärchen'], ['auto', 'Auto'], '=')],
     ['Den Glanz. / Oft kommt er von derselben Palme.', S('stars', 'der Glanz'), E('palme')],
     ['Auf den Blättern der Carnaubapalme in Brasilien sitzt ein Wachs, / und es ist härter als jedes andere aus der Natur.', E('blatt'), S('gem', 'das härteste')],
     ['Auf dem Gummibärchen sorgt es dafür, dass nichts klebt.', E('baer')],
     ['Und in der Autopflege steckt es in vielen Polituren.', E('lack')]
-  ] },
+  ], zu: { 115: 'Und dieses Wachs hier nimmt gleich die Haare mit.' } },
   frisbee: { quellen: ['New England Historical Society', 'Wikipedia, Frisbie Pie Company'], s: [
     ['Die erste Frisbee war eine Kuchenform.', E('form', 0)],
     ['Die Bäckerei Frisbie in Amerika verkaufte ihre Kuchen in Formen aus Blech.', E('form', 0)],
@@ -240,21 +243,21 @@ const THEMEN = {
     ['Viel älter: / Das Patent stammt von {1917|neunzehnhundertsiebzehn}.', E('disco', 0), J(1917, 'das Patent')],
     ['Louis Woeste setzte über {1.200|zwölfhundert} kleine Spiegel auf eine Kugel.', Z(1200, 'Spiegel', 'auf einer Kugel')],
     ['Sie hing in Tanzsälen und auf Rollschuhbahnen, / lange bevor jemand Disco sagte.', E('disco', 1), E('disco', 1)]
-  ], zu: { 114: 'Bunte Funken im Raum gehen heute einfacher.' } },
+  ], zu: { 83: 'Und hier laufen Wellen über Wand und Decke.', 114: 'Bunte Funken im Raum gehen heute einfacher.' } },
   haare: { quellen: ['BBC Science Focus', 'Popular Science'], s: [
     ['Warum werden Beinhaare nicht so lang wie Kopfhaare?', E('haar', 0)],
     ['Sie haben einfach weniger Zeit.', S('hourglass-split', 'weniger Zeit')],
     ['Ein Haar auf dem Kopf wächst zwei bis sieben Jahre lang.', E('haar', 1)],
     ['Am Bein ist schon nach ein paar Monaten Schluss.', E('haar', 2)],
     ['Dann fällt es aus, / und darunter beginnt ein neues.', E('haar', 3), E('haar', 3)]
-  ] },
+  ], zu: { 60: 'Und der Bart? Dem hilft ab und zu das hier.', 81: 'Und die auf dem Kopf? Wollen ab und zu trocken werden.', 98: 'Und der Bart? Dem hilft ab und zu das hier.', 99: 'Und wer die Beine glatt mag, nimmt das hier.' } },
   pfeffer: { quellen: ['World History Encyclopedia', 'Wikipedia, Alaric I'], s: [
     ['Rom hat sich mit Pfeffer freigekauft.', E('pfeffer')],
     ['Im Jahr {408|vierhundertacht} standen die Goten vor der Stadt.', P('alarich', 'König Alarich', 'vor Rom, Jahr 408')],
     ['Sie wollten Gold, / Silber, / Seide / und {3.000|dreitausend} Pfund Pfeffer.', E('gold', 0), E('gold', 1), E('gold', 2), Z(3000, 'Pfund', 'Pfeffer')],
     ['Er kam per Schiff aus Indien und war entsprechend teuer.', E('segel')],
     ['Bei dir steht er wahrscheinlich ganz hinten im Schrank.', E('schrank')]
-  ] },
+  ], zu: { 76: 'Das Gemüse dazu schneidest du hiermit.', 77: 'Dreitausend Pfund schafft diese Waage nicht. Zehn Kilo schon.', 85: 'Das Öl steht ab jetzt jedenfalls ganz vorne.' } },
   vorhang: { quellen: ['wissenschaft.de', 'National Association of Science Writers'], s: [
     ['Warum klebt der Duschvorhang immer am Bein?', E('dusche', 0)],
     ['Dafür ließ ein Forscher seinen Computer zwei Wochen lang rechnen.', S('laptop', 'zwei Wochen')],
@@ -268,7 +271,7 @@ const THEMEN = {
     ['Heißer Zucker schießt durch feine Löcher / und wird zu Fäden.', E('watte', 0), E('watte', 1)],
     ['Auf der Weltausstellung {1904|neunzehnhundertvier} verkauften sie über {65.000|fünfundsechzigtausend} Schachteln.', Z(65000, 'Schachteln', 'Weltausstellung 1904')],
     ['Damals hieß sie noch Feenseide.', W('Feenseide', 'Zuckerwatte')]
-  ] },
+  ], zu: { 77: 'Den Zucker dafür wiegt diese hier aufs Gramm genau.' } },
   schwitzen: { quellen: ['Lernhelfer Physik', 'Baunetz Wissen'], s: [
     ['Warum kühlt Schwitzen, obwohl Schweiß warm ist?', E('stirn', 0)],
     ['Nicht der Tropfen kühlt, / sondern sein Verschwinden.', X('der Tropfen'), E('stirn', 1)],
@@ -298,13 +301,66 @@ const THEMEN = {
   ] }
 };
 
+/** Passen zu allem, was im Paket kommt. zu ist hier [Satz, Bilder …] und führt zu jedem Produkt. */
+const BEI_ALLEN = {
+  kinderpost: { quellen: ['Smithsonian Magazine', 'history.com'], s: [
+    ['Früher konnte man Kinder mit der Post verschicken.', E('postkind')],
+    ['Anfang {1913|neunzehnhundertdreizehn} startete in Amerika die Paketpost.', J(1913, 'die Paketpost startet')],
+    ['Kurz darauf schickte ein Paar aus Ohio sein Baby zur Oma. / Porto: {15|fünfzehn} Cent.', E('postkind'), Z(15, 'Cent', 'bis zu Oma')],
+    ['Die kleine May fuhr sogar über {100|hundert} Kilometer im Postzug mit.', E('lok')],
+    ['Später hat die Post das verboten.', X('Kinderpost')]
+  ], zu: ['Heute dürfen nur noch Dinge ins Paket. / Zum Beispiel das hier.', E('karton', 1), F] },
+  luftpolster: { quellen: ['Smithsonian Magazine', 'Wikipedia, Bubble Wrap'], s: [
+    ['Luftpolsterfolie sollte eine Tapete werden.', E('blasentapete')],
+    ['{1957|Neunzehnhundertsiebenundfünfzig} schweißten zwei Erfinder zwei Duschvorhänge zusammen. / Dazwischen blieben lauter Luftblasen.', E('vorhaenge', 0), E('vorhaenge', 1)],
+    ['An die Wand wollte sich das niemand kleben.', X('Tapete')],
+    ['Auch als Dämmung fürs Gewächshaus fiel es durch.', S('flower2', 'Gewächshaus')],
+    ['Dann packte ein Computerhersteller seine Rechner damit ein, / und die Folie hatte ihren Platz gefunden.', E('rechnerpaket'), E('vorhaenge', 1)]
+  ], zu: ['Und was steckt heute im Paket? / Zum Beispiel das hier.', E('karton', 1), F] },
+  strichcode: { quellen: ['Smithsonian Magazine', 'history.com'], s: [
+    ['Der Strichcode wurde am Strand erfunden.', E('strand', 2)],
+    ['{1949|Neunzehnhundertneunundvierzig} saß Joseph Woodland in Miami am Meer / und dachte an Morsezeichen.', P('woodland', 'Joseph Woodland', 'Miami Beach, 1949'), E('strand', 0)],
+    ['Er zog vier Finger durch den Sand, / und aus Punkten wurden Striche.', E('strand', 1), E('strand', 2)],
+    ['Im ersten Patent war der Code noch rund, wie eine Zielscheibe.', E('zielscheibe')],
+    ['Erst {1974|neunzehnhundertvierundsiebzig} piepte er an der ersten Kasse, / auf einer Packung Kaugummi.', J(1974, 'die erste Kasse'), E('kaugummi')]
+  ], zu: ['Bei uns piept keine Kasse. / Das hier kommt per Paket.', E('karton', 1), F] },
+  einkaufswagen: { quellen: ['Smithsonian Magazine', 'history.com'], s: [
+    ['Den Einkaufswagen wollte am Anfang niemand.', E('wagenkorb', 0)],
+    ['{1937|Neunzehnhundertsiebenunddreißig} baute ihn Sylvan Goldman / aus Klappstuhl, Korb und Rollen.', P('goldman', 'Sylvan Goldman', 'Ladenbesitzer, Oklahoma'), E('klappstuhl')],
+    ['Männer fanden ihn unmännlich, / und viele Frauen hatten genug Kinderwagen geschoben.', S('emoji-frown', 'unmännlich'), E('kinderwagen')],
+    ['Also bezahlte er Leute dafür, dass sie damit durch den Laden liefen.', E('wagenkorb', 1)],
+    ['Kurz darauf wollten ihn alle.', S('hand-thumbs-up', 'plötzlich alle')]
+  ], zu: ['Und was kommt heute in den Warenkorb? / Zum Beispiel das hier.', S('cart3', 'Warenkorb'), F] },
+  wellpappe: { quellen: ['FEFCO', 'Country Life'], s: [
+    ['Wellpappe war mal für den Kopf.', E('hut', 0)],
+    ['{1856|Achtzehnhundertsechsundfünfzig} ließen zwei Engländer gewelltes Papier patentieren, / als Futter für hohe Hüte.', J(1856, 'das Patent'), E('hut', 1)],
+    ['{1871|Achtzehnhunderteinundsiebzig} schützte es dann zum ersten Mal Flaschen.', E('flaschen')],
+    ['{1879|Achtzehnhundertneunundsiebzig} schnitt eine Maschine in Brooklyn Papiertüten aus Versehen durch.', E('karton', 0)],
+    ['Ihr Besitzer ärgerte sich nicht lange. / Er machte daraus den Faltkarton.', S('lightbulb', 'eine Idee'), E('karton', 1)]
+  ], zu: ['Und was liegt heute im Karton? / Zum Beispiel das hier.', E('karton', 1), F] },
+  qrcode: { quellen: ['IEEE Spectrum', 'Wikipedia, Masahiro Hara'], s: [
+    ['Der QR-Code stammt aus einem Brettspiel.', E('gobrett', 0)],
+    ['{1992|Neunzehnhundertzweiundneunzig} suchte Masahiro Hara in Japan einen besseren Code für Autoteile.', P('hara', 'Masahiro Hara', 'Ingenieur, Japan')],
+    ['In der Mittagspause spielte er Go, / und da sah er es: Schwarz und Weiß in einem Gitter.', E('gobrett', 0), E('gobrett', 1)],
+    ['Für die Ecken suchte er monatelang ein Muster, / das auf Papier sonst kaum vorkommt.', E('qrcode', 0), E('qrcode', 1)],
+    ['{1994|Neunzehnhundertvierundneunzig} war er fertig.', J(1994, 'der QR-Code')]
+  ], zu: ['Ein Code zeigt immer auf etwas. / Dieses Video zeigt auf das hier.', E('qrcode', 1), F] }
+};
+
 const ZU = {
   56: 'dampf', 57: 'zahnbuerste', 58: 'titanic', 59: 'koerperfett', 60: 'barbier', 61: 'blauzahn', 62: 'faraday', 63: 'dunlop', 65: 'faraday', 68: 'usb', 69: 'mikrowelle', 71: 'maus', 76: 'kartoffel', 77: 'urkilo',
   78: 'taschenlampe', 80: 'schwitzen', 81: 'foen', 83: 'blauled', 84: 'munddusche', 85: 'franklin', 86: 'goethe', 87: 'blauled', 90: 'nylon', 91: 'krebs', 92: 'kessel', 93: 'wasserstrahl', 95: 'leeuwenhoek',
   96: 'volta', 97: 'volta', 98: 'barbier', 99: 'damen', 100: 'magdeburg', 101: 'booth', 103: 'mikrofon', 105: 'scheibe', 106: 'titanic', 107: 'uhrzeiger', 108: 'adler', 110: 'mond', 111: 'wachs', 112: 'frisbee',
   113: 'taschenlampe', 114: 'discokugel', 115: 'haare', 116: 'pfeffer', 117: 'vorhang', 118: 'maus', 119: 'nylon', 120: 'zuckerwatte'
 };
-const SAGT = { 62: 1 };
+
+/** Alle Geschichten für ein Produkt: seine eigene, die verwandten und die, die immer passen. */
+const themenFuer = (id) => [ZU[id], ...Object.keys(THEMEN).filter((n) => n !== ZU[id] && THEMEN[n].zu?.[id])].filter(Boolean).map((n) => THEMEN[n]).concat(Object.values(BEI_ALLEN));
+
+/** Wie ein Satz im Drehbuch steht: ohne Bildwechsel, Zahlen als Zahl. */
+const lesbar = (text) => text.replace(/\{([^|}]+)\|[^}]+\}/g, '$1').replace(/ \/ /g, ' ');
+/** Einen geänderten Satz gleichmäßig auf seine Bilder verteilen. */
+const verteilt = (text, bilder) => { const w = text.split(/[\s|]+/).filter(Boolean), n = Math.min(bilder, w.length); return Array.from({ length: n }, (_, k) => w.slice(Math.round(w.length * k / n), Math.round(w.length * (k + 1) / n)).join(' ')).join(' / '); };
 
 /** Text zerlegen: gesprochene Fassung, gezeigte Wörter mit Gewicht und die Stellen, an denen das Bild wechselt. */
 function zerlege(text) {
@@ -334,33 +390,35 @@ function bild(b) {
   return b;
 }
 
+/** Wie Papier, Karte und Schrift aussehen. Das erste Video ist das aus dem Menü. */
+const PAPIER = [(_f, bunt) => (bunt ? { grund: _f.hell[1], akz: _f.akz } : { grund: '#F3EDE2', akz: '#B83A0B' }), (f) => ({ grund: f.hell[1], akz: f.akz, muster: 'karo' }), (f) => ({ grund: f.tief, akz: f.licht, muster: 'punkte', dunkel: 1 }), (f) => ({ grund: f.hell[0], akz: f.akz, muster: 'linien' })];
+
 async function wissen(x) {
-  const { p, i, sage, saat } = x;
-  const thema = THEMEN[ZU[p.id]];
-  if (!thema) throw new Error('Für dieses Produkt gibt es noch keine Geschichte.');
-  const stueck = x.stueck('ruhig', 'neugier', 'lofi');
-  const folge = [...thema.s, ...(thema.zu?.[p.id] ? [[thema.zu[p.id], F]] : []), [i.sagt[(thema.sagt || SAGT)[p.id] ?? SAGT[p.id] ?? 0], F], [PROFIL, ['F', 'link']]];
+  const { p, i, sage, saat } = x, thema = x.wahl('thema', themenFuer(p.id), 'produkt'), farbe = farbwelt(x), stueck = x.stueck('ruhig', 'neugier', 'lofi');
+  /** Satz der Geschichte, wie er im Drehbuch geändert wurde. */
+  const satz = (name, [text, ...bilder]) => { const alt = lesbar(text), neu = x.text(name, alt); return [neu === alt ? text : verteilt(neu, bilder.length), ...bilder]; };
+  const zu = Array.isArray(thema.zu) ? thema.zu : thema.zu?.[p.id] ? [thema.zu[p.id], F] : null;
+  const folge = [...thema.s.map((s, n) => satz(n ? `satz${n}` : 'haken', s)), ...(zu ? [satz('uebergang', zu)] : []), [i.sagt[0], F], [PROFIL, ['F', 'link']]];
   const saetze = [], sprache = [];
   let t = .12;
   for (const [text, ...b] of folge) {
-    const { sage: laut, worte, wechsel } = zerlege(text), satz = await sage(laut);
+    const { sage: laut, worte, wechsel } = zerlege(text), stimme = await sage(laut);
     // Ohne Stimme bleibt jeder Satz so lange stehen, dass man ihn in Ruhe lesen kann
-    const dauer = satz ? satz.dauer : Math.max(1.5, .5 + worte.length * .33), summe = worte.reduce((n, w) => n + w.g, 0);
+    const dauer = stimme ? stimme.dauer : Math.max(1.5, .5 + worte.length * .33) * (TEMPO[x.wunsch.tempo] || 1), summe = worte.reduce((n, w) => n + w.g, 0);
     let bis = 0;
     const zeiten = worte.map((w) => { const a = bis; bis += w.g; return [w.w, Math.round((t + .06 + (dauer - .12) * a / summe) * 1000) / 1000, Math.round((t + .06 + (dauer - .12) * bis / summe) * 1000) / 1000]; });
     const bilder = b.slice(0, wechsel.length + 1).map((x, n) => ({ ab: n ? zeiten[wechsel[n - 1]][1] - .1 : Math.max(0, t - .14), b: bild(x) }));
     saetze.push({ ab: t, bis: t + dauer, worte: zeiten, bilder });
-    if (satz) sprache.push({ ab: t, satz });
+    if (stimme) sprache.push({ ab: t, satz: stimme });
     t += dauer + .26;
   }
-  const link = saetze.at(-1).ab, dauer = Math.max(t + .5, link + 2.4), titel = zerlege(thema.s[0][0]);
-  const frage = titel.worte.map((w) => w.w).join(' ');
+  const link = saetze.at(-1).ab, dauer = Math.max(t + .5, link + 2.4), frage = zerlege(folge[0][0]).worte.map((w) => w.w).join(' ');
   return {
     vorlage: '/studio/leinwand.html', musik: { stueck }, titelbild: Math.min(1.1, saetze[0].bis - .15), hook: frage,
-    cfg: { stil: 'wissen', produkt: p.id, wort: i.wort, foto: freisteller(p.id), dauer, schlag: schlagVon(stueck), saat, farbe: farbwelt(x), saetze, ende: ende(p), lieferzeit: lieferzeit(p) },
+    cfg: { stil: 'wissen', produkt: p.id, wort: i.wort, foto: freisteller(p.id), dauer, schlag: schlagVon(stueck), saat, farbe, papier: x.wahl('papier', PAPIER)(farbe, x.wunsch.farbe && x.wunsch.farbe !== 'original'), rahmen: x.wahl('rahmen', ['rund', 'foto', 'klebe']), unten: x.wahl('aufbau', [0, 1]), saetze, ende: ende(p), lieferzeit: lieferzeit(p) },
     beitrag: (() => { const b = beitrag({ gezeigt: [p], hook: frage, i, stimme: sprache.length > 0 }); return { ...b, text: `${b.text}\n\nQuellen: ${thema.quellen.join(' · ')}` }; })(),
     sprache
   };
 }
 
-module.exports = { wissen, WISSEN: Object.keys(ZU).map(Number), THEMEN, ZU, zerlege };
+module.exports = { wissen, THEMEN, BEI_ALLEN, ZU, zerlege, themenFuer };

@@ -134,7 +134,7 @@ module.exports = {
     ['bad*', 'REGAL VOLL!', 'REGAL FREI!', 'stapel', 'Ein Regal-Chaos', ['Alles in die Ecke', 'Klirr!', 'weit auf']]],
   100: ['wasser', [['Vorhang zu', 'Sieht keiner.', 'auf froh', 'dunkel'], ['Auf Regen warten', 'Kein Regen.', 'genervt zu']],
     ['sofa', 'FENSTER TRÜB!', 'FENSTER KLAR!', 'scheibe', 'Eine trübe Scheibe', ['Leiter holen', 'Später.', 'genervt zu']],
-    ['buero', 'ZU HOCH!', 'ER HÄLT!', 'wand', 'Der vierte Stock', ['Rauslehnen', 'Sicher nicht!', 'weit auf']],
+    ['buero', 'ZU HOCH!', 'ER HÄLT!', 'wand', 'Ein vierter Stock', ['Rauslehnen', 'Sicher nicht!', 'weit auf']],
     ['garten', 'BESUCH UM 4!', 'SCHEIBE KLAR!', 'scheibe', 'Eine Fettfinger-Wand', ['Zeitungspapier', 'Alles schwarz!', 'genervt auf', 'zettel']]],
   101: ['wasser', [['Sofa umdrehen', 'Uff!', 'genervt auf'], ['Hund zeigen', 'War er nicht.', 'auf froh']],
     ['sofaFleck!', 'ROTER FLECK!', 'FLECK WEG!', 'rotwein', 'Ein Rotweinfleck', ['Kissen drauf', 'Sieht keiner.', 'auf froh', 'kissen']],

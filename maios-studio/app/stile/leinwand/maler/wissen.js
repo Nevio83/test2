@@ -1,12 +1,14 @@
-// Wissensvideo: warmes Papier, der gesprochene Text läuft Wort für Wort mit, darunter eine große Karte mit dem Bild zum Satz.
+// Wissensvideo: Papier, der gesprochene Text läuft Wort für Wort mit, dazu eine große Karte mit dem Bild zum Satz.
+// cfg.papier (Farbe, Muster), cfg.rahmen (rund, foto, klebe) und cfg.unten (Text unter der Karte) wechseln von Video zu Video.
 
 import { clamp, lerp, E, seg, TAU, gemalt, mische, mitA, wuerfel } from '../film.js';
 import { papier, koernung } from '../bild.js';
 import { zeichen, ding } from '../dinge.js';
 import { Kasten } from '../kasten.js';
-import { BILDER, wagenVorn } from '../bilder.js';
+import { BILDER as ALLGEMEIN, wagenVorn } from '../bilder.js';
+import { BILDER as EINKAUF } from '../bilder-einkauf.js';
 
-const { sin, cos, abs, PI } = Math, S = 908, M = S / 2, KX = 86, KY = 540, MITTE = 540, PX = 64, ZEILE = 74, BREIT = 772;
+const { sin, cos, abs, PI } = Math, S = 908, M = S / 2, KX = 86, MITTE = 540, PX = 64, ZEILE = 74, BREIT = 772, BILDER = { ...ALLGEMEIN, ...EINKAUF };
 
 const KOEPFE = {
   woog: { frisur: 'scheitel', haar: '#8A8580', brille: 1, kleid: 'weiss', kragen: 'kittel' },
@@ -29,7 +31,10 @@ const KOEPFE = {
   alarich: { frisur: 'lang', haar: '#B9803F', bart: 'voll', hut: 'helm', kleid: 'gruen', kragen: 'pelz' },
   morrison: { frisur: 'scheitel', haar: '#4A3A30', bart: 'backen', kleid: 'weiss', kragen: 'kittel' },
   moyer: { frisur: 'kurz', haar: '#6B5B4B', brille: 1, kleid: 'weiss', kragen: 'kittel' },
-  mattingly: { frisur: 'scheitel', haar: '#8A5A33', kleid: 'gruen', kragen: 'krawatte' }
+  mattingly: { frisur: 'scheitel', haar: '#8A5A33', kleid: 'gruen', kragen: 'krawatte' },
+  woodland: { frisur: 'kurz', haar: '#5B4636', kleid: 'himmel' },
+  goldman: { frisur: 'scheitel', haar: '#3B322C', kleid: 'holzd', kragen: 'krawatte' },
+  hara: { frisur: 'kurz', haar: '#23211F', kleid: 'blau', kragen: 'krawatte' }
 };
 /** Was in „zwei Dinge nebeneinander“ gezeichnet statt als Zeichen gezeigt wird: [Szene, Fassung] oder ein Ding. */
 const RUND = { buerste: ['buerste', 0], strumpf: ['strumpf', 0], reifen: ['rad', 1], duese: ['strahl', 0], baer: ['baer', 0] };
@@ -57,10 +62,24 @@ function stuecke(F, worte) {
 export async function baue(F) {
   const { cfg, g } = F, K = new Kasten(F);
   await F.schriften({ Chivo: ['/schriften/chivo-latin.woff2', '400 800'] });
-  const foto = await F.bild(cfg.foto), akz = cfg.farbe.akz;
-  const grund = gemalt(1080, 1920, (c) => { c.drawImage(papier('#F3EDE2', { saat: cfg.saat, staerke: .9 }), 0, 0); const v = c.createLinearGradient(0, 0, 0, 1920); v.addColorStop(0, 'rgba(255,253,248,.55)'); v.addColorStop(.45, 'rgba(255,250,240,0)'); v.addColorStop(1, 'rgba(203,176,140,.38)'); c.fillStyle = v; c.fillRect(0, 0, 1080, 1920); });
+  const foto = await F.bild(cfg.foto), akz = cfg.farbe.akz, blatt = cfg.papier, dunkel = !!blatt.dunkel, KY = cfg.unten ? 316 : 540, TEXT = cfg.unten ? [1330, 1368] : [356, 394], [WAR, KOMMT] = dunkel ? ['#FFF9EE', '#A9A6AE'] : ['#241E1A', '#857B70'];
+  const grund = gemalt(1080, 1920, (c) => {
+    c.drawImage(papier(blatt.grund, { saat: cfg.saat, staerke: .9 }), 0, 0);
+    if (blatt.muster) {
+      c.save(); c.globalAlpha = dunkel ? .2 : .16; c.fillStyle = c.strokeStyle = blatt.akz; c.lineWidth = 3;
+      if (blatt.muster === 'punkte') for (let y = 27; y < 1920; y += 54) for (let x = 27; x < 1080; x += 54) { c.beginPath(); c.arc(x, y, 4, 0, TAU); c.fill(); }
+      else { for (let y = 28; y < 1920; y += blatt.muster === 'karo' ? 54 : 74) { c.beginPath(); c.moveTo(0, y); c.lineTo(1080, y); c.stroke(); } if (blatt.muster === 'karo') for (let x = 27; x < 1080; x += 54) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, 1920); c.stroke(); } }
+      c.restore();
+    }
+    const v = c.createLinearGradient(0, 0, 0, 1920);
+    if (dunkel) { v.addColorStop(0, 'rgba(255,255,255,.07)'); v.addColorStop(1, 'rgba(0,0,0,.34)'); } else { v.addColorStop(0, 'rgba(255,253,248,.55)'); v.addColorStop(.45, 'rgba(255,250,240,0)'); v.addColorStop(1, mitA(mische(blatt.grund, '#7A5A3C', .45), .38)); }
+    c.fillStyle = v; c.fillRect(0, 0, 1080, 1920);
+  });
   const korn = gemalt(S, S, (c) => koernung(c, S, S, .07, cfg.saat + 4));
-  const schatten = gemalt(1108, 1128, (c) => { c.shadowColor = 'rgba(70,40,20,.42)'; c.shadowBlur = 56; c.shadowOffsetY = 26; c.fillStyle = '#7A5A3C'; c.beginPath(); c.roundRect(100, 90, S, S, 36); c.fill(); });
+  // Der Rahmen um das Bild: runde Ecken, ein Foto mit weißem Rand oder ein aufgeklebtes Blatt
+  const RAHMEN = { rund: { ecke: 36, rand: 0, fuss: 0 }, foto: { ecke: 6, rand: 30, fuss: 34 }, klebe: { ecke: 4, rand: 0, fuss: 0 } }[cfg.rahmen], innen = S - 2 * RAHMEN.rand;
+  const schatten = gemalt(1108, 1168, (c) => { c.shadowColor = dunkel ? 'rgba(0,0,0,.6)' : 'rgba(70,40,20,.42)'; c.shadowBlur = 56; c.shadowOffsetY = 26; c.fillStyle = RAHMEN.rand ? '#FFFDF8' : '#7A5A3C'; c.beginPath(); c.roundRect(100, 90, S, S + RAHMEN.fuss, RAHMEN.ecke); c.fill(); });
+  const streifen = (x, y, dreh) => { g.save(); g.translate(x, y); g.rotate(dreh); g.fillStyle = 'rgba(255,240,190,.72)'; g.shadowColor = 'rgba(60,30,10,.22)'; g.shadowBlur = 8; g.shadowOffsetY = 3; g.fillRect(-92, -27, 184, 54); g.restore(); };
 
   const text = cfg.saetze.flatMap((s, i) => stuecke(F, s.worte).map((x, k, l) => ({ ...x, ab: k ? x.ab - .05 : i ? s.ab - .12 : -1, letzter: i === cfg.saetze.length - 1 && k === l.length - 1 }))), bilder = [];
   // Dasselbe Bild läuft einfach weiter, dieselbe Szene in anderem Zustand blendet über, alles andere kommt als neue Karte
@@ -137,17 +156,19 @@ export async function baue(F) {
   const karte = (b, t, lage) => {
     const u = Math.max(0, t - b.ab), d = b.bis - b.ab, zoom = 1 + .045 * clamp(u / Math.max(2, d));
     g.save(); g.translate(KX + M + lage.x, KY + M + lage.y); g.rotate(lage.dreh); g.scale(lage.mass, lage.mass); g.translate(-M, -M);
-    g.drawImage(schatten, -100, -90); g.beginPath(); g.roundRect(0, 0, S, S, 36); g.clip();
+    g.drawImage(schatten, -100, -90); g.save(); if (RAHMEN.rand) { g.translate(RAHMEN.rand, RAHMEN.rand); g.scale(innen / S, innen / S); }
+    g.beginPath(); g.roundRect(0, 0, S, S, RAHMEN.ecke); g.clip();
     g.save(); g.translate(M, M); if ('EF'.includes(b.b[0])) g.scale(zoom, zoom); g.translate(-M, -M); ARTEN[b.b[0]](u, d, b.b, b.nr); g.restore();
-    g.globalCompositeOperation = 'overlay'; g.drawImage(korn, 0, 0); g.globalCompositeOperation = 'source-over'; g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 5; g.beginPath(); g.roundRect(2.5, 2.5, S - 5, S - 5, 34); g.stroke(); g.restore();
+    g.globalCompositeOperation = 'overlay'; g.drawImage(korn, 0, 0); g.globalCompositeOperation = 'source-over'; if (cfg.rahmen === 'rund') { g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 5; g.beginPath(); g.roundRect(2.5, 2.5, S - 5, S - 5, 34); g.stroke(); }
+    g.restore(); if (cfg.rahmen === 'klebe') { streifen(74, 14, -.6); streifen(S - 74, 14, .6); } g.restore();
   };
 
   return (t) => {
     g.drawImage(grund, 0, 0);
     const i = Math.max(0, bilder.findLastIndex((b) => t >= b.ab)), b = bilder[i], p = i ? (b.blende ? E.sanft(seg(t, b.ab, b.ab + .28)) : E.aus(seg(t, b.ab, b.ab + .38))) : 1, ruhe = { x: 0, y: 0, dreh: 0, mass: 1 };
-    if (p < 1 && b.blende) { const alt = F.tx.length; karte(bilder[i - 1], t, ruhe); F.tx.length = alt; g.save(); g.globalAlpha = p; karte(b, t, ruhe); g.restore(); if (p < .9) F.tx.length = alt; } else if (p < 1) { const alt = F.tx.length; karte(bilder[i - 1], t, { x: 0, y: 0, dreh: -.012 * p, mass: 1 - .05 * p }); F.tx.length = alt; const q = 1 - p, [rx, ry] = [[1100, 60], [0, 1500], [-1100, 60]][i % 3]; karte(b, t, { x: rx * q, y: ry * q, dreh: (rx ? Math.sign(rx) : .5) * .09 * q, mass: 1 }); if (q > .04) F.tx.length = alt; } else karte(b, t, ruhe);
-    F.kennung({ y: 200, x: 50 });
-    const s = text.findLast((x) => t >= x.ab) || text[0], zwei = s.zeilen.length > 1, erste = s === text[0];
-    s.zeilen.forEach((z, k) => z.forEach(({ w, t0, t1, x }) => { const jetzt = t >= t0 - .03 && t < t1, war = t >= t1; F.text(w, x, (zwei ? 356 : 394) + k * ZEILE, PX, { an: 'l', g: 800, f: jetzt ? '#B83A0B' : war ? '#241E1A' : erste ? '#6F665C' : '#91887C' }); }));
+    if (p < 1 && b.blende) { const alt = F.tx.length; karte(bilder[i - 1], t, ruhe); F.tx.length = alt; g.save(); g.globalAlpha = p; karte(b, t, ruhe); g.restore(); if (p < .9) F.tx.length = alt; } else if (p < 1) { const alt = F.tx.length; karte(bilder[i - 1], t, { x: 0, y: 0, dreh: -.012 * p, mass: 1 - .05 * p }); F.tx.length = alt; const q = 1 - p, [rx, ry] = [[1100, 60], [0, cfg.unten ? -1400 : 1500], [-1100, 60]][i % 3]; karte(b, t, { x: rx * q, y: ry * q, dreh: (rx ? Math.sign(rx) : .5) * .09 * q, mass: 1 }); if (q > .04) F.tx.length = alt; } else karte(b, t, ruhe);
+    F.kennung({ y: 200, x: 50, ...(dunkel && { voll: ['#FFF9EE', '#17191C'], leer: [null, '#FFF9EE', '#FFF9EE'] }) });
+    const s = text.findLast((x) => t >= x.ab) || text[0], zwei = s.zeilen.length > 1;
+    s.zeilen.forEach((z, k) => z.forEach(({ w, t0, t1, x }) => { const jetzt = t >= t0 - .03 && t < t1, war = t >= t1; F.text(w, x, TEXT[zwei ? 0 : 1] + k * ZEILE, PX, { an: 'l', g: 800, f: jetzt ? blatt.akz : war ? WAR : KOMMT }); }));
   };
 }
