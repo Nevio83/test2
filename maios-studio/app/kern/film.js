@@ -41,15 +41,15 @@ const vertone = (bild, ton, ziel, titel, dauer) => ff.lauf([
   '-metadata', `title=${titel}`, '-movflags', '+faststart', ziel
 ]);
 
-/** Misst die fertige Datei nach. */
-async function pruefe(datei) {
+/** Misst die fertige Datei nach; still = ohne jeden Ton bestellt. */
+async function pruefe(datei, { still = false } = {}) {
   const [d, l, s] = await Promise.all([ff.daten(datei), ff.lautheit(datei), fsp.stat(datei)]);
   const mb = s.size / 1e6, komma = (n, k = 1) => n.toFixed(k).replace('.', ',').replace('-', '−');
   return [
     { ok: d.b === 1080 && d.h === 1920, text: `${d.b} × ${d.h} Bildpunkte, ${Math.round(d.fps)} Bilder pro Sekunde` },
     { ok: d.dauer >= 3 && d.dauer <= 60, text: `${komma(d.dauer)} Sekunden lang` },
     { ok: mb <= 10, text: `${komma(mb)} MB groß` },
-    { ok: Math.abs(l.mittel - ZIEL) <= 1 && l.spitze <= -.9, text: `Lautstärke ${komma(l.mittel)} LUFS, wie bei TikTok üblich` }
+    still ? { ok: l.mittel < -60, text: 'ohne Ton, so wie bestellt' } : { ok: Math.abs(l.mittel - ZIEL) <= 1 && l.spitze <= -.9, text: `Lautstärke ${komma(l.mittel)} LUFS, wie bei TikTok üblich` }
   ];
 }
 

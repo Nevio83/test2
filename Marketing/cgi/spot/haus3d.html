@@ -296,7 +296,7 @@ if (AUF) {
   rep.visible = puls.visible = routerLed.visible = false;
   const [x, y, z, zimmer] = ORTE[AUF.ort], h = AUF.hoehe, b = AUF.breite;
   const g = new THREE.Group(); g.position.set(x, y, z); scene.add(g);
-  const tafel = new THREE.Mesh(new THREE.PlaneGeometry(b, h), new THREE.MeshStandardMaterial({ map: foto, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.7, emissive: '#ffffff', emissiveMap: foto, emissiveIntensity: 0.42 }));
+  const tafel = new THREE.Mesh(new THREE.PlaneGeometry(b, h), new THREE.MeshStandardMaterial({ map: foto, color: '#7A7A7A', alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.7, emissive: '#ffffff', emissiveMap: foto, emissiveIntensity: 0.72 }));
   tafel.material.alphaToCoverage = true;
   tafel.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: foto, alphaTest: 0.4 });
   tafel.position.y = h / 2; tafel.castShadow = true; g.add(tafel);

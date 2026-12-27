@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('maios', {
   seite: befehl('seite'),
   kopiere: befehl('kopiere'),
   mache: befehl('mache'),
+  entwurf: befehl('entwurf'),
   brich: befehl('brich'),
   arbeit: befehl('arbeit'),
   sammlung: { liste: befehl('sammlung'), zeige: befehl('sammlung:zeige'), zieh: befehl('sammlung:zieh'), text: befehl('sammlung:text'), loesche: befehl('sammlung:loesche') },

@@ -7,9 +7,11 @@ const path = require('node:path');
 const { Readable } = require('node:stream');
 const { Ablage, beschreibbar } = require('./kern/ablage.js');
 const { Shop } = require('./kern/shop.js');
-const { Werkstatt, verstaendlich } = require('./kern/werkstatt.js');
+const { Werkstatt, verstaendlich, fassung } = require('./kern/werkstatt.js');
+const { Entwurf } = require('./kern/entwurf.js');
 const { WURZEL, STILMENUE, TYPEN, teile } = require('./kern/pfade.js');
 const menue = require('./stile/menue.js');
+const { saeubere } = require('./stile/wunsch.js');
 
 const OBERFLAECHE = path.join(__dirname, 'oberflaeche');
 const HERKUNFT = 'maios://app';
@@ -23,7 +25,7 @@ const SEITEN = {
 };
 
 const KOPF = {
-  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; connect-src 'self'; font-src 'self'; "
+  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; connect-src 'self'; font-src 'self'; frame-src maios://buehne; "
     + "base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   'X-Content-Type-Options': 'nosniff'
 };
@@ -36,7 +38,7 @@ app.commandLine.appendSwitch('disable-component-update');
 // Der Shop sieht einen gewöhnlichen Browser, keinen Namen der App
 app.userAgentFallback = app.userAgentFallback.replace(/\S+ (?=Chrome\/)/, '');
 
-let fenster = null, ablage, shop, werkstatt;
+let fenster = null, ablage, shop, werkstatt, entwurf;
 
 /** Datei ausliefern, auch in Stücken, damit man in Videos springen kann. */
 async function liefere(datei, anfrage) {
@@ -109,9 +111,15 @@ function richteEin() {
     'seite': (name) => { if (!Object.hasOwn(SEITEN, name)) throw new Error('Unbekannte Seite'); return shell.openExternal(SEITEN[name]); },
     'kopiere': (text) => clipboard.writeText(String(text)),
 
-    'mache': (liste) => {
+    'mache': async (liste) => {
       if (!Array.isArray(liste) || !liste.length || liste.some((a) => !menue.kann.includes(a.stil))) throw new Error('Diesen Stil gibt es in der App noch nicht.');
-      return werkstatt.mache(liste).map((a) => ({ ...a }));
+      return (await werkstatt.mache(liste)).map((a) => ({ ...a }));
+    },
+    // Film ansehen, bevor er gerechnet wird; ohne folge die nächste Fassung, die es noch nicht gab
+    'entwurf': async ({ stil, produkte = [], folge, wunsch, stimme }) => {
+      if (!menue.kann.includes(stil)) throw new Error('Diesen Stil gibt es in der App noch nicht.');
+      const ids = produkte.map(Number), f = fassung(folge) || werkstatt.naechste(stil, ids);
+      return { folge: f, ...await entwurf.mache({ stil, produkte: ids, folge: f, wunsch: saeubere(wunsch), stimme: !!stimme }) };
     },
     'brich': (id) => werkstatt.brich(id),
     'arbeit': () => werkstatt.auftraege.filter((a) => a.stand === 'wartet' || a.stand === 'laeuft').map(({ ergebnis: _e, ...a }) => a),
@@ -188,11 +196,13 @@ else {
     await ablage.raeumeAuf().catch(() => {});
     shop = new Shop({ ablage, hole: (url, wahl) => net.fetch(url, wahl), liste: path.join(WURZEL, 'products.json'), inhalte: require('./stile/inhalte.js') });
     werkstatt = new Werkstatt({ ablage, shop, melde: gibStand });
+    entwurf = new Entwurf({ shop });
     session.defaultSession.setPermissionRequestHandler((_w, _p, ja) => ja(false));
     session.defaultSession.setSpellCheckerEnabled(false);      // sonst holt Chromium Wörterbücher bei Google
     session.defaultSession.setSpellCheckerLanguages([]);
     protocol.handle('maios', async (anfrage) => {
       const u = new URL(anfrage.url), p = u.host === 'app' ? ort(u.pathname) : null;
+      if (u.host === 'buehne') return entwurf.liefere(anfrage);
       return p ? liefere(p, anfrage) : new Response('fehlt', { status: 404, headers: KOPF });
     });
     richteEin();

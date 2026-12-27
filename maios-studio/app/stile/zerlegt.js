@@ -76,7 +76,7 @@ async function zerlegt(x) {
   const offen = neues(i, orte.map((o) => o.text));
   const halt = orte.map((o) => { const angabe = i.fakten[offen.shift()]; return { ...o, text: o.text || angabe, ...(o.text && { sub: angabe }) }; });
   return film(x, 'zerlegt', {
-    stueck: ['ruhig', 'edel', 'lofi', 'neugier'], hook: flach(hook), titelbild: 1.6, klangDb: 3,
+    stueck: ['ruhig', 'edel', 'lofi', 'neugier'], hook: flach(hook), titelbild: 1.6, klangDb: 3, fakten: 0,
     szenen: [['haken', hook, 2.6], ['teile', i.sagt[0], 2 + .35 * stuecke.length], ['nah', i.sagt[1], 3.4], ['zusammen', null, 1.9], ['ende', PROFIL, 3.2]],
     cfg: { hook, stuecke, halt, drehen: x.wahl('drehen', [false, true, true, false]), frage: x.text('frage', x.wahl('frage', ['Was steckt drin?', 'Einmal auseinander, bitte.', 'Teil für Teil.', 'Sieh mal genau hin.', 'Und jetzt alle Teile.'])), schluss: i.akte[4] }
   });

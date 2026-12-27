@@ -36,16 +36,17 @@ function produktfarben(cfg, ps, { wahl, wunsch }) {
 }
 
 /**
- * plane({ stil, produkte: [ids], saat, folge, stimme, sage, liste, wunsch })
+ * plane({ stil, produkte: [ids], folge, stimme, sage, liste, wunsch })
  * sage(text) spricht einen Satz und liefert { text, ton, rate, dauer }, ohne Stimme null; seite(p) liefert die Adresse eines Fotos der Produktseite.
- * folge = { stil, produkt } zählt die Videos und sorgt für Abwechslung, wunsch enthält eigene Texte, Farbe, Musik … (beides in regie.js).
+ * folge = { stil, produkt } zählt die Videos und sorgt für Abwechslung (regie.js): Dieselben Zahlen ergeben denselben Film. Statt beider reicht eine: saat.
+ * wunsch enthält eigene Texte, Farbe, Musik … (wunsch.js).
  * Rückgabe: { vorlage, cfg, sprache: [{ab, satz}], musik: {stueck, db, ab} | null, stueck, stumm, klangDb, ereignisse, titel, titelbild, produkte, beitrag, texte };
  * stueck ist das Musikstück, nach dem geschnitten wurde, stumm heißt ohne Geräusche.
  */
-async function plane({ stil, produkte = [], saat = 1, folge = { stil: saat, produkt: saat }, stimme = false, sage, liste, seite, wunsch = {} }) {
+async function plane({ stil, produkte = [], saat: nr = 1, folge = { stil: nr, produkt: nr }, stimme = false, sage, liste, seite, wunsch = {} }) {
   const macher = STILE[stil];
   if (!macher) throw new Error(`Diesen Stil gibt es nicht: ${stil}`);
-  const alle = new Map(liste.map((p) => [Number(p.id), p])), z = wuerfel(saat);
+  const alle = new Map(liste.map((p) => [Number(p.id), p])), saat = 97 * (folge.stil - 1) + folge.produkt, z = wuerfel(saat);
   const ps = produkte.map((id) => alle.get(Number(id))).filter(Boolean);
   const r = regie({ stil, p: ps[0], i: ps[0] && inhalte[ps[0].id], folge, wunsch });
   const x = { ps, p: ps[0], i: r.inhalt, z, saat, stimme, sage, alle, inhalte, seite, wunsch, mal: MAL[wunsch.tempo] || 1, wahl: r.wahl, text: r.text, stueck: r.stueck };
@@ -61,12 +62,14 @@ async function plane({ stil, produkte = [], saat = 1, folge = { stil: saat, prod
   // Kein Satz beginnt, bevor der vorige zu Ende ist.
   const sprache = (plan.sprache || []).map((s) => { const ab = Math.max(s.ab, frei); frei = ab + s.satz.dauer + .05; return { ...s, ab }; });
   const einstieg = plan.hook || (r.texte.has('haken') && r.texte.get('haken').text);
+  // Vor dem Beitragstext: Der liest auch Sätze, die im Film nicht vorkommen
+  const texte = [...r.texte].filter(([name]) => stimme || !name.startsWith('sagt')).map(([name, t]) => ({ name, ...t }));
   return {
     titelbild: 1, klangDb: 0, ...plan, sprache, stueck: plan.musik.stueck, musik: wunsch.musik === 'ohne' ? null : plan.musik, stumm: wunsch.geraeusche === false,
     produkte: gezeigt.map((p) => p.id),
     titel: plan.titel || (gezeigt.length === 1 ? gezeigt[0].name : 'Maios Shop'),
     beitrag: plan.beitrag || beitrag({ gezeigt, hook: einstieg && flach(einstieg), i: gezeigt.length === 1 ? (gezeigt[0] === ps[0] && r.inhalt) || inhalte[gezeigt[0].id] : null, stimme }),
-    texte: [...r.texte].filter(([name]) => stimme || !name.startsWith('sagt')).map(([name, t]) => ({ name, ...t }))
+    texte
   };
 }
 

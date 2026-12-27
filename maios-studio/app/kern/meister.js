@@ -121,7 +121,7 @@ async function los(datei) {
     return s;
   };
   const { plane } = require('../stile/plan.js');
-  const plan = await plane({ stil: a.stil, produkte: a.produkte || [], saat: a.saat || 1, stimme: !!stimme, sage, liste, seite: (p) => seitenfoto(p, ordner, { grafik: a.grafik !== false }) });
+  const plan = await plane({ stil: a.stil, produkte: a.produkte || [], saat: a.saat || 1, folge: a.folge, wunsch: a.wunsch, stimme: !!stimme, sage, liste, seite: (p) => seitenfoto(p, ordner, { grafik: a.grafik !== false }) });
   await fsp.writeFile(path.join(ordner, 'plan.json'), JSON.stringify(plan.cfg));
   takt('plan');
 
@@ -138,7 +138,7 @@ async function los(datei) {
   const p = (n) => path.join(ordner, n), sprache = (plan.sprache || []).filter((s) => s.satz).map((s) => ({ ab: s.ab, ton: s.satz.ton, rate: s.satz.rate }));
   await film.fuege(teile, p('bild.mp4'));
   const musik = plan.musik ? { datei: ton.musikDatei(plan.musik.stueck), db: plan.musik.db ?? (sprache.length ? -7 : -4), ab: plan.musik.ab || 0 } : null;
-  const m = await ton.mische({ dauer: info.dauer, ereignisse: [...info.ereignisse, ...(plan.ereignisse || [])], klangDb: plan.klangDb ?? 0, sprache, musik });
+  const m = await ton.mische({ dauer: info.dauer, ereignisse: plan.stumm ? [] : [...info.ereignisse, ...(plan.ereignisse || [])], klangDb: plan.klangDb ?? 0, sprache, musik });
   await ton.schreibeWav(p('roh.wav'), m.mit);
   const gewinn = await film.pegle(p('roh.wav'), p('ton.wav'));
   await film.vertone(p('bild.mp4'), p('ton.wav'), p('film.mp4'), plan.titel, info.dauer);
@@ -150,7 +150,7 @@ async function los(datei) {
   await ff.einzelbild(p('film.mp4'), Math.min(plan.titelbild ?? 1, info.dauer - .1), p('plakat.jpg'));
   takt('ton');
   melde({ schritt: 'pruefung' });
-  const pruefung = await film.pruefe(p('film.mp4'));
+  const pruefung = await film.pruefe(p('film.mp4'), { still: plan.stumm && !musik && !sprache.length });
   takt('pruefung');
   melde({
     fertig: {

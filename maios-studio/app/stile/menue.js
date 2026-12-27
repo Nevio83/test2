@@ -1,13 +1,12 @@
-// Was die App aus dem Stil-Menü kann. Namen, Texte und Clips kommen aus Marketing/cgi/stilmenue; hier steht nur, welche Stile
-// schon gebaut sind und wo einer in der App für mehr Produkte geht als im Menü.
+// Was die App aus dem Stil-Menü kann. Namen, Texte und Clips kommen aus Marketing/cgi/stilmenue; hier steht, welche Stile gebaut sind
+// und wie viele Produkte man für einen aussuchen kann. Jeder Stil geht mit jedem lieferbaren Produkt.
 
 const { STILE } = require('./plan.js');
 
 module.exports = {
   kann: Object.keys(STILE),
-  passt: { duell: 'alle', mischen: 'alle', wasweare: 'alle', haus3d: HAUS },
-  /** Stile mit mehreren Produkten, bei denen nicht jedes mitmachen kann. */
-  nur: { roentgen: ROENTGEN, ...NUR },
+  /** Stile, die mehrere Produkte zeigen, und wie viele man davon selbst bestimmen kann; den Rest sucht die App dazu. Alle anderen zeigen eins. */
+  mehrere: { roentgen: 3, katalog: 4, liste: 5, ring: 3, vision: 4, 'transit-map': 4, microgame: 4, 'assembly-line-diagram': 4, 'silkscreen-poster': 4 },
   /** Länge der neuen Stile ohne Stimme in Sekunden, gemessen am Film für die Karte. */
   sek: {
     impasto: 18, watercolor: 18, 'vintage-collage': 17, 'rubber-hose': 17, 'cel-anime-80s': 17, 'urban-sketch': 18, 'gilded-illumination': 18, 'stained-glass': 17, 'pictogram-motion':

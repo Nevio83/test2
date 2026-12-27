@@ -25,15 +25,15 @@ async function takte(x, stueck, szenen) {
 
 /**
  * Fertiger Plan für einen Leinwand-Stil. stueck sind die Musikstücke, die zum Stil passen, eins davon wird gezogen.
- * cfg sind die Angaben, die nur dieser Stil braucht.
+ * cfg sind die Angaben, die nur dieser Stil braucht; fakten sagt, wie viele Angaben zum Produkt der Maler zeigt.
  */
-async function film(x, stil, { stueck = ['pop'], szenen, cfg = {}, ...mehr }) {
+async function film(x, stil, { stueck = ['pop'], szenen, cfg = {}, fakten = 3, ...mehr }) {
   const lied = x.stueck(...[].concat(stueck)), { B, z, dauer, sprache } = await takte(x, lied, szenen), { p, i } = x, ton = farbton(stil, x);
   return {
     vorlage: '/studio/leinwand.html', musik: { stueck: lied }, sprache,
     cfg: {
       stil, dauer, schlag: B, saat: x.saat, z, ...(ton && { ton }),
-      ...(p && { id: p.id, wort: i.wort, der: ARTIKEL[i.der], foto: freisteller(p.id), hook: cfg.hook || x.hook, fakten: i.fakten.slice(0, 3), zahlen: i.zahlen, teile: i.teile, schritte: i.schritte, ende: ende(p) }),
+      ...(p && { id: p.id, wort: i.wort, der: ARTIKEL[i.der], foto: freisteller(p.id), hook: cfg.hook || x.hook, fakten: i.fakten.slice(0, fakten), zahlen: i.zahlen, teile: i.teile, schritte: i.schritte, ende: ende(p) }),
       ...cfg
     },
     ...mehr
@@ -42,12 +42,16 @@ async function film(x, stil, { stueck = ['pop'], szenen, cfg = {}, ...mehr }) {
 
 /**
  * Die Geschichte dieses Videos: { hook, lage, da, szene, eigen }; szene nennt die Kulisse, die dazugehört, eigen heißt, sie ist nur für dieses Produkt geschrieben.
+ * lage und da kommen erst ins Drehbuch, wenn der Stil sie liest: Nicht jeder zeigt beide.
  * Gezogen wird aus den Geschichten des Stils; zwei Karten im Stapel erzählen stattdessen die des Produkts, bei jedem Video eine andere (außer das Bild gehört fest zur Geschichte). Ohne eigene Geschichten im Stil ist es immer die des Produkts.
  */
 function geschichte(x, stil) {
   const l = geschichten(stil, x.i.fest, x.p.id), g = x.wahl('geschichte', BILD.has(stil) ? l : [...l, null, null]);
   const [haken, lage, da, szene] = g || [null, x.i.geschichte[1], x.i.geschichte[3]];
-  return { hook: haken ? x.text('haken', haken) : x.hook, lage: lage && x.text('lage', lage), da: da && x.text('da', da), szene, eigen: !!g && eigene(stil, x.p.id).some((e) => e[0] === haken) };
+  return {
+    hook: haken ? x.text('haken', haken) : x.hook, szene, eigen: !!g && eigene(stil, x.p.id).some((e) => e[0] === haken),
+    get lage() { return lage && x.text('lage', lage); }, get da() { return da && x.text('da', da); }
+  };
 }
 
 /** Die übliche Erzählung: Haken, Problem, zwei Sätze zum Produkt, Link. g ist die Geschichte; ohne lage fällt das Problem weg. */

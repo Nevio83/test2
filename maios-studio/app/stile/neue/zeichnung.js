@@ -7,10 +7,13 @@ const { umrisse, fuerAngabe } = require('../zeichen.js');
 const WENN = require('../wennfragen.js');
 const { geschichten, setzeEin } = require('./geschichten.js');
 
-/** Stil mit Geschichte: zeiten je Szene, dazu Musikstücke und Titelbild. mehr(g, x) ergänzt die Angaben für den Maler. */
-const erzaehlt = (stil, stueck, titelbild, zeiten, mehr = () => ({})) => (x) => {
-  const g = geschichte(x, stil);
-  return film(x, stil, { stueck, titelbild, hook: g.hook, szenen: erzaehlung(x, g, zeiten), cfg: { ...g, ...mehr(g, x) } });
+/**
+ * Stil mit Geschichte: zeiten je Szene, dazu Musikstücke und Titelbild. mehr(g, x) ergänzt die Angaben für den Maler.
+ * zeiten.da heißt, der Maler zeigt auch die Auflösung; fakten zählt die Angaben, die er zeigt.
+ */
+const erzaehlt = (stil, stueck, titelbild, { da, fakten, ...zeiten }, mehr = () => ({})) => (x) => {
+  const g = geschichte(x, stil), { hook, szene, eigen } = g;
+  return film(x, stil, { stueck, titelbild, hook, fakten, szenen: erzaehlung(x, g, zeiten), cfg: { hook, szene, eigen, ...(zeiten.lage && { lage: g.lage }), ...(da && { da: g.da }), ...mehr(g, x) } });
 };
 /** Zieht eine Kulisse; die, die zu diesem Produkt am besten passt, kommt zuerst. */
 const kulisse = (x, liste, eigen) => x.wahl('kulisse', [...new Set([eigen, ...liste].filter(Boolean))]);
@@ -43,7 +46,7 @@ const popart = (x) => {
 };
 const bildschirm = (x) => {
   const g = geschichte(x, 'ascii-crt');
-  return film(x, 'ascii-crt', { stueck: ['nacht', 'konsole', 'druck'], titelbild: 6.4, szenen: [['haken', g.hook, 2.4], ['lage', g.lage, 2.4], ['eins', x.i.sagt[0], 3.4], ['zwei', x.i.sagt[1], 3], ['ende', PROFIL, 3.6]], cfg: g });
+  return film(x, 'ascii-crt', { stueck: ['nacht', 'konsole', 'druck'], titelbild: 6.4, szenen: [['haken', g.hook, 2.4], ['lage', g.lage, 2.4], ['eins', x.i.sagt[0], 3.4], ['zwei', x.i.sagt[1], 3], ['ende', PROFIL, 3.6]], cfg: { hook: g.hook, lage: g.lage, szene: g.szene, eigen: g.eigen } });
 };
 
 // Gegner und Geräusch im Manga: [Gegner, Wort im Bild, Klang]
@@ -59,7 +62,7 @@ const paketweg = (x) => {
   return film(x, 'iso-infographic', { stueck: ['pop', 'lofi', 'neugier', 'house'], titelbild: 1, szenen: [['haken', g.hook, 2.6], ['lage', 'Aus dem Lager in Deutschland direkt vor deine Tür.', 4], ['eins', x.i.sagt[0], 3.6], ['zwei', x.i.sagt[1], 3], ['ende', PROFIL, 3.6]], cfg: { lieferzeit: x.p.shippingTime.replace('-', '–') } });
 };
 const wimmelhaus = (x) => {
-  const { hook, lage } = geschichte(x, 'isometric-picture-book');
+  const g = geschichte(x, 'isometric-picture-book'), { hook } = g, lage = x.stimme ? g.lage : null;   // wird nur gesprochen
   return film(x, 'isometric-picture-book', { stueck: ['lofi', 'neugier', 'pop'], titelbild: .9, hook, szenen: [['haken', hook, 2.2], ['lage', lage, 4.4], ['eins', x.i.sagt[0], 3.8], ['zwei', x.i.sagt[1], 3], ['ende', PROFIL, 3.6]], cfg: { hook } });
 };
 const weltall = (x) => {
@@ -85,18 +88,17 @@ const katzenakte = (x) => {
 };
 const waermebild = (x) => {
   const g = geschichte(x, 'thermal-camera'), [satz, rest] = x.i.sagt[0].split(/(?<=\.) /);
-  return film(x, 'thermal-camera', { stueck: ['neugier', 'nacht', 'house'], titelbild: 2.2, hook: g.hook, szenen: [['haken', g.hook, 2.6], ['lage', g.lage, 3], ['eins', satz, 1.8], ['foto', rest || null, 1.6], ['zwei', x.i.sagt[1], 3], ['ende', PROFIL, 3.6]], cfg: { ...g, kulisse: x.wahl('kulisse', ['zimmer', 'kueche']), tier: x.wahl('tier', ['katze', 'hund', 'katze']) } });
+  return film(x, 'thermal-camera', { stueck: ['neugier', 'nacht', 'house'], titelbild: 2.2, hook: g.hook, szenen: [['haken', g.hook, 2.6], ['lage', g.lage, 3], ['eins', satz, 1.8], ['foto', rest || null, 1.6], ['zwei', x.i.sagt[1], 3], ['ende', PROFIL, 3.6]], cfg: { hook: g.hook, lage: g.lage, da: g.da, szene: g.szene, eigen: g.eigen, kulisse: x.wahl('kulisse', ['zimmer', 'kueche']), tier: x.wahl('tier', ['katze', 'hund', 'katze']) } });
 };
 /** Kreidetafel: Haken, zwei Sätze an der Tafel, dann das Produkt. Zum zweiten Satz steht eine Rechnung oder ein Ablauf an der Tafel. */
 const TAFELSATZ = { rechnung: ['Wir rechnen|zusammen:', 'Kopfrechnen.|Ganz einfach:', 'Und jetzt|die Rechnung.'], schritte: ['So geht das:', 'In drei Schritten:', 'Zum Mitschreiben:'] };
 const tafelstunde = (x) => {
-  const g = geschichte(x, 'chalkboard'), bild = g.da && !g.eigen ? 'schritte' : x.wahl('tafelbild', ['rechnung', 'schritte']);
-  if (!g.da) g.da = x.text('da', x.wahl('tafelsatz', TAFELSATZ[bild]));
-  return film(x, 'chalkboard', { stueck: ['lofi', 'neugier', 'pop'], titelbild: 1.6, hook: g.hook, szenen: [['haken', g.hook, 3], ['eins', g.lage, 3.4], ['zwei', g.da, 3.8], ['da', x.i.sagt[1], 3.4], ['ende', PROFIL, 3.6]], cfg: { hook: g.hook, tafel: [g.lage, g.da], bild, eigen: g.eigen ? x.p.id : 0 } });
+  const g = geschichte(x, 'chalkboard'), bild = g.da && !g.eigen ? 'schritte' : x.wahl('tafelbild', ['rechnung', 'schritte']), da = g.da || x.text('da', x.wahl('tafelsatz', TAFELSATZ[bild]));
+  return film(x, 'chalkboard', { stueck: ['lofi', 'neugier', 'pop'], titelbild: 1.6, hook: g.hook, szenen: [['haken', g.hook, 3], ['eins', g.lage, 3.4], ['zwei', da, 3.8], ['da', x.i.sagt[1], 3.4], ['ende', PROFIL, 3.6]], cfg: { hook: g.hook, tafel: [g.lage, da], bild, eigen: g.eigen ? x.p.id : 0 } });
 };
 const kratzfilm = (x) => {
   const g = geschichte(x, 'scratch-film');
-  return film(x, 'scratch-film', { stueck: ['nacht', 'neugier', 'stummfilm'], titelbild: 5, szenen: [['haken', g.hook, 2.6], ['lage', g.lage, 2.6], ['eins', 'Licht an.', 1.6], ['zeig', x.i.sagt[0], 3], ['zwei', x.i.sagt[1], 3], ['ende', PROFIL, 3.6]], cfg: g });
+  return film(x, 'scratch-film', { stueck: ['nacht', 'neugier', 'stummfilm'], titelbild: 5, szenen: [['haken', g.hook, 2.6], ['lage', g.lage, 2.6], ['eins', 'Licht an.', 1.6], ['zeig', x.i.sagt[0], 3], ['zwei', x.i.sagt[1], 3], ['ende', PROFIL, 3.6]], cfg: { hook: g.hook, lage: g.lage, szene: g.szene, eigen: g.eigen } });
 };
 /** Stummfilm: Jagd auf das letzte Prozent Akku oder auf das Produkt, das davonläuft. */
 const stummfilm = (x) => {
@@ -131,10 +133,10 @@ const trickfilm = (x) => {
 module.exports = {
   'one-line': linie, 'bauhaus-shapes': formen, 'pop-art': popart, 'ascii-crt': bildschirm, 'manga-panels': manga, 'iso-infographic': paketweg, 'isometric-picture-book': wimmelhaus, 'flat-space-explainer': weltall,
   'halftone-dossier': katzenakte, 'thermal-camera': waermebild, chalkboard: tafelstunde, 'circuit-board': platine, 'scratch-film': kratzfilm, 'silent-film': stummfilm, 'pictogram-motion': schilder, 'rubber-hose': trickfilm,
-  blueprint: erzaehlt('blueprint', ['neugier', 'lofi', 'nacht', 'house'], 5.2, { haken: 2.8, eins: 3.2, zwei: 3.4 }),
-  engraving: erzaehlt('engraving', ['edel', 'mittelalter', 'neugier'], 5.6, { haken: 2.8, eins: 3.6, zwei: 3 }),
-  'swiss-motion': erzaehlt('swiss-motion', ['house', 'pop', 'druck'], 1, { haken: 2.4, eins: 3.4, zwei: 4.8, ende: 3.6 }),
-  'hologram-hud': erzaehlt('hologram-hud', ['nacht', 'druck', 'house'], 4, { haken: 2.8, eins: 3.4, zwei: 3.6 }),
+  blueprint: erzaehlt('blueprint', ['neugier', 'lofi', 'nacht', 'house'], 5.2, { haken: 2.8, fakten: 0, eins: 3.2, zwei: 3.4 }),
+  engraving: erzaehlt('engraving', ['edel', 'mittelalter', 'neugier'], 5.6, { haken: 2.8, fakten: 2, eins: 3.6, zwei: 3 }),
+  'swiss-motion': erzaehlt('swiss-motion', ['house', 'pop', 'druck'], 1, { haken: 2.4, fakten: 0, eins: 3.4, zwei: 4.8, ende: 3.6 }),
+  'hologram-hud': erzaehlt('hologram-hud', ['nacht', 'druck', 'house'], 4, { haken: 2.8, fakten: 0, eins: 3.4, zwei: 3.6 }),
   'firefly-pointillism': erzaehlt('firefly-pointillism', ['ruhig', 'lofi', 'edel', 'nacht'], 5.4, { haken: 3.4, eins: 4, zwei: 3 }),
   'art-deco': erzaehlt('art-deco', ['edel', 'stummfilm', 'neugier'], 5, { haken: 3, eins: 3.6, zwei: 3.6 }),
   risograph: erzaehlt('risograph', ['pop', 'lofi', 'house', 'neugier'], .8, { haken: 2.8, lage: 2.6, eins: 3, zwei: 3.2 }, (g, x) => ({ szene: g.szene || kulisse(x, ['stadt', 'meer']) })),
@@ -142,26 +144,26 @@ module.exports = {
   'spy-titles': erzaehlt('spy-titles', ['nacht', 'neugier', 'druck'], .8, { haken: 3, lage: 2.4, eins: 3.4, zwei: 4.2 }),
   'silhouette-rhythm': erzaehlt('silhouette-rhythm', ['house', 'pop', 'druck', 'nacht'], .8, { haken: 2.8, lage: 2, eins: 3.6, zwei: 3.4 }, (g, x) => ({ gruppe: kulisse(x, ['tanz', 'weg', 'jubel', 'lauf'], { 58: 'lauf', 106: 'band', 114: 'tanz' }[x.p.id]) })),
   'stick-explainer': erzaehlt('stick-explainer', ['lofi', 'neugier', 'pop', 'stummfilm'], 1, { haken: 3, lage: 2.6, eins: 4, zwei: 3.4 }, (g, x) => ({ szene: g.szene || kulisse(x, ['suche', 'wolke', 'berg', 'rad'], { 62: 'handy', 105: 'eis', 116: 'schrank' }[x.p.id]) })),
-  woodcut: erzaehlt('woodcut', ['mittelalter', 'neugier', 'edel'], .6, { haken: 2.4, lage: 2.2, eins: 3.6, zwei: 3 }, (g, x) => ({ szene: g.szene || kulisse(x, ['haus', 'berg', 'welle'], { 107: 'fernseher', 108: 'haus' }[x.p.id]) })),
+  woodcut: erzaehlt('woodcut', ['mittelalter', 'neugier', 'edel'], .6, { haken: 2.4, lage: 2.2, da: true, eins: 3.6, zwei: 3 }, (g, x) => ({ szene: g.szene || kulisse(x, ['haus', 'berg', 'welle'], { 107: 'fernseher', 108: 'haus' }[x.p.id]) })),
   // Papier und Licht: ein Zug fährt durch die Papiernacht, ein Fenster ist noch dunkel
-  'paper-lantern': erzaehlt('paper-lantern', ['ruhig', 'edel', 'lofi'], .4, { haken: 2.7, lage: 2.6, eins: 3.6, zwei: 2.8 }),
+  'paper-lantern': erzaehlt('paper-lantern', ['ruhig', 'edel', 'lofi'], .4, { haken: 2.7, lage: 2.6, da: true, eins: 3.6, zwei: 2.8 }),
   // Kinderbuch: das Monster unterm Bett bekommt etwas
-  'crayon-book': erzaehlt('crayon-book', ['neugier', 'lofi', 'ruhig'], 1.2, { haken: 2.6, lage: 2.8, eins: 3.6, zwei: 3 }),
+  'crayon-book': erzaehlt('crayon-book', ['neugier', 'lofi', 'ruhig'], 1.2, { haken: 2.6, lage: 2.8, da: true, eins: 3.6, zwei: 3 }),
   // Buntglas: Die Sonne geht unter, dann leuchtet das Fenster
   'stained-glass': erzaehlt('stained-glass', ['edel', 'ruhig', 'mittelalter'], .8, { haken: 3, lage: 2.3, eins: 3.9, zwei: 3 }),
   // Mittelalter-Buch: Der Ritter sucht, die Schnecke am Rand weiß es längst
-  'gilded-illumination': erzaehlt('gilded-illumination', ['mittelalter', 'edel', 'neugier'], 1, { haken: 2.8, lage: 2.5, eins: 3.8, zwei: 3.6 }, (g) => ({ schluessel: g.eigen })),
+  'gilded-illumination': erzaehlt('gilded-illumination', ['mittelalter', 'edel', 'neugier'], 1, { haken: 2.8, lage: 2.5, da: true, eins: 3.8, zwei: 3.6 }, (g) => ({ schluessel: g.eigen })),
   // Skizze wird bunt: ohne Farbe gezeichnet, dann läuft das Aquarell hinein
-  'urban-sketch': erzaehlt('urban-sketch', ['ruhig', 'lofi', 'neugier'], 1.6, { haken: 2.9, lage: 2.3, eins: 4.4, zwei: 3.2 }, (g, x) => {
+  'urban-sketch': erzaehlt('urban-sketch', ['ruhig', 'lofi', 'neugier'], 1.6, { haken: 2.9, lage: 2.3, da: true, eins: 4.4, zwei: 3.2 }, (g, x) => {
     const daheim = { 56: 'bad', 91: 'bad', 93: 'hof', 100: 'zimmer', 101: 'zimmer' }[x.p.id], ort = g.szene || kulisse(x, ['gasse', 'zimmer', 'hof', 'bad'], daheim);
     return { ort, arbeit: ort === daheim };
   }),
   // 80er-Anime: Nachtfahrt durch die Neonstadt
-  'cel-anime-80s': erzaehlt('cel-anime-80s', ['nacht', 'house', 'druck'], 1.2, { haken: 2.8, lage: 2.2, eins: 4, zwei: 3.2 }, (g, x) => ({ kulisse: x.wahl('kulisse', ['fahrt', 'dach', 'heck']) })),
+  'cel-anime-80s': erzaehlt('cel-anime-80s', ['nacht', 'house', 'druck'], 1.2, { haken: 2.8, lage: 2.2, da: true, eins: 4, zwei: 3.2 }, (g, x) => ({ kulisse: x.wahl('kulisse', ['fahrt', 'dach', 'heck']) })),
   // Papiercollage: aus der Zeitung geschnitten und zwischen gerissenes Papier geklebt
-  'vintage-collage': erzaehlt('vintage-collage', ['neugier', 'lofi', 'stummfilm', 'mittelalter'], 1.6, { haken: 3, lage: 2.6, eins: 3.8, zwei: 3.2 }),
+  'vintage-collage': erzaehlt('vintage-collage', ['neugier', 'lofi', 'stummfilm', 'mittelalter'], 1.6, { haken: 3, lage: 2.6, da: true, eins: 3.8, zwei: 3.2 }),
   // Aquarell: Der Abend läuft ins nasse Papier
-  watercolor: erzaehlt('watercolor', ['ruhig', 'edel', 'lofi'], 1.8, { haken: 3, lage: 2.6, eins: 4, zwei: 3.2 }),
+  watercolor: erzaehlt('watercolor', ['ruhig', 'edel', 'lofi'], 1.8, { haken: 3, lage: 2.6, da: true, eins: 4, zwei: 3.2 }),
   // Ölgemälde: mit dem Spachtel gemalt, am Ende im Goldrahmen
-  impasto: erzaehlt('impasto', ['edel', 'ruhig', 'neugier'], 5.6, { haken: 3, lage: 2.9, eins: 3.8, zwei: 3.2 })
+  impasto: erzaehlt('impasto', ['edel', 'ruhig', 'neugier'], 5.6, { haken: 3, lage: 2.9, da: true, eins: 3.8, zwei: 3.2 })
 };

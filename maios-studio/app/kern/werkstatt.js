@@ -7,6 +7,7 @@ const fsp = require('node:fs/promises');
 const path = require('node:path');
 const ff = require('./ffmpeg.js');
 const { neueId, verschiebe, weg } = require('./ablage.js');
+const { saeubere } = require('../stile/wunsch.js');
 
 const MEISTER = path.join(__dirname, 'meister.js');
 /** Anteil am Ganzen, bei dem ein Schritt beginnt und endet. */
@@ -25,6 +26,9 @@ function verstaendlich(f) {
   return /^[A-ZÄÖÜ„].*[.!?]$/s.test(s) ? s : `Beim Rechnen ist etwas schiefgegangen. Versuch es noch einmal. Technisch hieß es: ${s.slice(0, 200)}`;
 }
 
+/** Eine ausgesuchte Fassung, wie sie aus der Oberfläche kommt. */
+const fassung = (f) => { const n = f && [f.stil, f.produkt].map(Number); return n && n.every((x) => Number.isInteger(x) && x > 0 && x < 1e6) ? { stil: n[0], produkt: n[1] } : null; };
+
 class Werkstatt {
   /** melde(auftrag) wird bei jeder Änderung gerufen; programm und meister tauscht nur der Test aus. */
   constructor({ ablage, shop, melde, umgebung = {}, programm = process.execPath, meister = MEISTER }) {
@@ -35,9 +39,13 @@ class Werkstatt {
 
   get offen() { return this.auftraege.filter((a) => a.stand === 'wartet' || a.stand === 'laeuft').length; }
 
-  /** Neue Aufträge anstellen: [{ stil, stilName, produkte, name, stimme }] */
-  mache(liste) {
-    const neu = liste.map((a) => ({ stil: String(a.stil), stilName: String(a.stilName), produkte: (a.produkte || []).map(Number), name: String(a.name || a.stilName), stimme: a.stimme || null, id: neueId(), stand: 'wartet', schritt: null, anteil: 0 }));
+  /** Neue Aufträge anstellen: [{ stil, stilName, produkte, name, stimme, wunsch, folge }]; folge nur, wenn sich jemand schon eine Fassung ausgesucht hat. */
+  async mache(liste) {
+    const neu = liste.map((a) => ({
+      stil: String(a.stil), stilName: String(a.stilName), produkte: (a.produkte || []).map(Number), name: String(a.name || a.stilName), stimme: a.stimme || null, wunsch: saeubere(a.wunsch), folge: fassung(a.folge),
+      id: neueId(), stand: 'wartet', schritt: null, anteil: 0
+    }));
+    await this.zaehle(neu);
     this.auftraege.push(...neu);
     for (const a of neu) this.melde(a);
     this.weiter();
@@ -77,22 +85,39 @@ class Werkstatt {
     this.weiter();
   }
 
-  /** Jedes Mal eine andere Fassung: Der Zähler je Stil und Produkt bestimmt Hook, Farben und Reihenfolge. */
-  async saat(a) {
-    const zaehler = this.ablage.lies().zaehler || {}, k = `${a.stil}:${a.produkte.join('+') || '-'}`;
-    zaehler[k] = (zaehler[k] || 0) + 1;
-    await this.ablage.schreib({ zaehler });
-    return zaehler[k];
+  /** Wie viele Videos es von diesem Stil („s:edel“) oder mit diesem Produkt („p:92“) schon gab. Bis Fassung 2.3 wurde nur beides zusammen gezählt („edel:92“). */
+  bisher(k) {
+    const zaehler = this.ablage.lies().zaehler || {}, [art, was] = k.split(':');
+    return zaehler[k] ?? Object.entries(zaehler).reduce((n, [alt, zahl]) => { const [stil, ids] = alt.split(':'); return n + (stil.length > 1 && (art === 's' ? stil === was : ids.split('+').includes(was)) ? zahl : 0); }, 0);
+  }
+
+  /** Die nächste Fassung, die es noch nicht gab: { stil, produkt }, das wievielte Video dieses Stils und dieses Produkts es wird. */
+  naechste(stil, produkte) {
+    const n = this.bisher(`s:${stil}`) + 1;
+    return { stil: n, produkt: produkte.length ? this.bisher(`p:${produkte[0]}`) + 1 : n };
+  }
+
+  /**
+   * Nie zweimal dasselbe: Jeder Auftrag bekommt seine eigene Nummer je Stil und je Produkt, davon hängen Texte, Farben, Musik und Szenen ab
+   * (stile/regie.js). Wer im Fenster „Anpassen“ schon eine Fassung ausgesucht hat, behält sie, die anderen bekommen die nächsten freien.
+   */
+  async zaehle(liste) {
+    const belegt = new Set(), hoch = {};
+    const merke = (k, n) => { belegt.add(`${k} ${n}`); hoch[k] = Math.max(hoch[k] ?? this.bisher(k), n); };
+    const nimm = (k) => { let n = this.bisher(k) + 1; while (belegt.has(`${k} ${n}`)) n++; merke(k, n); return n; };
+    const offen = liste.filter((a) => !a.folge), mit = (a) => a.produkte.length > 0;
+    for (const a of liste.filter((x) => x.folge)) { merke(`s:${a.stil}`, a.folge.stil); if (mit(a)) merke(`p:${a.produkte[0]}`, a.folge.produkt); }
+    for (const a of offen) { const stil = nimm(`s:${a.stil}`); a.folge = { stil, produkt: mit(a) ? nimm(`p:${a.produkte[0]}`) : stil }; }
+    await this.ablage.schreib({ zaehler: { ...this.ablage.lies().zaehler, ...hoch } });
   }
 
   async rechne(a, ordner) {
     this.laeuft = { stdin: { end: () => {} }, kill: () => {} };    // auch in diesem Augenblick darf abgebrochen werden
     this.melde(a);
     await fsp.mkdir(ordner, { recursive: true });
-    a.saat = await this.saat(a);
     const liste = path.join(ordner, 'products.json'), datei = path.join(ordner, 'auftrag.json');
     await fsp.writeFile(liste, JSON.stringify(this.shop.liste()));
-    await fsp.writeFile(datei, JSON.stringify({ stil: a.stil, produkte: a.produkte, saat: a.saat, stimme: a.stimme || 'ohne', liste, grafik: !this.ablage.lies().ohneGrafik }));
+    await fsp.writeFile(datei, JSON.stringify({ stil: a.stil, produkte: a.produkte, folge: a.folge, wunsch: a.wunsch, stimme: a.stimme || 'ohne', liste, grafik: !this.ablage.lies().ohneGrafik }));
     if (a.halt) throw new Error('abgebrochen');
     const k = this.laeuft = spawn(this.programm, [this.meister, datei], {
       stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', MAIOS_FFMPEG: ff.pfad(), ...this.umgebung }
@@ -148,10 +173,10 @@ class Werkstatt {
     const plakat = `${a.id}.jpg`;
     await verschiebe(f.plakat, path.join(this.ablage.daten, 'plakate', plakat));
     return this.ablage.merke({
-      art: 'film', stil: a.stil, stilName: a.stilName, name: f.titel, produkte: f.produkte, saat: a.saat, wahl: a.produkte, stimme: f.stimme, dauer: f.dauer,
+      art: 'film', stil: a.stil, stilName: a.stilName, name: f.titel, produkte: f.produkte, folge: a.folge, wunsch: a.wunsch, wahl: a.produkte, stimme: f.stimme, dauer: f.dauer,
       datei, ohneMusik, plakat, beitrag: f.beitrag, pruefung: f.pruefung, sekunden: Math.round((Date.now() - a.beginn) / 1000)
     });
   }
 }
 
-module.exports = { Werkstatt, verstaendlich };
+module.exports = { Werkstatt, verstaendlich, fassung };
