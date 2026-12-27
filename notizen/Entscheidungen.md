@@ -6,6 +6,11 @@ tags: [maios, entscheidungen]
 Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in der es umgesetzt ist.
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
+## 2026-12-27
+- **Hochdruckreiniger: Foto und Text passen zusammen** (Nevio per Karte: „Nur den Hochdruckreiniger“, PR 42 auf `main`, **live**, und im neuen Look). Auf dem Akku steht „48VF MAX“,
+  der Akku hat 21 V. Das neue Hauptfoto zeigt den Aufdruck nicht, ein Satz in der Produktbeschreibung erklärt ihn. Das alte Hauptfoto liegt weiter im Ordner.
+  [[products.json]], [[produkte/akku-hochdruckreiniger-6in1.html]].
+
 ## 2026-12-25
 - **Vier Produkte vorerst nicht lieferbar** (Nevio per Karte): LED-Flaschenlampe (87), Elektrorasierer (98), Fensterputzroboter (100) und Akku-Poliermaschine (111),
   im heutigen Shop und im neuen Look. Freigeben nur mit seinem Ja. [[products.json]], lieferbare Reserve für die Startseite in [[home.js]].
