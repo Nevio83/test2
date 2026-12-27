@@ -7,6 +7,10 @@ Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in d
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
 ## 2026-12-25
+- **Eigene Windows-App „Maios Studio“ = das Stil-Menü ohne Claude.** Auslöser war die Frage nach einem Gratis-Higgsfield, danach hat Nevio die Richtung festgelegt: „das es so
+  aussieht wie beim Artefakt nur ohne claude und als app für Nutzung sparen“ und „es sollen auch nur die aus den artefakten drin sein … das man es andrückt und dan erstellt“.
+  Drin sind genau die 62 Stile aus dem Stil-Menü (21 fertige, 41 neue), gerechnet wird auf dem Laptop, mit echten Produktfotos, Texten nur aus `products.json` und auf Wunsch
+  einer Stimme, die ohne Internet läuft. KI-Clips, Konto und Kontingent sind wieder raus. [[maios-studio/README]].
 - **Immer wieder neue Video-Stile** (Nevio: „merk dir das werkzeug … und das er immer wieder aus dem werkzeug neue stile nimmt für keine eintönigkeit“). Nennt er keinen Stil,
   bekommt das nächste Video einen, den es bei Maios noch nie gab, und nie läuft derselbe zweimal hintereinander: [[Marketing/VIDEO-HANDBUCH]] §4a. Das Stil-Menü zeigt dafür
   41 neue Stile aus Lemo-Opuscar mit Vorschlag der Woche und „Überrasch mich“: [[Marketing/cgi/stilmenue/index.html]], Liste [[Marketing/cgi/stilmenue/neue-stile.js]].

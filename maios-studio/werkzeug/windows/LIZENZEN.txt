@@ -1,0 +1,25 @@
+Maios Studio benutzt diese Bausteine. Danke an alle, die sie gebaut haben.
+Die vollen Texte liegen im Ordner „Lizenzen“ neben dieser Datei.
+
+Programm
+  Electron                MIT                https://github.com/electron/electron      Text: LICENSE
+  Chromium                BSD und andere     Text: LICENSES.chromium.html
+  FFmpeg 6.1.1            GPL Version 3      https://ffmpeg.org  (Bau von https://www.gyan.dev/ffmpeg/builds/)
+                          Text, Baubeschreibung und Quellen: resources\ffmpeg\LICENSE.txt und README.txt
+  ONNX Runtime Web        MIT                https://github.com/microsoft/onnxruntime
+  three.js                MIT                https://github.com/mrdoob/three.js
+
+Stimme
+  Supertonic 3 (Supertone Inc.)              https://huggingface.co/Supertone/supertonic-3
+  Modell unter der BigScience Open RAIL-M License, unverändert in der Fassung von https://github.com/k2-fsa/sherpa-onnx,
+  Code unter MIT. Für die Nutzung gelten die Einschränkungen aus Abschnitt 5 und Anhang A der Modell-Lizenz.
+  Die wichtigste im Alltag: Wer etwas mit dieser Stimme veröffentlicht, muss sagen, dass sie von einer KI stammt.
+  Auf TikTok ist das der Schalter „KI-generiert“ beim Hochladen.
+
+Schrift und Zeichen
+  Schriften               SIL Open Font License 1.1 oder Apache 2.0, einzeln aufgeführt im Ordner „Lizenzen“
+  Bootstrap Icons         MIT                https://github.com/twbs/icons
+
+Musik und Klänge
+  Alle Stücke und Geräusche sind für Maios gemacht. Einzelne Instrumentenklänge stammen aus freien Sammlungen unter CC0:
+  VS Chamber Orchestra Community Edition und Versilian Community Sample Library (Versilian Studios), FreePats, Karoryfer Samples.

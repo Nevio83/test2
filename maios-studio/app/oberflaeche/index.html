@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Maios Studio</title>
+<link rel="stylesheet" href="/stil.css">
+<script src="/menue/stile.js" defer></script>
+<script src="/menue/neue-stile.js" defer></script>
+<script src="/app.js" type="module"></script>
+</head>
+<body>
+<!-- Aufbau und Aussehen wie das Stil-Menü (Marketing/cgi/stilmenue/index.html), dazu die Titelleiste, die Werkstatt und „Meine Videos“. -->
+<header id="kopf">
+  <span class="marke"><img src="/symbol/zeichen.svg" alt="" width="24" height="24">Maios Studio</span>
+  <nav aria-label="Bereiche">
+    <button type="button" data-ort="menue">Stil-Menü</button><button type="button" data-ort="videos">Meine Videos <span id="wieviele"></span></button>
+  </nav>
+  <button type="button" id="arbeit" hidden><span class="was"></span><span class="balken"><i></i></span><span class="mono"></span></button>
+  <button type="button" id="einstellen">Einstellungen</button>
+</header>
+<div id="rolle">
+  <div id="menue">
+    <header class="breite">
+      <div>
+        <h1>Welcher Stil soll es sein?</h1>
+        <p>Tippe bis zu drei an, wähle ein Produkt, mit oder ohne Stimme, und die App macht dein Video. Unter „Neue Stile“ liegt, was es bei Maios noch nie gab.</p>
+      </div>
+      <section class="tipp" aria-labelledby="tipp-name">
+        <span class="bild"><video id="tipp-clip" muted loop playsinline preload="none" aria-hidden="true"></video></span>
+        <div aria-live="polite">
+          <p class="info" id="tipp-was"></p>
+          <h2 id="tipp-name"></h2>
+          <p id="tipp-text"></p>
+        </div>
+        <div class="gruppe"><button type="button" id="nehmen">Diesen nehmen</button><button type="button" id="ueberraschen">Überrasch mich</button></div>
+      </section>
+    </header>
+    <main class="breite">
+      <div class="wahl">
+        <label class="produkt" for="produkt">Produkt<select id="produkt"><option value="">Noch offen</option></select></label>
+        <div class="filter" id="filter" role="group" aria-label="Zweck"></div>
+      </div>
+      <div class="teile" id="teile" role="group" aria-label="Welche Stile"><button type="button" data-neu="">Fertige Stile <span></span></button><button type="button" data-neu="1">Neue Stile <span></span></button></div>
+      <p id="anzahl" role="status"></p>
+      <ul class="raster" id="fertig"></ul>
+      <ul class="raster neu" id="neue" hidden></ul>
+    </main>
+    <div id="leiste" hidden>
+      <div class="breite">
+        <div><p id="gewaehlt"></p><p id="hinweis" role="status"></p></div>
+        <div class="stimme">
+          <div class="gruppe" id="stimme" role="group" aria-label="Stimme"><button type="button" data-wert="">Ohne Stimme</button><button type="button" data-wert="mit">Mit Stimme</button></div>
+          <div class="gruppe" id="wer" hidden><select id="sprecher" aria-label="Wer spricht"><optgroup label="Frau"><option value="frau">Frau, lebhaft</option><option value="frau-frisch">Frau, jung und frisch</option><option value="frau-klar">Frau, klar</option><option value="frau-ruhig">Frau, ruhig</option></optgroup><optgroup label="Mann"><option value="mann">Mann, ruhig</option><option value="mann-locker">Mann, locker</option><option value="mann-sanft">Mann, sanft</option><option value="mann-tief">Mann, tief</option></optgroup></select><button type="button" id="probe">Anhören</button></div>
+        </div>
+        <button id="machen" type="button" class="haupt">Video machen</button>
+      </div>
+    </div>
+  </div>
+  <main class="breite" id="videos" hidden>
+    <div class="titel"><h1>Meine Videos</h1><button type="button" id="ordner">Ordner öffnen</button></div>
+    <p id="leer" hidden>Hier sammelt sich alles, was du machst. Such dir im Stil-Menü einen Stil aus, dann geht es los.</p>
+    <ul class="raster" id="sammlung"></ul>
+  </main>
+</div>
+<div id="meldung" role="status" aria-live="polite"></div>
+</body>
+</html>

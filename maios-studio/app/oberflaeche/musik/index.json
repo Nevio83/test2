@@ -1,0 +1,68 @@
+[
+ {
+  "id": "house",
+  "name": "House",
+  "bpm": 124,
+  "text": "Treibend und klar, für schnelle Schnitte"
+ },
+ {
+  "id": "pop",
+  "name": "Gute Laune",
+  "bpm": 120,
+  "text": "Ukulele, Klatschen und Glockenspiel"
+ },
+ {
+  "id": "druck",
+  "name": "Druck",
+  "bpm": 140,
+  "text": "Bläser und tiefer Bass, für Werkzeug und Technik"
+ },
+ {
+  "id": "nacht",
+  "name": "Nachtfahrt",
+  "bpm": 100,
+  "text": "Synthesizer wie aus den Achtzigern"
+ },
+ {
+  "id": "neugier",
+  "name": "Neugierig",
+  "bpm": 112,
+  "text": "Gezupfte Streicher, passt zu Rätseln"
+ },
+ {
+  "id": "edel",
+  "name": "Edel",
+  "bpm": 76,
+  "text": "Harfe und Streicher, ruhig und festlich"
+ },
+ {
+  "id": "ruhig",
+  "name": "Zuhause",
+  "bpm": 88,
+  "text": "Kalimba und Gitarre, warm und gemütlich"
+ },
+ {
+  "id": "lofi",
+  "name": "Lo-Fi",
+  "bpm": 84,
+  "text": "Weiches E-Piano mit Plattenknistern"
+ },
+ {
+  "id": "stummfilm",
+  "name": "Stummfilm",
+  "bpm": 132,
+  "text": "Altes Klavier, spielt Ragtime"
+ },
+ {
+  "id": "konsole",
+  "name": "Konsole",
+  "bpm": 150,
+  "text": "Piepst wie ein altes Videospiel"
+ },
+ {
+  "id": "mittelalter",
+  "name": "Mittelalter",
+  "bpm": 104,
+  "text": "Laute, Flöte und Trommel wie auf dem Markt"
+ }
+]

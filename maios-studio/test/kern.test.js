@@ -1,0 +1,179 @@
+// Prüft, was die App auf der Festplatte und mit fertigen Videos macht: Ordner, Aufträge, Preise, Ton und Bild.
+//   npm test            braucht ffmpeg im Pfad oder MAIOS_FFMPEG
+// Läuft auch mit der fertigen Windows-Exe: ELECTRON_RUN_AS_NODE=1 "Maios Studio.exe" test/kern.test.js
+
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const fsp = require('node:fs/promises');
+const ff = require('../app/kern/ffmpeg.js');
+const film = require('../app/kern/film.js');
+const ton = require('../app/kern/ton.js');
+const { Ablage, Datei, sauber, verschiebe } = require('../app/kern/ablage.js');
+const { Werkstatt, verstaendlich } = require('../app/kern/werkstatt.js');
+const { Shop } = require('../app/kern/shop.js');
+const { Stimme, sprechbar, RATE } = require('../app/kern/stimme.js');
+const { STIMME, stilDatei, teile } = require('../app/kern/pfade.js');
+
+let ordner, nr = 0;
+before(() => { ordner = fs.mkdtempSync(path.join(os.tmpdir(), 'maios studio ä ')); });
+after(() => fs.rmSync(ordner, { recursive: true, force: true }));
+const frisch = (...namen) => {
+  const wo = path.join(ordner, `fall-${++nr}`), orte = namen.map((n) => path.join(wo, n));
+  fs.mkdirSync(wo, { recursive: true });
+  fs.writeFileSync(path.join(wo, 'gesperrt'), 'kein Ordner');
+  return new Ablage({ daten: path.join(wo, 'daten'), ordner: orte });
+};
+
+test('Ordner: Lässt Windows den ersten nicht zu, nimmt die App den nächsten und merkt ihn sich', async () => {
+  // „gesperrt“ ist eine Datei, darunter lässt sich nichts anlegen: genau das ENOENT vom Laptop
+  const a = frisch('gesperrt/Videos', 'Videos');
+  assert.ok(a.videos.endsWith(path.join('gesperrt', 'Videos')));
+  const p = await a.neuerPfad('Zerlegt, Test', 'mp4');
+  assert.equal(path.basename(path.dirname(p)), 'Videos');
+  assert.ok(!p.includes('gesperrt'));
+  assert.equal(a.videos, path.dirname(p));
+  assert.equal(new Ablage({ daten: a.daten, ordner: a.orte }).videos, path.dirname(p), 'nach dem Neustart vergessen');
+});
+
+test('Ordner: Die eigene Wahl geht vor; ist sie weg, geht trotzdem nichts verloren', async () => {
+  const a = frisch('Videos'), eigen = path.join(ordner, 'Mein Stick');
+  await a.schreib({ ordner: eigen });
+  assert.equal(path.dirname(await a.neuerPfad('A', 'mp4')), eigen);
+  await a.schreib({ ordner: path.join(path.dirname(a.daten), 'gesperrt', 'Stick') });
+  assert.equal(path.basename(path.dirname(await a.neuerPfad('A', 'mp4'))), 'Videos');
+});
+
+test('Ordner: Geht gar keiner, kommt ein verständlicher Satz', async () => {
+  const a = frisch('gesperrt/a', 'gesperrt/b');
+  await assert.rejects(a.neuerPfad('A', 'mp4'), (f) => /anderen Ordner/.test(verstaendlich(f)));
+});
+
+test('Namen: verbotene Zeichen fallen weg, vorhandene Dateien bleiben', async () => {
+  assert.equal(sauber('Dies oder das: „A/B“? <1>. '), 'Dies oder das „AB“ 1');
+  assert.equal(sauber('???'), 'Clip');
+  const a = frisch('Videos'), eins = await a.neuerPfad('Edel', 'mp4');
+  fs.writeFileSync(eins, 'x');
+  assert.equal(path.basename(await a.neuerPfad('Edel', 'mp4')), 'Edel 2.mp4');
+});
+
+test('Einstellungen: Eine beschädigte Datei wird aufgehoben statt überschrieben', () => {
+  const d = path.join(ordner, 'kaputt.json');
+  fs.writeFileSync(d, '{"a":');
+  assert.deepEqual(new Datei(d, []).wert, []);
+  assert.equal(fs.readFileSync(d + '.defekt', 'utf8'), '{"a":');
+});
+
+test('Fehler: aus Kürzeln des Systems werden Sätze ohne Kürzel', () => {
+  for (const [f, soll] of [[{ code: 'ENOSPC', message: 'ENOSPC: no space left on device' }, /kein Platz/], [new Error("ENOENT: no such file or directory, mkdir 'C:\\Users\\x\\Videos'"), /nicht zu finden/], [{ code: 'EPERM', message: 'x' }, /nicht schreiben/], [{ code: 'EBUSY', message: 'x' }, /anderen Programm/]]) {
+    assert.match(verstaendlich(f), soll);
+    assert.doesNotMatch(verstaendlich(f), /E[A-Z]{4,}/);
+  }
+  assert.equal(verstaendlich(new Error('Mit Internet klappt es.')), 'Mit Internet klappt es.');
+  assert.match(verstaendlich(new Error('ffmpeg endete mit 1')), /^Beim Rechnen ist etwas schiefgegangen\. .*ffmpeg endete mit 1$/);
+});
+
+test('Shop: Preis und Bestand kommen frisch, unbekannte Produkte sind gekennzeichnet, Ausverkauftes fehlt', async () => {
+  const liste = path.join(ordner, 'products.json'), a = frisch('Videos');
+  fs.writeFileSync(liste, JSON.stringify([1, 2, 3, 4].map((id) => ({ id, name: `P${id}`, price: 10, inStock: true, shippingTime: '3-8 Werktage' }))));
+  const live = [{ id: 1, price: 12.5, inStock: true }, { id: 2, price: 10, inStock: false }, { id: 3, price: 10, inStock: true }, { id: 7, price: 1 }, { id: 8, price: 1 }];
+  const s = new Shop({ ablage: a, liste, inhalte: { 1: {}, 2: {}, 3: {}, 4: {} }, hole: async () => ({ ok: true, json: async () => live }) });
+  assert.equal(s.menue().length, 4, 'ohne Abgleich gilt die mitgelieferte Liste');
+  const m = await s.frische();
+  assert.deepEqual(m.map((p) => [p.id, p.fehlt]), [[1, false], [3, false], [4, true]]);
+  assert.equal(s.liste().find((p) => p.id === 1).price, 12.5);
+  assert.equal(s.liste().find((p) => p.id === 1).shippingTime, '3-8 Werktage');
+  s.hole = async () => ({ ok: true, json: async () => ({ wartung: true }) });
+  await assert.rejects(s.frische());
+  assert.equal(s.liste().find((p) => p.id === 1).price, 12.5, 'eine kaputte Antwort darf nichts löschen');
+});
+
+/** Ein Meister, der nur so tut: legt drei Dateien ab oder scheitert, je nach Stil. */
+const falscherMeister = () => {
+  const d = path.join(ordner, 'meister.js');
+  fs.writeFileSync(d, `const fs=require('fs'),path=require('path');const a=JSON.parse(fs.readFileSync(process.argv[2],'utf8')),o=path.dirname(process.argv[2]),m=(x)=>process.stdout.write('@@'+JSON.stringify(x)+'\\n');
+    process.stdin.on('end',()=>process.exit(9));process.stdin.resume();
+    m({schritt:'plan'});
+    if(a.stil==='kaputt'){m({fehler:"EPERM: operation not permitted, open 'x'"});process.exit(1)}
+    if(a.stil==='stumm')process.exit(3);
+    if(a.stil!=='ewig'){m({schritt:'bilder',anteil:.5});for(const n of ['film.mp4','ohne-musik.mp4','plakat.jpg'])fs.writeFileSync(path.join(o,n),n+a.saat);
+    m({fertig:{film:path.join(o,'film.mp4'),ohneMusik:path.join(o,'ohne-musik.mp4'),plakat:path.join(o,'plakat.jpg'),dauer:9.5,titel:'Dampfreiniger',produkte:a.produkte,stimme:null,pruefung:[],grafik:true}});process.exit(0)}`);
+  return d;
+};
+const werkstatt = () => {
+  const ablage = frisch('Videos'), warten = new Map();
+  const w = new Werkstatt({ ablage, shop: { liste: () => [] }, umgebung: {}, meister: falscherMeister(), melde: (a) => { if (['fertig', 'fehler', 'abgebrochen'].includes(a.stand) && warten.has(a.id)) warten.get(a.id)(a); } });
+  return { w, ablage, ende: (a) => new Promise((ja) => { if (['fertig', 'fehler', 'abgebrochen'].includes(a.stand)) ja(a); else warten.set(a.id, ja); }) };
+};
+
+test('Werkstatt: fertige Videos landen mit Namen im Ordner, jedes Mal in einer anderen Fassung', async () => {
+  const { w, ablage, ende } = werkstatt(), [a, b] = w.mache([1, 2].map(() => ({ stil: 'edel', stilName: 'Edel', produkte: [56], name: 'Dampfreiniger' })));
+  await ende(a);
+  await ende(b);
+  assert.deepEqual([a.stand, b.stand, a.saat, b.saat], ['fertig', 'fertig', 1, 2]);
+  assert.equal(path.basename(a.ergebnis.datei), 'Edel, Dampfreiniger.mp4');
+  assert.equal(path.basename(b.ergebnis.datei), 'Edel, Dampfreiniger 2.mp4');
+  assert.equal(path.basename(path.dirname(a.ergebnis.ohneMusik)), 'Ohne Musik');
+  assert.equal(fs.readFileSync(b.ergebnis.datei, 'utf8'), 'film.mp42');
+  assert.equal(ablage.liste().length, 2);
+  assert.deepEqual(fs.readdirSync(path.join(ablage.daten, 'zwischen')), [], 'Zwischendateien bleiben liegen');
+});
+
+test('Werkstatt: Nach einem Fehler geht es mit dem nächsten Auftrag weiter', async () => {
+  const { w, ende } = werkstatt(), [a, b, c] = w.mache(['kaputt', 'stumm', 'edel'].map((stil) => ({ stil, stilName: stil, produkte: [1], name: 'x' })));
+  await Promise.all([a, b, c].map(ende));
+  assert.deepEqual([a.stand, b.stand, c.stand], ['fehler', 'fehler', 'fertig']);
+  assert.match(a.fehler, /nicht schreiben/);
+  assert.match(b.fehler, /unerwartet stehen geblieben \(3\)/);
+});
+
+test('Werkstatt: Abbrechen beendet den laufenden Auftrag und nimmt wartende heraus', async () => {
+  const { w, ablage, ende } = werkstatt(), [a, b] = w.mache(['ewig', 'edel'].map((stil) => ({ stil, stilName: stil, produkte: [1], name: 'x' })));
+  await new Promise((ja) => setTimeout(ja, 400));
+  w.brich(b.id);
+  w.brich(a.id);
+  await ende(a);
+  assert.deepEqual([a.stand, b.stand, w.offen, ablage.liste().length], ['abgebrochen', 'abgebrochen', 0, 0]);
+});
+
+test('Adressen: Kein Weg führt aus dem Ordner der App heraus', () => {
+  for (const p of ['/../x', '/a/%2e%2e/b', '/a\\..\\b', '/c:/windows', '/%00', '/%zz']) assert.equal(teile(p), null, p);
+  assert.equal(stilDatei('/auftrag/x.json', null), null);
+  assert.ok(fs.existsSync(stilDatei('/products.json')));
+  assert.ok(fs.existsSync(stilDatei('/Marketing/cgi/node_modules/three/build/three.module.js')));
+  assert.equal(stilDatei('/Marketing/cgi/node_modules/electron/index.js'), null);
+});
+
+test('Verschieben klappt auch, wenn das Ziel schon da ist', async () => {
+  const a = path.join(ordner, 'von'), b = path.join(ordner, 'nach');
+  fs.writeFileSync(a, 'neu'); fs.writeFileSync(b, 'alt');
+  await verschiebe(a, b);
+  assert.equal(fs.readFileSync(b, 'utf8'), 'neu');
+  assert.ok(!fs.existsSync(a));
+});
+
+test('Film: Aus zwei Teilen, Klang und Musik wird eine Datei nach den Regeln von TikTok', async () => {
+  const p = (n) => path.join(ordner, n), dauer = 4;
+  for (const [i, farbe] of [[0, 'red'], [1, 'blue']]) await ff.lauf(['-f', 'lavfi', '-i', `color=${farbe}:s=1080x1920:r=30:d=2`, ...film.BILD, '-preset', 'ultrafast', '-g', '60', p(`teil-${i}.mp4`)]);
+  await film.fuege([0, 1].map((i) => p(`teil-${i}.mp4`)), p('bild.mp4'));
+  const m = await ton.mische({ dauer, ereignisse: [[.5, 'klick'], [1.2, 'whoosh'], [2, 'schlag', 2]], klangDb: 0, sprache: [], musik: { datei: ton.musikDatei('house'), db: -4, ab: 0 } });
+  await ton.schreibeWav(p('roh.wav'), m.mit);
+  await film.pegle(p('roh.wav'), p('ton.wav'));
+  await film.vertone(p('bild.mp4'), p('ton.wav'), p('film.mp4'), 'Ä „Test“', dauer);
+  const d = await ff.daten(p('film.mp4')), punkte = await film.pruefe(p('film.mp4'));
+  assert.deepEqual([d.codec, d.b, d.h, Math.round(d.fps), d.ton], ['h264', 1080, 1920, 30, true]);
+  assert.ok(Math.abs(d.dauer - dauer) < .1, `Länge ${d.dauer}`);
+  assert.deepEqual(punkte.filter((x) => !x.ok), []);
+});
+
+test('Stimme: Zahlen und Einheiten werden so gesprochen, wie man sie liest', () => {
+  for (const [ein, aus] of [['Bis 150 W Leistung', 'Bis einhundertfünfzig Watt Leistung'], ['1,7 l', 'eins Komma sieben Liter'], ['3-in-1', 'drei in eins'], ['4.000 mAh', 'viertausend Milliamperestunden'], ['21 V', 'einundzwanzig Volt']]) assert.equal(sprechbar(ein), aus);
+});
+
+test('Stimme: ein Satz, ohne Internet gesprochen', { skip: !Stimme.da(STIMME) && 'Sprachmodell nicht da' }, async () => {
+  const t = await new Stimme(STIMME).sprich('Der Dampfreiniger macht ordentlich Dampf.', 'mann'), sekunden = t.length / RATE;
+  assert.ok(sekunden > 1.5 && sekunden < 5, `${sekunden} s`);
+  assert.ok(Math.sqrt(t.reduce((s, x) => s + x * x, 0) / t.length) > .02, 'zu leise');
+});

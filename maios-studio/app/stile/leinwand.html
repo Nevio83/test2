@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Maios Leinwand</title>
+<!-- Bühne für alle Stile, die ganz auf eine Leinwand gemalt werden. ?cfg=<plan.json>; „stil“ darin bestimmt den Maler (leinwand/maler/<stil>.js). -->
+<style>html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#000}canvas{display:block}</style>
+</head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script type="module">
+try {
+  const pfad = new URLSearchParams(location.search).get('cfg'), cfg = await (await fetch(pfad)).json();
+  const { Film } = await import('/studio/leinwand/film.js'), { baue } = await import(`/studio/leinwand/maler/${cfg.maler || cfg.stil}.js`);
+  await new Film(cfg, document.getElementById('c')).starte(baue);
+} catch (f) { window.__fehler = String(f.stack || f); document.title = 'FEHLER'; }
+</script>
+</body>
+</html>

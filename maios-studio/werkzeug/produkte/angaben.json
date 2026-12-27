@@ -1,0 +1,1412 @@
+{
+ "52": {
+  "bild": "Marketing/cgi/spot/assets/52/ganz.png"
+ },
+ "53": {
+  "bild": "produkt bilder/Vakuumierer mit Folienschneider bilder/Vakuumierer mit Folienschneider 04.jpg",
+  "ausschnitt": [
+   0.09,
+   0.34,
+   0.905,
+   0.605
+  ],
+  "klein": 0.2
+ },
+ "54": {
+  "bild": "produkt bilder/Elektrische Lunchbox für Auto und Steckdose.jpg",
+  "ausschnitt": [
+   0,
+   0,
+   0.66,
+   0.565
+  ],
+  "ohne": [
+   [
+    [
+     0.64,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     0.41
+    ],
+    [
+     0.6,
+     0.41
+    ],
+    [
+     0.625,
+     0.32
+    ],
+    [
+     0.641,
+     0.22
+    ],
+    [
+     0.622,
+     0.11
+    ]
+   ],
+   [
+    [
+     0.475,
+     0.49
+    ],
+    [
+     0.48,
+     0.455
+    ],
+    [
+     0.54,
+     0.43
+    ],
+    [
+     0.61,
+     0.405
+    ],
+    [
+     1,
+     0.39
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     0.475,
+     1
+    ]
+   ],
+   [
+    [
+     0.22,
+     0.566
+    ],
+    [
+     0.3,
+     0.553
+    ],
+    [
+     0.36,
+     0.53
+    ],
+    [
+     0.45,
+     0.54
+    ],
+    [
+     0.5,
+     0.6
+    ],
+    [
+     0.2,
+     0.6
+    ]
+   ],
+   [
+    [
+     0.6,
+     0.0802
+    ],
+    [
+     0.6,
+     0.0993
+    ],
+    [
+     0.6069,
+     0.1061
+    ],
+    [
+     0.6117,
+     0.1094
+    ],
+    [
+     0.6147,
+     0.1195
+    ],
+    [
+     0.6158,
+     0.1302
+    ],
+    [
+     0.6242,
+     0.1453
+    ],
+    [
+     0.6289,
+     0.1611
+    ],
+    [
+     0.6303,
+     0.1756
+    ],
+    [
+     0.6286,
+     0.1902
+    ],
+    [
+     0.6247,
+     0.2088
+    ],
+    [
+     0.6222,
+     0.2276
+    ],
+    [
+     0.62,
+     0.2444
+    ],
+    [
+     0.6167,
+     0.2688
+    ],
+    [
+     0.6117,
+     0.2997
+    ],
+    [
+     0.6061,
+     0.3286
+    ],
+    [
+     0.6011,
+     0.3566
+    ],
+    [
+     0.5978,
+     0.3701
+    ],
+    [
+     0.5933,
+     0.381
+    ],
+    [
+     0.5839,
+     0.3979
+    ],
+    [
+     0.57,
+     0.4113
+    ],
+    [
+     0.5547,
+     0.4245
+    ],
+    [
+     0.545,
+     0.431
+    ],
+    [
+     0.545,
+     0.4787
+    ],
+    [
+     0.6672,
+     0.4787
+    ],
+    [
+     0.6672,
+     0.0802
+    ]
+   ]
+  ],
+  "klein": 0.1
+ },
+ "55": {
+  "bild": "produkt bilder/Elektrische Kaffee- und Gewürzmühle.jpg",
+  "ausschnitt": [
+   0.1,
+   0.1,
+   0.64,
+   1
+  ]
+ },
+ "56": {
+  "bild": "produkt bilder/Hand-Dampfreiniger 1000 W.jpg",
+  "ohne": [
+   [
+    0.853,
+    0.735,
+    1,
+    1
+   ]
+  ]
+ },
+ "57": {
+  "bild": "produkt bilder/Elektrische Schallzahnbürste.jpg",
+  "ausschnitt": [
+   0.41,
+   0.02,
+   0.57,
+   1
+  ],
+  "weitere": [
+   {
+    "name": "Weiß",
+    "bild": "produkt bilder/Elektrische Schallzahnbürste bilder/Elektrische Schallzahnbürste weiß.jpg",
+    "ausschnitt": [
+     0.68,
+     0.02,
+     0.86,
+     1
+    ]
+   }
+  ]
+ },
+ "58": {
+  "bild": "produkt bilder/Mini-Massagepistole bilder/Mini-Massagepistole 02.jpg",
+  "ausschnitt": [
+   0,
+   0.1,
+   0.86,
+   0.86
+  ]
+ },
+ "59": {
+  "bild": "produkt bilder/Körperfettwaage mit App bilder/Körperfettwaage mit App 03.jpg",
+  "ausschnitt": [
+   0,
+   0.38,
+   1,
+   0.98
+  ]
+ },
+ "60": {
+  "bild": "produkt bilder/Haar- und Bartschneider mit T-Klinge.jpg",
+  "ausschnitt": [
+   0.1,
+   0,
+   0.42,
+   1
+  ]
+ },
+ "61": {
+  "bild": "produkt bilder/Kabelloser CarPlay- und Android-Auto-Adapter.jpg",
+  "ausschnitt": [
+   0.12,
+   0.04,
+   0.92,
+   0.46
+  ]
+ },
+ "62": {
+  "bild": "produkt bilder/Kfz-Handyhalter mit kabellosem Laden bilder/Kfz-Handyhalter mit kabellosem Laden 04.jpg",
+  "ausschnitt": [
+   0.1,
+   0.2,
+   0.52,
+   0.92
+  ],
+  "klein": 0.1
+ },
+ "63": {
+  "bild": "produkt bilder/Akku-Reifenpumpe mit Display.jpg",
+  "ausschnitt": [
+   0,
+   0,
+   0.83,
+   1
+  ],
+  "ohne": [
+   [
+    0.765,
+    0,
+    1,
+    0.442
+   ],
+   [
+    0.73,
+    0.745,
+    1,
+    1
+   ]
+  ]
+ },
+ "64": {
+  "bild": "produkt bilder/Faltbare 3-in-1-Ladestation.jpg"
+ },
+ "65": {
+  "bild": "produkt bilder/Kabelloses Ladepad bilder/Kabelloses Ladepad 06.jpg"
+ },
+ "66": {
+  "bild": "produkt bilder/Monitorständer für zwei Bildschirme bilder/Monitorständer für zwei Bildschirme 02.jpg"
+ },
+ "68": {
+  "bild": "produkt bilder/USB-Ladegerät mit 7 Anschlüssen.jpg",
+  "ausschnitt": [
+   0.06,
+   0.16,
+   0.96,
+   1
+  ],
+  "ohne": [
+   [
+    0,
+    0,
+    0.42,
+    0.1
+   ]
+  ]
+ },
+ "69": {
+  "bild": "produkt bilder/WLAN-Repeater Dual-Band.jpg",
+  "ausschnitt": [
+   0.12,
+   0,
+   0.78,
+   0.9
+  ]
+ },
+ "70": {
+  "bild": "produkt bilder/Magnetische Powerbank 10.000 mAh.jpg",
+  "ausschnitt": [
+   0.28,
+   0.48,
+   0.92,
+   1
+  ]
+ },
+ "71": {
+  "bild": "produkt bilder/Faltbarer Laptopständer aus Aluminium bilder/Faltbarer Laptopständer aus Aluminium 03.jpg"
+ },
+ "76": {
+  "bild": "produkt bilder/Gemüseschneider mit Handschutz bilder/Gemüseschneider mit Handschutz 05.jpg",
+  "ausschnitt": [
+   0.2,
+   0.02,
+   0.9,
+   0.838
+  ],
+  "ohne": [
+   [
+    0,
+    0.62,
+    0.325,
+    1
+   ],
+   [
+    0.8,
+    0.7,
+    1,
+    1
+   ],
+   [
+    0,
+    0,
+    0.3,
+    0.36
+   ],
+   [
+    0.49,
+    0.14,
+    0.575,
+    0.285
+   ]
+  ],
+  "klein": 0.1
+ },
+ "77": {
+  "bild": "produkt bilder/Digitale Küchenwaage 10 kg.jpg",
+  "ausschnitt": [
+   0.06,
+   0.06,
+   1,
+   1
+  ],
+  "ohne": [
+   [
+    [
+     0,
+     0
+    ],
+    [
+     0.47,
+     0
+    ],
+    [
+     0.47,
+     0.163
+    ],
+    [
+     0.46,
+     0.169
+    ],
+    [
+     0.427,
+     0.197
+    ],
+    [
+     0.4,
+     0.221
+    ],
+    [
+     0.37,
+     0.248
+    ],
+    [
+     0.346,
+     0.269
+    ],
+    [
+     0.322,
+     0.293
+    ],
+    [
+     0.295,
+     0.329
+    ],
+    [
+     0.259,
+     0.377
+    ],
+    [
+     0.236,
+     0.405
+    ],
+    [
+     0.2235,
+     0.421
+    ],
+    [
+     0.2165,
+     0.445
+    ],
+    [
+     0.2125,
+     0.457
+    ],
+    [
+     0.183,
+     0.492
+    ],
+    [
+     0.153,
+     0.528
+    ],
+    [
+     0.123,
+     0.57
+    ],
+    [
+     0.099,
+     0.603
+    ],
+    [
+     0.084,
+     0.63
+    ],
+    [
+     0.076,
+     0.657
+    ],
+    [
+     0.075,
+     0.682
+    ],
+    [
+     0.077,
+     0.7
+    ],
+    [
+     0,
+     0.7
+    ]
+   ],
+   [
+    [
+     1,
+     0.56
+    ],
+    [
+     0.9115,
+     0.56
+    ],
+    [
+     0.881,
+     0.606
+    ],
+    [
+     0.851,
+     0.645
+    ],
+    [
+     0.821,
+     0.684
+    ],
+    [
+     0.8,
+     0.711
+    ],
+    [
+     0.785,
+     0.732
+    ],
+    [
+     0.761,
+     0.762
+    ],
+    [
+     0.743,
+     0.786
+    ],
+    [
+     0.713,
+     0.822
+    ],
+    [
+     0.683,
+     0.858
+    ],
+    [
+     1,
+     0.858
+    ]
+   ],
+   [
+    [
+     0.1896,
+     0.4575
+    ],
+    [
+     0.1896,
+     0.4825
+    ],
+    [
+     0.1542,
+     0.5346
+    ],
+    [
+     0.1333,
+     0.5617
+    ],
+    [
+     0.115,
+     0.5867
+    ],
+    [
+     0.1033,
+     0.6054
+    ],
+    [
+     0.0938,
+     0.6242
+    ],
+    [
+     0.0875,
+     0.6388
+    ],
+    [
+     0.0825,
+     0.6575
+    ],
+    [
+     0.0792,
+     0.6783
+    ],
+    [
+     0.0788,
+     0.6992
+    ],
+    [
+     0.0808,
+     0.7158
+    ],
+    [
+     0.085,
+     0.7317
+    ],
+    [
+     0.0917,
+     0.7492
+    ],
+    [
+     0.1021,
+     0.7667
+    ],
+    [
+     0.1167,
+     0.7833
+    ],
+    [
+     0.05,
+     0.7992
+    ],
+    [
+     0.05,
+     0.4575
+    ]
+   ],
+   [
+    [
+     0.7883,
+     0.7275
+    ],
+    [
+     0.7529,
+     0.7679
+    ],
+    [
+     0.7258,
+     0.7983
+    ],
+    [
+     0.6987,
+     0.8263
+    ],
+    [
+     0.6758,
+     0.8504
+    ],
+    [
+     0.6571,
+     0.8692
+    ],
+    [
+     0.6342,
+     0.8929
+    ],
+    [
+     0.6342,
+     0.9504
+    ],
+    [
+     0.8717,
+     0.9504
+    ],
+    [
+     0.8717,
+     0.7275
+    ]
+   ]
+  ],
+  "klein": 0.1
+ },
+ "78": {
+  "bild": "produkt bilder/Magnetische LED-Arbeitsleuchte, 2 Stück.jpg",
+  "ausschnitt": [
+   0.22,
+   0.02,
+   0.42,
+   1
+  ],
+  "klein": 0.2
+ },
+ "79": {
+  "bild": "produkt bilder/Solar-Wandleuchte mit Bewegungsmelder bilder/Solar-Wandleuchte mit Bewegungsmelder 03.jpg",
+  "ausschnitt": [
+   0.05,
+   0.02,
+   0.95,
+   0.44
+  ]
+ },
+ "80": {
+  "bild": "produkt bilder/Mini-Luftkühler mit Sprühnebel.jpg",
+  "ausschnitt": [
+   0.48,
+   0,
+   0.94,
+   1
+  ],
+  "weitere": [
+   {
+    "name": "Blau",
+    "bild": "produkt bilder/Mini-Luftkühler mit Sprühnebel bilder/Mini-Luftkühler mit Sprühnebel blau.jpg"
+   }
+  ],
+  "ohne": [
+   [
+    0,
+    0,
+    0.505,
+    1
+   ]
+  ]
+ },
+ "81": {
+  "bild": "produkt bilder/Faltbarer Haartrockner mit Ionen.jpg",
+  "ausschnitt": [
+   0.36,
+   0,
+   1,
+   0.8
+  ],
+  "ohne": [
+   [
+    0,
+    0.708,
+    1,
+    1
+   ]
+  ]
+ },
+ "82": {
+  "bild": "produkt bilder/Akku-Tischlampe mit Stoffschirm bilder/Akku-Tischlampe mit Stoffschirm 02.jpg",
+  "ausschnitt": [
+   0.18,
+   0.14,
+   0.72,
+   0.92
+  ],
+  "ohne": [
+   [
+    0.18,
+    0.17,
+    0.62,
+    0.243
+   ],
+   [
+    0.0,
+    0.2,
+    0.2,
+    0.85
+   ]
+  ]
+ },
+ "83": {
+  "bild": "produkt bilder/Akku-Pilzlampe mit Wasserwellen-Licht.jpg",
+  "ausschnitt": [
+   0.4,
+   0,
+   0.83,
+   1
+  ],
+  "ohne": [
+   [
+    0.73,
+    0.345,
+    1,
+    0.74
+   ],
+   [
+    0.83,
+    0,
+    1,
+    1
+   ],
+   [
+    [
+     0.73,
+     0.74
+    ],
+    [
+     1,
+     0.74
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     0.752,
+     1
+    ],
+    [
+     0.752,
+     0.86
+    ],
+    [
+     0.73,
+     0.84
+    ]
+   ]
+  ],
+  "dazu": [
+   [
+    0.4,
+    0,
+    0.86,
+    0.6
+   ]
+  ],
+  "klein": 0.1
+ },
+ "84": {
+  "bild": "produkt bilder/Tragbare Akku-Munddusche.jpg",
+  "weitere": [
+   {
+    "name": "Grün",
+    "bild": "produkt bilder/Tragbare Akku-Munddusche bilder/Tragbare Akku-Munddusche grün.jpg"
+   }
+  ]
+ },
+ "85": {
+  "bild": "produkt bilder/Öl-Sprühflasche aus Glas 470 ml.jpg"
+ },
+ "86": {
+  "bild": "produkt bilder/Manuelle Kapsel-Kaffeepresse.jpg"
+ },
+ "87": {
+  "bild": "produkt bilder/LED-Flaschenlampe, 2er-Set.jpg",
+  "ausschnitt": [
+   0.12,
+   0.04,
+   0.52,
+   0.54
+  ]
+ },
+ "88": {
+  "bild": "produkt bilder/Mini-Beamer für Handy und USB bilder/Mini-Beamer für Handy und USB 01.jpg",
+  "ausschnitt": [
+   0.14,
+   0.34,
+   1,
+   1
+  ]
+ },
+ "89": {
+  "bild": "produkt bilder/Nackenmassagegerät mit Wärme.jpg"
+ },
+ "90": {
+  "bild": "produkt bilder/Schallzahnbürste mit 2 Modi.jpg",
+  "ausschnitt": [
+   0.7,
+   0.03,
+   0.92,
+   1
+  ],
+  "weitere": [
+   {
+    "name": "Rot",
+    "bild": "produkt bilder/Schallzahnbürste mit 2 Modi bilder/Schallzahnbürste mit 2 Modi rot.jpg",
+    "ausschnitt": [
+     0.7,
+     0.03,
+     0.92,
+     1
+    ]
+   }
+  ]
+ },
+ "91": {
+  "bild": "produkt bilder/Ultraschallreiniger 0,8 l.jpg"
+ },
+ "92": {
+  "bild": "produkt bilder/Retro-Wasserkocher 1,7 l mit Thermometer.jpg",
+  "weitere": [
+   {
+    "name": "Rosa",
+    "bild": "produkt bilder/Retro-Wasserkocher 1,7 l mit Thermometer bilder/Retro-Wasserkocher 1,7 l mit Thermometer rosa.jpg"
+   }
+  ]
+ },
+ "93": {
+  "bild": "produkt bilder/Akku-Hochdruckreiniger mit 6-in-1-Düse bilder/Akku-Hochdruckreiniger mit 6-in-1-Düse 01.jpg",
+  "ausschnitt": [
+   0,
+   0.12,
+   1,
+   0.96
+  ],
+  "ohne": [
+   [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     0.372
+    ],
+    [
+     0.899,
+     0.372
+    ],
+    [
+     0.899,
+     0.352
+    ],
+    [
+     0.7,
+     0.306
+    ],
+    [
+     0.565,
+     0.277
+    ],
+    [
+     0.5,
+     0.266
+    ],
+    [
+     0.35,
+     0.229
+    ],
+    [
+     0.075,
+     0.168
+    ],
+    [
+     0,
+     0.168
+    ]
+   ],
+   [
+    0.916,
+    0,
+    1,
+    1
+   ],
+   [
+    0,
+    0.855,
+    1,
+    1
+   ]
+  ],
+  "klein": 0.1
+ },
+ "94": {
+  "bild": "produkt bilder/Handmixer mit Ständer und Schüssel.jpg",
+  "ausschnitt": [
+   0.1,
+   0.04,
+   0.9,
+   1
+  ],
+  "ohne": [
+   [
+    0.57,
+    0,
+    1,
+    0.21
+   ],
+   [
+    0.615,
+    0,
+    1,
+    0.41
+   ]
+  ]
+ },
+ "95": {
+  "bild": "produkt bilder/LED-Lupenleuchte 10-fach bilder/LED-Lupenleuchte 10-fach weiss.jpg",
+  "ausschnitt": [
+   0.1,
+   0,
+   0.9,
+   1
+  ],
+  "ohne": [
+   [
+    0,
+    0.52,
+    0.17,
+    1
+   ],
+   [
+    0,
+    0.72,
+    0.335,
+    1
+   ],
+   [
+    0.695,
+    0.6,
+    1,
+    1
+   ]
+  ],
+  "klein": 0.1
+ },
+ "96": {
+  "bild": "produkt bilder/Powerbank 20.000 mAh mit 45 W.jpg",
+  "ausschnitt": [
+   0.08,
+   0.13,
+   1,
+   1
+  ],
+  "weitere": [
+   {
+    "name": "Rosa",
+    "bild": "produkt bilder/Powerbank 20.000 mAh mit 45 W bilder/Powerbank 20.000 mAh mit 45 W rosa.jpg",
+    "ausschnitt": [
+     0.08,
+     0.13,
+     1,
+     1
+    ]
+   },
+   {
+    "name": "Blau",
+    "bild": "produkt bilder/Powerbank 20.000 mAh mit 45 W bilder/Powerbank 20.000 mAh mit 45 W blau.jpg",
+    "ausschnitt": [
+     0.08,
+     0.13,
+     1,
+     1
+    ]
+   },
+   {
+    "name": "Weiß",
+    "bild": "produkt bilder/Powerbank 20.000 mAh mit 45 W bilder/Powerbank 20.000 mAh mit 45 W weiss.jpg",
+    "ausschnitt": [
+     0,
+     0.02,
+     0.94,
+     1
+    ]
+   }
+  ],
+  "klein": 0.15
+ },
+ "97": {
+  "bild": "produkt bilder/Mini-Powerbank 5.000 mAh für iPhone.jpg",
+  "ausschnitt": [
+   0.1,
+   0.16,
+   0.68,
+   0.68
+  ]
+ },
+ "98": {
+  "bild": "produkt bilder/Elektrorasierer 3-in-1 nass und trocken bilder/Elektrorasierer 3-in-1 nass und trocken 01.jpg",
+  "ausschnitt": [
+   0.06,
+   0,
+   0.46,
+   1
+  ]
+ },
+ "99": {
+  "bild": "produkt bilder/Damenrasierer 2-in-1.jpg",
+  "ausschnitt": [
+   0.2,
+   0,
+   0.74,
+   0.86
+  ],
+  "klein": 0.2,
+  "ohne": [
+   [
+    0.483,
+    0,
+    0.74,
+    0.56
+   ],
+   [
+    0.2,
+    0,
+    0.29,
+    0.58
+   ],
+   [
+    0.585,
+    0.5,
+    0.8,
+    0.9
+   ]
+  ]
+ },
+ "100": {
+  "bild": "produkt bilder/Fensterputzroboter mit Sprühfunktion.jpg",
+  "ausschnitt": [
+   0.42,
+   0,
+   1,
+   1
+  ],
+  "klein": 0.2,
+  "fuellen": true
+ },
+ "101": {
+  "bild": "produkt bilder/Polster- und Teppichreiniger 400 W.jpg"
+ },
+ "102": {
+  "bild": "produkt bilder/Bluetooth-Audio-Adapter 2-in-1.jpg",
+  "ausschnitt": [
+   0.3,
+   0.28,
+   0.78,
+   1
+  ]
+ },
+ "103": {
+  "bild": "produkt bilder/Kabelloses Ansteckmikrofon fürs iPhone bilder/Kabelloses Ansteckmikrofon fürs iPhone 01.jpg",
+  "ausschnitt": [
+   0,
+   0.18,
+   0.3,
+   0.9
+  ],
+  "ohne": [
+   [
+    0.207,
+    0.46,
+    0.3,
+    0.572
+   ],
+   [
+    0.245,
+    0,
+    1,
+    1
+   ]
+  ],
+  "klein": 0.3
+ },
+ "104": {
+  "bild": "produkt bilder/Soundbar 80 W mit Bluetooth.jpg",
+  "ausschnitt": [
+   0.08,
+   0.52,
+   0.98,
+   0.96
+  ]
+ },
+ "105": {
+  "bild": "produkt bilder/Magnetische Frontscheiben-Abdeckung bilder/Magnetische Frontscheiben-Abdeckung 02.jpg",
+  "ausschnitt": [
+   0,
+   0.12,
+   1,
+   0.74
+  ],
+  "klein": 0.06
+ },
+ "106": {
+  "bild": "produkt bilder/Fitnessbänder, 5er-Set bilder/Fitnessbänder, 5er-Set 02.jpg"
+ },
+ "107": {
+  "bild": "produkt bilder/3D-Holzpuzzle Tischuhr.jpg"
+ },
+ "108": {
+  "bild": "produkt bilder/3D-Holzpuzzle Dampflok.jpg",
+  "ausschnitt": [
+   0,
+   0.22,
+   1,
+   0.8
+  ]
+ },
+ "109": {
+  "bild": "produkt bilder/Weihnachtsdorf-Bauset mit LED.jpg",
+  "ausschnitt": [
+   0.2,
+   0,
+   0.98,
+   0.62
+  ],
+  "klein": 0.2
+ },
+ "110": {
+  "bild": "produkt bilder/Akku-Schlagbohrschrauber 21 V.jpg",
+  "ausschnitt": [
+   0.16,
+   0,
+   1,
+   1
+  ],
+  "ohne": [
+   [
+    0,
+    0.33,
+    0.46,
+    1
+   ]
+  ],
+  "klein": 0.12
+ },
+ "111": {
+  "bild": "produkt bilder/Akku-Poliermaschine 12 V bilder/Akku-Poliermaschine 12 V 02.jpg",
+  "ausschnitt": [
+   0.08,
+   0.16,
+   0.96,
+   0.6
+  ]
+ },
+ "112": {
+  "bild": "produkt bilder/Flugscheiben-Werfer mit 10 Scheiben bilder/Flugscheiben-Werfer mit 10 Scheiben 01.jpg",
+  "ausschnitt": [
+   0.13,
+   0.145,
+   0.43,
+   0.915
+  ],
+  "ohne": [
+   [
+    0,
+    0,
+    0.1505,
+    0.3
+   ],
+   [
+    0,
+    0.85,
+    0.1505,
+    1
+   ]
+  ],
+  "klein": 0.2,
+  "fuellen": true
+ },
+ "113": {
+  "bild": "produkt bilder/LED-Stirnlampe mit Zoom bilder/LED-Stirnlampe mit Zoom 04.jpg",
+  "ausschnitt": [
+   0.08,
+   0,
+   1,
+   0.78
+  ]
+ },
+ "114": {
+  "bild": "produkt bilder/LED-Partylicht mit 8 Strahlern.jpg"
+ },
+ "115": {
+  "bild": "produkt bilder/Wachs-Set mit Wachswärmer.jpg",
+  "weitere": [
+   {
+    "name": "Pink",
+    "bild": "produkt bilder/Wachs-Set mit Wachswärmer bilder/Wachs-Set mit Wachswärmer pink.jpg",
+    "ohne": [
+     [
+      [
+       0.5465,
+       0.145
+      ],
+      [
+       0.5325,
+       0.19
+      ],
+      [
+       0.5325,
+       0.497
+      ],
+      [
+       0.5,
+       0.477
+      ],
+      [
+       0.476,
+       0.466
+      ],
+      [
+       0.489,
+       0.4
+      ],
+      [
+       0.51,
+       0.32
+      ],
+      [
+       0.524,
+       0.24
+      ],
+      [
+       0.541,
+       0.17
+      ]
+     ],
+     [
+      0.678,
+      0.754,
+      1.0,
+      0.768
+     ]
+    ]
+   }
+  ],
+  "weiss": true,
+  "ohne": [
+   [
+    [
+     0.5465,
+     0.145
+    ],
+    [
+     0.5325,
+     0.19
+    ],
+    [
+     0.5325,
+     0.497
+    ],
+    [
+     0.5,
+     0.477
+    ],
+    [
+     0.476,
+     0.466
+    ],
+    [
+     0.489,
+     0.4
+    ],
+    [
+     0.51,
+     0.32
+    ],
+    [
+     0.524,
+     0.24
+    ],
+    [
+     0.541,
+     0.17
+    ]
+   ],
+   [
+    0.678,
+    0.754,
+    1.0,
+    0.768
+   ]
+  ]
+ },
+ "116": {
+  "bild": "produkt bilder/Ausziehbarer Schrank-Organizer.jpg",
+  "ausschnitt": [
+   0.0,
+   0.14,
+   1,
+   0.92
+  ]
+ },
+ "117": {
+  "bild": "produkt bilder/Teleskop-Duschregal mit 4 Ablagen bilder/Teleskop-Duschregal mit 4 Ablagen 02.jpg",
+  "ausschnitt": [
+   0.14,
+   0,
+   0.46,
+   1
+  ]
+ },
+ "118": {
+  "bild": "produkt bilder/Ausziehbarer Monitorständer bis 120 cm bilder/Ausziehbarer Monitorständer bis 120 cm 01.jpg"
+ },
+ "119": {
+  "bild": "produkt bilder/Bürstenaufsätze, 28 Teile bilder/Bürstenaufsätze, 28 Teile 05.jpg"
+ },
+ "120": {
+  "bild": "produkt bilder/Zuckerwattemaschine 480 W.jpg",
+  "ausschnitt": [
+   0.28,
+   0.06,
+   1,
+   0.86
+  ],
+  "weitere": [
+   {
+    "name": "Weiß",
+    "bild": "produkt bilder/Zuckerwattemaschine 480 W bilder/Zuckerwattemaschine 480 W weiss.jpg",
+    "ausschnitt": [
+     0.28,
+     0.06,
+     1,
+     0.86
+    ]
+   }
+  ]
+ }
+}

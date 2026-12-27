@@ -1,0 +1,59 @@
+// Wärmebild: Die Wohnung ist kalt und lila, die Katze ist warm, und eine Stelle glüht. Das Fadenkreuz sucht, dann wird aus der Glut das echte Produkt.
+
+import { W, H, E, seg, clamp, lerp, TAU, gemalt, flaeche } from '../film.js';
+import { produkt } from '../produkt.js';
+
+// Farbtafel einer Wärmebildkamera, von kalt nach heiß
+const TAFEL = [[0, 2, 1, 14], [.13, 32, 10, 80], [.27, 86, 12, 118], [.4, 142, 26, 112], [.53, 196, 48, 82], [.66, 238, 92, 38], [.79, 252, 152, 16], [.9, 250, 212, 72], [1, 255, 253, 214]];
+const LUT = new Uint32Array(256).map((_, i) => { const v = i / 255, n = Math.max(1, TAFEL.findIndex((q) => q[0] >= v)), a = TAFEL[n - 1], b = TAFEL[n], u = (v - a[0]) / (b[0] - a[0]), c = [1, 2, 3].map((k) => Math.round(lerp(a[k], b[k], u))); return (255 << 24) | (c[2] << 16) | (c[1] << 8) | c[0]; });
+// Heißeste Stelle am Produkt (x, y in %), Richtung der warmen Luft
+const HEISS = { 56: { x: 8, y: 38, zu: [-1, -.12], was: 'Heißer Dampf' }, 81: { x: 8, y: 20, zu: [-1, .05], was: 'Warme Luft' }, 92: { x: 50, y: 88, zu: [-.35, -1], von: [12, 22], was: 'Heißes Wasser' } };
+
+export async function baue(F) {
+  await F.schriften({ Mess: ['share-tech-mono-400', '400'], Kopf: ['/schriften/chivo-latin.woff2', '400 800'] });
+  const { cfg, g, z } = F, P = await produkt(F), M = { s: 'Mess', g: 400 }, K = { s: 'Kopf', g: 800 }, hs = HEISS[cfg.id], S = .5, b2 = W * S, h2 = H * S;
+  const film = flaeche(b2, h2).getContext('2d', { willReadFrequently: true }), bunt = flaeche(b2, h2).getContext('2d'), grau = (v) => { const n = Math.round(clamp(v) * 255); return `rgb(${n},${n},${n})`; };
+  const pb = P.passt(620, 560), ph = pb * P.v, PX = 540, PY = 940;
+  // Wärme des Produkts: vom heißen Punkt nach außen kühler, dazu etwas Zeichnung vom Foto
+  const glut = gemalt(Math.ceil(pb * S), Math.ceil(ph * S), (q, b, h) => { P.zeig(b / 2, h / 2, b, { ziel: q }); q.globalCompositeOperation = 'source-in'; const v = q.createRadialGradient(b * hs.x / 100, h * hs.y / 100, 4, b * hs.x / 100, h * hs.y / 100, Math.hypot(b, h) * .95); v.addColorStop(0, grau(1)); v.addColorStop(.35, grau(.86)); v.addColorStop(1, grau(.58)); q.fillStyle = v; q.fillRect(0, 0, b, h); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = .3; q.filter = 'grayscale(1)'; P.zeig(b / 2, h / 2, b, { ziel: q }); });
+  // Zimmer: alles in Graustufen, 0 kalt … 1 heiß. Welt 2,4 Bilder breit, die Kamera schwenkt
+  const zimmer = gemalt(b2 * 2.5, h2, (q, b, h) => {
+    const v = q.createLinearGradient(0, 0, 0, h); v.addColorStop(0, grau(.13)); v.addColorStop(.62, grau(.23)); v.addColorStop(.63, grau(.3)); v.addColorStop(1, grau(.2)); q.fillStyle = v; q.fillRect(0, 0, b, h); q.filter = 'blur(3px)';
+    q.fillStyle = grau(.04); q.fillRect(70, 250, 190, 230); q.fillStyle = grau(.17); q.fillRect(158, 250, 12, 230); q.fillRect(70, 356, 190, 10); q.strokeStyle = grau(.2); q.lineWidth = 12; q.strokeRect(70, 250, 190, 230);
+    q.fillStyle = grau(.19); q.fillRect(620, 210, 150, 200); q.fillStyle = grau(.27); q.beginPath(); q.arc(695, 300, 44, 0, TAU); q.fill();                                   // Bild an der Wand
+    q.fillStyle = grau(.34); q.beginPath(); q.roundRect(330, 440, 420, 150, 40); q.fill(); q.fillStyle = grau(.38); q.beginPath(); q.roundRect(306, 520, 468, 120, 34); q.fill(); q.fillStyle = grau(.25); q.fillRect(340, 640, 22, 34); q.fillRect(720, 640, 22, 34); // Sofa
+    q.fillStyle = grau(.22); q.fillRect(870, 640, 420, 20); q.fillRect(900, 660, 18, 300); q.fillRect(1240, 660, 18, 300);                                                      // Tisch
+    q.fillStyle = grau(.16); q.beginPath(); q.moveTo(60, 700); q.lineTo(108, 700); q.lineTo(100, 760); q.lineTo(68, 760); q.fill(); q.strokeStyle = grau(.2); q.lineWidth = 9; for (let i = 0; i < 7; i++) { q.beginPath(); q.moveTo(84, 702); q.quadraticCurveTo(84 + (i - 3) * 14, 640, 84 + (i - 3) * 30, 610 + Math.abs(i - 3) * 16); q.stroke(); }
+    q.filter = 'none';
+  });
+  const katze = (q, x, y, t) => { const at = 1 + .025 * Math.sin(t * 2.2); q.save(); q.translate(x, y); q.filter = 'blur(2.5px)'; q.fillStyle = grau(.62); q.beginPath(); q.ellipse(0, 0, 104 * at, 60 * at, 0, 0, TAU); q.fill(); q.strokeStyle = grau(.52); q.lineWidth = 24; q.lineCap = 'round'; q.beginPath(); q.arc(6, 8, 92, .5, 2.4); q.stroke(); q.fillStyle = grau(.74); q.beginPath(); q.ellipse(-58, 8, 46, 39, -.15, 0, TAU); q.fill(); q.beginPath(); q.moveTo(-98, -10); q.lineTo(-96, -58); q.lineTo(-62, -28); q.moveTo(-54, -30); q.lineTo(-28, -58); q.lineTo(-20, -8); q.fill(); q.fillStyle = grau(.86); q.beginPath(); q.arc(-74, 6, 6, 0, TAU); q.arc(-44, 6, 6, 0, TAU); q.fill(); q.restore(); };
+  const hook = F.satz(cfg.hook, 128, 850, 280, K), sucht = [[330, 740], [1080, 1080], [1960, 1010]], zeigt = z.eins + .1;
+  F.klang(0, 'surren', .35); F.klang(.7, 'pieps', .35); F.klang(z.lage + .3, 'pieps', .35); F.klang(z.lage + 1.2, 'steigt', .5); F.klang(z.eins, 'pieps', .7); F.klang(z.eins + .3, 'dampf', .8); F.klang(z.foto, 'whoosh', .7); F.klang(z.foto + .5, 'glanz', .5); cfg.fakten.slice(0, 3).forEach((_, i) => F.klang(z.zwei + .15 + i * .5, 'pieps', .4)); F.klang(z.ende + .3, 'kling', .5);
+  const kreuz = (x, y, k, f = '#fff', a = 1) => { g.save(); g.globalAlpha = a; g.translate(x, y); g.strokeStyle = f; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); for (let i = 0; i < 4; i++) { const w = i * Math.PI / 2; g.moveTo(Math.cos(w) * 16 * k, Math.sin(w) * 16 * k); g.lineTo(Math.cos(w) * 46 * k, Math.sin(w) * 46 * k); } g.moveTo(26 * k, 0); g.arc(0, 0, 26 * k, 0, TAU); g.stroke(); g.restore(); };
+  const schild = (s, x, y, a = 1, px = 46) => { if (a <= 0) return; const b = F.breite(s, px, M); g.fillStyle = `rgba(4,2,16,${.62 * a})`; g.fillRect(x - 14, y - px * .86, b + 28, px * 1.2); F.text(s, x, y, px, { ...M, f: '#fff', a }); };
+
+  return (t) => {
+    const schwenk = lerp(lerp(0, 330, E.beide(seg(t, .9, z.lage + .2))), 990, E.beide(seg(t, z.lage + .7, z.eins - .2))), nah = E.beide(seg(t, z.eins - .3, z.eins + .4)), echt = E.beide(seg(t, z.foto, z.foto + .7)), schluss = E.beide(seg(t, z.ende - .1, z.ende + .5)), raus = 1 - seg(t, z.ende - .2, z.ende);
+    // Graustufenbild malen
+    const q = film; q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.globalCompositeOperation = 'source-over'; q.filter = 'none'; q.drawImage(zimmer, -schwenk, 0); katze(q, 540 - schwenk, 512, t);
+    const zw = (F.zeilen(cfg.ende.name, 56, 850, K).length - 1) * 60, kl = lerp(.62, lerp(1, Math.min(1.05, (640 - zw) / ph), schluss), nah), px = lerp(1080 - schwenk, PX * S, nah), py = lerp(640 - ph * S * .62 / 2 + 4, lerp(PY, 640 - zw * .5, schluss) * S, nah), pw = pb * S * kl, hh = ph * S * kl, unscharf = 9 * (1 - seg(t, z.eins - .2, z.eins + .3));
+    if (nah > 0) { q.fillStyle = `rgba(28,28,28,${nah * .82})`; q.fillRect(0, 0, b2, h2); }
+    const hx = px + (hs.x / 100 - .5) * pw, hy = py + (hs.y / 100 - .5) * hh, puls = 1 + .04 * Math.sin(t * 5); q.globalCompositeOperation = 'lighter'; for (const [rr, a] of [[pw * .95, .3], [pw * .5, .34]]) { const v = q.createRadialGradient(hx, hy, 0, hx, hy, rr * puls); v.addColorStop(0, grau(a)); v.addColorStop(1, grau(0)); q.fillStyle = v; q.fillRect(hx - rr * 1.1, hy - rr * 1.1, rr * 2.2, rr * 2.2); }
+    const vx = hs.von ? px + (hs.von[0] / 100 - .5) * pw : hx, vy = hs.von ? py + (hs.von[1] / 100 - .5) * hh : hy; for (let i = 0; i < 26; i++) { const u = (t * .62 + i / 26) % 1, w = Math.sin(i * 7.3 + t * 1.2) * .3, l = u * (230 + (i % 5) * 34) * kl, x = vx + (hs.zu[0] + w * hs.zu[1]) * l, y = vy + (hs.zu[1] + w * hs.zu[0]) * l - u * u * 60, rr = (12 + 52 * u) * kl, v = q.createRadialGradient(x, y, 0, x, y, rr); v.addColorStop(0, grau(.3 * (1 - u))); v.addColorStop(1, grau(0)); q.fillStyle = v; q.fillRect(x - rr, y - rr, rr * 2, rr * 2); }
+    q.globalCompositeOperation = 'source-over'; if (unscharf > .3) q.filter = `blur(${unscharf.toFixed(1)}px)`; q.drawImage(glut, px - pw / 2, py - hh / 2, pw, hh); q.filter = 'none';
+    const bild = q.getImageData(0, 0, b2, h2), d = new Uint32Array(bild.data.buffer); for (let i = 0; i < d.length; i++) d[i] = LUT[d[i] & 255]; bunt.putImageData(bild, 0, 0); g.imageSmoothingQuality = 'medium'; g.drawImage(bunt.canvas, 0, 0, W, H);
+    // Zeilen und Flimmern der Kamera
+    g.fillStyle = 'rgba(0,0,10,.07)'; for (let y = (t * 40) % 8; y < H; y += 8) g.fillRect(0, y, W, 3);
+    if (echt > 0) { const X = px / S, Y = py / S, B = pw / S, kante = Y + (hh / S) * (echt * 1.3 - .65); g.save(); if (echt < 1) { g.beginPath(); g.rect(0, 0, W, kante); g.clip(); } g.shadowColor = 'rgba(4,2,16,.6)'; g.shadowBlur = 30; P.zeig(X, Y, B); g.restore(); if (echt < 1) { g.fillStyle = '#fff'; g.fillRect(X - B * .62, kante - 3, B * 1.24, 6); } }
+    // Anzeige
+    const ecke = (x, y, sx, sy) => { g.beginPath(); g.moveTo(x + sx * 62, y); g.lineTo(x, y); g.lineTo(x, y + sy * 62); g.stroke(); }; if (raus > 0) { g.save(); g.globalAlpha = raus * .9; g.strokeStyle = '#fff'; g.lineWidth = 5; ecke(56, 596, 1, 1); ecke(916, 596, -1, 1); ecke(56, 1496, 1, -1); ecke(916, 1496, -1, -1); const v = g.createLinearGradient(0, 1380, 0, 720); TAFEL.forEach(([s, a, b, c]) => v.addColorStop(s, `rgb(${a},${b},${c})`)); g.fillStyle = v; g.fillRect(876, 720, 22, 660); g.lineWidth = 3; g.strokeRect(876, 720, 22, 660); g.restore(); F.text('heiß', 860, 748, 34, { ...M, an: 'r', f: '#fff', a: raus }); F.text('kalt', 860, 1378, 34, { ...M, an: 'r', f: '#fff', a: raus }); F.text('Wärmebild, nachgestellt', 80, 1482, 28, { ...M, f: '#fff', a: raus * .85 }); }
+    const ort = (x, y) => [x - schwenk / S, y]; if (t < z.eins - .1) { const [ax, ay] = ort(...sucht[0]), [bx, by] = ort(...sucht[1]), [cx] = ort(2160, 0), u1 = E.beide(seg(t, 1, 1.9)), u2 = E.beide(seg(t, z.lage + .8, z.eins - .5)), kx = lerp(lerp(ax, bx - 118, u1), cx, u2), ky = lerp(lerp(ay, by - 40, u1), (py + (hs.y / 100 - .5) * hh) / S, u2); if (t < 1.1) schild('Fenster: kalt', ax - 40, ay + 104, (1 - seg(t, .95, 1.1)) * seg(t, .1, .2)); schild('Katze: warm', bx - 170, by - 170, seg(t, 1.9, 2.05) * (1 - seg(t, z.lage + .75, z.lage + .95))); if (u2 >= 1 || t > z.eins - .7) schild('?', clamp(kx + 60, 60, 800), ky - 70, seg(t, z.eins - .7, z.eins - .6), 110); kreuz(clamp(kx, 70, 900), ky, 1); }
+    const HD = { ...K, f: '#fff' }, zeig = (o, a) => { if (a <= 0) return; g.save(); g.globalAlpha = a * .7; const v = g.createLinearGradient(0, 0, 0, 640); v.addColorStop(0, 'rgba(4,2,16,.9)'); v.addColorStop(1, 'rgba(4,2,16,0)'); g.fillStyle = v; g.fillRect(0, 0, W, 640); g.restore(); o.zl.forEach((s, i) => F.text(s, 58, 286 + o.px * .84 + i * o.px * 1.04, o.px, { ...HD, a })); };
+    zeig(hook, 1 - seg(t, z.eins - .2, z.eins)); zeig(F.satz(`${cfg.der} ${cfg.wort}`, 116, 850, 260, K), seg(t, z.eins + .1, z.eins + .3) * raus);
+    if (t > zeigt && t < z.zwei + .1) { const X = hx / S, Y = hy / S, a = seg(t, zeigt, zeigt + .2) * (1 - seg(t, z.zwei - .1, z.zwei + .1)); kreuz(clamp(X, 80, 900), Y, 1.1, '#fff', a); schild(hs.was, 80, 1300, a, 50); }
+    if (t >= z.zwei) cfg.fakten.slice(0, 3).forEach((s, i) => { const ab = z.zwei + .15 + i * .5, n = Math.floor(clamp((t - ab) / .4) * s.length); if (n > 0) schild(s.slice(0, n), 80, [1290, 1358, 1426][i], raus, F.passend(s, 50, 700, M)); });
+    if (schluss > 0) { const v = g.createLinearGradient(0, 960, 0, 1200); v.addColorStop(0, 'rgba(6,2,24,0)'); v.addColorStop(1, 'rgba(6,2,24,.88)'); g.save(); g.globalAlpha = schluss; g.fillStyle = v; g.fillRect(0, 960, W, H - 960); g.restore(); }
+    if (t >= z.ende) F.tafel(t, { ab: z.ende + .2, x: 58, y: 1160, u: 1510, b: 850, name: { ...K, px: 56, f: '#fff' }, preis: { ...K, px: 176, f: '#FCB519' }, knopf: { ...K, px: 50, bg: '#EE5C26', f: '#fff', r: 0 }, versand: { ...M, px: 40, f: '#fff' } });
+    F.kennung({ ...M, px: 31, r: 0, voll: ['#fff', '#200A50'], leer: ['rgba(4,2,16,.6)', '#fff', '#fff'], linie: 3 });
+  };
+}

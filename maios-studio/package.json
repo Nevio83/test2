@@ -1,0 +1,23 @@
+{
+  "name": "maios-studio",
+  "productName": "Maios Studio",
+  "version": "2.3.0",
+  "private": true,
+  "description": "Das Stil-Menü als Windows-App: Stil antippen, Produkt wählen, Video fertig.",
+  "author": "Maios",
+  "license": "UNLICENSED",
+  "main": "app/start.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/",
+    "bauen": "node werkzeug/bauen.mjs"
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "electron": "45.8.2"
+  },
+  "dependencies": {
+    "onnxruntime-web": "1.31.1",
+    "three": "0.170.0"
+  }
+}
