@@ -93,7 +93,7 @@ for (const [i, p] of PR.entries()) {
   const d = document.createElement('div'); d.className = 'kachel';
   p.x = (i % SP) * (K + GAP); p.y = Math.floor(i / SP) * (K + GAP);
   d.style.left = p.x + 'px'; d.style.top = p.y + 'px'; d.style.width = d.style.height = K + 'px';
-  const im = await lade('/' + p.foto.split('/').map(encodeURIComponent).join('/'));
+  const im = await lade('/' + p.foto.replace(/^\/+/, '').split('/').map(encodeURIComponent).join('/'));
   // Ausschnitt (box in Foto-Pixeln) so in die Kachel legen, dass er sie mit 8 % Rand füllt
   const [x0, y0, x1, y1] = p.box || [0, 0, im.naturalWidth, im.naturalHeight];
   const s = (K * 0.84) / Math.max(x1 - x0, y1 - y0);

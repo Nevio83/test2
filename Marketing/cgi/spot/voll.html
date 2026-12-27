@@ -118,7 +118,7 @@ function feder(t,resp=0.4,z=1){if(t<=0)return 0;const w=2*Math.PI/resp;
 const huckel=(t,a,b)=>Math.sin(Math.PI*seg(t,a,b));
 function rng(s){let a=s>>>0;return()=>{a|=0;a=(a+0x6D2B79F5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296}}
 const el=(tag,cls,par,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;(par||document.body).appendChild(e);return e};
-const bild=p=>'/'+p.split('/').map(encodeURIComponent).join('/');
+const bild=p=>'/'+p.replace(/^\/+/,'').split('/').map(encodeURIComponent).join('/');
 const css=(e,o)=>{for(const k in o)e.style[k]=o[k]};
 const Q=new URLSearchParams(location.search);
 let CFG,SZ=[],DAUER=0;const EV=[];
@@ -274,7 +274,9 @@ B.typo={bau(r,s){
 B.ende={bau(r,s){
   if(s.foto){s.amb=el('div','amb',r,`<img src="${bild(s.foto)}">`);s.ambi=s.amb.querySelector('img');el('div','ton',r);
     s.hp=el('div','hp',r,`<img src="${bild(s.foto)}">`);s.hpi=s.hp.querySelector('img');
-    const H=s.held||{x:190,y:940,w:560,h:560};s.H=H;css(s.hp,{left:H.x+'px',top:H.y+'px',width:H.w+'px',height:H.h+'px'});}
+    const H=s.held||{x:190,y:940,w:560,h:560};s.H=H;css(s.hp,{left:H.x+'px',top:H.y+'px',width:H.w+'px',height:H.h+'px'});
+    if(s.frei){s.amb.style.display='none';css(s.hp,{background:'none',boxShadow:'none',overflow:'visible'});css(s.hpi,{width:'100%',height:'100%',objectFit:'contain',objectPosition:'50% 100%',filter:'drop-shadow(0 26px 30px rgba(0,0,0,.55))'});
+      const l=el('div','abs',r);css(l,{left:(H.x+H.w/2-520)+'px',top:(H.y-130)+'px',width:'1040px',height:(H.h+300)+'px',background:'radial-gradient(closest-side,rgba(236,205,140,.62),rgba(216,181,108,.2) 55%,rgba(216,181,108,0))'});r.insertBefore(l,s.hp);s.licht=l;}}
   if(s.icon){s.zw=el('div','zw',r,`<svg viewBox="0 0 400 400">${ICON[s.icon]()}</svg>`);css(s.zw,{top:(s.icon_y??1000)+'px',left:'280px',width:'400px',height:'400px'});
     s.zw.querySelector('svg').setAttribute('width','400');s.zw.querySelector('svg').setAttribute('height','400');css(s.zw.querySelector('svg'),{width:'400px',height:'400px'});s.pf=[...s.zw.querySelectorAll('.z')];}
   s.w=el('div','abs ew',r,s.wort);s.p=el('div','abs ep',r,s.preis);s.li=el('div','abs el',r,s.link||'Link im Profil');
@@ -284,7 +286,7 @@ B.ende={bau(r,s){
 },set(lt,s){
   s.r.style.opacity=lt<0?0:clamp(lt/0.08+0.35);
   if(s.hp){const q=s.quelle||[0,0,s.hpi.naturalWidth,s.hpi.naturalHeight];
-    setzeAusschnitt(s.ambi,q,270,480,1.2,[0.5,0.5]);setzeAusschnitt(s.hpi,q,s.H.w,s.H.h,lerp(1.0,1.06,seg(lt,0,s.dauer)),[0.5,0.5]);
+    if(!s.frei){setzeAusschnitt(s.ambi,q,270,480,1.2,[0.5,0.5]);setzeAusschnitt(s.hpi,q,s.H.w,s.H.h,lerp(1.0,1.06,seg(lt,0,s.dauer)),[0.5,0.5]);}else{s.hpi.style.transform=`scale(${lerp(1,1.05,seg(lt,0,s.dauer))})`;s.licht.style.opacity=clamp(lt*2.4)}
     const e=feder(lt-0.05,0.45,1);css(s.hp,{transform:`translateY(${(1-e)*140}px) scale(${lerp(.92,1,e)})`,opacity:clamp(e*1.4)});}
   const a=feder(lt-0.0,0.4,1),b=feder(lt-0.15,0.4,1),c=feder(lt-0.38,0.4,0.72),d=feder(lt-0.15,0.4,1);
   css(s.w,{opacity:a,transform:`translateY(${(1-a)*40}px)`});
@@ -313,15 +315,25 @@ function becherSVG(f,deckel,halm){
   <rect x="66" y="64" width="168" height="18" rx="9" fill="${dk}"/></svg>`;
 }
 
+// Zeichen aus der Konfiguration: { text } | { linien: [Pfade im Feld 100 × 100] } | { bi: Schriftzeichen aus Bootstrap Icons }
+function zeichenHTML(z,farbe,px){
+  if(z.text)return `<div style="width:${px}px;height:${px}px;line-height:${px}px;text-align:center;font-weight:800;letter-spacing:-.05em;color:${farbe};font-size:${Math.min(px*.8,px*1.7/z.text.length)}px;white-space:nowrap">${z.text}</div>`;
+  if(z.bi)return `<div style="width:${px}px;height:${px}px;line-height:${px}px;text-align:center;font-family:'bootstrap-icons';color:${farbe};font-size:${px*.86}px">${z.bi}</div>`;
+  return `<svg viewBox="0 0 100 100" width="${px}" height="${px}" style="display:block">${z.linien.map(d=>`<path d="${d}" fill="none" stroke="${farbe}" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}</svg>`;
+}
 // Farb-Duell: je Runde zwei Farbflächen über die ganze Höhe, Runden als Feed nach oben; Antippen schiebt die Naht zur anderen Seite
 // runden: [{l:[Name,Farbe,Deckel,Halm], r:[…]}…], runde, tipp [a,b], ausgang
+// Statt des gezeichneten Bechers geht je Seite auch { name, farbe, bild } (Freisteller) oder { name, farbe, zeichen }; mitte = Freisteller, der bei Zeichen auf der Naht steht
 B.farbduell={bau(r,s){
   s.R=s.runde||1.858;[s.ta,s.tb]=s.tipp||[0.93,1.39];s.N=s.runden.length;
   s.box=s.runden.map((rd,k)=>{const g=el('div','abs',r);css(g,{left:'0',top:'0',width:'1080px',height:'1920px'});
-    const seite=([nm,fa,de,ha])=>{const f=el('div','ff',g);f.style.background=fa;const b=el('div','fbech',g,becherSVG(fa,de,ha));
+    const seite=(x)=>{const [nm,fa,de,ha]=Array.isArray(x)?x:[x.name,x.farbe];const f=el('div','ff',g);f.style.background=fa;const tint=hell(fa)<0.45?'#F5F0E6':'#1C1813';
+      const b=el('div','fbech',g,x.zeichen?`<div style="position:absolute;left:58px;top:0">${zeichenHTML(x.zeichen,tint,280)}</div>`:x.bild?`<img src="${bild(x.bild)}" style="position:absolute;left:8px;top:0;width:380px;height:593px;object-fit:contain;filter:drop-shadow(0 26px 30px rgba(0,0,0,.34))">`:becherSVG(fa,de,ha));
       const n=el('div','fname',g,`<span>${nm}</span>`);n.style.color=hell(fa)<0.45?'var(--txt)':'var(--ink)';
-      const w=el('div','welle',g,'<i></i>');w.firstChild.style.borderColor=hell(fa)<0.45?'rgba(245,240,230,.9)':'rgba(28,24,19,.75)';return {f,b,n,w}};
-    return {g,L:seite(rd.l),R:seite(rd.r),k}});
+      const w=el('div','welle',g,'<i></i>');w.firstChild.style.borderColor=hell(fa)<0.45?'rgba(245,240,230,.9)':'rgba(28,24,19,.75)';if(x.zeichen)n.style.top='808px';return {f,b,n,w}};
+    const o={g,L:seite(rd.l),R:seite(rd.r),k,z:!!rd.l.zeichen};
+    if(o.z&&s.mitte)o.m=el('div','abs',g,`<div style="position:absolute;left:-330px;top:-60px;width:660px;height:640px;background:radial-gradient(closest-side,rgba(255,255,255,.42),rgba(255,255,255,0))"></div><img src="${bild(s.mitte)}" style="position:absolute;left:-240px;top:0;width:480px;height:540px;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 24px 26px rgba(0,0,0,.4))">`);
+    return o});
   s.vs=el('div','vs',r,s.vs_text||'oder');s.rl=el('div','abs rpill',r,'<span></span>');
   for(let k=0;k<s.N;k++){const t0=s.t0+k*s.R;if(k>0)ev(t0-LEAD,'whoosh',0.4);ev(t0+0.3,'pop',0.95);ev(t0+s.ta,'klick',0.95);ev(t0+s.tb,'klick',0.95);}  // Pop erst, wenn der Whoosh abklingt
   ev(s.t0,'whoosh',0.45);if(s.ausgang)ev(s.t0+s.dauer-LEAD,'whoosh',0.45);
@@ -344,11 +356,13 @@ B.farbduell={bau(r,s){
     const setzName=(P,c,lo,hi)=>{const sc=Math.min(1,(hi-lo)/P.nw),m=clamp(c,lo+P.nw*sc/2,hi-P.nw*sc/2);
       css(P.n,{left:m+'px',transform:`scale(${sc})`,opacity:clamp(1-Math.abs(d)*12)});};
     setzName(b.L,cl,82,Math.min(878,xl-18));setzName(b.R,cr,Math.max(82,x+off+18),878);
-    for(const [w,tt,cx] of [[b.L.w,s.ta,cl],[b.R.w,s.tb,cr]]){const p=seg(uu,tt,tt+0.5);css(w,{left:cx+'px',top:'810px'});
+    if(b.m)css(b.m,{left:clamp(x,250,690)+'px',top:'960px',transform:`rotate(${-5*hL+5*hR}deg) scale(${b.k===0?lerp(.8,1,clamp(ein,0,1.1)):1})`,transformOrigin:'0 500px'});
+    for(const [w,tt,cx] of [[b.L.w,s.ta,cl],[b.R.w,s.tb,cr]]){const p=seg(uu,tt,tt+0.5);css(w,{left:cx+'px',top:(b.z?660:810)+'px'});
       css(w.firstChild,{opacity:p>0&&p<1?(1-p)*0.9:0,transform:`scale(${0.3+1.6*E.out(p)})`});}
   }
   const ur=lt-k*s.R,pop=feder(ur-0.12,0.42,0.62),weg=s.ausgang?feder(lt-(s.dauer-LEAD),0.3,1):0;
-  css(s.vs,{left:(naht-80)+'px',top:'760px',transform:`scale(${(0.55+0.45*pop)*(1-weg)}) rotate(${(1-pop)*-14}deg)`,opacity:clamp(pop*1.5)*(1-weg)});
+  const zk=s.box[k].z?1:0;s.vy=zk;
+  css(s.vs,{left:(naht-80)+'px',top:(zk?590:760)+'px',transform:`scale(${(0.55+0.45*pop)*(1-weg)}) rotate(${(1-pop)*-14}deg)`,opacity:clamp(pop*1.5)*(1-weg)});
   s.rl.firstChild.textContent=`Runde ${k+1} von ${s.N}`;css(s.rl,{opacity:1-weg});
 }};
 
@@ -414,10 +428,13 @@ const ICON={
 };
 // Szene mit Piktogramm: text (oben, Wort für Wort), icon, wert (groß, gold), wert_klein, vorlauf (s, Zeichnung schon begonnen bei Bild 0)
 B.zeichen={bau(r,s){
-  s.zw=el('div','zw',r,`<svg viewBox="0 0 400 400">${ICON[s.icon]()}</svg>`);s.pf=[...s.zw.querySelectorAll('.z')];
+  // statt icon geht auch pfade { feld, d: [Pfade, „!“ vorn = evenodd], strich } aus der Konfiguration: Umriss zeichnet sich, dann füllt sich das Zeichen; streich = Kreuz darüber
+  const Pf=s.pfade,innen=Pf?`<circle class="kranz" cx="200" cy="200" r="226" fill="none" stroke="var(--gold)" stroke-opacity=".34" stroke-width="2.4" stroke-dasharray="3 11"/><path class="bogen" d="M200 -26A226 226 0 0 1 426 200" fill="none" stroke="var(--gold)" stroke-width="4" stroke-linecap="round"/><g transform="translate(40 40) scale(${320/Pf.feld})">${Pf.d.map(d=>`<path class="zfl" d="${d.replace('!','')}" fill="${Pf.strich?'none':'var(--gold)'}" fill-rule="${d[0]==='!'?'evenodd':'nonzero'}" opacity="0"/><path class="z" pathLength="1" d="${d.replace('!','')}" fill="none" style="stroke-width:${(Pf.strich?13:5)*Pf.feld/320}" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}</g>${s.streich?'<path class="z str" pathLength="1" d="M52 348L348 52" fill="none" style="stroke:#D9573B;stroke-width:20"/>':''}`:ICON[s.icon]();
+  s.zw=el('div','zw',r,`<svg viewBox="0 0 400 400">${innen}</svg>`);s.pf=[...s.zw.querySelectorAll('.z')];s.fl=[...s.zw.querySelectorAll(".zfl")];if(s.streich)ev(s.t0+0.7,'klick',0.8);
   s.cap=el('div','abs cap'+(s.gross?' gross':''),r);s.cap.style.top=(s.text_y??330)+'px';
   s.w=[];let i=0;if(s.text)for(const roh of s.text.split(/ +/).filter(Boolean)){const ak=/^\*.*\*[.,!?:]?$/.test(roh);const w=el('span','w',s.cap,roh.replace(/\*/g,'')+' ');s.w.push({e:w,ak,i:i++});}
   if(s.wert){s.we=el('div','abs wert'+(s.wert_klein?' klein':''),r,s.wert);}
+  if(s.unter){s.un=el('div','abs',r,s.unter);css(s.un,{left:'112px',width:'736px',top:'1322px',textAlign:'center',fontSize:'52px',fontWeight:700,lineHeight:1.2,letterSpacing:'-.01em',textWrap:'balance',color:'var(--txt)'});}   // Erklärung unter der Zahl
   s.takt=s.takt||0.085;s.vl=s.vorlauf||0;
   if(s.t0>0)ev(s.t0,'whoosh',0.35);s.w.forEach((w,i)=>{if(i<4)ev(s.t0+0.3+i*s.takt,'tipp',0.75)});
   const ik={uhr:[[0.55,'tipp'],[0.75,'tipp'],[1.0,'ting']],mikrowelle:[[0.72,'klick']],box:[[0.6,'ting']],autostecker:[[0.72,'klick']],steckdose:[[0.6,'klick']],
@@ -427,7 +444,9 @@ B.zeichen={bau(r,s){
   const L=lt+s.vl,erst=s.t0===0;s.r.style.opacity=lt<0?0:(erst?1:clamp(lt/0.06+0.4))*(lt>s.dauer?clamp(1-(lt-s.dauer)/0.05):1);
   s.pf.forEach((p,i)=>{if(p.classList.contains('str'))return;const q=E.out(clamp((L-0.02-i*0.035)/0.5));p.style.strokeDasharray='1 1';p.style.strokeDashoffset=String(1-q);});
   const ein=feder(L+0.05,0.4,1);css(s.zw,{transform:`translateY(${(1-ein)*60}px) scale(${lerp(.94,1,ein)})`});
+  s.fl.forEach((f)=>f.setAttribute('opacity',E.inOut(seg(L,0.34,0.7))));if(s.pfade)s.zw.firstChild.style.transform=`translateY(${Math.sin(L*2.1)*7}px) rotate(${Math.sin(L*1.5+1)*1.6}deg)`;
   const q=(sel)=>s.zw.querySelector(sel);
+  if(s.pfade){css(q('.kranz'),{transformOrigin:'200px 200px',transform:`rotate(${L*9}deg)`,opacity:clamp(L*2.2)});css(q('.bogen'),{transformOrigin:'200px 200px',transform:`rotate(${-60+E.out(clamp(L/1.6))*250+L*14}deg)`,opacity:clamp(L*3)});}
   if(q('.m')){const p=E.inOut(seg(L,0.2,1.0));css(q('.m'),{transform:`rotate(${p*180}deg)`,transformOrigin:'200px 200px'});css(q('.h'),{transform:`rotate(${p*15}deg)`,transformOrigin:'200px 200px'});}
   if(q('.str')){const p=E.out(seg(L,0.66,0.9));const st=q('.str');st.style.strokeDasharray='1 1';st.style.strokeDashoffset=String(1-p);}
   if(q('.wel'))[...q('.wel').children].forEach((w,i)=>{const ph=((L*0.9+i*0.33)%1);css(w,{transform:`translateY(${-ph*36}px)`,opacity:L<0.4?0:Math.sin(Math.PI*ph)});});
@@ -435,9 +454,10 @@ B.zeichen={bau(r,s){
   if(q('.fahr'))[...q('.fahr').children].forEach((w)=>{css(w,{transform:`translateX(${-((L*420)%420)}px)`})});
   if(q('.stk')){const p=feder(L-0.3,0.42,0.85);css(q('.stk'),{transform:`translateY(${(1-p)*90}px)`});}
   [...s.zw.querySelectorAll('.fu')].forEach((f,i)=>{const p=E.out(seg(L,0.4+i*0.2,0.9+i*0.2));css(f,{transformBox:'fill-box',transformOrigin:'center bottom',transform:`scaleY(${p})`});});
-  s.w.forEach((w,i)=>{const a=0.06+i*s.takt,qq=feder(lt-a+(erst?0.5:0),0.32,1),nx=0.06+(i+1)*s.takt;const aktiv=lt>=a&&lt<nx+0.12&&lt<0.06+s.w.length*s.takt+0.1;
+  s.w.forEach((w,i)=>{const a=0.06+i*s.takt,qq=feder(lt-a+(erst?(s.pfade?1.4:0.5):0),0.32,1),nx=0.06+(i+1)*s.takt;const aktiv=lt>=a&&lt<nx+0.12&&lt<0.06+s.w.length*s.takt+0.1;
     css(w.e,{opacity:qq,filter:`blur(${(1-qq)*10}px)`,transform:`translateY(${(1-qq)*34}px)`,color:(w.ak||aktiv)?'var(--goldp)':'var(--txt)'});});
-  if(s.we){const p=feder(lt-0.45,0.4,0.78);css(s.we,{opacity:clamp(p*1.4),transform:`scale(${lerp(.8,1,clamp(p,0,1.15))})`});}
+  if(s.we){const p=feder(lt-(s.unter?0.16:0.45),0.4,0.78);css(s.we,{opacity:clamp(p*1.4),transform:`scale(${lerp(.8,1,clamp(p,0,1.15))})`});}
+  if(s.un){const p=feder(lt-0.3,0.4,1);css(s.un,{opacity:clamp(p*1.3),transform:`translateY(${(1-p)*26}px)`});}
 }};
 
 // ---------- Aufbau ----------
@@ -449,9 +469,11 @@ async function start(){
   for(const s of CFG.szenen){s.t0=t;s.r=el('div','sz',root);B[s.typ].bau(s.r,s);SZ.push(s);t+=s.dauer;}
   DAUER=t;window.__dauer=DAUER;window.__events=EV.sort((a,b)=>a.t-b.t);
   await Promise.all([...document.images].map(i=>i.decode().catch(()=>{throw new Error('Bild fehlt: '+i.src)})));
+  if(JSON.stringify(CFG).includes('"bi":')){const f=new FontFace('bootstrap-icons','url(/schriften/bootstrap-icons/fonts/bootstrap-icons.woff2)');await f.load();document.fonts.add(f);}
   await document.fonts.load('800 40px Manrope');await document.fonts.load('40px Marcellus');await document.fonts.ready;
   if(!document.fonts.check('800 40px Manrope'))throw new Error('Schrift Manrope fehlt');
   if(!document.fonts.check('40px Marcellus'))throw new Error('Schrift Marcellus fehlt');
+  for(const s of SZ)if(s.pfade&&s.cap)for(let px=92;s.cap.offsetHeight>226&&px>58;px-=4)s.cap.style.fontSize=px+'px';   // höchstens zwei Zeilen über dem Zeichen
   window.__ready=true;if(Q.has('t'))frame(+Q.get('t'));
 }
 function frame(t){

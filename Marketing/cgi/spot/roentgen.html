@@ -152,10 +152,10 @@ function strich(g, x, ri) {                                                     
   const v = g.createLinearGradient(x, 0, x + ri * 90, 0); v.addColorStop(0, 'rgba(23,25,28,.20)'); v.addColorStop(1, 'rgba(23,25,28,0)'); g.fillStyle = v; g.fillRect(Math.min(x, x + ri * 90), YS, 90, H - YS);
   g.fillStyle = TINTE; g.fillRect(x - 5, YS, 10, H - YS); g.fillRect(x - 40, YS, 80, 54); g.fillStyle = ORANGE; g.fillRect(x - 22, YS + 22, 44, 12);
 }
-const CHIPS = [['Metall', FARBEN.metall], ['Glas', FARBEN.glas], ['Kunststoff', FARBEN.kunststoff]], rgb = (a) => `rgb(${a.map((v) => Math.round(v * 255)).join(',')})`;
+const CHIPS = () => (CFG.chips || [['Metall', 'metall'], ['Glas', 'glas'], ['Kunststoff', 'kunststoff']]).map(([n, f, t], i) => [n, FARBEN[f], t ?? CFG.legende[i]]), rgb = (a) => `rgb(${a.map((v) => Math.round(v * 255)).join(',')})`;
 function legende(g, t) {                                                                 // Aufkleber wie die Pillen oben, damit sie auch auf dem Band lesbar bleiben
   const letzte = RU.at(-1), a = 1 - seg(t, letzte.z.loes - .1, letzte.z.loes + .1); if (a <= 0) return; let x = 50; g.save(); g.globalAlpha = a;
-  CHIPS.forEach(([n, f], i) => { const p = E.feder(seg(t, CFG.legende[i], CFG.legende[i] + .5)); if (p <= 0) return; g.save(); g.font = '700 40px Chivo'; g.letterSpacing = '-.2px'; const w = g.measureText(n).width + 100; g.translate(x + w / 2, 1490); g.scale(lerp(.6, 1, p), lerp(.6, 1, p)); g.globalAlpha *= clamp(p * 3);
+  CHIPS().forEach(([n, f, ab]) => { const p = E.feder(seg(t, ab, ab + .5)); if (p <= 0) return; g.save(); g.font = '700 40px Chivo'; g.letterSpacing = '-.2px'; const w = g.measureText(n).width + 100; g.translate(x + w / 2, 1490); g.scale(lerp(.6, 1, p), lerp(.6, 1, p)); g.globalAlpha *= clamp(p * 3);
     g.fillStyle = KARTE; g.fillRect(-w / 2, -40, w, 76); g.lineWidth = 4; g.strokeStyle = TINTE; g.strokeRect(-w / 2 + 2, -38, w - 4, 72); g.fillStyle = rgb(f); g.fillRect(-w / 2 + 20, -20, 36, 36); g.strokeRect(-w / 2 + 20, -20, 36, 36); text(g, n, -w / 2 + 74, 12, 40); g.restore(); x += w + 14; }); g.restore();
 }
 function kopf(g, t) {
@@ -179,7 +179,7 @@ function packzettel(g, t) {
   schreib(g, 'Wie viele', 60, 396, 128, seg(t, z.frage, z.frage + .25), { g: 800 }); schreib(g, 'hattest du?', 60, 518, 128, seg(t, z.frage + .2, z.frage + .45), { g: 800 });
   const X = 50, Y = 572, HZ = 228; g.fillStyle = KARTE; g.fillRect(X, Y, 980, HZ * 3); g.lineWidth = 6; g.strokeStyle = TINTE; g.strokeRect(X, Y, 980, HZ * 3);
   RU.forEach((R, i) => { const y = Y + i * HZ, q = E.feder(seg(t, z.zeilen + i * .16, z.zeilen + i * .16 + .5)); if (i) { g.fillStyle = TINTE; g.fillRect(X, y - 2, 980, 4); } if (q <= 0) return;
-    g.save(); g.translate((1 - q) * 60, 0); g.globalAlpha = clamp(q * 3); const b = 212, [a0, b0, br] = R.kachel, f = R.foto.naturalWidth / R.modell.groesse; g.drawImage(R.foto, a0 * f, b0 * f, br * f, br * f, X + 24, y + 8, b, b);
+    g.save(); g.translate((1 - q) * 60, 0); g.globalAlpha = clamp(q * 3); const b = 212, [a0, b0, br] = R.kachel, f = (R.foto.naturalWidth || R.foto.width) / R.modell.groesse; g.drawImage(R.foto, a0 * f, b0 * f, br * f, br * f, X + 24, y + 8, b, b);
     const u = t - z.link + .75 - i * .3, um = u < 0 ? 0 : u % 2.3, v0 = um < .4 ? 0 : seg(um, 1.15, 1.55), v1 = seg(um, 0, .4); if (u > 0 && v1 > v0) {        // Scan läuft über das kleine Bild: Röntgen und zurück
       const bx = X + 24, by = y + 8, s = R.s; g.save(); g.beginPath(); g.rect(bx + v0 * b, by, (v1 - v0) * b, b); g.clip(); g.fillStyle = '#fff'; g.fillRect(bx, by, b, b); g.drawImage(fertigbild(R), R.fx + a0 * s, R.fy - YS + b0 * s, br * s, br * s, bx, by, b, b); g.restore(); g.fillStyle = TINTE; if (v1 < 1) g.fillRect(bx + v1 * b - 3, by, 6, b); if (v0 > 0 && v0 < 1) g.fillRect(bx + v0 * b - 3, by, 6, b); }
     text(g, R.kurz, X + 266, y + 92, 46); text(g, R.preis, X + 264, y + 178, 80, { g: 800 });
@@ -210,12 +210,14 @@ async function los() {
   const pfad = Q.get('cfg') || '/Marketing/cgi/spot/roentgen_paketraetsel.json', f0 = pfad.split('/').pop(); CFG = await (await fetch(pfad)).json();
   const liste = await (await fetch('/products.json')).json(), eur = (n) => new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2 }).format(n) + ' €';
   await Promise.all(['700 40px Chivo', '500 40px Chivo', '800 40px Chivo', '700 30px "Chivo Mono"', '500 30px "Chivo Mono"'].map((s) => document.fonts.load(s)));
-  XR = new Roentgen(W, H - YS); DAUER = CFG.dauer;
+  XR = new Roentgen(W, H - YS); DAUER = CFG.dauer; const RE = CFG.runden.some((r) => r.relief) && await import(CFG.relief);   // Körper aus Umriss und Tiefe des Freistellers (App)
   RU = await Promise.all(CFG.runden.map(async (r, i) => {
     const p = liste.find((q) => Number(q.id) === r.produkt); if (!p) fehler(`${f0}: Produkt ${r.produkt} fehlt in products.json`); if (p.inStock === false) fehler(`${f0}: Produkt ${r.produkt} ist gesperrt`); if (p.lager !== 'DE') fehler(`${f0}: Produkt ${r.produkt} kommt nicht aus dem Lager DE`);
     const alles = JSON.stringify(p); for (const b of r.beleg || []) if (!alles.includes(b)) fehler(`${f0}: „${b}“ steht nicht wörtlich bei Produkt ${r.produkt}`);
-    const foto = new Image(); foto.src = '/' + encodeURI((r.foto || p.image).replace(/^\//, '')); await foto.decode();
-    const m = TE[r.modell](), s = r.skala, [cx, cy] = r.mitte, mitteY = r.mitteY || 1030; if (m.gruppen) { m.x0 = m.y0 = m.groesse / 2; packen(m); }
+    const re = r.relief && await RE.relief(r.relief.bild, r.relief.plan, r.produkt), foto = re ? re.foto : new Image(); if (!re) { foto.src = '/' + encodeURI((r.foto || p.image).replace(/^\//, '')); await foto.decode(); }
+    const m = re ? re.modell : TE[r.modell](), s = r.skala, [cx, cy] = r.mitte, mitteY = r.mitteY || 1030; if (m.gruppen) { m.x0 = m.y0 = m.groesse / 2; packen(m); }
+    if (re) { const { b, h } = re, gk = Math.min(900, Math.max(b * 1.12, b / h > .36 ? h * 1.1 : 420)), z = r.zeiten.loes, [pa, pb] = r.blick.map(([x, y]) => [450 + (x / 100 - .5) * b, 450 + (y / 100 - .5) * h]), lr = clamp(Math.min(b, h) * .42, 96, 165);
+      r.kachel ||= [Math.min(900 - gk, Math.max(0, 450 - gk / 2)), h * 1.1 > gk ? 450 - h / 2 - 14 : 450 - gk / 2, gk]; r.lupe ||= [[z + .8, pa[0] - 420, pa[1] - 160, 0], [z + 1.2, ...pa, lr], [z + 1.55, pa[0] + 6, pa[1] + 6, lr], [z + 2, ...pb, lr], [z + 2.3, pb[0] - 5, pb[1] + 5, lr], [z + 2.6, pb[0] + 420, pb[1] + 200, 0]]; }
     return { ...r, nr: i + 1, z: r.zeiten, foto, modell: m, s, mitteY, X: 540 + (m.x0 - cx) * s, Y: mitteY + (m.y0 - cy) * s, fx: 540 - cx * s, fy: mitteY - cy * s, klein: s * (r.klein || .62), paketY: 1092, start: i ? -470 : 400, halt: i ? 640 : 455, preis: eur(p.price) };
   }));
   for (const R of RU) { const z = R.z; ev(z.an, 'whoosh', .5); ev(z.zahl, 'tick', .6); ev(z.zahl + TAKT, 'tick', .6); ev(z.zahl + 2 * TAKT, 'tick', .8); ev(z.loes + .3, 'kling', 1); } ev(CFG.zeiten.zettel, 'whoosh', .7); ev(CFG.zeiten.link, 'pop', .8);

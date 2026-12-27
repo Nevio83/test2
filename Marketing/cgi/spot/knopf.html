@@ -90,12 +90,13 @@ img.style.width = FB + 'px';
 const K = S.knopf, KM = [K.x + K.w / 2, K.y + K.h / 2];
 const SCROLL0 = clamp(KM[1] - FH * 0.72, 0, S.hoehe - FH);               // Knopf im unteren Teil des Bildschirms
 const SCROLL1 = clamp(CFG.scroll_ende ?? Math.round(S.dpr * 150), 0, S.hoehe - FH);   // oben: Foto, Name, Preis
+const KR = S.radius ?? K.h / 2;                                          // Eckenradius des Knopfs; ältere Seitenfotos kennen ihn nicht (rund)
 const dr = $('druck');
-Object.assign(dr.style, { left: K.x + 'px', width: K.w + 'px', height: K.h + 'px', borderRadius: (K.h / 2) + 'px',
+Object.assign(dr.style, { left: K.x + 'px', width: K.w + 'px', height: K.h + 'px', borderRadius: KR + 'px',
   backgroundImage: `url(${CFG.seite}.jpg)`, backgroundSize: `${FB}px auto`, backgroundPosition: `${-K.x}px ${-K.y}px` });
 // Spot auf den Knopf: alles andere auf der Seite liegt im Dunkeln, bis die Kamera aufzieht (sonst verrät die Seite das Produkt zu früh)
 const li = $('licht');
-Object.assign(li.style, { left: (K.x - 30) + 'px', width: (K.w + 60) + 'px', height: (K.h + 60) + 'px', borderRadius: (K.h / 2 + 30) + 'px' });
+Object.assign(li.style, { left: (K.x - 30) + 'px', width: (K.w + 60) + 'px', height: (K.h + 60) + 'px', borderRadius: (KR + 30) + 'px' });
 
 // ---------------------------------------------------------------- Zeitplan (Sekunden)
 const T = { tipp: CFG.zeiten?.tipp ?? 2.5 };

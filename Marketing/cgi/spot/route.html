@@ -112,6 +112,21 @@ const boden = new THREE.Mesh(new THREE.PlaneGeometry(NX * P_ + 4000, NZ * P_ + 4
 boden.rotation.x = -Math.PI / 2; scene.add(boden);
 const blockGeo = new THREE.BoxGeometry(1, 1, 1); blockGeo.translate(0, 0.5, 0);
 const blockMat = new THREE.MeshStandardMaterial({ color: 0x2A2724, roughness: 0.9, metalness: 0.0 });   // dunkles Grau, damit nur die Route leuchtet
+// "fenster": true: Stadt bei Nacht mit erleuchteten Fenstern und etwas mehr Licht (sonst bleibt nur die Route hell)
+if (CFG.fenster) {
+  blockMat.color.set(0x3A352F); boden.material.color.set(0x1A1714); sonne.intensity = 2.3; kante.intensity = 0.8;
+  blockMat.onBeforeCompile = (s) => {
+    s.vertexShader = 'varying vec3 vOrt; varying vec3 vSeite; flat varying float vNr;\n' + s.vertexShader.replace('#include <project_vertex>',
+      '#include <project_vertex>\n vOrt = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz; vSeite = objectNormal; vNr = float(gl_InstanceID);');
+    s.fragmentShader = 'varying vec3 vOrt; varying vec3 vSeite; flat varying float vNr;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      if (abs(vSeite.y) < 0.5) {
+        vec2 uv = (abs(vSeite.x) > 0.5 ? vOrt.zy : vOrt.xy) / vec2(17.0, 21.0), c = floor(uv), f = fract(uv);
+        float h = fract(sin(dot(vec3(c, vNr + (abs(vSeite.x) > 0.5 ? 41.0 : 0.0)), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+        float an = step(0.62, h) * step(0.2, f.x) * step(f.x, 0.8) * step(0.22, f.y) * step(f.y, 0.78);
+        totalEmissiveRadiance += vec3(1.0, 0.66, 0.30) * an * (0.25 + 0.75 * fract(h * 13.0));
+      } else totalEmissiveRadiance += vec3(0.020, 0.017, 0.013);`);
+  };
+}
 const n = NX * NZ, blocks = new THREE.InstancedMesh(blockGeo, blockMat, n * 2);
 const m4 = new THREE.Matrix4(); let k = 0;
 for (let i = 0; i < NX; i++) for (let j = 0; j < NZ; j++) {
@@ -194,6 +209,8 @@ const auf = v => { const p = v.clone().project(camera); return [(p.x + 1) / 2 * 
 
 // ---------------------------------------------------------------- Texte
 $('pp').textContent = CFG.produktwort;
+const OBEN = CFG.fenster ? document.createElement('div') : null;       // helle Stadt: oben abdunkeln, damit der Hook lesbar bleibt
+if (OBEN) { OBEN.style.cssText = 'position:absolute;left:0;top:0;width:1080px;height:820px;background:linear-gradient(180deg,rgba(13,12,11,.94) 0%,rgba(13,12,11,.82) 52%,rgba(13,12,11,0) 100%)'; $('gl').after(OBEN); }
 const HOOKW = [];
 CFG.texte.hook.split('|').forEach(z => { const d = document.createElement('span'); d.className = 'z'; $('hook').appendChild(d);
   z.trim().split(' ').forEach((w, i, arr) => { const s = document.createElement('span'); s.className = 'w'; s.textContent = w + (i < arr.length - 1 ? ' ' : ''); d.appendChild(s); HOOKW.push(s); }); });
@@ -253,6 +270,7 @@ function frame(t) {
   // Lieferzeit + versandkostenfrei bei Ankunft
   { const c = $('chips'); const a = seg(t, T.an + 0.3, T.an + 0.6) * (1 - seg(t, T.ende - 0.1, T.ende + 0.2));
     zeige(c, a); c.style.top = '1330px'; c.style.transform = `translateY(${(1 - eout(seg(t, T.an + 0.3, T.an + 0.6))) * 20}px)`; }
+  if (OBEN) OBEN.style.opacity = lerp(0.55, 1, hookAus);
   zeige($('schatten'), eio(seg(t, T.ende, T.ende + 0.6)));   // Stadt unter der Endkarte abdunkeln (Lesbarkeit)
   // Endkarte
   { const k = seg(t, T.ende + 0.15, T.ende + 0.5), e = $('ende'); zeige(e, Math.min(1, k * 2.5)); e.style.transform = `translateY(${(1 - eout(k)) * 36}px)`;
