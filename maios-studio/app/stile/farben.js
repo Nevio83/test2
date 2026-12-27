@@ -1,4 +1,4 @@
-// Farbwelten: je Produkt zwei bis drei passende, die Saat wechselt durch, damit zwei Videos nicht gleich aussehen.
+// Farbwelten: je Produkt zwei bis drei passende, dann die übrigen, damit zwei Videos nicht gleich aussehen.
 // akz trägt weiße Schrift, hell ist ein heller Verlauf, kraft eine satte Fläche, tief ein dunkler Grund.
 
 const WELTEN = {
@@ -23,6 +23,45 @@ const WAHL = {
   114: ['violett', 'rosa'], 115: ['rosa', 'violett'], 116: ['sand', 'gruen'], 117: ['petrol', 'sand'], 118: ['sand', 'blau'], 119: ['ocker', 'gruen'], 120: ['tomate', 'rosa']
 };
 
-const farbwelt = (id, saat = 1) => { const w = WAHL[id] || ['sand', 'blau', 'petrol']; return WELTEN[w[(saat - 1) % w.length]]; };
+/** Wünschbare Farben: Name, Farbton im OKLCH-Kreis, passende Farbwelt und das Farbfeld im Fenster „Anpassen“. */
+const WUNSCH = {
+  rot: { name: 'Rot', ton: 27, welt: 'tomate', feld: '#C23A2B' }, orange: { name: 'Orange', ton: 55, welt: 'sand', feld: '#DE6B1F' }, gelb: { name: 'Gelb', ton: 92, welt: 'ocker', feld: '#E3B02C' },
+  gruen: { name: 'Grün', ton: 145, welt: 'gruen', feld: '#3E9443' }, tuerkis: { name: 'Türkis', ton: 195, welt: 'petrol', feld: '#148F8A' }, blau: { name: 'Blau', ton: 258, welt: 'blau', feld: '#2F62D9' },
+  violett: { name: 'Violett', ton: 298, welt: 'violett', feld: '#7A53CC' }, rosa: { name: 'Rosa', ton: 352, welt: 'rosa', feld: '#D9578C' }
+};
 
-module.exports = { WELTEN, WAHL, farbwelt };
+/** Farbwelt für die Vorlagen-Stile: erst die, die zum Produkt passen, dann alle anderen. */
+function farbwelt(x, id = x.p && x.p.id) {
+  const w = WUNSCH[x.wunsch.farbe];
+  if (w) return WELTEN[w.welt];
+  const eigen = WAHL[id] || ['sand', 'blau', 'petrol'];
+  return WELTEN[x.wunsch.farbe === 'original' ? eigen[0] : x.wahl('farbe', [...eigen, ...Object.keys(WELTEN).filter((n) => !eigen.includes(n))])];
+}
+
+/**
+ * Die gemalten Stile werden im Farbkreis gedreht (kern/farbton.js). leit ist der Farbton, der im Bild den Ton angibt, gemessen an fertigen
+ * Bildern; ausser bleibt, wie es ist (Haut, Obst, Fell); karten ersetzt die acht Drehungen, wo der Stil fast grau ist oder nicht alles verträgt.
+ */
+const KREIS = [0, 45, 90, 135, 180, 225, 270, 315].map((dreh) => ({ dreh }));
+const getoent = (...toene) => [{ dreh: 0 }, ...toene.map((t) => ({ toene: t }))];
+const HAUT = ['#F2B49E', '#D58F9C', '#94517F', '#A35F86', '#B87392', '#EFE2F6', '#3B57D6', '#7FA3FF'];
+const MALFARBE = {
+  impasto: { leit: 187, ausser: ['#E8412F', '#8E1626', '#FF9A6E'] }, watercolor: { leit: 277, karten: [0, 330, 30, 300, 60].map((dreh) => ({ dreh })) }, 'vintage-collage': { leit: 87 },
+  'rubber-hose': { leit: 92, karten: getoent([75, .05], [255, .045], [150, .035], [15, .04]) }, 'cel-anime-80s': { leit: 287, ausser: HAUT }, 'urban-sketch': { leit: 82 },
+  'gilded-illumination': { leit: 267 }, 'stained-glass': { leit: 302 }, 'pictogram-motion': { leit: 265 }, 'silent-film': { leit: 97, karten: getoent([75, .05], [255, .045], [150, .035], [15, .04]) },
+  'crayon-book': { leit: 287 }, 'paper-lantern': { leit: 267 }, 'one-line': { leit: 82 }, blueprint: { leit: 257 }, engraving: { leit: 82 }, 'swiss-motion': { leit: 27 }, 'bauhaus-shapes': { leit: 82 },
+  'pop-art': { leit: 87 }, 'hologram-hud': { leit: 237 }, 'ascii-crt': { leit: 232 }, 'firefly-pointillism': { leit: 152 }, 'art-deco': { leit: 82 }, risograph: { leit: 95 }, 'manga-panels': { leit: 27 },
+  'midcentury-toon': { leit: 70 }, 'spy-titles': { leit: 30 }, 'silhouette-rhythm': { leit: 305 }, 'iso-infographic': { leit: 132 }, 'isometric-picture-book': { leit: 87 }, 'stick-explainer': { leit: 27 },
+  'flat-space-explainer': { leit: 277 }, 'halftone-dossier': { leit: 87 }, 'circuit-board': { leit: 150 }, 'thermal-camera': { leit: 297 }, chalkboard: { leit: 167 }, 'scratch-film': { leit: 95 }, woodcut: { leit: 30 },
+  'silkscreen-poster': { leit: 82 }, 'transit-map': { leit: 17 }, microgame: { leit: 297 }, 'assembly-line-diagram': { leit: 77 }
+};
+/** Wie dieses Video umgefärbt wird, oder null für die Farben aus dem Menü. */
+function farbton(stil, x) {
+  const m = MALFARBE[stil], w = WUNSCH[x.wunsch.farbe];
+  if (!m || x.wunsch.farbe === 'original') return null;
+  const karten = m.karten || KREIS, grau = karten.some((k) => k.toene);
+  const k = w ? (grau ? { toene: [w.ton, .05] } : { dreh: Math.round((w.ton - m.leit + 720) % 360) }) : x.wahl('farbe', karten);
+  return k.dreh || k.toene ? { ...k, ...(m.ausser && { ausser: m.ausser }) } : null;
+}
+
+module.exports = { WELTEN, WAHL, WUNSCH, MALFARBE, farbwelt, farbton };

@@ -70,9 +70,9 @@ export async function baue(F) {
 
     F.kennung({ s: 'Bau', g: 600, px: 30, hoch: .29, r: 0, voll: [FARBE.schwarz, GRUND], leer: [GRUND, FARBE.schwarz, FARBE.schwarz], wort: t < z.eins ? 'Drei Formen' : cfg.wort });
     const weg = 1 - seg(t, z.eins - .3, z.eins), raus = 1 - seg(t, z.ende - .25, z.ende), D = { s: 'Dick', f: FARBE.schwarz, lauf: -.02 };
-    if (weg > 0) { // Kreis. Dreieck. Rechteck. Und dann?
-      const worte = [['Kreis.', 'kreis', 'blau'], ['Dreieck.', 'dreieck0', 'rot'], ['Rechteck.', 'voll', 'gelb']], n = clamp(Math.floor(t / (z.bau / 3)), 0, 2), px = 108;
-      if (t < z.bau) { const [w, f, c] = worte[n], ab = n * z.bau / 3, p = E.feder(seg(t, ab - (n ? 0 : .5), ab + .45)); male({ form: f, farbe: c }, 112, 356, 92 * p, (1 - p) * 3); F.text(w, 184, 356 + px * .34, px, D); } else F.text('Und zusammen?', 58, 392, F.passend('Und zusammen?', 104, 850, D), { ...D, a: weg * seg(t, z.bau, z.bau + .2) });
+    if (weg > 0) { // Die drei Formen nacheinander: entweder mit ihren Namen oder vor dem Haken
+      const worte = [['Kreis.', 'kreis', 'blau'], ['Dreieck.', 'dreieck0', 'rot'], ['Rechteck.', 'voll', 'gelb']], namen = cfg.hook.replace('|', ' ') === 'Kreis. Dreieck. Rechteck.', n = clamp(Math.floor(t / (z.bau / 3)), 0, 2), px = 108;
+      if (t < z.bau) { const [w, f, c] = worte[n], ab = n * z.bau / 3, p = E.feder(seg(t, ab - (n ? 0 : .5), ab + .45)); male({ form: f, farbe: c }, 112, 356, 92 * p, (1 - p) * 3); if (namen) F.text(w, 184, 356 + px * .34, px, D); else { const q = F.satz(cfg.hook, 100, 726, 280, D); q.zl.forEach((s, i) => F.text(s, 184, 356 + q.px * (.34 + i * 1.08), q.px, D)); } } else F.text(cfg.frage, 58, 392, F.passend(cfg.frage, 104, 850, D), { ...D, a: weg * seg(t, z.bau, z.bau + .2) });
     }
     if (t >= z.eins && raus > 0) {
       const name = `${cfg.der} ${cfg.wort}.`; F.absatz(name, 58, 392, F.passend(name, 104, 850, D), 900, { ...D, p: seg(t, z.eins + .2, z.eins + .6), a: raus });

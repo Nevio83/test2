@@ -82,7 +82,7 @@ export async function baue(F) {
       // Die Linie zieht weiter: ein Schwung unter dem Namen
       const lang = F.breite(name, px0, { s: 'Pinsel' });
       g.save(); g.globalAlpha = raus; g.strokeStyle = ROT; g.lineWidth = 10; g.beginPath(); new Zug(runde([[58, 418], [58 + lang * .5, 404], [58 + lang, 412], [58 + lang * .55, 424], [58 + lang * .3, 436], [58 + lang * .7, 434]], 2)).pfad(g, 0, lang * 1.9 * E.beide(seg(t, fertig + .3, fertig + 1.1))); g.stroke(); g.restore();
-      F.absatz(cfg.akte[3], 62, 512, 58, 840, { s: 'Hand', f: '#4A463F', p: seg(t, fertig + .8, fertig + 1.5), a: raus * (1 - seg(t, z.zwei, z.zwei + .3)) });
+      F.absatz(cfg.da, 62, 512, 58, 840, { s: 'Hand', f: '#4A463F', p: seg(t, fertig + .8, fertig + 1.5), a: raus * (1 - seg(t, z.zwei, z.zwei + .3)) });
       cfg.fakten.slice(0, 3).forEach((f, i) => {
         const ab = z.zwei + .2 + i * .55, q = seg(t, ab, ab + .45), y = 1206 + i * 112;
         if (q <= 0) return;

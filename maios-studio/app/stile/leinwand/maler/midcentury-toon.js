@@ -36,7 +36,7 @@ export async function baue(F) {
       sonne(0, 491, 1180, t); herr(491, lerp(1330, 1290, E.feder(seg(t, .1, .8))), 1.5, t, 1);
       schild(66, 300, 830, 170 + hook.zl.length * hook.px * 1.12); F.text('Ein kleiner Lehrfilm', 481, 376, 44, { ...KL, an: 'm', f: PETROL }); g.fillStyle = ROT; g.fillRect(341, 398, 280, 6); hook.zl.forEach((s, i) => F.text(s, 481, 424 + hook.px * .86 + i * hook.px * 1.12, hook.px, { ...SW, an: 'm', f: TINTE }));
     } else if (t < z.eins) {
-      sonne(3, 491, 1080, t); herr(491, 1210, 1.75, t, -1); const s = F.satz(cfg.akte[1], 100, 720, 250, { ...SW, zeile: 1.12 }), h = s.zl.length * s.px * 1.12 + 90, p = E.feder(seg(t, z.lage + .1, z.lage + .6)); g.save(); g.translate(481, 330 + h / 2); g.scale(p, p); g.translate(-481, -330 - h / 2); schild(66, 330, 830, h); s.zl.forEach((q, i) => F.text(q, 481, 330 + 38 + s.px * .86 + i * s.px * 1.12, s.px, { ...SW, an: 'm', f: TINTE })); g.restore();
+      sonne(3, 491, 1080, t); herr(491, 1210, 1.75, t, -1); const s = F.satz(cfg.lage, 100, 720, 250, { ...SW, zeile: 1.12 }), h = s.zl.length * s.px * 1.12 + 90, p = E.feder(seg(t, z.lage + .1, z.lage + .6)); g.save(); g.translate(481, 330 + h / 2); g.scale(p, p); g.translate(-481, -330 - h / 2); schild(66, 330, 830, h); s.zl.forEach((q, i) => F.text(q, 481, 330 + 38 + s.px * .86 + i * s.px * 1.12, s.px, { ...SW, an: 'm', f: TINTE })); g.restore();
     } else if (t < z.zwei) {
       const nr = Math.min(2, Math.floor((t - z.eins) / je)), ab = z.eins + nr * je, u = t - ab, k = Math.min(1, 520 / ph); sonne([1, 2, 0][nr], 491, 980, t); tisch(1230);
       const druck = E.beide(seg(u, .3, .6)) * (1 - E.beide(seg(u, 1, 1.3))), wipp = 1 - .035 * Math.max(0, Math.sin(seg(u, .6, .82) * Math.PI)); const fuss = 1240;

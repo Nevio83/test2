@@ -57,4 +57,15 @@ function umrisse(name) {
   return { pfade, feld: 16 };
 }
 
-module.exports = { EIGENE, zeichen, umrisse };
+/** Welches Zeichen zu einer Angabe aus products.json passt; die erste Regel gewinnt. Namen wie in wennfragen.js. */
+const ANGABEN = [
+  [/ohne strom|knopfdruck|von hand/i, 'hand-index-thumb'], [/zieldruck|psi/i, 'speedometer2'], [/vergrößer|zoom/i, 'search'], [/anzeige 0/i, 'battery-full'], [/\d ?m\b(?!.*kabel)/i, 'rulers'], [/ohne (kleber|bohren|werkzeug)|kinder|hüllen|schutz|sicher|stabil|gehärtet|fixierung/i, 'shield-check'], [/usb/i, 'usb-c'], [/akku|mah|laden|ladekabel/i, 'battery-charging'],
+  [/stecker|steckdose|kabel/i, 'plug'], [/magnet/i, 'magnet'], [/leise/i, 'feather'], [/ipx|ip44|wasserdicht|nass|sprüh|\bml\b|\d l\b|tank|einfüll/i, 'droplet'], [/heiz|warm|thermo|wärm/i, 'thermometer-half'],
+  [/timer|minute|stunde|zeit|jahre/i, 'stopwatch'], [/led|licht|leucht|farb|dimm|rot,/i, 'lightbulb'], [/wlan|ghz|bluetooth|antenne|koppeln|wps/i, 'wifi'], [/carplay|\bapp\b|iphone|format/i, 'phone'],
+  [/bildschirme/i, 'display'], [/stufe|modi|tara/i, 'sliders'], [/\bw\b|\bpa\b|\bnm\b|motor|ionen/i, 'lightning-charge'], [/\bkg\b|wiegt|1-g/i, 'speedometer2'], [/\d ?(cm|mm|m)\b|zoll|höhe|boden bis/i, 'rulers'], [/dreh|klapp|knick|neig|faltbar|wechsel|-in-1/i, 'arrow-repeat'],
+  [/reise|tasche|koffer|drinnen/i, 'suitcase2'], [/geräte/i, 'phone'], [/knopf|taste|hand|automatisch|fernbedienung|stoppt/i, 'hand-index-thumb'], [/katze/i, '#katze'], [/klinge|kämme|rasur|konturen/i, 'scissors'],
+  [/bausatz|lok|teil|set\b|aufsätze|zubehör|scheiben|bürste|köpfe|stäbe|spatel|perlen|schlaufen|beine|ablagen|flügel|schale/i, 'puzzle'], [/stahl|metall|alu|glas|holz|nylon|tischuhr/i, 'gem']
+];
+const fuerAngabe = (text) => (ANGABEN.find(([r]) => r.test(text)) || [0, 'check-circle'])[1];
+
+module.exports = { EIGENE, zeichen, umrisse, fuerAngabe };

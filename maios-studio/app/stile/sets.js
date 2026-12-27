@@ -28,18 +28,19 @@ const KANN = {
   114: 'macht aus dem Keller eine Party', 115: 'bringt alles mit', 116: 'kommt dir entgegen', 117: 'braucht kein Bohrloch', 118: 'schafft Platz am Tisch', 119: 'kommt mit 28 Teilen', 120: 'macht Zuckerwatte'
 };
 
-/** Set und Reihenfolge: mit gewähltem Produkt eines, in dem es vorkommt, sonst reihum. Das gewählte Produkt ist immer dabei. */
-function auswahl({ p, z, saat, alle, inhalte }, anzahl, erlaubt = () => true) {
-  const da = zeigbar({ p, alle, inhalte }), gut = (id) => da(id) && erlaubt(id);
-  const passend = SETS.map((s) => ({ ...s, ids: s.ids.filter(gut) })).filter((s) => s.ids.length >= anzahl && (!p || s.ids.includes(p.id)));
-  if (!passend.length) {                                           // kein Set voll genug: gemischt, die eigene Kategorie zuerst
-    const nah = (q) => (p && q.category === p.category ? 0 : 1), rest = z.mische([...alle.values()].filter((q) => gut(q.id) && (!p || q.id !== p.id))).sort((a, b) => nah(a) - nah(b));
-    return { id: 'gemischt', wort: 'Für zuhause', hook: 'Dinge für zuhause.', kopf: ['Dinge', 'für dein', 'Zuhause'], ps: [...(p ? [p] : []), ...rest].slice(0, anzahl) };
+/**
+ * Set und Reihenfolge: mit gewählten Produkten eines, in dem alle vorkommen, sonst reihum. Das Gewählte ist immer dabei, der Rest wird
+ * passend dazugewürfelt.
+ */
+function auswahl({ p, ps, z, wahl, alle, inhalte }, anzahl, erlaubt = () => true) {
+  const mein = ps.slice(0, anzahl), hat = (id) => mein.some((q) => q.id === id), da = zeigbar({ ps, alle, inhalte }), gut = (id) => da(id) && (hat(id) || erlaubt(id));
+  const passend = SETS.map((s) => ({ ...s, ids: s.ids.filter(gut) })).filter((s) => s.ids.length >= anzahl && mein.every((q) => s.ids.includes(q.id)));
+  if (!passend.length) {                                           // kein Set passt: gemischt, die eigene Kategorie zuerst
+    const nah = (q) => (p && q.category === p.category ? 0 : 1), rest = z.mische([...alle.values()].filter((q) => gut(q.id) && !hat(q.id))).sort((a, b) => nah(a) - nah(b));
+    return { id: 'gemischt', wort: 'Für zuhause', hook: 'Dinge für zuhause.', kopf: ['Dinge', 'für dein', 'Zuhause'], ps: [...mein, ...rest].slice(0, anzahl) };
   }
-  const s = passend[(saat - 1) % passend.length], rest = z.mische(s.ids.filter((id) => !p || id !== p.id));
-  const ids = p ? [...rest.slice(0, anzahl - 1)] : rest.slice(0, anzahl);
-  if (p) ids.splice(Math.floor(z() * ids.length), 0, p.id);
-  return { ...s, ps: ids.map((id) => alle.get(id)) };
+  const s = wahl('set', passend), rest = z.mische(s.ids.filter((id) => !hat(id))).slice(0, anzahl - mein.length);
+  return { ...s, ps: (mein.length > 1 ? [...mein.map((q) => q.id), ...rest] : z.mische([...mein.map((q) => q.id), ...rest])).map((id) => alle.get(id)) };
 }
 
 module.exports = { SETS, KANN, auswahl };

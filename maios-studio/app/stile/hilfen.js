@@ -22,10 +22,10 @@ function wuerfel(saat) {
   });
 }
 
-/** Wer in einem Film mit mehreren Produkten mitlaufen darf: lieferbar und im Shop zu kaufen. Das angetippte Produkt darf immer. */
-const zeigbar = ({ p, alle, inhalte }) => (id) => {
+/** Wer in einem Film mit mehreren Produkten mitlaufen darf: lieferbar und im Shop zu kaufen. Selbst gewählte Produkte dürfen immer. */
+const zeigbar = ({ ps = [], alle, inhalte }) => (id) => {
   const q = alle.get(id);
-  return !!q && !!inhalte[id] && ((!!p && p.id === id) || (q.inStock !== false && !q.fehltImShop));
+  return !!q && !!inhalte[id] && (ps.some((p) => p.id === id) || (q.inStock !== false && !q.fehltImShop));
 };
 
 const preis = (p) => `${p.price.toFixed(2).replace('.', ',')} €`;

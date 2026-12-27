@@ -50,7 +50,7 @@ export async function baue(F) {
       wort(F.satz(`${cfg.der} ${cfg.wort}`, 124, 850, 260, L), raus * seg(t, z.zeig + .1, z.zeig + .25));
       cfg.fakten.slice(0, 3).forEach((s, i) => { const ab = z.zwei + .15 + i * .5, q = seg(t, ab, ab + .3); if (q <= 0 || raus <= 0) return; const px = F.passend(s, 72, 740, N), b2 = F.breite(s, px, N), yy = 1292 + i * 84; g.save(); g.globalAlpha = raus; F.text(s, 62, yy, px, { ...N, f: HELL, a: q * raus }); ritz(Array.from({ length: 9 }, (_, k) => [62 + b2 * q * k / 8, yy + 16]), [TUERKIS, GELB, ROSA][i], 6); g.restore(); });
     }
-    if (t < z.lage) wort(hook, 1 - seg(t, z.lage - .12, z.lage)); else if (t < stoss) wort(F.satz(cfg.akte[1], 128, 850, 300, L), seg(t, z.lage, z.lage + .12)); else if (an && t < z.zeig) wort(F.satz('Licht an.', 150, 850, 300, L), 1, GELB);
+    if (t < z.lage) wort(hook, 1 - seg(t, z.lage - .12, z.lage)); else if (t < stoss) wort(F.satz(cfg.lage, 128, 850, 300, L), seg(t, z.lage, z.lage + .12)); else if (an && t < z.zeig) wort(F.satz('Licht an.', 150, 850, 300, L), 1, GELB);
     if (t >= z.ende) F.tafel(t, { ab: z.ende + .15, x: 58, y: 1156, u: 1508, b: 850, name: { ...L, px: 74, f: HELL }, preis: { ...L, px: 200, f: GELB }, knopf: { ...L, px: 62, bg: TUERKIS, f: TINTE, r: 0, h: 104 }, versand: { ...N, px: 48, f: HELL } });
     // Laufstreifen des Films
     for (let i = 0; i < 3; i++) { const x = (w(i * 31) + .5) * W; g.fillStyle = `rgba(235,245,240,${.1 + .12 * (w(i * 7) + .5)})`; g.fillRect(x, 0, 2.5, H); }

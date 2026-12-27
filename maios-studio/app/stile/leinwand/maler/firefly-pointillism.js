@@ -18,6 +18,8 @@ export async function baue(F) {
   const halme = Array.from({ length: 170 }, () => ({ x: r() * W, h: r.von(90, 330), w: r.von(5, 13), n: r.von(-.35, .35), p: r() * 6, f: r.aus(['#0B2413', '#07180C', '#123019']) }));
   const N = 2300, dicht = clamp(P.a.reduce((s, a) => s + a, 0) / P.a.length * b * h / 330000, .14, 1), ziel = P.punkte(N, { saat: 3, kante: .62 }), warm = [funke('#FFD27A'), funke('#FFF0C4'), funke(GRUEN), funke('#FFA94A')];
   const punkte = ziel.map((q) => { const w = r() * TAU, rad = r.von(120, 760); return { x: cx - b / 2 + q.x * b, y: cy - h / 2 + q.y * b, f: q.f, l: q.l, hx: 500 + Math.cos(w) * rad, hy: 1080 + Math.sin(w) * rad * .75, ab: r() * .75, frueh: r() < .1, art: r() < .7 ? 0 : r.ganz(4), g: r.von(9, 19) * (.6 + q.l * .7), p: r() * TAU, s: r.von(.5, 1.6) }; });
+  // Helle Produkte überstrahlen sonst: Nach dem Leuchten kommt das Foto noch einmal darüber, je heller, desto deckender
+  let hell = 0, n = 0; P.a.forEach((a, i) => { if (a > .6) { hell += P.l[i]; n++; } }); const nach = clamp((hell / n - .45) / .3) * .85;
   F.klang(0, 'gloeckchen', .5); F.klang(z.eins - 2, 'wind', .5); F.klang(z.eins - .4, 'schimmer', .8); F.klang(an, 'schalter', 1); F.klang(an + .05, 'kling', .6); cfg.fakten.slice(0, 3).forEach((_, i) => F.klang(z.zwei + .15 + i * .55, 'gloeckchen', .35)); F.klang(z.ende + .2, 'gloeckchen', .5);
 
   return (t) => {
@@ -37,7 +39,7 @@ export async function baue(F) {
       g.globalAlpha = Math.min(1, a); g.drawImage(warm[q.frueh ? 2 : q.art], x - s, y - s, s * 2, s * 2);
     }
     g.restore();
-    leuchte(lerp(.6, .16, foto));
+    leuchte(lerp(.6, .16, foto)); if (foto > .5 && nach) P.zeig(cx, my, b * k, { a: nach * (foto * 2 - 1) });
     F.kennung({ s: 'Text', g: 600, px: 30, hoch: .29, r: 30, voll: [WARM, '#1A1206'], leer: ['rgba(8,16,12,.6)', '#FFE7B8', '#FFE7B8'], linie: 3 });
     const Z = { s: 'Zart', g: 400, f: '#FFF3D6', k: ['rgba(255,243,214,.9)', 2.4] }, weg = 1 - seg(t, z.eins - .6, z.eins - .2), raus = 1 - seg(t, z.ende - .2, z.ende);
     if (weg > 0) F.absatz(cfg.hook, 60, 400, F.passend(F.zeilen(cfg.hook, 128, 860, Z), 128, 860, Z), 860, { ...Z, a: weg, zeile: 1.06 });

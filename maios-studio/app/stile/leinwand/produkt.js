@@ -3,7 +3,7 @@
 import { clamp } from './film.js';
 import { Stoff, setze } from './bild.js';
 
-/** S.v = Höhe je Breite, S.passt(b, h) = größte Breite im Kasten, S.zeig(x, y, breite, o) malt das Foto mittig. */
+/** S.v = Höhe je Breite, S.passt(b, h) = größte Breite im Kasten, S.stell(b, h) dasselbe mit Neigung, S.zeig(x, y, breite, o) malt das Foto mittig. */
 export async function produkt(F, adresse = F.cfg.foto) {
   const foto = await F.bild(adresse), v = foto.naturalHeight / foto.naturalWidth;
   const S = await Stoff.aus(F, adresse, Math.round(clamp(Math.sqrt(420000 * Math.max(v, 1 / v)), 640, 1900)));
@@ -33,5 +33,11 @@ export async function produkt(F, adresse = F.cfg.foto) {
       return { ...t, tx: gut.x, ty: gut.y, w, h, ex: gut.ex, ey: gut.ey };
     });
   };
-  return Object.assign(S, { v, hinweise, passt: (b, h) => Math.min(b, h / v), zeig: (x, y, b, o = {}) => setze(o.ziel || F.g, foto, x, y, b, o) });
+  /** Wie passt, aber sehr schmale oder flache Produkte liegen schräg im Kasten, damit man sie erkennt: { b, dreh }. */
+  const stell = (b, h, schraeg = .8) => {
+    let gut = { b: Math.min(b, h / v), dreh: 0 };
+    if (v > 2.6 || v < .4) for (let d = .1; d <= schraeg; d += .05) { const k = Math.min(b / (Math.cos(d) + v * Math.sin(d)), h / (Math.sin(d) + v * Math.cos(d))); if (k > gut.b * 1.04) gut = { b: k, dreh: v > 1 ? d : -d }; }
+    return gut;
+  };
+  return Object.assign(S, { v, hinweise, stell, passt: (b, h) => Math.min(b, h / v), zeig: (x, y, b, o = {}) => setze(o.ziel || F.g, foto, x, y, b, o) });
 }

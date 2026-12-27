@@ -10,7 +10,8 @@
 <script type="module">
 try {
   const pfad = new URLSearchParams(location.search).get('cfg'), cfg = await (await fetch(pfad)).json();
-  const { Film } = await import('/studio/leinwand/film.js'), { baue } = await import(`/studio/leinwand/maler/${cfg.maler || cfg.stil}.js`);
+  // Mit ?ton= liefert die Werkbank denselben Maler in anderen Farben aus (kern/farbton.js)
+  const { Film } = await import('/studio/leinwand/film.js'), { baue } = await import(`/studio/leinwand/maler/${cfg.maler || cfg.stil}.js${cfg.ton ? `?ton=${encodeURIComponent(JSON.stringify(cfg.ton))}` : ''}`);
   await new Film(cfg, document.getElementById('c')).starte(baue);
 } catch (f) { window.__fehler = String(f.stack || f); document.title = 'FEHLER'; }
 </script>

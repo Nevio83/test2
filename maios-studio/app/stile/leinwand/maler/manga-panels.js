@@ -52,11 +52,11 @@ export async function baue(F) {
       feld([[L, 280], [R, 280], [R, 700], [L, 780]], () => { zug(476, 520, 420, 90, n12 % 3 + 3, INK, .62); });
       const { zl, px } = F.satz(cfg.hook, 150, 770, 370, KN); g.save(); g.translate(476, 512); g.rotate(-.035); zl.forEach((s, i) => { const y = (i - (zl.length - 1) / 2) * px * 1.02 + px * .34; F.text(s, 6, y + 8, px, { ...KN, an: 'm', f: INK, k: [INK, 34], deko: true }); F.text(s, 0, y, px, { ...KN, an: 'm', f: INK, k: [PAPIER, 30] }); }); g.restore();
       const a = E.wucht(seg(t, B - .1, B + .14)); if (a > 0) { g.save(); g.translate((1 - a) * -1000, 0); feld([[L, 806], [R, 726], [R, 1070], [L, 1130]], () => { strich(730, 1130, n12 % 3, 40); g.fillStyle = '#fff'; g.fillRect(150, 900, 650, 300); augen(476, 910, .82 + t * .02, t); }); g.restore(); }
-      const b = E.wucht(seg(t, B * 2 - .1, B * 2 + .14)); if (b > 0) { g.save(); g.translate(0, (1 - b) * 900); feld([[L, 1156], [R, 1096], [R, 1700], [L, 1700]], () => { g.fillStyle = folie[2]; g.fillRect(0, 1090, W, 700); g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.ellipse(476, 1420, 420, 300, 0, 0, TAU); g.fill(); gegner(476, 1418, .8, t); }); g.restore(); kasten(cfg.akte[0], L + 24, 1172, 50, 560, seg(t, B * 2 + .1, B * 2 + .4)); }
+      const b = E.wucht(seg(t, B * 2 - .1, B * 2 + .14)); if (b > 0) { g.save(); g.translate(0, (1 - b) * 900); feld([[L, 1156], [R, 1096], [R, 1700], [L, 1700]], () => { g.fillStyle = folie[2]; g.fillRect(0, 1090, W, 700); g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.ellipse(476, 1420, 420, 300, 0, 0, TAU); g.fill(); gegner(476, 1418, .8, t); }); g.restore(); kasten(cfg.vorher, L + 24, 1172, 50, 560, seg(t, B * 2 + .1, B * 2 + .4)); }
     } else if (t < z.eins) {
       // Seite 2: Der Gegner lacht
       feld([[L, 280], [R, 280], [R, 1700], [L, 1700]], () => { g.fillStyle = INK; g.fillRect(0, 0, W, H); zug(476, 980, 460, 110, n12 % 3 + 11, '#fff', .9); g.beginPath(); g.ellipse(476, 990, 400, 370, 0, 0, TAU); g.fillStyle = '#fff'; g.fill(); g.fillStyle = folie[0]; g.fill(); gegner(476, 1000 + 8 * Math.sin(t * 22), lerp(.9, 1.22, seg(t, z.lage, z.eins)), t); });
-      laut('HAHAHA', 476, 620, 190, -.1, seg(t, z.lage + .15, z.lage + .5), '#fff', 800); kasten(cfg.akte[1], L + 26, 1390, 74, 760, seg(t, z.lage + .1, z.lage + .35));
+      laut('HAHAHA', 476, 620, 190, -.1, seg(t, z.lage + .15, z.lage + .5), '#fff', 800); kasten(cfg.lage, L + 26, 1390, 74, 760, seg(t, z.lage + .1, z.lage + .35));
     } else if (t < z.zwei) {
       // Seite 3: Das Produkt schlägt ein
       const u = t - z.eins, k = lerp(2.6, 1, E.wucht(clamp(u / .28))) * (1 + u * .02); g.fillStyle = '#fff'; g.fillRect(-60, -60, W + 120, H + 120); zug(476, 930, 430, 130, n12 % 3 + 21, INK, 1.05);

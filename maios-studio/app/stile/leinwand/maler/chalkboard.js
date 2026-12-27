@@ -1,7 +1,8 @@
-// Kreidetafel: eine kurze Stunde in drei Zeichnungen. Alles, was Kreide ist, bekommt auf einer eigenen Ebene Körnung wie auf Schiefer.
+// Kreidetafel: eine kurze Stunde in drei Zeichnungen. Drei Produkte haben eigene Zeichnungen, bei allen anderen entsteht das Produkt selbst aus Kreide:
+// erst der Umriss, dann die Teile, dann eine Rechnung oder drei Schritte. Alles, was Kreide ist, bekommt auf einer eigenen Ebene Körnung wie auf Schiefer.
 
 import { W, H, E, seg, clamp, lerp, TAU, gemalt, flaeche, wuerfel } from '../film.js';
-import { zuege } from '../form.js';
+import { zuege, zeichne } from '../form.js';
 import { produkt } from '../produkt.js';
 
 const WEISS = '#F3F1E7', ORANGE = '#FF9F57', GELB = '#FFE07A', BLAU = '#9FD8EE', ROSA = '#FF9DB4';
@@ -40,7 +41,27 @@ export async function baue(F) {
       if (n === 1) { const x = -260 + 480 * (.5 - .5 * Math.cos(t * 3.4)); k.save(); k.translate(x * .7, -250); strich('M-150 -90H420M-150 -60H420M-150 -90V-60', 1, BLAU); for (let i = 0; i < 9; i++) strich(`M${-140 + i * 34} -58V0`, 1, BLAU, 10); k.restore(); wort('passt nicht rein', 0, 340, 66, ORANGE, seg(p, .4, .6), { an: 'm' }); }
       if (n === 2) { k.strokeStyle = BLAU; k.lineWidth = 9; const l = E.aus(seg(p, .12, .4)); for (let i = -2; i <= 2; i++) { k.setLineDash([46, 20]); k.lineDashOffset = -t * 620 - i * 20; k.beginPath(); k.moveTo(i * 6, -370); k.lineTo(i * 4 - 4, -370 + 700 * l); k.stroke(); } k.setLineDash([]); if (l >= 1) for (let i = 0; i < 10; i++) { const u = (t * 1.6 + i / 10) % 1, w = -.5 - (i % 5) * .5; k.fillStyle = BLAU; k.globalAlpha = 1 - u; k.beginPath(); k.arc(Math.cos(w) * 200 * u, 320 + Math.sin(w) * 90 * u + 90 * u * u, 8, 0, TAU); k.fill(); } k.globalAlpha = 1; }
     }
-  }[cfg.id];
+  }[cfg.eigen];
+
+  // Für alle anderen: das Produkt selbst als Kreidezeichnung. Feld in Bildpunkten, x 58…918, y 640…1450
+  const kreide = (liste, p, f, lw) => { if (p <= 0) return; for (const [b, a] of [[lw, .8], [lw * .55, 1]]) { k.strokeStyle = f; k.globalAlpha = a; k.lineWidth = b; zeichne(k, liste, clamp(p), 1); } k.globalAlpha = 1; };
+  const zb = P.passt(560, 660), zh = zb * P.v, zx = 491 - zb / 2, zy = 1050 - zh / 2, Z = P.zeichnung(zb, { viel: .5, min: 30, hoechstens: 34, sigma: 2.4 }), mb = P.passt(420, 250), M = P.zeichnung(mb, { viel: .36, min: 60, hoechstens: 12, sigma: 2.6 }), mini = (x, y, p) => { k.save(); k.translate(x, y); kreide(M.aussen, p * 1.6, GELB, 9); kreide(M.innen, p * 2 - 1, GELB, 5); k.restore(); };
+  const hoehe = (s) => { const q = F.satz(s, 96, 850, 300, N); return 330 + q.zl.length * q.px * 1.06; }, teile = cfg.eigen ? [] : P.hinweise(cfg.teile.slice(0, 4).map(([px, py, name], i) => ({ x: zx + zb * px / 100, y: zy + zh * py / 100, name, i })), { x0: zx, y0: zy, b: zb }, { l: 58, r: 918, o: hoehe(cfg.tafel[0]) + 24, u: 1452 }, (n) => [F.breite(n, 58, N), 62]);
+  const frei = (n, p) => {
+    if (n < 2) {
+      k.save(); k.translate(zx, zy); kreide(Z.aussen, n ? 1 : p * 1.25, WEISS, 11); if (n) kreide(Z.innen, p * 2.4, WEISS, 6); k.restore();
+      if (!n) { const q = E.feder(seg(p, .66, .92)); if (q > 0) F.text('?', 491 + (zb < 260 ? zb / 2 + 130 : 0), 1050 + 118 * q - (zh < 260 ? zh / 2 + 170 : 0), 330 * q, { ...K, f: ORANGE, ziel: k, an: 'm', deko: true, dreh: -.06 }); }
+      else teile.forEach((q) => { const u = seg(p, .3 + q.i * .13, .42 + q.i * .13); if (u <= 0) return; strich(kreis(q.x, q.y, 15), u * 2, ORANGE, 7); strich(`M${q.x} ${q.y}L${q.ex} ${q.ey}`, u, ORANGE, 6); wort(q.name, q.tx, q.ty + 48, 58, GELB, seg(u, .4, 1)); });
+      return;
+    }
+    const oben = hoehe(cfg.tafel[1]) + 44, z3 = Math.min(150, (1130 - oben) / 3);
+    if (cfg.bild === 'schritte') cfg.schritte.slice(0, 3).forEach((s, i) => { const u = seg(p, .06 + i * .2, .24 + i * .2), y = oben + z3 * (i + .5); strich(kreis(112, y, 44), u * 2, ORANGE, 8); wort(String(i + 1), 112, y + 25, 74, WEISS, u * 2 - .6, { an: 'm' }); wort(s, 190, y + 25, F.passend(s, 80, 720, N), WEISS, u * 2 - .8); });
+    else {
+      cfg.zahlen.slice(0, 3).forEach(([a, b, c], i) => { const u = seg(p, .06 + i * .2, .2 + i * .2), y = oben + z3 * (i + .5), kopf = `${a} ${b}`, px = F.passend(kopf, 96, 400, K), l = F.breite(kopf, px, K); if (i) strich(`M66 ${y}h52M92 ${y - 26}v52`, u * 2, ORANGE, 9); wort(kopf, 150, y + 30, px, GELB, u * 2, K); wort(c, 150 + l + 26, y + 27, F.passend(c, 54, 760 - l, N), WEISS, u * 2 - .6); });
+      strich(`M66 1140Q480 1130 906 1142`, seg(p, .62, .72), WEISS, 8);
+    }
+    const u = seg(p, .7, .96); strich('M70 1286h70M70 1318h70', u * 3, ORANGE, 10); mini(200, 1302 - mb * P.v / 2, u);
+  };
 
   const hook = F.satz(cfg.hook, 128, 850, 300, K), pb = P.passt(620, 580), ph = pb * P.v, schritte = [['haken', 'eins'], ['eins', 'zwei'], ['zwei', 'da']];
   for (let i = 0; i < 9; i++) F.klang(.15 + i * .28, 'stift', .5); for (const s of ['eins', 'zwei']) { F.klang(z[s], 'wisch', .7); for (let i = 1; i < 6; i++) F.klang(z[s] + i * .3, 'stift', .5); } F.klang(z.da, 'wisch', .8); F.klang(z.da + .3, 'plopp', .8); cfg.fakten.slice(0, 3).forEach((_, i) => F.klang(z.da + 1 + i * .55, 'stift', .8)); F.klang(z.ende + .2, 'stift', .7);
@@ -51,7 +72,7 @@ export async function baue(F) {
     if (t < z.da + .25) { const n = t < z.eins ? 0 : t < z.zwei ? 1 : 2, [a, b] = schritte[n].map((s) => z[s]), p = clamp((t - a) / (Math.min(b - a, 4.6) * .82) + (n ? 0 : .34)), weg = seg(t, z.da - .05, z.da + .25); k.save(); if (weg > 0) { k.beginPath(); k.rect(W * weg, 0, W, H); k.clip(); }
       if (n === 0) hook.zl.forEach((s, i) => F.text(s, 58, 292 + hook.px * .84 + i * hook.px * 1.04, hook.px, { ...K, f: WEISS, ziel: k, melden: true }));
       else { const s = cfg.tafel[n - 1], q = F.satz(s, 96, 850, 300, N); q.zl.forEach((l, i) => wort(l, 58, 296 + q.px * .84 + i * q.px * 1.06, q.px, WEISS, seg(p, .02 + i * .1, .16 + i * .1))); strich(`M58 ${330 + q.zl.length * q.px * 1.06}Q300 ${344 + q.zl.length * q.px * 1.06} ${58 + 560 * clamp(p * 3)} ${328 + q.zl.length * q.px * 1.06}`, seg(p, .2, .4), ORANGE, 8); }
-      bei(491, 1070, 1, () => bild(n, p, t)); for (let i = 0; i < 3; i++) { strich(kreis(400 + i * 90, 1540 - 40, 15), 1, i === n ? GELB : WEISS, 6); if (i <= n) { k.fillStyle = i === n ? GELB : WEISS; k.beginPath(); k.arc(400 + i * 90, 1500, 10, 0, TAU); k.fill(); } } k.restore(); }
+      if (bild) bei(491, 1070, 1, () => bild(n, p, t)); else frei(n, p); for (let i = 0; i < 3; i++) { strich(kreis(400 + i * 90, 1540 - 40, 15), 1, i === n ? GELB : WEISS, 6); if (i <= n) { k.fillStyle = i === n ? GELB : WEISS; k.beginPath(); k.arc(400 + i * 90, 1500, 10, 0, TAU); k.fill(); } } k.restore(); }
     let foto = null;
     if (t > z.da) {
       const p = E.feder(seg(t, z.da + .2, z.da + .75)), zw = (F.zeilen(cfg.ende.name, 64, 850, N).length - 1) * 62, kl = lerp(1, Math.min(1.12, (640 - zw) / ph, 760 / pb), schluss), y = lerp(850, 650 - zw * .4, schluss); foto = [491, y, pb * kl * p]; const rx = Math.min(420, Math.max(pb * kl * .62, 240)), ry = Math.min(360, Math.max(ph * kl * .6, 200));
