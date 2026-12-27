@@ -12,6 +12,7 @@ const { Stimme, wav, RATE } = require('./stimme.js');
 const ff = require('./ffmpeg.js');
 const film = require('./film.js');
 const ton = require('./ton.js');
+const { OHNE_SKALIERUNG } = require('./fenster.js');
 
 const melde = (d) => process.stdout.write(`@@${JSON.stringify(d)}\n`);
 const kinder = new Set();
@@ -21,7 +22,7 @@ const halt = () => { for (const k of kinder) k.kill('SIGKILL'); ff.halteAn(); };
 function werkbank(auftrag, ordner, nr, { grafik, beiStand, art = 'werkbank', geduld = 60000 }) {
   const datei = auftrag.datei || path.join(ordner, `werkbank-${nr}.json`);
   if (!auftrag.datei) fs.writeFileSync(datei, JSON.stringify(auftrag));
-  const args = [...(IST_PAKET ? [] : [STUDIO]), `--${art}=${datei}`, ...(grafik ? [] : ['--ohne-grafikkarte']), ...(process.env.MAIOS_SCHALTER || '').split(' ').filter(Boolean)];
+  const args = [...(IST_PAKET ? [] : [STUDIO]), `--${art}=${datei}`, OHNE_SKALIERUNG, ...(grafik ? [] : ['--ohne-grafikkarte']), ...(process.env.MAIOS_SCHALTER || '').split(' ').filter(Boolean)];
   const { ELECTRON_RUN_AS_NODE: _n, ...umgebung } = process.env;
   const k = spawn(process.env.MAIOS_ELECTRON || process.execPath, args, { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, env: umgebung });
   kinder.add(k);

@@ -1,0 +1,94 @@
+# Baut die App „Maios Studio“ auf einem echten Windows und macht damit Videos, bei 150 % Anzeigegröße wie auf Nevios Laptop.
+#
+# WARUM: Unter Linux und Wine war alles grün, auf dem Laptop brach am 27.12.2026 jedes Video ab. Windows hatte das unsichtbare
+# Rechenfenster wegen der vergrößerten Anzeige 8 Punkte zu hoch gemacht, das sieht man nur dort.
+#
+# Kostenlos, das Repo ist öffentlich. Hat mit dem Shop nichts zu tun und rollt nichts aus.
+# Bilder und Filme des Laufs liegen drei Tage als „Artifacts“ unter dem Lauf.
+
+name: Maios Studio
+
+on:
+  push:
+    paths: ['maios-studio/**', '.github/workflows/maios-studio.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: maios-studio-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: ${{ matrix.teil }}
+    runs-on: windows-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - teil: Tests und Bedienung
+            befehl: MAIOS_FFMPEG="$(pwd -W)/bau/Maios Studio-win32-x64/resources/ffmpeg/ffmpeg.exe" npm test && node werkzeug/windows/probelauf.mjs app cel-anime-80s:61
+          - teil: Ganze Filme
+            befehl: node werkzeug/windows/probelauf.mjs filme cel-anime-80s:61:frau liste:0:mann knopf:58:ohne route:58:ohne cutaway:58:ohne edel:71:ohne pixelspiel:113:ohne
+          - teil: Alle Stile
+            befehl: node werkzeug/windows/probelauf.mjs bogen
+          - teil: Gegenprobe
+            befehl: |
+              cp -r "bau/Maios Studio-win32-x64" bau/alt
+              git fetch -q --depth 1 origin abb0826318d4fedba9d0a7b262812ad3ea20a80b
+              for d in werkbank seitenfoto meister; do git show "FETCH_HEAD:maios-studio/app/kern/$d.js" > "bau/alt/resources/app/app/kern/$d.js"; done
+              MAIOS_PROGRAMM=bau/alt node werkzeug/windows/probelauf.mjs filme cel-anime-80s:61:ohne || echo "Die alte Fassung scheitert"
+              MAIOS_PROGRAMM="bau/Maios Studio-win32-x64" MAIOS_SCHALTER=--force-device-scale-factor=1.5 node werkzeug/windows/probelauf.mjs bogen cel-anime-80s liste
+    env:
+      ANZEIGE: 150
+      ELECTRON_SKIP_BINARY_DOWNLOAD: 1
+    defaults:
+      run:
+        shell: bash
+        working-directory: maios-studio
+
+    steps:
+      - name: Zeilenenden lassen, wie sie sind
+        run: git config --global core.autocrlf false && git config --global core.longpaths true
+        working-directory: .
+
+      - name: Quellcode holen
+        uses: actions/checkout@v7
+
+      - name: Node einrichten
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: maios-studio/package-lock.json
+
+      - name: Abhängigkeiten installieren
+        run: npm ci
+
+      - name: App bauen
+        run: npm run bauen -- --ohne-installer
+
+      - name: Anzeige auf 1920 × 1080 und 150 % stellen
+        shell: pwsh
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          $a = Add-Type -PassThru -Namespace Maios -Name Anzeige -MemberDefinition '[DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint was, uint wert, System.IntPtr zeiger, uint art);'
+          # SPI_SETLOGICALDPIOVERRIDE: so viele Stufen über der empfohlenen Größe, 2 heißt 150 %
+          $a::SystemParametersInfo(0x009F, 2, [IntPtr]::Zero, 1)
+          Start-Sleep 3
+
+      - name: ${{ matrix.teil }}
+        run: ${{ matrix.befehl }}
+
+      - name: Bilder und Filme aufheben
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.teil }}
+          path: |
+            maios-studio/bau/probe/*.jpg
+            maios-studio/bau/probe/*.mp4
+          retention-days: 3

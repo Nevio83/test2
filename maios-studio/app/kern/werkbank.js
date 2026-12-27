@@ -4,14 +4,15 @@
 // Die Vorlage läuft in einem unsichtbaren Fenster von genau 1080 × 1920 Punkten, unabhängig vom Bildschirm. Für jedes Bild
 // wird ihre Uhr gestellt; eine kleine Farbmarke in der Ecke beweist, dass das gemalte Bild wirklich das neue ist.
 
-const { app, BrowserWindow, protocol, session } = require('electron');
+const { app, protocol, session } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { stilDatei, folgeEltern, TYPEN } = require('./pfade.js');
 const ff = require('./ffmpeg.js');
 const { BILD } = require('./film.js');
+const { unsichtbar, ausschnitt, markenStil, markenFarben, zeigt, verdecke } = require('./fenster.js');
 
-const B = 1080, H = 1920, DICHTE = 4, KANTE = 4;
+const B = 1080, H = 1920, KANTE = 4;
 const schalter = (n) => { const a = process.argv.find((x) => x.startsWith(`--${n}=`)); return a ? a.slice(n.length + 3) : null; };
 const auftrag = JSON.parse(fs.readFileSync(schalter('werkbank'), 'utf8'));
 const melde = (d) => process.stdout.write(`@@${JSON.stringify(d)}\n`);
@@ -23,6 +24,7 @@ folgeEltern(() => app.exit(9));
 app.commandLine.appendSwitch('disable-component-update');
 app.commandLine.appendSwitch('enable-unsafe-swiftshader');
 app.commandLine.appendSwitch('ignore-gpu-blocklist');
+app.commandLine.appendSwitch('disable-checker-imaging');            // große Fotos gleich malen, nicht erst ein Bild später
 if (process.argv.includes('--ohne-grafikkarte')) app.disableHardwareAcceleration();
 protocol.registerSchemesAsPrivileged([{ scheme: 'maios', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
 
@@ -40,10 +42,7 @@ const marke = (i) => [8 + (i % 16) * 15, 8 + ((i >> 4) % 16) * 15, 8 + ((i >> 8)
 
 class Buehne {
   constructor() {
-    this.fenster = new BrowserWindow({
-      show: false, width: B / DICHTE, height: H / DICHTE, useContentSize: true, frame: false, resizable: false,
-      webPreferences: { offscreen: { deviceScaleFactor: DICHTE }, zoomFactor: 1 / DICHTE, backgroundThrottling: false, sandbox: true, contextIsolation: true, spellcheck: false }
-    });
+    this.fenster = unsichtbar(B, H, { teiler: 4 });
     this.w = this.fenster.webContents;
     this.bild = null;
     this.weck = null;
@@ -66,36 +65,35 @@ class Buehne {
       await warte(50);
     }
     await this.js(`{ const m = document.createElement('div');
-      m.style.cssText = 'position:fixed;right:0;bottom:0;width:${KANTE}px;height:${KANTE}px;z-index:2147483647;pointer-events:none;background:#000;opacity:1;transform:none;filter:none;mix-blend-mode:normal';
+      m.style.cssText = '${markenStil(B, H, KANTE)}';
       document.documentElement.appendChild(m);
-      window.__stelle = async (farbe, t) => { const r = window.__frame(t); if (r && r.then) await Promise.race([r, new Promise((j) => setTimeout(j, 60))]); m.style.background = farbe; }; } 0;`);
+      window.__stelle = async (farbe, gegen, t) => {
+        try { const r = window.__frame(t); if (r && r.then) await Promise.race([r, new Promise((j) => setTimeout(j, 60))]); } catch (f) { window.__gestolpert = String(f); return; }
+        m.style.background = farbe; m.style.borderColor = gegen;
+      }; } 0;`);
     return this.js('({ dauer: window.__dauer, ereignisse: window.__events || [] })');
   }
 
   /** Bild zur Zeit t als BGRA. Die Marke in der Ecke wird mit dem Punkt daneben überdeckt. */
   async nimm(t) {
     const m = marke(this.nr++ % 4096);
-    await this.js(`window.__stelle('rgb(${m})', ${t.toFixed(5)}); 0`).catch((f) => { throw new Error(`Die Vorlage stolpert bei Sekunde ${t.toFixed(2)}: ${f.message}`); });
+    await this.js(`window.__stelle(${JSON.stringify(markenFarben(m)).slice(1, -1)}, ${t.toFixed(5)}); 0`);
     const ab = Date.now();
     for (;;) {
       if (this.bild) {
+        const roh = ausschnitt(this.bild, B, H);
+        if (roh && zeigt(roh, KANTE, m)) return verdecke(roh, B, H, KANTE);
         const g = this.bild.getSize(1);
-        if (g.width === B && g.height === H) {
-          const roh = this.bild.toBitmap(), o = roh.length - 4;
-          if (roh[o + 2] === m[0] && roh[o + 1] === m[1] && roh[o] === m[2]) {
-            const q = ((H - KANTE - 1) * B + B - KANTE - 1) * 4;
-            for (let y = H - KANTE; y < H; y++) for (let x = B - KANTE; x < B; x++) roh.copyWithin((y * B + x) * 4, q, q + 4);
-            return roh;
-          }
-        }
-        this.letztes = `${g.width}x${g.height}`;
+        this.letztes = `${g.width}x${g.height}${roh ? `, Marke ${[2, 1, 0].map((i) => roh[roh.length - 4 + i])} statt ${m}` : ''}`;
         this.bild = null;
       }
-      if (Date.now() - ab > 20000) throw new Error(`Kein neues Bild vom Grafiksystem (${this.letztes || 'gar keins'}).`);
-      await new Promise((ja) => {
-        const u = setTimeout(() => { this.weck = null; this.w.invalidate(); ja(); }, 250);
-        this.weck = () => { clearTimeout(u); this.weck = null; ja(); };
+      if (Date.now() - ab > 40000) throw new Error(`Kein neues Bild vom Grafiksystem (${this.letztes || 'gar keins'}).`);
+      const still = await new Promise((ja) => {
+        const u = setTimeout(() => { this.weck = null; this.w.invalidate(); ja(true); }, 250);
+        this.weck = () => { clearTimeout(u); this.weck = null; ja(false); };
       });
+      const f = still && await this.js('window.__gestolpert');
+      if (f) throw new Error(`Die Vorlage stolpert bei Sekunde ${t.toFixed(2)}: ${f}`);
     }
   }
 

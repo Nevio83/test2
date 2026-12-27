@@ -2,12 +2,13 @@
 // Eigener Prozess: Studio --seitenfoto=<auftrag.json> mit { adresse, ziel, ordner, frist }. Ergebnis: <ziel>.jpg und <ziel>.json
 // (gleiche Angaben wie Marketing/cgi/spot/seitenfoto.mjs). Geöffnet wird nur der eigene Shop, angeklickt wird nichts.
 
-const { app, BrowserWindow, nativeImage, session } = require('electron');
+const { app, nativeImage, session } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { folgeEltern } = require('./pfade.js');
+const { unsichtbar, passe, ausschnitt, markenStil, markenFarben, zeigt, verdecke } = require('./fenster.js');
 
-const B = 390, DPR = 3;
+const B = 390, DPR = 3, TEILER = 3, MARKE = [23, 143, 38], KANTE = 3;
 const auftrag = JSON.parse(fs.readFileSync(process.argv.find((a) => a.startsWith('--seitenfoto=')).slice(13), 'utf8'));
 const melde = (d) => process.stdout.write(`@@${JSON.stringify(d)}\n`);
 const schluss = (code) => { process.stdout.write('', () => app.exit(code)); setTimeout(() => app.exit(code), 1500); };
@@ -16,6 +17,7 @@ const warte = (ms) => new Promise((ja) => setTimeout(ja, ms));
 app.setPath('userData', path.join(auftrag.ordner, `profil-${process.pid}`));
 folgeEltern(() => app.exit(9));
 app.commandLine.appendSwitch('disable-component-update');
+app.commandLine.appendSwitch('disable-checker-imaging');
 app.disableHardwareAcceleration();
 
 const erlaubt = (url) => { const u = new URL(url); return /^(www\.)?maiosshop\.com$/.test(u.hostname) || /^(localhost|127\.0\.0\.1)$/.test(u.hostname) || u.hostname === 'cdn.jsdelivr.net' || /^(data|blob|devtools):$/.test(u.protocol); };
@@ -41,10 +43,7 @@ async function los() {
   session.defaultSession.setPermissionRequestHandler((_w, _r, zurueck) => zurueck(false));
   session.defaultSession.webRequest.onBeforeRequest((d, weiter) => { let ok = false; try { ok = erlaubt(d.url); } catch { /* keine Adresse */ } weiter({ cancel: !ok }); });
   if (!erlaubt(auftrag.adresse)) throw new Error('Nur die eigene Seite.');
-  const f = new BrowserWindow({
-    show: false, width: B, height: 1300, useContentSize: true, frame: false, enableLargerThanScreen: true,
-    webPreferences: { offscreen: { deviceScaleFactor: DPR }, sandbox: true, contextIsolation: true, backgroundThrottling: false, spellcheck: false }
-  }), w = f.webContents;
+  const glatt = (h) => Math.ceil(h / TEILER) * TEILER, f = unsichtbar(B, glatt(1300), { dpr: DPR, teiler: TEILER }), w = f.webContents;
   let bild = null;
   w.setFrameRate(30);
   w.on('paint', (_e, _r, b) => { bild = b; });
@@ -63,29 +62,26 @@ async function los() {
   await js(RAEUME);
   let m = await js(MASS);
   if (!m.knopf) throw new Error('Auf der Seite gibt es keinen Warenkorb-Knopf.');
-  const hoch = Math.min(m.hoehe, Math.max(1300, Math.ceil(m.knopf.y + m.knopf.h + 280)));
-  f.setContentSize(B, hoch);
+  const hoch = glatt(Math.min(m.hoehe, Math.max(1300, Math.ceil(m.knopf.y + m.knopf.h + 280)))), g = { width: B * DPR, height: hoch * DPR };
+  passe(f, B / TEILER, hoch / TEILER);
   await warte(500);
   await js(RAEUME);
   await js('scrollTo(0, 0); 0');
   await warte(300);
   m = await js(MASS);
   // Eine Farbmarke in der Ecke beweist, dass das Foto den letzten Stand zeigt
-  await js(`{ const d = document.createElement('div'); d.style.cssText = 'position:fixed;right:0;bottom:0;width:3px;height:3px;z-index:2147483647;background:rgb(23,143,38)'; document.documentElement.appendChild(d); } 0`);
+  const [farbe, gegen] = markenFarben(MARKE);
+  await js(`{ const d = document.createElement('div'); d.style.cssText = '${markenStil(B, hoch, KANTE)};background:${farbe};border-color:${gegen}'; document.documentElement.appendChild(d); } 0`);
   let roh = null;
   for (let i = 0; i < 80 && !roh; i++) {
     bild = null;
     w.invalidate();
     await warte(120);
-    const g0 = bild && bild.getSize(1);
-    if (!g0 || g0.width !== B * DPR || g0.height !== hoch * DPR) continue;
-    const r = bild.toBitmap(), e = r.length - 4;
-    if (r[e] === 38 && r[e + 1] === 143 && r[e + 2] === 23) roh = r;
+    const r = bild && ausschnitt(bild, g.width, g.height);
+    if (r && zeigt(r, KANTE * DPR, MARKE)) roh = r;
   }
   if (!roh) throw new Error('Kein Bild von der Seite.');
-  const g = { width: B * DPR, height: hoch * DPR };
-  for (let y = g.height - 9; y < g.height; y++) for (let x = g.width - 9; x < g.width; x++) { const q = (y * g.width + g.width - 10) * 4; roh.copyWithin((y * g.width + x) * 4, q, q + 4); }
-  fs.writeFileSync(`${auftrag.ziel}.jpg`, nativeImage.createFromBitmap(roh, g).toJPEG(86));
+  fs.writeFileSync(`${auftrag.ziel}.jpg`, nativeImage.createFromBitmap(verdecke(roh, g.width, g.height, KANTE * DPR), g).toJPEG(86));
   const px = (o) => o && { x: Math.round(o.x * DPR), y: Math.round(o.y * DPR), w: Math.round(o.w * DPR), h: Math.round(o.h * DPR) };
   fs.writeFileSync(`${auftrag.ziel}.json`, JSON.stringify({
     adresse: auftrag.adresse.replace(/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?/, 'https://maiosshop.com'), breite: g.width, hoehe: g.height, dpr: DPR,

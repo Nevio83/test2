@@ -48,7 +48,8 @@ async function holeStimme() {
   const summe = crypto.createHash('sha256').update(await fsp.readFile(archiv)).digest('hex');
   if (summe !== STIMME.sha) throw new Error(`Das Sprachmodell hat eine andere Prüfsumme: ${summe}`);
   await fsp.mkdir(ziel, { recursive: true });
-  execFileSync('tar', ['-xjf', archiv, '-C', ziel, '--strip-components=1', '--wildcards', ...STIMME.dateien.map((d) => `*/${d}`)]);
+  // Kurze Namen, weil tar aus der Git Bash „D:“ für einen fremden Rechner hält
+  execFileSync('tar', ['-xjf', path.basename(archiv), '-C', path.basename(ziel), '--strip-components=1', '--wildcards', ...STIMME.dateien.map((d) => `*/${d}`)], { cwd: lager });
   await fsp.rm(archiv);
   return ziel;
 }
