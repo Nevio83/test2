@@ -895,6 +895,7 @@
   ]
  },
  "93": {
+  "hinweis": "Nach dem Freistellen den Aufdruck 48VF MAX auf dem Akku übermalen: Er hat 21 V, siehe products.json.",
   "bild": "produkt bilder/Akku-Hochdruckreiniger mit 6-in-1-Düse bilder/Akku-Hochdruckreiniger mit 6-in-1-Düse 01.jpg",
   "ausschnitt": [
    0,
