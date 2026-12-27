@@ -1,5 +1,7 @@
 // Zusammenstellungen für Stile, die mehrere Produkte zeigen, und ein kurzer Satz je Produkt („Nr. 4 braucht keinen Strom“).
 
+const { zeigbar } = require('./hilfen.js');
+
 /** wort = Pille oben, hook = Einstieg im Katalog, kopf = Zeilen der Zähl-Liste, fuer = „Drei Rätsel aus …“ */
 const SETS = [
   { id: 'kueche', wort: 'Küchenhelfer', hook: 'Helfer für deine Küche.', kopf: ['Helfer', 'für deine', 'Küche'], ids: [76, 77, 85, 86, 92, 116, 120] },
@@ -28,11 +30,11 @@ const KANN = {
 
 /** Set und Reihenfolge: mit gewähltem Produkt eines, in dem es vorkommt, sonst reihum. Das gewählte Produkt ist immer dabei. */
 function auswahl({ p, z, saat, alle, inhalte }, anzahl, erlaubt = () => true) {
-  const gut = (id) => alle.has(id) && inhalte[id] && alle.get(id).inStock !== false && erlaubt(id);
+  const da = zeigbar({ p, alle, inhalte }), gut = (id) => da(id) && erlaubt(id);
   const passend = SETS.map((s) => ({ ...s, ids: s.ids.filter(gut) })).filter((s) => s.ids.length >= anzahl && (!p || s.ids.includes(p.id)));
-  if (!passend.length) {                                           // Produkt steht in keinem Set: gemischt mit seiner Kategorie
-    const rest = z.mische([...alle.values()].filter((q) => gut(q.id) && (!p || (q.id !== p.id && q.category === p.category))));
-    return { id: 'gemischt', wort: 'Neu im Shop', hook: 'Dinge für zuhause.', kopf: ['Dinge', 'für dein', 'Zuhause'], ps: [...(p ? [p] : []), ...rest].slice(0, anzahl) };
+  if (!passend.length) {                                           // kein Set voll genug: gemischt, die eigene Kategorie zuerst
+    const nah = (q) => (p && q.category === p.category ? 0 : 1), rest = z.mische([...alle.values()].filter((q) => gut(q.id) && (!p || q.id !== p.id))).sort((a, b) => nah(a) - nah(b));
+    return { id: 'gemischt', wort: 'Für zuhause', hook: 'Dinge für zuhause.', kopf: ['Dinge', 'für dein', 'Zuhause'], ps: [...(p ? [p] : []), ...rest].slice(0, anzahl) };
   }
   const s = passend[(saat - 1) % passend.length], rest = z.mische(s.ids.filter((id) => !p || id !== p.id));
   const ids = p ? [...rest.slice(0, anzahl - 1)] : rest.slice(0, anzahl);

@@ -9,6 +9,7 @@ const { stilDatei, STILMENUE } = require('../app/kern/pfade.js');
 const { KLAENGE } = require('../app/kern/ton.js');
 const inhalte = require('../app/stile/inhalte.js');
 const menue = require('../app/stile/menue.js');
+const { wuerfel } = require('../app/stile/hilfen.js');
 
 const liste = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'products.json'), 'utf8'));
 const da = liste.filter((p) => inhalte[p.id] && p.inStock !== false).map((p) => p.id);
@@ -17,7 +18,7 @@ require(path.join(STILMENUE, 'stile.js')); require(path.join(STILMENUE, 'neue-st
 const imMenue = new Map([...window.STILE, ...window.NEUE].map((s) => [s.id, s]));
 const erlaubt = (stil) => {
   const p = menue.passt[stil] || imMenue.get(stil).passt;
-  return p === 'marke' ? [[]] : p === 'mehrere' ? (menue.nur[stil] || da).map((id) => [id]) : p === 'alle' ? da.map((id) => [id]) : p.filter((id) => da.includes(id)).map((id) => [id]);
+  return p === 'marke' ? [[]] : p === 'mehrere' ? (menue.nur[stil] || da).filter((id) => da.includes(id)).map((id) => [id]) : p === 'alle' ? da.map((id) => [id]) : p.filter((id) => da.includes(id)).map((id) => [id]);
 };
 const sage = async (text) => ({ text, ton: null, rate: 44100, dauer: .28 + text.length * .062 });
 
@@ -51,5 +52,22 @@ for (const stil of Object.keys(STILE)) test(`${stil}: ${erlaubt(stil).length} Pr
     assert.strictEqual(beitrag.ki, stimme || false, `${wo}: KI-Hinweis`);
     if (plan.produkte.length === 1) { const p = liste.find((q) => q.id === plan.produkte[0]); assert.ok(beitrag.text.includes(`${p.price.toFixed(2).replace('.', ',')} €`), `${wo}: Preis im Beitrag`); }
     assert.ok(plan.produkte.every((id) => da.includes(id)), `${wo}: nicht lieferbares Produkt`);
+  }
+});
+
+test('Sperrt der Shop Produkte, läuft jeder Stil mit mehreren Produkten weiter und zeigt nur, was man kaufen kann', async () => {
+  const mehrere = Object.keys(STILE).filter((s) => ['mehrere', 'marke'].includes(menue.passt[s] || imMenue.get(s).passt)), z = wuerfel(5), nochNicht = [118, 119, 120];
+  const ausfaelle = [[], ...da.map((id) => [id]), ...Array.from({ length: 8 }, (_, n) => da.filter(() => z() < .1 + .02 * n))];
+  let saat = 0;
+  for (const zu of ausfaelle) {
+    const kaufbar = da.filter((id) => !zu.includes(id)), stand = liste.map((p) => ({ ...p, inStock: p.inStock !== false && !zu.includes(p.id), fehltImShop: nochNicht.includes(p.id) }));
+    for (const stil of mehrere) for (const produkte of erlaubt(stil).filter((l) => l.every((id) => kaufbar.includes(id)))) {
+      const wo = `${stil} ${produkte}, gesperrt ${zu}`, plan = await plane({ stil, produkte, saat: 1 + saat++ % 6, stimme: false, sage: async () => null, liste: stand, seite: async () => '/auftrag/seite.png' }).catch((f) => assert.fail(`${wo}: ${f.message}`));
+      const gezeigt = plan.produkte.length ? plan.produkte : zu.length < 2 ? [...JSON.stringify(plan.cfg).matchAll(/"produkt":(\d+)/g)].map((t) => Number(t[1])) : [];
+      assert.deepStrictEqual(gezeigt.filter((id) => !produkte.includes(id) && (!kaufbar.includes(id) || nochNicht.includes(id))), [], `${wo}: zeigt, was man nicht kaufen kann`);
+      assert.ok(produkte.every((id) => gezeigt.includes(id)), `${wo}: das angetippte Produkt fehlt`);
+      assert.strictEqual(new Set(plan.produkte).size, plan.produkte.length, `${wo}: ein Produkt doppelt`);
+      assert.ok(!/undefined|NaN|null,null/.test(JSON.stringify(plan.cfg)), `${wo}: Lücke im Plan`);
+    }
   }
 });

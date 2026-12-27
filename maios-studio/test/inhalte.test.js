@@ -14,14 +14,14 @@ const quelle = (p) => glatt([p.name, ...(p.features || []), p.description || '',
 const worte = (t) => t.replace(/\|/g, ' ').split(/\s+/).filter(Boolean).length;
 const TABU = /(streng limitiert|nur noch|bestseller|garantiert|perfekt|revolution|unglaublich|heilt|heilung|schmerz|gesünder|beste[rsn]?\b|günstig|rabatt|reduziert|statt \d|testsieger|kostenlos dazu|—|–\s)/i;
 
-test('jedes lieferbare Produkt hat Texte, und es gibt keine überzähligen', () => {
-  const soll = lieferbar.map((p) => p.id).sort((a, b) => a - b), ist = Object.keys(inhalte).map(Number).sort((a, b) => a - b);
-  assert.deepEqual(ist, soll);
+test('Jedes lieferbare Produkt hat Texte, und jeder Text gehört zu einem Produkt', () => {
+  assert.deepEqual(lieferbar.map((p) => p.id).filter((id) => !inhalte[id]), []);
+  assert.deepEqual(Object.keys(inhalte).filter((id) => !liste.some((p) => p.id === Number(id))), []);
 });
 
-for (const p of lieferbar) {
+// Auch was gerade gesperrt ist: Die Texte sollen stimmen, wenn es wieder lieferbar wird.
+for (const p of liste.filter((q) => inhalte[q.id])) {
   const i = inhalte[p.id];
-  if (!i) continue;
   test(`${p.id} ${i.wort}`, () => {
     assert.match(i.der, /^(der|die|das)$/);
     assert.ok(i.wort.length <= 20, `Produktwort zu lang: ${i.wort}`);

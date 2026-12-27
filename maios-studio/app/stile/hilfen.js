@@ -22,6 +22,12 @@ function wuerfel(saat) {
   });
 }
 
+/** Wer in einem Film mit mehreren Produkten mitlaufen darf: lieferbar und im Shop zu kaufen. Das angetippte Produkt darf immer. */
+const zeigbar = ({ p, alle, inhalte }) => (id) => {
+  const q = alle.get(id);
+  return !!q && !!inhalte[id] && ((!!p && p.id === id) || (q.inStock !== false && !q.fehltImShop));
+};
+
 const preis = (p) => `${p.price.toFixed(2).replace('.', ',')} €`;
 const ende = (p) => ({ name: p.name, preis: preis(p), versand: VERSAND, cta: LINK });
 const freisteller = (id, farbe = 0) => `/freisteller/${id}${farbe ? `-${farbe}` : ''}.webp`;
@@ -58,4 +64,4 @@ const textBreite = (text, groesse) => [...text].reduce((s, c) => s + (ENG.test(c
 /** Reiht Sätze an ihre Zeiten: [[ab, satz]…] → Sprachspur; ohne Stimme leer. */
 const spur = (...paare) => paare.filter(([, satz]) => satz).map(([ab, satz]) => ({ ab, satz }));
 
-module.exports = { spur, VERSAND, LINK, PROFIL, TEMPO, schlagVon, musik, wuerfel, preis, ende, freisteller, freistellerDatei, masse, flach, aufSchlag, textBreite, farbenVon, lieferzeit };
+module.exports = { zeigbar, spur, VERSAND, LINK, PROFIL, TEMPO, schlagVon, musik, wuerfel, preis, ende, freisteller, freistellerDatei, masse, flach, aufSchlag, textBreite, farbenVon, lieferzeit };
