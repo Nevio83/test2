@@ -8,7 +8,7 @@ export const GB = 112, MI = 56;
 const neu = () => new Flaeche(GB, GB);
 
 /** Böse Augen: Abstand, Größe, Farbe. */
-function augen(f, x, y, ab, r, o = {}) {
+export function augen(f, x, y, ab, r, o = {}) {
   const { t = 0, zu, c = F.sGelb, pup = F.sTinte, wut = 1, muede } = o, blick = Math.round(Math.sin(t * 1.9) * r * .22);
   for (const s of [-1, 1]) {
     const ax = x + s * ab;
@@ -18,11 +18,11 @@ function augen(f, x, y, ab, r, o = {}) {
     else if (wut > 0) f.form([[ax - s * (r + 2), y - r * .1], [ax - s * (r + 2), y - r - 3], [ax + s * (r + 2), y - r - 4], [ax + s * (r + 1), y - r * .9]], T);
   }
 }
-function maul(f, x, y, b, h, o = {}) {                                  // Mund mit Zähnen, h > 0
+export function maul(f, x, y, b, h, o = {}) {                                  // Mund mit Zähnen, h > 0
   f.form([[x - b, y - h * .3], [x + b, y - h * .3], [x + b * .7, y + h], [x - b * .7, y + h]], T); f.form([[x - b + 2, y - h * .3 + 1], [x + b - 2, y - h * .3 + 1], [x + b * .65, y + h - 1], [x - b * .65, y + h - 1]], o.innen ?? F.rot1);
   if (o.zaehne !== false) for (let i = 0; i < 5; i++) { const zx = x - b * .72 + i * b * .36; f.form([[zx - 3, y - h * .3 + 1], [zx + 3, y - h * .3 + 1], [zx, y + h * .45]], F.weiss); }
 }
-const wackel = (t, i, k = 1) => Math.sin(t * 3 + i * 1.7) * k;
+export const wackel = (t, i, k = 1) => Math.sin(t * 3 + i * 1.7) * k;
 
 // ---------- Die Gegner ----------
 function fuge({ t = 0, zu }) {                                          // dunkler Belag, der aus dem Fugenkreuz quillt
@@ -93,10 +93,11 @@ function wecker({ t = 0, zu }) {
   for (const s of [-1, 1]) for (let i = 0; i < 3; i++) f.linie(MI + s * (45 + i * 2), 14 + i * 9, MI + s * (52 + i * 2), 9 + i * 9, Math.floor(t * 9 + i) % 2 ? F.sGelb : T, 2);
   return f;
 }
-function fettfilm({ t = 0, zu }) {                                      // glibberiger Film, der sich die Brille aufgesetzt hat
+function fettfilm({ t = 0, zu, ohne }) {                                // glibberiger Film, der sich die Brille aufgesetzt hat; ohne: ohne Brille
   const f = neu(), S = [GOLD[0], GOLD[1], GOLD[2], GOLD[3], GOLD[4]];
   for (let y = 20; y < 104; y++) for (let x = 0; x < GB; x++) { const b = 26 + (y - 20) * .27 + Math.sin(y * .22 + t * 2.2) * 2 + (y > 90 ? (y - 90) * .9 : 0); if (Math.abs(x - MI) < b * Math.min(1, Math.sqrt((y - 19) / 22))) f.px(x, y, S[2]); }
   f.umriss(T, true); f.oval(MI, 60, 36, 42, (nx, ny, x, y) => (f.an(x, y) === S[2] ? kugel(S, { raster: 1, plus: .05 })(nx, ny, x, y) : null)); for (const [x, y, r] of [[36, 88, 5], [78, 92, 6], [62, 34, 4], [48, 96, 3], [84, 76, 3]]) { f.oval(x, y + wackel(t, x, 1.5), r, r, S[1]); f.oval(x - 1, y - 1 + wackel(t, x, 1.5), r - 2, r - 2, S[4]); }
+  if (ohne) { augen(f, MI, 53, 15, 9, { t, zu }); maul(f, MI, 78, 16, 10, { zaehne: false, innen: GOLD[0] }); return f; }
   for (const s of [-1, 1]) { const cx = MI + s * 19; f.oval(cx, 53, 18, 16, T); f.oval(cx, 53, 15, 13, (nx, ny, x, y) => (punkt(x, y) < .55 ? F.linie : BL[4])); for (let i = 0; i < 4; i++) f.oval(cx - 4 + i * 1.5, 57 - i, 8 - i * 2, 6 - i * 1.5, i % 2 ? F.linie : F.grau4); }
   f.kasten(MI - 4, 50, 9, 4, T); f.linie(MI - 36, 50, 9, 46, T, 3); f.linie(MI + 36, 50, 103, 46, T, 3); augen(f, MI, 53, 19, 6, { t, zu, c: F.sWeiss, wut: .5 }); maul(f, MI, 82, 15, 9, { zaehne: false, innen: GOLD[0] });
   return f;
@@ -143,5 +144,8 @@ export const REQUISIT = {
   karte: (f, x, y, t) => { const w = Math.round(Math.sin(t * 24) * 3); f.form([[x - 16 + w, y - 4], [x - 8 + w, y - 44], [x + 20 + w, y - 38], [x + 12 + w, y + 2]], T); f.form([[x - 14 + w, y - 5], [x - 7 + w, y - 42], [x + 18 + w, y - 37], [x + 11 + w, y]], (a, b) => (b < y - 34 && b > y - 40 ? F.grau1 : PET[3])); f.kasten(x - 6 + w, y - 24, 8, 6, GOLD[3]); for (let i = 0; i < 6; i++) { const p = (t * 2 + i / 6) % 1; f.kasten(x + w - 14 + i * 7, y - 48 - p * 16 + i % 2 * 4, 2, 2, p < .85 ? F.sWeiss : LEER); } },
   kissen: (f, x, y, t) => { const w = Math.round(Math.sin(t * 6) * 1); f.form([[x - 30, y - 38 + w], [x + 28, y - 42 + w], [x + 32, y + 2 + w], [x - 26, y + 6 + w]], T); f.form([[x - 27, y - 36 + w], [x + 26, y - 39 + w], [x + 29, y + w], [x - 24, y + 3 + w]], (a, b) => ((a - x) % 12 === 0 || (b - y) % 12 === 0 ? PET[5] : punkt(a, b) < (b - y + 40) / 60 ? PET[2] : PET[3])); f.scheibe(x + 1, y - 18 + w, 3, T); f.scheibe(x + 1, y - 18 + w, 2, GOLD[3]); },
   handy: (f, x, y, t) => { f.kasten(x - 12, y - 42, 25, 46, T); f.kasten(x - 11, y - 41, 23, 44, F.grau1); f.kasten(x - 9, y - 37, 19, 35, F.sTv1); f.kasten(x - 9, y - 37, 19, 5, F.sTv2); for (let i = 0; i < 3; i++) f.kasten(x - 7, y - 30 + ((i * 9 + Math.floor(t * 12)) % 26), 15, 6, [F.sOrange2, F.sWeiss, F.sGelb][i]); },
+  zettel: (f, x, y, t) => { const w = Math.round(Math.sin(t * 5) * 2); f.form([[x - 17 + w, y - 44], [x + 17 + w, y - 48], [x + 20, y + 2], [x - 15, y + 5]], T); f.form([[x - 15 + w, y - 42], [x + 15 + w, y - 46], [x + 18, y], [x - 13, y + 3]], (a, b) => (b % 6 === 0 && a > x - 9 && a < x + 11 ? F.grau4 : F.papier)); f.form([[x + 9 + w, y - 46], [x + 16 + w, y - 46], [x + 16 + w, y - 38]], F.linie); f.kasten(x - 9 + w, y - 38, 15, 2, OR[2]); },
+  buecher: (f, x, y, t) => { const w = Math.round(Math.sin(t * 4) * 2); [[36, PET[2], PET[4]], [30, OR[1], OR[3]], [34, GOLD[1], GOLD[3]]].forEach(([b, d, h], i) => { const y0 = y - 8 - i * 12, x0 = x - b / 2 + w * i; f.kasten(x0 - 1, y0 - 1, b + 2, 13, T); f.kasten(x0, y0, b, 11, (a, c, p, q) => (q < 2 || q > 8 || p < 4 ? (q < 1 ? h : d) : q % 2 ? F.papier : F.linie)); }); },
+  loeffel: (f, x, y, t) => { const w = Math.round(Math.sin(t * 6) * 3); f.linie(x, y, x + 5 + w, y - 34, T, 6); f.linie(x, y, x + 5 + w, y - 34, F.grau4, 3); f.oval(x + 6 + w, y - 42, 10, 13, T); f.oval(x + 6 + w, y - 42, 8, 11, F.grau4); f.oval(x + 5 + w, y - 43, 5, 8, F.linie); f.px(x + 3 + w, y - 47, F.weiss); f.px(x + 3 + w, y - 46, F.weiss); },
   kabelhand: (f, x, y) => { f.bogen([[x, y - 6], [x + 4, y - 30], [x - 10, y - 40]], T, 7); f.bogen([[x, y - 6], [x + 4, y - 30], [x - 10, y - 40]], F.papier, 4); }
 };

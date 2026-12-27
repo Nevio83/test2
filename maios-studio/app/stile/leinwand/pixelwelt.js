@@ -1,5 +1,6 @@
 // Schauplätze für das Pixel-Spiel: 180 × 320 Punkte, die Figur steht auf y = 206, darunter liegt das Textfenster.
-// Jeder Ort: { bild(gut) → Flaeche, licht(L, gut, t), leben(w, ui, t, gut, hilfen) → bewegte Dinge }. gut = Problem gelöst.
+// Jeder Ort: { bild(gut, nacht) → Flaeche, licht(L, gut, t, o), leben(w, ui, t, gut, o) → bewegte Dinge, platz: wo Gegner und Produkt stehen (Unterkante) }.
+// gut = Problem gelöst. o: eigen (das Problem gehört zum Ort: platter Reifen, dunkle Fugen), nacht, schild (Tafel am Bahnsteig), gegner, grund, produkt.
 import { B, H, F, LEER, Flaeche, reihe, kugel, verlauf, zufall, punkt, eng, schrift } from '/Marketing/cgi/spot/lib/pixel/pixel.js';
 import { haus, stehlampe, fernseher, sofa } from '/Marketing/cgi/spot/lib/pixel/haus.js';
 import { katzeKlein, kopf } from '/Marketing/cgi/spot/lib/pixel/figur.js';
@@ -108,6 +109,12 @@ function garage() {
     f.linie(94, DECKE, 94, 138, T); f.form([[84, 143], [104, 143], [99, 138], [89, 138]], T); f.form([[86, 142], [102, 142], [98, 139], [90, 139]], PET[3]);
   });
 }
+function werkbank(f, x, y) {
+  brett(f, x, y - 30, 70, 6); for (const a of [4, 58]) { f.kasten(x + a, y - 24, 7, 24, T); f.kasten(x + a + 1, y - 24, 5, 23, (xx, yy, i) => (i > 3 ? HOLZ[2] : HOLZ[3])); }
+  f.kasten(x + 16, y - 24, 38, 12, T); f.kasten(x + 17, y - 23, 36, 10, HOLZ[3]); f.kasten(x + 32, y - 19, 7, 2, GOLD[3]);
+  f.kasten(x + 14, y - 12, 22, 12, T); f.kasten(x + 15, y - 11, 20, 10, (xx, yy, i, j) => (j < 2 ? OR[4] : OR[2])); f.kasten(x + 40, y - 9, 13, 9, T); f.kasten(x + 41, y - 8, 11, 7, PET[3]);
+  f.kasten(x + 1, y - 38, 13, 5, T); f.kasten(x + 2, y - 37, 11, 3, F.grau4); f.kasten(x + 5, y - 33, 5, 3, T); f.linie(x + 15, y - 36, x + 15, y - 30, T, 2);
+}
 function rad(f, x, y, platt, t = 0) {                                     // Fahrrad, Räder stehen auf y
   const r = 14, v = [[x, 0], [x + 46, platt]];
   for (const [cx, q] of v) { const cy = y - r + (q ? 4 : 0); f.scheibe(cx, cy, r, T); f.scheibe(cx, cy, r - 3, LEER); for (let yy = cy - r; yy <= cy + r; yy++) for (let xx = cx - r; xx <= cx + r; xx++) if ((xx - cx) ** 2 + (yy - cy) ** 2 < (r - 2.6) ** 2 && f.hinten) f.px(xx, yy, f.hinten.d[Math.round(yy) * f.b + Math.round(xx)]); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 6 + t; f.linie(cx - Math.cos(a) * (r - 3), cy - Math.sin(a) * (r - 3), cx + Math.cos(a) * (r - 3), cy + Math.sin(a) * (r - 3), F.grau3); } f.scheibe(cx, cy, 2, T); if (q) { f.oval(cx, y - 2, 17, 3, T); f.oval(cx, y - 3, 14, 1, F.grau2); } }
@@ -173,6 +180,27 @@ function camping() {
   return f;
 }
 
+// ---------- Garten mit Terrasse ----------
+function garten(gut, nacht) {
+  const f = new Flaeche(B, H);
+  f.kasten(0, 0, B, 190, nacht ? verlauf([F.himmel0, F.himmel1, F.himmel2, F.himmel3, F.himmel4], (x, y) => (y - 10) / 160) : verlauf([BL[2], BL[3], BL[4], F.mond2, F.gold4], (x, y) => (y - 30) / 130));
+  if (nacht) { for (let i = 0; i < 46; i++) f.px(Math.floor(zufall(i, 1) * B), Math.floor(zufall(i, 2) * 140), i % 4 ? F.mond1 : F.weiss); f.scheibe(150, 122, 11, F.mond1); f.scheibe(150, 122, 10, F.mond2); f.scheibe(154, 119, 8, F.himmel2); }
+  else for (const [x, y, k] of [[24, 112, 1], [140, 122, .8], [96, 104, .6]]) for (const [a, b, r] of [[-12, 2, 7], [0, -3, 10], [12, 1, 8]]) f.oval(x + a * k, y + b * k, r * k, r * .7 * k, F.weiss);
+  // Nachbarhaus, Hecke und Zaun
+  f.form([[108, 150], [134, 128], [160, 150]], T); f.form([[111, 149], [134, 130], [157, 149]], (x, y) => ((x + y * 2) % 7 === 0 ? OR[0] : OR[1])); f.kasten(114, 149, 40, 30, T); f.kasten(115, 150, 38, 29, (x, y) => (punkt(x, y) < .3 ? F.putz3 : F.papier2)); f.kasten(128, 152, 11, 11, T); f.kasten(129, 153, 9, 9, nacht ? GOLD[3] : BL[3]); f.kasten(133, 153, 1, 9, T);
+  const oben = (x) => 158 + Math.round(Math.sin(x * .21) * 3 + Math.sin(x * .07 + 1) * 3); for (let x = 0; x < B; x++) for (let y = oben(x) - 1; y < 190; y++) f.px(x, y, y < oben(x) ? T : zufall(x >> 1, y >> 1, 3) > .8 ? GR[3] : punkt(x, y) < (y - oben(x)) / 26 ? GR[1] : GR[2]);
+  for (let x = -3; x < 104; x += 11) { f.form([[x, 200], [x, 171], [x + 4, 166], [x + 8, 171], [x + 8, 200]], T); f.form([[x + 1, 199], [x + 1, 172], [x + 4, 168], [x + 7, 172], [x + 7, 199]], (a, y, i) => (a > x + 5 ? HOLZ[3] : HOLZ[4])); } for (const y of [176, 189]) { f.kasten(0, y, 106, 4, T); f.kasten(0, y + 1, 105, 2, HOLZ[5]); }
+  // Apfelbaum links, Rasen, Terrasse
+  f.form([[7, 206], [10, 150], [18, 150], [22, 206]], T); f.form([[9, 205], [12, 150], [16, 150], [19, 205]], (x) => (x > 15 ? HOLZ[1] : HOLZ[2])); for (const [x, y, r] of [[2, 138, 17], [28, 134, 17], [14, 122, 18], [38, 146, 10]]) f.oval(x, y, r + 1, r * .85 + 1, T); for (const [x, y, r] of [[2, 138, 17], [28, 134, 17], [14, 122, 18], [38, 146, 10]]) f.oval(x, y, r, r * .85, kugel([GR[1], GR[2], GR[2], GR[3], GR[4]], { ly: -.8, raster: 1 })); for (const [x, y] of [[6, 144], [24, 140], [34, 128], [16, 120], [38, 150]]) { f.scheibe(x, y, 3, T); f.scheibe(x, y, 2, F.rot2); f.px(x - 1, y - 1, F.weiss); }
+  f.kasten(0, 198, B, H - 198, (x, y, i, j) => (j === 0 ? GR[4] : zufall(Math.floor(x / 2), y, 2) > .9 ? GR[4] : punkt(x, y) < j / 40 ? GR[2] : GR[3]));
+  for (const [x, c] of [[84, F.weiss], [98, GOLD[3]], [70, F.rosa], [50, F.weiss]]) { f.linie(x, 202, x, 206, GR[1]); f.kasten(x - 1, 199, 3, 3, c); f.px(x, 200, GOLD[2]); }
+  f.form([[104, 204], [B, 204], [B, 214], [96, 214]], (x, y) => (y < 206 ? F.putz3 : (x + y) % 17 === 0 || y === 209 ? F.putz1 : F.putz2));
+  // Gartentisch und Topf mit Lavendel
+  f.oval(136, 184, 25, 4, T); f.oval(136, 183, 23, 2, F.weiss); f.kasten(135, 186, 4, 19, T); f.kasten(136, 186, 2, 18, F.linie); f.linie(137, 200, 127, 206, T, 3); f.linie(137, 200, 147, 206, T, 3);
+  f.form([[164, 194], [178, 194], [176, 207], [166, 207]], T); f.form([[165, 195], [177, 195], [175, 206], [167, 206]], (x) => (x > 172 ? OR[1] : OR[2])); for (let i = 0; i < 7; i++) { const x = 164 + i * 2.3, h = 14 + zufall(i, 4) * 8; f.linie(171, 194, x, 194 - h, GR[1]); f.kasten(x - 1, 192 - h, 3, 5, BL[3]); f.px(x, 192 - h, F.rosa); }
+  return f;
+}
+
 // ---------- Bahnsteig ----------
 function bahnhof() {
   const f = new Flaeche(B, H);
@@ -206,32 +234,37 @@ const MENGE = [[-4, 0, 1], [16, 5, 0], [34, 1, 1], [52, 6, 0], [104, 4, 0], [122
 const lampenlicht = (L, x, y, r, v) => L.kreis(x, y, r, v, .8, [DECKE - 3, 214]);
 export const ORTE = {
   bad: {
-    bild: bad, figur: [72, BODEN],
-    licht: (L, gut) => { L.alles(.7); L.feld(0, 0, B, DECKE - 3, 1.6); L.feld(0, DECKE - 3, B, 83, gut ? 3.1 : 2.5); if (!gut) for (let y = DECKE; y < 200; y++) for (let x = 90; x < B; x++) L.d[y * B + x] = 2.2; },
+    bild: bad, figur: [72, BODEN], platz: [136, 173],
+    licht: (L, gut, t, { eigen }) => { const hell = gut || !eigen; L.alles(.7); L.feld(0, 0, B, DECKE - 3, 1.6); L.feld(0, DECKE - 3, B, 83, hell ? 3.1 : 2.5); if (!hell) for (let y = DECKE; y < 200; y++) for (let x = 90; x < B; x++) L.d[y * B + x] = 2.2; },
     leben: (w, ui, t, gut) => { if (!gut && takt(t, 1.4) % 2) w.px(160, 146 + (takt(t, 14) % 26), BL[4]); }
   },
   kueche: {
-    bild: kueche, figur: [62, BODEN],
+    bild: kueche, figur: [62, BODEN], platz: [104, 173],
     licht: (L) => { L.alles(.7); L.feld(0, 0, B, DECKE - 3, 1.6); L.feld(0, DECKE - 3, B, 83, 2.7); lampenlicht(L, 66, 156, 60, 3.6); lampenlicht(L, 130, 196, 26, 3.4); },
     leben: (w, ui, t) => { for (let i = 0; i < 7; i++) { const q = (t * .5 + i / 7) % 1; w.scheibe(131 + Math.sin(q * 7 + i * 2) * (3 + q * 6), 155 - q * 26, 2.6 + q * 3 - (q > .8 ? 3 : 0), q > .55 ? F.linie : F.weiss); } }
   },
   buero: {
-    bild: buero, figur: [44, BODEN],
-    licht: (L, gut) => { L.alles(.7); L.feld(0, 0, B, DECKE - 3, 1.6); L.feld(0, DECKE - 3, B, 83, gut ? 3 : 2.4); lampenlicht(L, 13, 154, 74, 3.6); },
-    leben: (w, ui, t, gut) => {
-      stehlampe(w, 13, BODEN, true);
+    bild: buero, figur: [44, BODEN], platz: [146, BODEN],
+    licht: (L, gut, t, { eigen }) => { L.alles(.7); L.feld(0, 0, B, DECKE - 3, 1.6); L.feld(0, DECKE - 3, B, 83, gut || !eigen ? 3 : 2.4); lampenlicht(L, 13, 154, 74, 3.6); },
+    leben: (w, ui, t, geloest, { eigen }) => {
+      const gut = geloest || !eigen; stehlampe(w, 13, BODEN, true);
       w.kasten(76, 163, 27, 19, T); w.kasten(77, 164, 25, 17, F.grau2); w.kasten(79, 166, 21, 13, gut ? F.sTv1 : F.sBlau); w.kasten(74, 181, 31, 3, T); w.kasten(75, 181, 29, 1, F.grau4);
       if (gut) { w.scheibe(89, 171, 3, F.haut3); w.kasten(85, 175, 9, 4, F.sOrange); w.kasten(86, 168, 7, 2, F.haar1); w.px(88, 171, T); w.px(91, 171, T); w.kasten(88, 173, 4, 1 + (takt(t, 7) % 2), F.haut0); } else { const a = takt(t, 8) % 8; for (let i = 0; i < 8; i++) { const q = i / 8 * Math.PI * 2; w.px(89 + Math.round(Math.cos(q) * 4), 172 + Math.round(Math.sin(q) * 4), i === a ? F.sWeiss : (a - i + 8) % 8 < 3 ? F.sMond : F.sGrau2); } }
-      funk(ui, 89, 158, gut ? 1 + takt(t, 5) % 4 : takt(t, 2) % 2 ? 1 : 0, gut ? F.sGruen : F.sRot);
+      if (eigen) funk(ui, 89, 158, gut ? 1 + takt(t, 5) % 4 : takt(t, 2) % 2 ? 1 : 0, gut ? F.sGruen : F.sRot);
     }
   },
+  sofa: {
+    bild: sofaraum, figur: [98, BODEN], platz: [51, 196],
+    licht: (L) => { L.alles(.7); L.feld(0, 0, B, DECKE - 3, 1.6); L.feld(0, DECKE - 3, B, 83, 2.7); lampenlicht(L, 13, 154, 74, 3.8); lampenlicht(L, 141, 178, 44, 3.4); },
+    leben: (w, ui, t) => { stehlampe(w, 13, BODEN, true); sofa(w, 24, BODEN); fernseher(w, 125, BODEN, true, t); }
+  },
   sofaFleck: {
-    bild: sofaraum, figur: [92, BODEN],
+    bild: sofaraum, figur: [92, BODEN], platz: [51, 196],
     licht: (L) => { L.alles(.7); L.feld(0, 0, B, DECKE - 3, 1.6); L.feld(0, DECKE - 3, B, 83, 2.6); lampenlicht(L, 13, 154, 74, 3.8); lampenlicht(L, 134, 178, 44, 3.4); },
     leben: (w, ui, t, gut) => { stehlampe(w, 13, BODEN, true); sofa(w, 24, BODEN); fernseher(w, 118, BODEN, true, t); if (!gut) { w.oval(50, 196, 9, 3, F.rot1); w.oval(44, 192, 4, 4, F.rot1); w.oval(57, 191, 3, 4, F.rot1); w.px(48, 187, F.rot1); w.px(61, 197, F.rot1); w.px(40, 188, F.rot1); w.oval(51, 195, 5, 2, F.rot2); w.form([[60, 186], [66, 181], [69, 186], [64, 190]], F.weiss); w.linie(65, 187, 71, 193, F.linie); } }
   },
   sofaKatze: {
-    bild: sofaraum, figur: [44, BODEN - 1],
+    bild: sofaraum, figur: [44, BODEN - 1], platz: [118, 185],
     licht: (L) => { L.alles(.7); L.feld(0, 0, B, DECKE - 3, 1.6); L.feld(0, DECKE - 3, B, 83, 2.8); lampenlicht(L, 13, 154, 74, 3.8); },
     leben: (w, ui, t, gut) => {
       stehlampe(w, 13, BODEN, true); sofa(w, 20, BODEN);
@@ -241,56 +274,71 @@ export const ORTE = {
     }
   },
   schlafen: {
-    bild: schlafen, figur: null,
+    bild: schlafen, figur: null, platz: [153, 179],
     licht: (L, gut) => { L.alles(.6); L.feld(0, 0, B, DECKE - 3, 1.2); L.feld(0, DECKE - 3, B, 83, gut ? 2.2 : 1.35); if (gut) lampenlicht(L, 153, 168, 90, 3.6); else lampenlicht(L, 107, 158, 56, 2); },
     leben: (w, ui, t, gut, h) => {
-      if (gut) for (let y = DECKE; y < 178; y++) for (let x = 0; x < B; x++) { const q = Math.sin(x * .09 + t * 1.6 + Math.sin(y * .16 + t) * 1.4) + Math.sin(x * .05 - y * .13 - t * 1.1), k = 1 - (y - DECKE) / 52; if (q > .9 && punkt(x, y) < k * 1.1) w.px(x, y, [F.sPetrol3, F.sTv1, F.sTv2, F.sOrange3, F.sGelb, F.sRot][Math.floor((x / 34 + t * .5 + y / 60) % 6)]); }
+      if (gut && h.eigen) for (let y = DECKE; y < 178; y++) for (let x = 0; x < B; x++) { const q = Math.sin(x * .09 + t * 1.6 + Math.sin(y * .16 + t) * 1.4) + Math.sin(x * .05 - y * .13 - t * 1.1), k = 1 - (y - DECKE) / 52; if (q > .9 && punkt(x, y) < k * 1.1) w.px(x, y, [F.sPetrol3, F.sTv1, F.sTv2, F.sOrange3, F.sGelb, F.sRot][Math.floor((x / 34 + t * .5 + y / 60) % 6)]); }
       w.setze(kopf({ augen: gut ? 'froh' : (t * .5) % 1 < .12 ? 'zu' : 'auf', mund: gut ? 'froh' : 'zu' }), 18, 163); bettdecke(w);
-      if (gut && h.produkt) w.gross(h.produkt, 153, 179 - h.produkt.h * .17, .34);
+      if (gut && h.eigen) w.gross(h.produkt, 153, 179 - h.produkt.h * .17, .34);
     }
   },
-  garageRad: {
-    bild: garage, figur: [58, BODEN],
+  garage: {
+    bild: garage, figur: [58, BODEN], platz: [140, 176],
     licht: (L) => { L.alles(.7); L.feld(0, 0, B, DECKE - 3, 1.6); L.feld(0, DECKE - 3, B, 83, 2.5); lampenlicht(L, 94, 150, 78, 3.6); },
-    leben: (w, ui, t, gut, h) => { w.hinten = h.grund; rad(w, 100, 204, gut ? 0 : 1); if (!gut) for (let i = 0; i < 3; i++) { const q = (t * 1.1 + i / 3) % 1; w.linie(164 + q * 9, 196 - i * 3 - q * 4, 167 + q * 9, 195 - i * 3 - q * 4, F.weiss); } }
+    leben: (w) => werkbank(w, 104, BODEN)
+  },
+  garageRad: {
+    bild: garage, figur: [58, BODEN], platz: [122, 167],
+    licht: (L) => { L.alles(.7); L.feld(0, 0, B, DECKE - 3, 1.6); L.feld(0, DECKE - 3, B, 83, 2.5); lampenlicht(L, 94, 150, 78, 3.6); },
+    leben: (w, ui, t, gut, h) => { w.hinten = h.grund; const platt = h.eigen && !gut; rad(w, 100, 204, platt ? 1 : 0); if (h.gegner === 'matsch' && !gut) for (let i = 0; i < 26; i++) { const a = zufall(i, 1), r = 1 + zufall(i, 3) * 2.6, x = i % 2 ? 100 + (i % 4 > 1 ? 46 : 0) + Math.cos(i) * 12 : 104 + a * 40, y = i % 2 ? 190 + Math.sin(i) * 12 : 174 + zufall(i, 2) * 18; w.scheibe(x, y, r + 1, HOLZ[0]); w.scheibe(x, y, r, HOLZ[1]); } if (platt) for (let i = 0; i < 3; i++) { const q = (t * 1.1 + i / 3) % 1; w.linie(164 + q * 9, 196 - i * 3 - q * 4, 167 + q * 9, 195 - i * 3 - q * 4, F.weiss); } }
   },
   garageAuto: {
-    bild: garage, figur: [62, BODEN],
-    licht: (L, gut) => { L.alles(.55); L.feld(0, 0, B, DECKE - 3, 1.2); L.feld(0, DECKE - 3, B, 83, gut ? 2.3 : 1.2); if (gut) lampenlicht(L, 92, 168, 74, 4); },
-    leben: (w, ui, t, gut, h) => { spiegelAuto(w, 78, 204, { farbe: [F.himmel1, BL[1], BL[2], BL[3], BL[4]], haube: 1, nacht: !gut }); if (gut && h.produkt) w.gross(h.produkt, 92, 160, .3); }
+    bild: garage, figur: [62, BODEN], platz: [104, 182],
+    licht: (L, gut, t, { eigen }) => { L.alles(.55); L.feld(0, 0, B, DECKE - 3, 1.2); L.feld(0, DECKE - 3, B, 83, !eigen ? 2.6 : gut ? 2.3 : 1.2); if (gut && eigen) lampenlicht(L, 92, 168, 74, 4); if (!eigen) lampenlicht(L, 94, 150, 78, 3.6); },
+    leben: (w, ui, t, gut, h) => { spiegelAuto(w, 78, 204, { farbe: [F.himmel1, BL[1], BL[2], BL[3], BL[4]], haube: h.eigen, nacht: h.eigen && !gut }); if (gut && h.eigen) w.gross(h.produkt, 92, 160, .3); }
   },
   strasse: {
-    bild: strasse(false), figur: null,
+    bild: strasse(false), figur: null, platz: [132, 187],
     licht: (L, gut) => { L.alles(gut ? 3.2 : 2.8); },
-    leben: (w, ui, t, gut) => {
+    leben: (w, ui, t, gut, { eigen }) => {
       auto(w, 34, 208, { farbe: PET.slice(1), wippt: gut ? Math.abs(Math.sin(t * 8)) * 1.6 : 0, kopf: kopf({ augen: gut ? 'froh' : (t * .5) % 1 < .1 ? 'zu' : 'auf', mund: gut ? 'froh' : 'zu' }) });
-      if (gut) for (let i = 0; i < 4; i++) { const q = (t * .6 + i / 4) % 1; note(ui, 96 + i * 13 - q * 6, 156 - q * 26 - (i % 2) * 6, i % 2 ? F.sOrange2 : F.sGelb); } else kabel(w, 100, 160, t);
+      if (eigen && gut) for (let i = 0; i < 4; i++) { const q = (t * .6 + i / 4) % 1; note(ui, 96 + i * 13 - q * 6, 156 - q * 26 - (i % 2) * 6, i % 2 ? F.sOrange2 : F.sGelb); } else if (eigen) kabel(w, 100, 160, t);
     }
   },
   winter: {
-    bild: strasse(true), figur: [156, BODEN + 1],
+    bild: strasse(true), figur: [156, BODEN + 1], platz: [114, 187],
     licht: (L, gut) => { L.alles(gut ? 3.1 : 2.5); },
-    leben: (w, ui, t, gut) => {
-      auto(w, 16, 208, { farbe: OR, eis: gut ? 0 : 1 });
+    leben: (w, ui, t, gut, { eigen }) => {
+      auto(w, 16, 208, { farbe: OR, eis: gut || !eigen ? 0 : 1 });
       for (let i = 0; i < 34; i++) { const y = (zufall(i, 1) * 210 + t * (12 + zufall(i, 3) * 14)) % 210, x = (zufall(i, 2) * B + Math.sin(t * .8 + i) * 5 + B) % B; w.px(x, y, F.weiss); if (i % 3 === 0) w.px(x + 1, y, F.weiss); }
     }
   },
+  garten: {
+    bild: garten, figur: [62, BODEN], platz: [136, 184],
+    licht: (L, gut) => { L.alles(gut ? 3.3 : 2.9); },
+    leben: (w, ui, t, gut, { nacht }) => {
+      if (nacht) for (let i = 0; i < 9; i++) { const x = 44 + i * 14.5, y = 146 + Math.sin(i / 8 * Math.PI) * 9; if (i) w.linie(x - 14.5, 146 + Math.sin((i - 1) / 8 * Math.PI) * 9, x, y, T); w.kasten(x - 1, y + 1, 3, 4, gut ? (takt(t, 3) + i) % 5 ? F.sGelb : F.sCreme : F.sGrau); }
+      else { const q = t * .5, x = 74 + Math.sin(q * 2.1) * 26, y = 158 + Math.sin(q * 5) * 7, k = takt(t, 9) % 2; w.kasten(x, y, 1, 4, T); w.kasten(x - 2 - k, y, 2 + k, 3, OR[3]); w.kasten(x + 1, y, 2 + k, 3, OR[3]); }
+    }
+  },
   camping: {
-    bild: camping, figur: [94, BODEN],
+    bild: camping, figur: [94, BODEN], platz: [138, 185],
     licht: (L, gut) => { L.alles(gut ? 3.4 : 2.6); },
     leben: (w, ui, t, gut, h) => {
-      if (gut) { w.scheibe(88, 158, 13, F.sGelb); w.scheibe(88, 158, 11, F.sCreme); w.kasten(60, 170, 60, 14, (x, y, i, j) => ((x + takt(t, 6)) % 7 < 4 && j % 3 ? F.gold4 : null)); }
+      if (h.nacht) { for (let i = 0; i < 40; i++) w.px(Math.floor(zufall(i, 5) * B), Math.floor(zufall(i, 6) * 128), (takt(t, 2) + i) % 6 ? F.mond2 : F.weiss); w.scheibe(96, 122, 9, F.mond2); w.scheibe(100, 119, 7, F.himmel3); }
+      else if (gut) { w.scheibe(88, 158, 13, F.sGelb); w.scheibe(88, 158, 11, F.sCreme); w.kasten(60, 170, 60, 14, (x, y, i, j) => ((x + takt(t, 6)) % 7 < 4 && j % 3 ? F.gold4 : null)); }
+      if (!h.eigen) return;
       w.kasten(124, 175, 10, 10, T); w.kasten(125, 176, 8, 8, (x, y, i) => (i < 2 ? F.weiss : F.papier2)); w.kasten(133, 177, 4, 5, T); w.kasten(134, 178, 2, 3, LEER);
       if (gut) { for (let i = 0; i < 5; i++) { const q = (t * .6 + i / 5) % 1; w.scheibe(128 + Math.sin(q * 6 + i) * 3, 172 - q * 18, 1.6 + q * 1.4, F.weiss); } } else for (let i = 0; i < 3; i++) w.px(127 + i * 2, 173 - (takt(t, 3) + i) % 2, BL[4]);
     }
   },
   bahnhof: {
-    bild: bahnhof, figur: [62, 205],
+    bild: bahnhof, figur: [62, 205], platz: [139, 205],
     licht: (L, gut) => { L.alles(1.5); L.feld(0, 158, B, 56, gut ? 3 : 2.4); L.kreis(94, 142, 72, 3.2, .8); L.kreis(37, 136, 20, 3.4, .6); },
-    leben: (w, ui, t) => { const s = 'ICE 10:04', d = takt(t, 1.4) % 2; schrift(w, s, 57, 132, F.sGelb, { deko: true }); schrift(w, d ? '+ 40 Min' : 'Verspätung', 57, 145, F.sOrange3, { deko: true }); }
+    leben: (w, ui, t, gut, { schild: [oben, ...unten] = ['ICE 10:04', '+ 40 Min', 'Verspätung'] }) => { schrift(w, oben, 57, 132, F.sGelb, { deko: true }); schrift(w, unten[takt(t, 1.4) % unten.length], 57, 145, F.sOrange3, { deko: true }); }
   },
   konzert: {
-    bild: konzert, figur: [78, BODEN + 3],
+    bild: konzert, figur: [78, BODEN + 3], platz: [130, 176],
     licht: (L) => { L.alles(1.4); L.kreis(78, 180, 60, 2.8, .9); },
     leben: (w, ui, t) => {
       const FA = [F.sOrange2, F.sPetrol3, F.sGelb, F.sRot, F.sTv1];

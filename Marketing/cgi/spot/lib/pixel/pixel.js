@@ -21,7 +21,7 @@ const TAFEL = {
   himmel0: '#0B0E1C', himmel1: '#121830', himmel2: '#1C2749', himmel3: '#2C3D6C', himmel4: '#4A6096', mond1: '#B9C8EA', mond2: '#E9F0FF', rot1: '#8E1F1B', rot2: '#D63A2C',
 };
 const SELBST = {                                                      // leuchtet selbst, Licht ändert nichts
-  sTinte: '#17191C', sPapier: '#F3F1EA', sPapier2: '#E8E5DB', sWeiss: '#FFFFFF', sGrau: '#474B52', sGrau2: '#A8ABAC', sOrange: '#B83A0B', sOrange2: '#E8641F', sOrange3: '#FF9A3D', sGelb: '#FFD554', sCreme: '#FFF6D2', sRot: '#FF4A38', sGruen: '#5BEB74',
+  sTinte: '#17191C', sPapier: '#F3F1EA', sPapier2: '#E8E5DB', sWeiss: '#FFFFFF', sGrau: '#474B52', sGrau2: '#A8ABAC', sOrange: '#B83A0B', sOrange2: '#E8641F', sOrange3: '#FF9A3D', sGelb: '#FFD555', sCreme: '#FFF6D2', sRot: '#FF4A38', sGruen: '#5BEB74',
   sNacht: '#0B0E1C', sNacht2: '#121830', sBlau: '#4A6096', sMond: '#CBD8F5', sTv1: '#7CC6E8', sTv2: '#C6F0FF', sAuge: '#F4F7D0', sAuge2: '#B7E04A', sPetrol: '#28626B', sPetrol2: '#1B4650', sPetrol3: '#3F8488', sDunkel: '#090B14',
 };
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), namen = [...Object.keys(TAFEL), ...Object.keys(SELBST)];

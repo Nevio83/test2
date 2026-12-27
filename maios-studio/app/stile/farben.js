@@ -61,6 +61,8 @@ for (const n of ['ausbruch', 'route', 'knopf', 'edel', 'katalog', 'zerlegt', 'cu
 for (const n of ['liste', 'ring', 'roentgen', 'haus3d', 'anleitung']) MALFARBE[n] = { leit: 40, karten: GRUND, grund: true };
 MALFARBE.cutaway.ausser = ['#FF00FF', '#FFF4E6', '#2A2118', '#FFF1DD', '#FFFFFF'];   // damit stellt die Vorlage frei; die Lampen bleiben, sonst färben sie das Produkt
 MALFARBE.akte = { leit: 62 };
+// Im Pixel-Spiel wechseln Akzent und Tapete; Haut, Haar, Fell, Holz, Stein, Erde, Pflanzen, Himmel, Gold, Rot und die Lebensbalken behalten ihre Farben
+MALFARBE.pixelspiel = { leit: 40, ausser: '7A3B2E A85C43 D58B65 F2B68C FFD9B5 E88570 E9969A 1F1417 3A2226 5C3632 87523F B87C55 331C16 4E2C1E 70432A 965F3A BD8350 E0AF78 2A2226 46363A 6A504E 8C6D63 B2917F 8F877C B5AC9E D2C9BA 241A1C 37272A 4C3737 67504B D9CDB4 16302C 25503F 3C7A4C 6BA856 ADD36F 1A2440 2A3D6B 3F62A0 6D94CC A9C8EA 0B0E1C 121830 1C2749 2C3D6C 4A6096 B9C8EA E9F0FF CBD8F5 7CC6E8 C6F0FF 090B14 8E1F1B D63A2C FF4A38 5BEB74 6B4310 A8701A DDA427 FFD554 FFF2B4'.split(' ').map((f) => `#${f}`) };
 /** Wie dieses Video umgefärbt wird, oder null für die Farben aus dem Menü. */
 function farbton(stil, x) {
   const m = MALFARBE[stil], w = WUNSCH[x.wunsch.farbe];
