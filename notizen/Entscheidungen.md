@@ -6,6 +6,11 @@ tags: [maios, entscheidungen]
 Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in der es umgesetzt ist.
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
+## 2026-12-27
+- **Maios Studio läuft auch bei vergrößerter Windows-Anzeige** (Fassung 2.3.1). Auf Nevios Laptop brach das erste Video ab („Kein neues Bild vom Grafiksystem (1080x1928)“):
+  Bei 150 % Anzeigegröße macht Windows das unsichtbare Rechenfenster 8 Punkte zu hoch. Unsichtbare Fenster gehen jetzt nur noch über [[maios-studio/app/kern/fenster.js]],
+  Test: [[maios-studio/test/fenster.test.js]]. Jeder Push an der App läuft seitdem auf einem echten Windows mit 150 %: [[maios-studio/README]].
+
 ## 2026-12-25
 - **Eigene Windows-App „Maios Studio“ = das Stil-Menü ohne Claude.** Auslöser war die Frage nach einem Gratis-Higgsfield, danach hat Nevio die Richtung festgelegt: „das es so
   aussieht wie beim Artefakt nur ohne claude und als app für Nutzung sparen“ und „es sollen auch nur die aus den artefakten drin sein … das man es andrückt und dan erstellt“.

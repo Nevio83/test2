@@ -1,6 +1,6 @@
 // Probelauf mit der gebauten App: rechnet echte Filme und bedient die Oberfläche so, wie es ein Mensch täte.
 //   node werkzeug/windows/probelauf.mjs filme cel-anime-80s:61:frau route:58:ohne     ganze Filme, je mit Bogen
-//   node werkzeug/windows/probelauf.mjs bogen [stil …]                               Standbilder aller oder einzelner Stile
+//   node werkzeug/windows/probelauf.mjs bogen [stil[:id] …]                          Standbilder aller oder einzelner Stile
 //   node werkzeug/windows/probelauf.mjs app cel-anime-80s:61                         App öffnen, Stil antippen, „Video machen“
 // Unter Windows läuft bau/Maios Studio-win32-x64 (vorher „npm run bauen -- --ohne-installer“) oder der Programmordner in
 // MAIOS_PROGRAMM, unter Linux Electron aus node_modules.
@@ -64,13 +64,18 @@ function passend(stil) {
 }
 
 async function bogen(arg) {
-  const stile = arg.length ? arg : req(path.join(app, 'stile', 'menue.js')).kann;
-  for (const [i, stil] of stile.entries()) {
-    const ids = passend(stil), id = ids[i % ids.length], f = await meister(`bild-${stil}`, { stil, produkte: id ? [id] : [], nurBilder: [0, .5, 1.6, 3.4, 6, 9, 12, -.4] });
+  const stile = arg.length ? arg : req(path.join(app, 'stile', 'menue.js')).kann, da = [];
+  for (const [i, a] of stile.entries()) {
+    const [stil, wunsch] = a.split(':'), ids = passend(stil), id = Number(wunsch) || ids[i % ids.length], f = await meister(`bild-${stil}`, { stil, produkte: id ? [id] : [], nurBilder: [0, .5, 1.6, 3.4, 6, 9, 12, -.4] });
     if (!f) continue;
-    kachle(fs.readdirSync(f.ordner).filter((x) => /^still-.*jpg$/.test(x)).sort().map((x) => path.join(f.ordner, x)), 'hstack', path.join(ziel, `bogen-${stil}.jpg`));
+    da.push(`bogen-${stil}.jpg`);
+    kachle(fs.readdirSync(f.ordner).filter((x) => /^still-.*jpg$/.test(x)).sort().map((x) => path.join(f.ordner, x)), 'hstack', path.join(ziel, da.at(-1)));
     fs.rmSync(f.ordner, { recursive: true });
   }
+  // Alle auf einen Blick, je Zeile zwei Stile
+  const liste = path.join(ziel, 'uebersicht.txt');
+  fs.writeFileSync(liste, da.map((d) => `file ${d}\n`).join(''));
+  ff('-f', 'concat', '-i', liste, '-vf', `scale=864:192,tile=2x${Math.ceil(da.length / 2)}`, '-frames:v', '1', '-q:v', '9', path.join(ziel, 'uebersicht.jpg'));
 }
 
 /** Öffnet die App, wählt im Menü und wartet auf das fertige Video. */

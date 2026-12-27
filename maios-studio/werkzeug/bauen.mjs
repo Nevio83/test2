@@ -65,7 +65,8 @@ async function gebraucht(app) {
   for (const stil of Object.keys(STILE)) {
     let n = 0;
     for (const id of Object.keys(inhalte).filter((x) => /^\d+$/.test(x))) for (let saat = 1; saat <= 4; saat++) {
-      try { geh(await plane({ stil, produkte: [Number(id)], saat, stimme: 'ohne', sage: async () => null, liste, seite: async () => '/auftrag/seite.png' })); n++; } catch { /* Stil passt nicht zu diesem Produkt */ }
+      try { geh(await plane({ stil, produkte: [Number(id)], saat, stimme: 'ohne', sage: async () => null, liste, seite: async () => '/auftrag/seite.png' })); n++; }
+      catch (f) { if (f.code) throw f; /* fehlende Datei; alles andere heißt nur: Stil passt nicht zu diesem Produkt */ }
     }
     if (!n) leer.push(stil);
   }
@@ -93,7 +94,7 @@ sag('Stile, Schriften, Fotos und Stimme dazulegen');
 const { orte } = await gebraucht(path.join(wurzel, 'app'));
 const cgi = path.join('Marketing', 'cgi');
 await fsp.mkdir(path.join(spiegel, cgi, 'spot'), { recursive: true });
-for (const d of await fsp.readdir(path.join(repo, cgi, 'spot'))) if (d.endsWith('.html')) await fsp.copyFile(path.join(repo, cgi, 'spot', d), path.join(spiegel, cgi, 'spot', d));
+for (const d of await fsp.readdir(path.join(repo, cgi, 'spot'))) if (d.endsWith('.html') || d === '113_stirnlampe_pixelspiel.json') await fsp.copyFile(path.join(repo, cgi, 'spot', d), path.join(spiegel, cgi, 'spot', d));
 for (const d of ['spot/lib', 'spot/assets', 'fonts', 'stilmenue']) await kopiere(path.join(repo, cgi, d), path.join(spiegel, cgi, d));
 await fsp.rm(path.join(spiegel, cgi, 'stilmenue', 'vorschau', 'neu'), { recursive: true }); // die App hat eigene Clips der neuen Stile
 await kopiere(path.join(repo, 'schriften'), path.join(spiegel, 'schriften'));

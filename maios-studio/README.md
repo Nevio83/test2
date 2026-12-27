@@ -31,10 +31,15 @@ npm run bauen        # bau/Maios-Studio-Setup.exe, läuft auch unter Linux (brau
 
 `npm run bauen` holt ffmpeg und die Stimme (nicht im Repo) und den aktuellen Bestand selbst.
 
+**Jeder Push läuft auf echtem Windows** (`.github/workflows/maios-studio.yml`): Dort steht die Anzeige auf 150 % wie bei
+vielen Laptops, der Prüflauf bedient die App, rechnet ganze Filme und zeichnet alle 62 Stile. Bilder und Filme hängen drei
+Tage am Lauf. Derselbe Lauf von Hand: `werkzeug/windows/probelauf.mjs`.
+
 ## Vom Tippen zum Film
 
 `app/kern/werkstatt.js` startet je Video einen eigenen Prozess (`meister.js`): Drehplan → Stimme → Bilder → Ton → Film →
-Prüfung. Die Bilder rechnen ein bis vier unsichtbare Fenster (`werkbank.js`) gleichzeitig.
+Prüfung. Die Bilder rechnen ein bis vier unsichtbare Fenster (`werkbank.js`) gleichzeitig. Unsichtbare Fenster nur über
+`fenster.js` öffnen: Windows macht sie bei vergrößerter Anzeige sonst ein paar Punkte zu groß, und kein Video wird fertig.
 
 | Pfad | Zweck |
 |---|---|
