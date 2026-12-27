@@ -49,7 +49,7 @@ function regie({ stil, p, i, folge, wunsch = {} }) {
     if (!texte.has(name)) texte.set(name, { text: eigen[name] ? eigenerText(eigen[name], name === 'haken' || vorgabe.includes('|')) : vorgabe, vorgabe });
     return texte.get(name).text;
   };
-  const offen = (name, liste) => liste.reduce((l, s, n) => Object.defineProperty(l, n, { enumerable: true, get: () => text(`${name}${n + 1}`, s) }), []);
+  const offen = (name, liste) => liste.reduce((l, s, n) => Object.defineProperty(l, n, { enumerable: true, get: () => text(`${name}${n + 1}`, s) }), Object.defineProperty([], 'roh', { value: liste }));
   /** Musikstück: das gewünschte, sonst eins von denen, die zum Stil passen. */
   const stueck = (...liste) => (TEMPO[wunsch.musik] ? wunsch.musik : wahl('musik', liste));
 

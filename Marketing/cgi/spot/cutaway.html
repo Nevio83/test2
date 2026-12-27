@@ -37,6 +37,8 @@ html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#0D0C0B
 .eti .sub{font-size:32px;font-weight:600;color:var(--grau);margin-top:2px;white-space:pre}
 .eti.rechts{text-align:right}
 .klein .nr{font-size:28px}.klein .name{font-size:36px}
+.schild{width:max-content;max-width:350px;white-space:normal}.schild .name{font-size:42px;text-wrap:balance}.schild .sub{font-size:30px;white-space:normal;text-wrap:balance}
+.schild.eng{background:rgba(13,12,11,.82);padding:10px 18px 14px;border-radius:12px}
 #tipp{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:4px solid var(--gold-hell);box-sizing:border-box}
 #ende{position:absolute;left:0;right:0;top:1130px;text-align:center}
 #ende .ename{font-size:48px;font-weight:800;letter-spacing:-.02em;max-width:820px;margin:0 auto;line-height:1.15;text-wrap:balance}
@@ -214,8 +216,8 @@ function aufblasen(img, tiefe, rau = 0.34) {
   const g = new THREE.Group(); g.add(new THREE.Mesh(vorn, mat), new THREE.Mesh(hinten, mat));
   return { mesh: g, IW, IH };
 }
-async function relief(datei, tiefe, form, rau) {
-  const img = await lade(A + datei), IW = img.naturalWidth, IH = img.naturalHeight;
+async function relief(datei, tiefe, form, rau) {   // datei: Name im Ordner assets oder eine fertige Zeichenfläche
+  const img = typeof datei === 'string' ? await lade(A + datei) : Object.assign(datei, { naturalWidth: datei.width, naturalHeight: datei.height }), IW = img.naturalWidth, IH = img.naturalHeight;
   if (!form || form === 'rund') return aufblasen(img, tiefe, rau);   // Standard; "form": "flach" = alte Platte, "kugel" = Kugel
   const k = Math.min(1, 320 / Math.max(IW, IH)), w = Math.round(IW * k), h = Math.round(IH * k);
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, w, h);
@@ -257,17 +259,32 @@ async function relief(datei, tiefe, form, rau) {
 }
 
 // ---------------------------------------------------------------- Produkt zusammensetzen (Koordinaten = Pixel von ganz.png)
+// "stuecke": Der Freisteller (foto) geht an seinen eigenen Fugen auseinander, Umrisse in Prozent (App Maios Studio, stile/schnitte.js)
+let SCHILDER = null;
+const fest = (s) => s.replace(/([\d×]) (?=\S)/g, '$1\u00a0'), benannt = (n) => { const m = /^([^,]+), (.*\d.*)$/.exec(n); return m ? { name: fest(m[1]), sub: fest(m[2]) } : { name: fest(n) }; };   // „Akku, 1,5 Ah“: die Angabe steht darunter
+if (CFG.stuecke) {
+  const { zerteile } = await import('/studio/leinwand/stuecke.js'), P = zerteile(await lade(CFG.foto), CFG.stuecke, { gross: 900 }), R = Math.max(P.b, P.h), dick = Math.round(CFG.tiefe * R);
+  SCHILDER = (await import('/studio/leinwand/schilder.js')).schilder;
+  CFG.ganz = [P.b, P.h]; CFG.koerper = { bild: P.rest, pos: [0, 0], tiefe: dick }; CFG.voll = { bild: P.ganz, pos: [0, 0], tiefe: dick };
+  CFG.teile = P.stuecke.map((q, i) => {
+    const weit = .24 * R, anker = [q.anker[0] - q.x - q.b / 2, q.y + q.h / 2 - q.anker[1]];
+    return { bild: q.bild, pos: [q.x, q.y], tiefe: Math.min(dick, Math.round(Math.min(q.b, q.h) * .8)), z: q.mulde ? dick * .5 : 0, weg: [q.weg[0] * weit, -q.weg[1] * weit, (q.mulde ? .3 : .12) * R], spaeter: i > 0, anker,
+      etikett: q.name ? { nr: `0${i + 1}`, ...benannt(q.name) } : null, dreh: (q.weg[0] || .6) * 14 };
+  });
+  CFG.etiketten = CFG.etiketten.map((q, i) => ({ nr: `0${CFG.teile.filter((x) => x.etikett).length + i + 1}`, ...q, ...benannt(q.name), ...(q.sub && { sub: fest(q.sub) }), ohneLinie: !q.anker, anker: q.anker ? [q.anker[0] / 100 * P.b, q.anker[1] / 100 * P.h] : P.restMitte }));   // ohne Anker gilt die Angabe dem ganzen Gerät
+}
 const GANZ = CFG.ganz;                         // [Breite, Höhe] von ganz.png
 const welt = new THREE.Group(); scene.add(welt);
 const zuWelt = (px, py) => new THREE.Vector3(px - GANZ[0] / 2, -(py - GANZ[1] / 2), 0);
 const TEILE = [];
-for (const t of [CFG.koerper, ...(CFG.teile || [])]) {
+for (const t of [CFG.koerper, ...(CFG.teile || []), ...(CFG.voll ? [CFG.voll] : [])]) {
   const r = await relief(t.bild, t.tiefe, t.form);
   const g = new THREE.Group(); g.add(r.mesh);
   const ruhe = zuWelt(t.pos[0] + r.IW / 2, t.pos[1] + r.IH / 2); ruhe.z = t.z || 0;
   g.position.copy(ruhe); welt.add(g);
   TEILE.push({ cfg: t, g, ruhe, weg: new THREE.Vector3(...(t.weg || [0, 0, 0])), IW: r.IW, IH: r.IH });
 }
+const VOLL = CFG.voll ? TEILE.pop() : null;      // das ganze Gerät ohne Fugen, solange nichts abgenommen ist
 const KOERPER = TEILE[0], FOKUS = TEILE[1];
 const ZUB = [];
 for (const [i, z] of (CFG.zubehoer || []).entries()) {
@@ -291,12 +308,21 @@ if (!MESS) {
 // ---------------------------------------------------------------- Kamera je Takt (Cutaway-Regel: jede Einstellung eigene Seite, Höhe, Entfernung)
 const R0 = Math.max(GANZ[0], GANZ[1]);
 const K = CFG.kamera || {};
+if (CFG.stuecke) {   // Abstände aus der Größe der auseinandergezogenen Teile: Bildhöhe = 0,4987 × Abstand
+  const hoch = GANZ[1] > GANZ[0] * 1.35, q = TEILE.slice(1).map((P) => [P.ruhe.x + P.weg.x, P.ruhe.y + P.weg.y, P.IW / 2, P.IH / 2]), fuer = (b, h) => Math.max(b / 800, h / 1040) * 1920 / .4987;
+  const x0 = Math.min(-GANZ[0] / 2, ...q.map((v) => v[0] - v[2])), x1 = Math.max(GANZ[0] / 2, ...q.map((v) => v[0] + v[2])), y0 = Math.min(-GANZ[1] / 2, ...q.map((v) => v[1] - v[3])), y1 = Math.max(GANZ[1] / 2, ...q.map((v) => v[1] + v[3]));
+  const s = CFG.spiegel ? -1 : 1, F1 = TEILE[1], e = CFG.etiketten[0], ziel = e ? zuWelt(...e.anker) : F1.ruhe;
+  K.held = { ziel: [0, -R0 * (hoch ? .02 : .05), 0], az: 24 * s, d: R0 * (hoch ? 4.7 : 5.5) };
+  K.fokus = { ziel: [(F1.ruhe.x + F1.weg.x) * .5, (F1.ruhe.y + F1.weg.y) * .5 - R0 * .06, F1.weg.z * .5], az: 28 * s, d: R0 * (hoch ? 4.9 : 5) };
+  K.explosion = { ziel: [(x0 + x1) / 2, (y0 + y1) / 2 - R0 * .04, 0], az: -16 * s, el: 9, d: fuer(x1 - x0, y1 - y0) * 1.12 };
+  K.nah = { ziel: [ziel.x * .8, ziel.y - R0 * .03, 0], az: 10 * s, d: Math.max(R0 * 2.5, Math.min(R0 * 3.6, Math.min(...GANZ) * 6)) };
+}
 // Hochkant: die Breite begrenzt. d = 5,6 × größte Seite → Produkt füllt ~65 % der Bildbreite (Cutaway: 60–70 %)
 const HELD = { ziel: [0, -R0 * 0.08, 0], az: 24, el: 7, d: R0 * 5.6, ...(K.held || {}) };
 const FOK = { ziel: [FOKUS ? (FOKUS.ruhe.x + FOKUS.weg.x * 0.55) : 0, FOKUS ? FOKUS.ruhe.y - R0 * 0.12 : 0, FOKUS ? FOKUS.weg.z * 0.5 : 0], az: 30, el: 10, d: R0 * 4.6, ...(K.fokus || {}) };
 const EXP = { ziel: [0, -R0 * 0.36, 0], az: -18, el: 14, d: R0 * 7.2, ...(K.explosion || {}) };
 const NAH = { ziel: [R0 * 0.1, R0 * 0.06, 0], az: 12, el: 4, d: R0 * 3.4, ...(K.nah || {}) };
-const ENDE = { ...HELD, ziel: [0, -R0 * 0.44, 0], d: HELD.d * 1.16 };
+const ENDE = { ...HELD, ziel: [0, -R0 * (CFG.stuecke ? .4 : .44), 0], d: HELD.d * (CFG.stuecke && GANZ[1] > GANZ[0] * 1.35 ? 1.3 : 1.16) };
 const KEYS = [[0, HELD], [T.tipp, { ...HELD, az: HELD.az - 4 }], [T.los1 + 0.2, FOK], [T.expl - 0.1, { ...FOK, az: FOK.az + 6 }],
   [T.expl + 1.1, EXP], [T.nah - 0.1, { ...EXP, az: EXP.az - 6 }], [T.nah + 0.6, NAH], [T.zus - 0.05, { ...NAH, az: NAH.az + 7, d: NAH.d * 0.93 }],
   [T.ende + 0.3, ENDE], [DAUER, { ...ENDE, az: ENDE.az - 7, d: ENDE.d * 0.97 }]];
@@ -337,8 +363,8 @@ const auf = (v) => { V.copy(v).project(camera); return [(V.x + 1) / 2 * W, (1 - 
 
 // ---------------------------------------------------------------- Texte
 $('pp').textContent = CFG.produktwort;
-const HOOKW = CFG.texte.hook.split(' ').map((w, i, arr) => { const s = document.createElement('span'); s.className = 'w'; s.textContent = w + (i < arr.length - 1 ? ' ' : ''); $('hook').appendChild(s); return s; });
-$('zeile').textContent = CFG.texte.zeile || '';
+const HOOKW = CFG.texte.hook.replace(/\|/g, ' \n').split(' ').map((w, i, arr) => { if (w[0] === '\n') { $('hook').append(document.createElement('br')); w = w.slice(1); } const s = document.createElement('span'); s.className = 'w'; s.textContent = w + (i < arr.length - 1 ? ' ' : ''); $('hook').appendChild(s); return s; });
+$('zeile').textContent = CFG.texte.zeile || ''; if (CFG.texte.hook.includes('|')) $('zeile').style.top = '464px';
 const SVGNS = 'http://www.w3.org/2000/svg';
 function eti(e, klein) {
   const d = document.createElement('div'); d.className = 'eti' + (e.seite === 'rechts' ? ' rechts' : '') + (klein ? ' klein' : '');
@@ -350,10 +376,12 @@ function eti(e, klein) {
   const p = document.createElementNS(SVGNS, 'circle'); p.setAttribute('r', '7'); p.setAttribute('fill', '#E4C077'); $('linien').appendChild(p);
   return { e, d, l, p };
 }
-const ETI_FOKUS = FOKUS && FOKUS.cfg.etikett ? eti(FOKUS.cfg.etikett) : null;
+const ETI_FOKUS = FOKUS && FOKUS.cfg.etikett ? eti(FOKUS.cfg.etikett, false) : null;
 const ETI_ZUB = ZUB.map(z => eti({ nr: z.cfg.nr, name: z.cfg.name }, true));
-const ETI_REIHE = FOKUS && FOKUS.cfg.reihe && FOKUS.cfg.etikett ? eti({ nr: FOKUS.cfg.etikett.nr, name: FOKUS.cfg.etikett.name }, true) : null;
+const ETI_REIHE = CFG.stuecke ? null : FOKUS && FOKUS.cfg.reihe && FOKUS.cfg.etikett ? eti({ nr: FOKUS.cfg.etikett.nr, name: FOKUS.cfg.etikett.name }, true) : null;
 const ETI_NAH = (CFG.etiketten || []).map(e => eti(e));
+const ETI_STUECK = CFG.stuecke ? TEILE.slice(1).filter((P) => P.cfg.etikett).map((P) => ({ P, E: eti(P.cfg.etikett) })) : [];
+if (CFG.stuecke) for (const E of [ETI_FOKUS, ...ETI_NAH, ...ETI_STUECK.map((q) => q.E)]) if (E) E.d.classList.add('schild');
 for (const w of CFG.ende.name.split(' ')) { const s = document.createElement('span'); s.style.whiteSpace = 'nowrap'; s.textContent = w; $('ename').append(s, ' '); }   // „T-Klinge“ bricht nicht am Bindestrich um
  $('epreis').textContent = CFG.ende.preis; $('evers').textContent = CFG.ende.versand; $('ecta').textContent = CFG.ende.cta;
 if (MESS) $('ov').style.display = $('linien').style.display = 'none';
@@ -412,7 +440,7 @@ const EV = []; const ev = (t, typ, st = 1) => EV.push({ t: +t.toFixed(3), typ, s
 HOOKW.forEach((w, i) => ev(0.05 + i * 0.06, 'tipp', 0.6));
 ev(T.tipp, 'klick', 1); ev(T.los0 + 0.05, 'whoosh', 0.6);
 if (ETI_FOKUS) ev(T.los1 + 0.15, 'tipp', 0.9);
-ev(T.expl - 0.2, 'whoosh', 0.55); ZUB.forEach((z, i) => ev(T.expl + 0.55 + i * 0.16, 'pop', 0.7));
+ev(T.expl - 0.2, 'whoosh', 0.55); ETI_STUECK.forEach((_, i) => ev(T.expl + 0.8 + i * 0.16, 'tipp', 0.8)); ZUB.forEach((z, i) => ev(T.expl + 0.55 + i * 0.16, 'pop', 0.7));
 ev(T.nah - 0.15, 'whoosh', 0.45); ETI_NAH.forEach((_, i) => ev(T.nah + 0.35 + i * 0.25, 'tipp', 0.9));
 ev(T.zus, 'whoosh', 0.5); ev(T.zus + 0.52, 'klick', 1); ev(T.zus + 0.56, 'pop', 0.6);   // Einrasten: Klick + dumpfer Anschlag
 ev(T.ende + 0.25, 'ting', 1); ev(T.ende + 0.8, 'klick', 0.7);
@@ -433,12 +461,22 @@ function setzeEti(E, a, anker, lx, ly) {   // Etikett mit Führungslinie: Punkt 
   E.p.setAttribute('cx', ax); E.p.setAttribute('cy', ay);
   E.d.style.transform = `translateX(${(rechts ? 1 : -1) * (1 - eout(clamp(a * 1.2))) * 10}px)`;   // erst Punkt und Linie, dann gleitet der Text nach
 }
-function frame(t) {
+const amTeil = (P) => auf(P.g.localToWorld(new THREE.Vector3(...(P.cfg.anker || [0, 0]), P.cfg.anker ? P.cfg.tiefe / 2 : 0)));   // Punkt, an dem das Schild hängt
+function stelle(t) {
   kamera(t);
   // Teil löst sich vom Körper (Cutaway: ein Teil, eigene Kamera), Zusammenbau mit einer Überschwingung
   const los = eout(seg(t, T.los0, T.los1)) * (1 - einrasten(seg(t, T.zus + 0.1, T.zus + 0.62)));
   const zurReihe = eout(seg(t, T.expl, T.expl + 0.75)) * (1 - einrasten(seg(t, T.zus + 0.1, T.zus + 0.62)));
-  for (const P of TEILE.slice(1)) {
+  if (CFG.stuecke) {   // erst das angetippte Stück, dann der Reihe nach die übrigen; zusammen rasten alle auf einmal ein
+    let offen = 0;
+    TEILE.slice(1).forEach((P, i) => {
+      const k = i ? eout(seg(t, T.expl + i * .14 - .14, T.expl + i * .14 + .7)) * (1 - einrasten(seg(t, T.zus + 0.1, T.zus + 0.62))) : los;
+      offen = Math.max(offen, Math.abs(k));
+      P.g.position.copy(P.ruhe).addScaledVector(P.weg, k); P.g.position.y += R0 * .006 * Math.sin(2 * Math.PI * t / 2.6 + i * 1.3) * k;
+      P.g.rotation.y = rad(P.cfg.dreh) * k;
+    });
+    VOLL.g.visible = offen < .001; for (const P of TEILE) P.g.visible = !VOLL.g.visible;
+  } else for (const P of TEILE.slice(1)) {
     P.g.position.copy(P.ruhe).addScaledVector(P.weg, MESS ? 0 : los);
     if (P.cfg.weg_nah && !MESS) P.g.position.addScaledVector(new THREE.Vector3(...P.cfg.weg_nah), eio(seg(t, T.nah - 0.35, T.nah + 0.35)) * los);   // in der Nahaufnahme aus dem Bild
     if (P.cfg.reihe && !MESS) { P.g.position.lerp(new THREE.Vector3(...P.cfg.reihe), zurReihe); P.g.position.y += 4 * Math.sin(2 * Math.PI * t / 2.6 + 4) * zurReihe; }   // gelöstes Teil reiht sich ein und schwebt mit
@@ -460,6 +498,26 @@ function frame(t) {
   if (STAUB) STAUB.update(t, lerp(0.4, 1, eout(seg(t, 0, 1.2))));
   if (FUNKEN) FUNKEN.update(t);
   renderer.render(scene, camera);
+}
+/** Freie Plätze für Schilder, wenn das Bild zur Zeit t steht: liste = [[Etikett, Punkt im Bild], …] */
+function platziere(t, liste, o) {
+  stelle(t);
+  const k = 8, c = Object.assign(document.createElement('canvas'), { width: W / k, height: H / k }), x = c.getContext('2d'); x.drawImage(renderer.domElement, 0, 0, W / k, H / k);
+  const d = x.getImageData(0, 0, W / k, H / k).data, teile = liste.map(([E, punkt]) => { const [px, py] = punkt(); return { x: px, y: py, name: E }; });
+  for (const q of SCHILDER(teile, (a, b) => d[((Math.max(0, Math.min(H / k - 1, Math.round(b / k)))) * (W / k) + Math.max(0, Math.min(W / k - 1, Math.round(a / k)))) * 4 + 3] > 40, { l: 60, r: 916, o, u: 1500 }, (E) => [E.d.offsetWidth, E.d.offsetHeight])) {
+    q.name.platz = q; if (q.eng) q.name.d.classList.add('eng'); if (q.tx + q.w / 2 < q.x - 40) q.name.d.classList.add('rechts');
+  }
+}
+function setzeSchild(E, a, [ax, ay]) {
+  const q = E.platz; zeige(E.d, a); E.l.style.opacity = E.p.style.opacity = a;
+  if (E.e.ohneLinie) E.l.style.opacity = E.p.style.opacity = 0;
+  if (a <= 0) { E.l.setAttribute('points', ''); return; }
+  const u = eout(clamp(a * 1.4)), neben = q.ey > q.ty && q.ey < q.ty + q.h, ex = q.ex + (neben ? (q.ex < ax ? 14 : -14) : 0), ey = q.ey + (neben ? 0 : q.ey > q.ty ? 8 : -8);
+  E.d.style.left = q.tx + 'px'; E.d.style.top = q.ty + 'px'; E.d.style.transform = `translateY(${(1 - eout(clamp(a * 1.2))) * 10}px)`;
+  E.l.setAttribute('points', `${ax},${ay} ${lerp(ax, ex, u)},${lerp(ay, ey, u)}`); E.p.setAttribute('cx', ax); E.p.setAttribute('cy', ay);
+}
+function frame(t) {
+  stelle(t);
   // Hintergrund-Licht folgt dem Körper
   const [bx, by] = auf(new THREE.Vector3(0, 0, 0));
   hintergrund(bx, by + 80, MESS ? 0 : lerp(0.55, 1, eout(seg(t, 0, 0.8))), t);
@@ -478,9 +536,13 @@ function frame(t) {
   // Tipp-Ring auf dem Teil
   { const k = seg(t, T.tipp - 0.05, T.tipp + 0.45), el = $('tipp');
     zeige(el, k > 0 && k < 1 ? (1 - k) : 0);
-    if (FOKUS) { const [x, y] = auf(FOKUS.g.getWorldPosition(new THREE.Vector3())); el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.transform = `scale(${lerp(0.4, 1.6, eout(k))})`; } }
-  // Etikett am gelösten Teil
-  if (ETI_FOKUS) {
+    if (FOKUS) { const [x, y] = CFG.stuecke ? amTeil(FOKUS) : auf(FOKUS.g.getWorldPosition(new THREE.Vector3())); el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.transform = `scale(${lerp(0.4, 1.6, eout(k))})`; } }
+  // Schilder an den Stücken: erst das eine, dann alle, dann die Stellen am Gerät
+  if (CFG.stuecke) {
+    if (ETI_FOKUS) setzeSchild(ETI_FOKUS, seg(t, T.los1 - 0.1, T.los1 + 0.3) * (1 - seg(t, T.expl - 0.25, T.expl)), amTeil(FOKUS));
+    ETI_STUECK.forEach(({ P, E }, i) => setzeSchild(E, seg(t, T.expl + 0.75 + i * 0.16, T.expl + 1.1 + i * 0.16) * (1 - seg(t, T.nah - 0.25, T.nah)), amTeil(P)));
+    ETI_NAH.forEach((E, i) => setzeSchild(E, seg(t, T.nah + 0.45 + i * 0.3, T.nah + 0.8 + i * 0.3) * (1 - seg(t, T.zus - 0.2, T.zus)), auf(zuWelt(...E.e.anker).setZ(CFG.koerper.tiefe / 2))));
+  } else if (ETI_FOKUS) {   // Etikett am gelösten Teil
     const a = seg(t, T.los1 - 0.1, T.los1 + 0.3) * (1 - seg(t, T.expl - 0.25, T.expl));
     const [x, y] = auf(FOKUS.g.getWorldPosition(new THREE.Vector3()));
     const e = ETI_FOKUS.e; setzeEti(ETI_FOKUS, a, [x, y], e.x ?? (e.seite === 'rechts' ? x - 140 : x + 160), e.y ?? y + 260);
@@ -501,7 +563,7 @@ function frame(t) {
     E.d.style.left = (clamp(x, 120, 860) - 90) + 'px'; E.d.style.width = '180px'; E.d.style.top = clamp(y + 18, 470, 1440) + 'px';
   });
   // Etiketten in der Nahaufnahme (Anker in Pixeln von ganz.png)
-  ETI_NAH.forEach((E, i) => {
+  if (!CFG.stuecke) ETI_NAH.forEach((E, i) => {
     const a = seg(t, T.nah + 0.3 + i * 0.25, T.nah + 0.6 + i * 0.25) * (1 - seg(t, T.zus - 0.2, T.zus));
     const [x, y] = auf(zuWelt(...E.e.anker).setZ((CFG.koerper.tiefe || 100) / 2));
     setzeEti(E, a, [x, y], E.e.x, E.e.y);
@@ -519,6 +581,11 @@ await Promise.all(['800 68px Inter', '600 42px Inter', '400 140px Marcellus'].ma
 for (let fs = 68; fs >= (CFG.eigen ? 30 : 56) && $('hook').getBoundingClientRect().right > 924; fs -= 2) $('hook').style.fontSize = fs + 'px';
 if ($('hook').getBoundingClientRect().right > 924) throw new Error('Hook zu lang für eine Zeile (rechte Sperrzone) – kürzer fassen');
 renderer.compile(scene, camera);
+if (CFG.stuecke) {
+  if (ETI_FOKUS) platziere(T.los1 + .3, [[ETI_FOKUS, () => amTeil(FOKUS)]], 300);
+  if (ETI_STUECK.length) platziere(T.expl + 1.5, ETI_STUECK.map(({ P, E }) => [E, () => amTeil(P)]), 300);
+  if (ETI_NAH.length) platziere((T.nah + T.zus) / 2 + .2, ETI_NAH.map((E) => [E, () => auf(zuWelt(...E.e.anker).setZ(CFG.koerper.tiefe / 2))]), 300);
+}
 frame(0); frame(DAUER * 0.5); frame(0);
 window.__dauer = MESS ? 0.2 : DAUER;
 window.__events = EV.sort((a, b) => a.t - b.t);

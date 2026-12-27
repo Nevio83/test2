@@ -1,6 +1,9 @@
-// Zerlegt und Cutaway: Für diese Produkte liegen Einzelteile als Freisteller bereit (teile/<id>, 58 beim Shop-Werkzeug).
+// Zerlegt und Cutaway: Jedes Produkt geht an seinen eigenen Fugen auseinander (schnitte.js). Für drei liegt außerdem echtes Zubehör
+// als Freisteller bereit (teile/<id>, 58 beim Shop-Werkzeug).
 
-const { spur, schlagVon, ende, PROFIL } = require('./hilfen.js');
+const { spur, schlagVon, ende, flach, freisteller, PROFIL } = require('./hilfen.js');
+const { film } = require('./neue/geruest.js');
+const { schnitt } = require('./schnitte.js');
 
 const spot = (n) => `/Marketing/cgi/spot/${n}.html`, lang = (satz, sonst) => (satz ? satz.dauer : sonst);
 
@@ -41,14 +44,15 @@ const TEILE = {
 /** Zubehörbilder liegen in doppelter Größe vor, die Vorlage rechnet in Bildpunkten: daher eigene, kleinere Fassungen. */
 const zubehoer = (T, [bild, name]) => ({ bild: `${bild}.png`, name });
 
-async function zerlegt({ p, i, sage }) {
-  const T = TEILE[p.id], stueck = 'ruhig', B = schlagVon(stueck), saetze = [`${T.texte.titel} ${T.texte.z1}`, T.zubehoerSatz, T.nahSatz, T.kleinSatz, PROFIL], s = [];
+/** Mit echtem Zubehör, so wie im Menü. */
+async function mitZubehoer(x, T) {
+  const { p, i, sage } = x, stueck = x.stueck('ruhig', 'edel', 'lofi', 'neugier'), B = schlagVon(stueck), titel = x.text('haken', T.texte.titel), saetze = [`${flach(titel)} ${T.texte.z1}`, T.zubehoerSatz, T.nahSatz, T.kleinSatz, PROFIL], s = [];
   for (const satz of saetze) s.push(await sage(satz));
   const N = [4, 3, 3, 3].map((n, k) => Math.max(n, Math.ceil((lang(s[k], 0) + .35) / B))), ab = N.reduce((l, n) => [...l, l[l.length - 1] + n], [0]).map((n) => n * B);
   return {
-    vorlage: spot('zerlegt'), musik: { stueck }, titelbild: 1.6, klangDb: 4, hook: T.texte.titel,
+    vorlage: spot('zerlegt'), musik: { stueck }, titelbild: 1.6, klangDb: 4, hook: flach(titel),
     cfg: {
-      produkt: p.id, produktwort: i.wort, assets: T.assets, schlag: B, schlaege: N, texte: T.texte, geraet: T.geraet, nah: T.nah, reihe: T.reihe,
+      produkt: p.id, produktwort: i.wort, assets: T.assets, schlag: B, schlaege: N, texte: { ...T.texte, titel: flach(titel) }, geraet: T.geraet, nah: T.nah, reihe: T.reihe,
       aufsaetze: T.aufsaetze.map((a, k) => ({ ...zubehoer(T, a), ...(a[2] ? { skal: a[2] } : {}), ...(k === 0 && T.teilMitte ? { teil_mitte: T.teilMitte } : {}) })),
       etiketten: T.etiketten, ...(T.masse ? { masse: T.masse } : {}), ende: { ...ende(p), dauer: Math.max(3, lang(s[4], 0) + 1.2) }
     },
@@ -56,20 +60,73 @@ async function zerlegt({ p, i, sage }) {
   };
 }
 
-async function cutaway({ p, i, sage }) {
-  const T = TEILE[p.id], S = T.schnitt, stueck = 'ruhig', B = schlagVon(stueck), R = Math.max(...T.ganz), hook = 'Ein Tipp, alles zerlegt.';
-  const s1 = await sage(hook), s2 = await sage(T.zubehoerSatz), s3 = await sage(T.nahSatz), s4 = await sage(PROFIL);
-  const tipp = Math.max(1.5, Math.ceil((lang(s1, 0) + .1) / B * 2) / 2), explosion = tipp + 4.5, nah = explosion + Math.max(5, Math.ceil((lang(s2, 0) + .5) / B)), zusammen = nah + Math.max(4, Math.ceil((lang(s3, 0) + .4) / B)), T_ende = zusammen * B + .9;
-  const plaetze = S.plaetze || S.nehmen.map((_, k) => Math.round((k - (S.nehmen.length - 1) / 2) * .36 * R));
+/** Nummern der Angaben, die nicht schon als Schild im Bild stehen. */
+const gleich = (a, b) => { const [x, y] = [a, b].map((s) => s.toLowerCase().replace(/ und |, /g, ' ')); return x.includes(y) || y.includes(x); };
+const neues = (i, schilder) => { const l = [0, 1, 2, 3].filter((n) => !schilder.some((s) => s && gleich(s, i.fakten.roh[n]))); return l.length > 1 ? l : [0, 1, 2]; };
+
+/** Alle Produkte: Der Freisteller geht an seinen eigenen Fugen auseinander (schnitte.js, Maler leinwand/maler/zerlegt.js). */
+async function zerlegt(x) {
+  const { p, i } = x, T = TEILE[p.id];
+  if (T && x.wahl('art', ['zubehoer', 'fugen', 'fugen'], 'produkt') === 'zubehoer') return mitZubehoer(x, T);
+  const { stuecke, rest } = schnitt(p.id, i.teile), hook = x.wahl('titel', [true, false, false]) ? x.text('haken', `${i.wort}, zerlegt.`) : x.hook;
+  // Die Kamera sieht sich an, was noch kein Schild hat; sonst zwei der Stücke
+  const namen = stuecke.map((s, n) => ({ ...s, n })).filter((s) => s.name), mitte = (f) => [0, 1].map((k) => f.reduce((m, q) => m + q[k], 0) / f.length);
+  const orte = [...x.wahl('halt', [rest, [...rest].reverse()], 'produkt').map(([a, b, text]) => ({ x: a, y: b, text, stueck: -1 })), ...namen.map((s) => ({ stueck: s.n, ...(([a, b]) => ({ x: a, y: b }))(s.anker || mitte(s.form)) }))].slice(0, 2);
+  // Darunter eine Angabe, die nicht dasselbe noch einmal sagt
+  const offen = neues(i, orte.map((o) => o.text));
+  const halt = orte.map((o) => { const angabe = i.fakten[offen.shift()]; return { ...o, text: o.text || angabe, ...(o.text && { sub: angabe }) }; });
+  return film(x, 'zerlegt', {
+    stueck: ['ruhig', 'edel', 'lofi', 'neugier'], hook: flach(hook), titelbild: 1.6, klangDb: 3,
+    szenen: [['haken', hook, 2.6], ['teile', i.sagt[0], 2 + .35 * stuecke.length], ['nah', i.sagt[1], 3.4], ['zusammen', null, 1.9], ['ende', PROFIL, 3.2]],
+    cfg: { hook, stuecke, halt, drehen: x.wahl('drehen', [false, true, true, false]), frage: x.text('frage', x.wahl('frage', ['Was steckt drin?', 'Einmal auseinander, bitte.', 'Teil für Teil.', 'Sieh mal genau hin.', 'Und jetzt alle Teile.'])), schluss: i.akte[4] }
+  });
+}
+
+/** Der Teil, den beide Fassungen von Cutaway gemeinsam haben: Takte nach den Sätzen, Haken, Schlusskarte. */
+async function dreh3d(x, saetze, teile) {
+  const { p, i, sage } = x, stueck = x.stueck('ruhig', 'neugier', 'edel', 'lofi'), B = schlagVon(stueck), s = [];
+  for (const satz of saetze) s.push(await sage(satz && flach(satz)));
+  const takt = (n, satz, luft) => Math.max(n, Math.ceil((lang(satz, 0) + luft) / B)), sek = (n) => Math.ceil(n / B);
+  const tipp = Math.max(1.5, Math.ceil((lang(s[0], 0) + .1) / B * 2) / 2), explosion = tipp + sek(2.8), nah = explosion + takt(sek(2.6 + .3 * teile), s[1], .5), zusammen = nah + takt(sek(2.7), s[2], .4), T_ende = zusammen * B + .9;
   return {
-    vorlage: spot('cutaway'), musik: { stueck }, titelbild: 1, klangDb: 2, hook,
+    vorlage: spot('cutaway'), musik: { stueck }, titelbild: 1, klangDb: 2, hook: flach(saetze[0]),
     cfg: {
-      produkt: p.id, produktwort: i.wort, assets: T.assets, schlag: B, takte: { tipp, explosion, nah, zusammen }, texte: { hook, zeile: 'Was ist dabei?' }, ganz: T.ganz, koerper: S.koerper, teile: [{ name: 'teil', ...S.teil }],
-      zubehoer: S.nehmen.map((n, k) => ({ bild: `${T.aufsaetze[n][0]}.png`, nr: `0${k + 2}`, name: S.namen ? S.namen[k] : T.aufsaetze[n][1], hoehe: Math.round(S.hoehen ? S.hoehen[k] : .36 * R), breite: .3 * R, tiefe: Math.round(.12 * R), ziel: [plaetze[k], Math.round(-.72 * R), Math.round(.25 * R)] })),
-      etiketten: T.cutaway, ...(S.innen ? { innen: true, kamera: S.kamera } : {}), ...(T.masse ? { masse: T.masse } : {}), ende: { ...ende(p), dauer: Math.max(2.8, lang(s4, 0) + 1.1) }, effekte: { markiere: 3 }
+      produkt: p.id, produktwort: i.wort, schlag: B, takte: { tipp, explosion, nah, zusammen }, ende: { ...ende(p), dauer: Math.max(2.8, lang(s[3], 0) + 1.1) },
+      texte: { hook: saetze[0], zeile: x.text('frage', x.wahl('frage', ['Was ist dabei?', 'Was steckt drin?', 'Einmal aufmachen, bitte.', 'Tipp mal drauf.', 'Teil für Teil.'])) }
     },
-    sprache: spur([.12, s1], [explosion * B + .3, s2], [nah * B + .25, s3], [T_ende + .4, s4])
+    sprache: spur([.12, s[0]], [explosion * B + .3, s[1]], [nah * B + .25, s[2]], [T_ende + .4, s[3]])
   };
+}
+
+/** Mit echtem Zubehör, so wie im Menü. */
+async function cutawayZubehoer(x, T) {
+  const S = T.schnitt, R = Math.max(...T.ganz), plan = await dreh3d(x, [x.text('haken', 'Ein Tipp, alles zerlegt.'), T.zubehoerSatz, T.nahSatz, PROFIL], S.nehmen.length + 1);
+  const plaetze = S.plaetze || S.nehmen.map((_, k) => Math.round((k - (S.nehmen.length - 1) / 2) * .36 * R));
+  Object.assign(plan.cfg, {
+    assets: T.assets, ganz: T.ganz, koerper: S.koerper, teile: [{ name: 'teil', ...S.teil }],
+    zubehoer: S.nehmen.map((n, k) => ({ bild: `${T.aufsaetze[n][0]}.png`, nr: `0${k + 2}`, name: S.namen ? S.namen[k] : T.aufsaetze[n][1], hoehe: Math.round(S.hoehen ? S.hoehen[k] : .36 * R), breite: .3 * R, tiefe: Math.round(.12 * R), ziel: [plaetze[k], Math.round(-.72 * R), Math.round(.25 * R)] })),
+    etiketten: T.cutaway, ...(S.innen ? { innen: true, kamera: S.kamera } : {}), ...(T.masse ? { masse: T.masse } : {})
+  });
+  return plan;
+}
+
+// Wie dick ein Gerät im Vergleich zu seiner längsten Seite ist; flache Sachen bleiben flach
+const TIEFE = { 105: .05, 77: .1, 84: .08, 63: .1, 106: .14, 116: .12, 118: .12 };
+
+/** Alle Produkte in 3D: Der Freisteller bekommt Tiefe und geht auf einen Tipp an seinen Fugen auseinander. */
+async function cutaway(x) {
+  const { p, i } = x, T = TEILE[p.id];
+  if (T && x.wahl('art', ['zubehoer', 'fugen', 'fugen'], 'produkt') === 'zubehoer') return cutawayZubehoer(x, T);
+  const { stuecke, rest } = schnitt(p.id, i.teile), hook = x.wahl('titel', [true, false, false]) ? x.text('haken', 'Ein Tipp, alles zerlegt.') : x.hook;
+  // Angetippt wird ein Stück mit Namen, bei jedem Video ein anderes
+  const mit = stuecke.filter((s) => s.name), erstes = x.wahl('erstes', mit.length ? mit : stuecke, 'produkt'), reihe = [erstes, ...mit.filter((s) => s !== erstes), ...stuecke.filter((s) => !s.name && s !== erstes)];
+  const stellen = x.wahl('halt', [rest, [...rest].reverse()], 'produkt').slice(0, 2), offen = neues(i, [...stellen.map((q) => q[2]), ...mit.map((s) => s.name)]);
+  const plan = await dreh3d(x, [hook, i.sagt[0], i.sagt[1], PROFIL], stuecke.length);
+  Object.assign(plan.cfg, {
+    foto: freisteller(p.id), tiefe: TIEFE[p.id] || .2, innen: true, stuecke: reihe, spiegel: x.wahl('seite', [false, true]), assets: '',
+    etiketten: stellen.length ? stellen.map(([a, b, name]) => ({ name, sub: i.fakten[offen.shift()], anker: [a, b] })) : [{ name: i.fakten[offen.shift()], anker: null }]
+  });
+  return plan;
 }
 
 module.exports = { zerlegt, cutaway, TEILE };

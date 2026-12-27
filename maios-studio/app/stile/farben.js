@@ -59,7 +59,7 @@ const MALFARBE = {
 const GRUND = [{ dreh: 0 }, { dreh: 0, grund: 262 }, { dreh: 90, grund: 172 }, { dreh: 270, grund: 352 }, { dreh: 0, grund: 150 }, { dreh: 180, grund: 290 }, { dreh: 315, grund: 25 }, { dreh: 120, grund: 215 }];
 for (const n of ['ausbruch', 'route', 'knopf', 'edel', 'katalog', 'zerlegt', 'cutaway', 'wasweare', 'vision']) MALFARBE[n] = { leit: 82, karten: GRUND, grund: true };
 for (const n of ['liste', 'ring', 'roentgen', 'haus3d', 'anleitung']) MALFARBE[n] = { leit: 40, karten: GRUND, grund: true };
-MALFARBE.cutaway.ausser = ['#FF00FF'];                              // damit stellt die Vorlage frei
+MALFARBE.cutaway.ausser = ['#FF00FF', '#FFF4E6', '#2A2118', '#FFF1DD', '#FFFFFF'];   // damit stellt die Vorlage frei; die Lampen bleiben, sonst färben sie das Produkt
 MALFARBE.akte = { leit: 62 };
 /** Wie dieses Video umgefärbt wird, oder null für die Farben aus dem Menü. */
 function farbton(stil, x) {
