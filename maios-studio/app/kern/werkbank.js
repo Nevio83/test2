@@ -10,7 +10,7 @@ const path = require('node:path');
 const { stilDatei, folgeEltern, TYPEN } = require('./pfade.js');
 const ff = require('./ffmpeg.js');
 const { BILD } = require('./film.js');
-const { faerbe } = require('./farbton.js');
+const { faerbeDatei } = require('./farbton.js');
 const { unsichtbar, ausschnitt, markenStil, markenFarben, zeigt, verdecke } = require('./fenster.js');
 
 const B = 1080, H = 1920, KANTE = 4;
@@ -37,7 +37,7 @@ async function liefere(anfrage) {
   try {
     if (!datei) throw new Error('gesperrt');
     const inhalt = await fs.promises.readFile(datei);
-    return new Response(ton ? faerbe(inhalt.toString('utf8'), JSON.parse(ton)) : inhalt, { headers: { ...KOPF, 'Content-Type': TYPEN[path.extname(datei).toLowerCase()] || 'application/octet-stream' } });
+    return new Response(ton ? faerbeDatei(inhalt.toString('utf8'), ton, pfad) : inhalt, { headers: { ...KOPF, 'Content-Type': TYPEN[path.extname(datei).toLowerCase()] || 'application/octet-stream' } });
   } catch { return new Response(`fehlt: ${pfad}`, { status: 404, headers: KOPF }); }
 }
 

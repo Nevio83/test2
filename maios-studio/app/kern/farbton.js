@@ -51,7 +51,15 @@ function faerbe(text, wie) {
     .replace(/(['"`])(\d{1,3}),\s?(\d{1,3}),\s?(\d{1,3})(?=\1)/g, (_, z, ...f) => z + um(zahlen(...f)).join(','));
 }
 
+// Baukästen, aus denen Maler ganze Figuren und Räume holen: Sie bekommen dieselbe Farbe wie der Maler.
+const BAUKASTEN = /^\/(Marketing\/cgi\/spot\/lib\/(zeichnung|pixel)|studio\/leinwand\/pixel)/;
+
+/** Eine Datei unter pfad so ausliefern, wie ?ton= (JSON) es verlangt. */
+function faerbeDatei(text, ton, pfad) {
+  return faerbe(text, JSON.parse(ton)).replace(/(from\s*|import\()'([./][^']+\.js)'/g, (alles, vor, datei) => (BAUKASTEN.test(new URL(datei, `http://studio${pfad}`).pathname) ? `${vor}'${datei}?ton=${encodeURIComponent(ton)}'` : alles));
+}
+
 /** Dasselbe für die Angaben eines Plans. */
 const faerbeCfg = (cfg, wie) => JSON.parse(faerbe(JSON.stringify(cfg), wie));
 
-module.exports = { faerbe, faerbeCfg, oklch, rgb, hex };
+module.exports = { faerbe, faerbeDatei, faerbeCfg, oklch, rgb, hex };

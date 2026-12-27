@@ -5,6 +5,7 @@ import { clamp, lerp, seg, E, gemalt, flaeche as leer, wuerfel, TAU } from '../f
 import { zeichne } from '../form.js';
 import { Stoff, koernung } from '../bild.js';
 import { ding, zeichen } from '../dinge.js';
+import { schilder } from '../schilder.js';
 import { makeView, arrow2 } from '/Marketing/cgi/spot/lib/zeichnung/iso.js';
 import { hand } from '/Marketing/cgi/spot/lib/zeichnung/hand.js';
 import * as K from '/Marketing/cgi/spot/lib/zeichnung/koerper.js';
@@ -40,6 +41,8 @@ export async function baue(F) {
   // ---------- Titelfeld ----------
   const [tb, th] = S.einpassen(TF.w - 130, TF.h - 110), tx = TF.x + (TF.w - tb) / 2, ty = TF.y + (TF.h - th) / 2;
   const titelBild = druck(S, tb, WEISS, 6);
+  const dicht = (x, y) => { const u = (x - tx) / tb, q = (y - ty) / th; return u > 0 && u < 1 && q > 0 && q < 1 && S.wert(S.a, u, q) > .2; };
+  const NUMMERN = schilder(cfg.teile.map(([x, y, name]) => ({ x: tx + x / 100 * tb, y: ty + y / 100 * th, name })), dicht, { l: TF.x + 14, r: TF.x + TF.w - 14, o: TF.y + 14, u: TF.y + TF.h - 14 }, () => [92, 92]).map((q) => [q.tx + 46, q.ty + 46]);
   const klein = S.einpassen(250, 330), kleinW = druck(S, klein[0], WEISS, 4.5), kleinN = druck(S, klein[0], NEU, 4.5);
 
   // ---------- Schritte: Bildausschnitt, Produkt einmal weiß und einmal orange ----------
@@ -69,6 +72,9 @@ export async function baue(F) {
   /** Stelle auf dem Produkt oder, mit a.feld, im Bildfeld (beides in Prozent). */
   const ort = (a, c) => (a.feld ? [SF.x + a.feld[0] / 100 * SF.w, SF.y + a.feld[1] / 100 * SF.h] : c.P(...a.p));
 
+  /** Ein Ding oder, mit a.zei, ein Zeichen aus dem Zeichensatz. */
+  const sache = (g, a, x, y, gr, neu, o = {}) => { if (a.zei) { g.save(); g.translate(x, y); g.rotate(o.dreh || 0); g.scale(o.mass ?? 1, o.mass ?? 1); zeichen(F, a.zei, 0, 0, gr, neu ? ORANGE : TINTE, { ziel: g, lw: 13 }); g.restore(); } else ding(g, a.ding, x, y, gr, neu ? STILN : STIL, o); };
+
   // ---------- Handlungen in den Schritten; u = Sekunden seit Beginn des Felds ----------
   const TU = {
     druck(g, u, a, c) {
@@ -87,15 +93,24 @@ export async function baue(F) {
     pfeil(g, u, a, c) { const [x, y] = c.P(...a.p), [dx, dy] = a.von, p = E.aus(seg(u, a.ab ?? .35, (a.ab ?? .35) + .4)), h = 10 * Math.sin(u * 5), l = Math.hypot(dx, dy); pfeil(g, [[x + dx + dx / l * h, y + dy + dy / l * h], [x + dx / l * (26 + h), y + dy / l * (26 + h)]], a.dick || 40, p, a.farbe); },
     dreh(g, u, a, c) { const [x, y] = c.P(...a.p), r = a.r || 130, w0 = (a.w ?? -200) * Math.PI / 180, w1 = w0 + (a.bogen ?? 250) * Math.PI / 180, p = E.beide(seg(u, .4, 1.1)), wieder = seg(u, 1.5, 2.1), q = wieder > 0 && wieder < 1 ? E.beide(wieder) : p; const pts = []; for (let i = 0; i <= 40; i++) { const w = lerp(w0, w1, i / 40); pts.push([x + Math.cos(w) * r, y + Math.sin(w) * r * (a.flach ?? 1)]); } pfeil(g, pts, a.dick || 32, q); },
     rein(g, u, a, c) {
-      const [x, y] = c.P(...a.p), [dx, dy] = a.von || [0, -330], gr = a.g || 150, mal = a.mal || 1, an = E.feder(seg(u, .15, .55));
+      const [x, y] = ort(a, c), [dx, dy] = a.von || [0, -330], gr = a.g || 150, mal = a.mal || 1, an = E.feder(seg(u, .15, .55));
       for (let i = 0; i < mal; i++) {
         const s = .75 + i * .5, p = E.ein(seg(u, s, s + .55)), fort = a.bleibt ? 0 : seg(u, s + .5, s + .6), da = i ? seg(u, s - .3, s - .1) : an;
         if (da <= 0 || fort >= 1) continue;
         if (!i && p < 1 && !a.ohneLinie) K.punktlinie(g, [x + dx, y + dy + gr * .45], [x, y - 10], (1 - p) * seg(u, .3, .7), 6);
-        ding(g, a.ding, x + dx * (1 - p) + (a.streu ? (i % 2 ? 1 : -1) * a.streu * (1 - p) : 0), y + dy * (1 - p), gr * (1 - .5 * fort), a.weiss || (a.bleibt && u > s + 1) ? STIL : STILN, { mass: da, dreh: (a.dreh || 0) + (1 - p) * .12 * Math.sin(u * 4) });
+        sache(g, a, x + dx * (1 - p) + (a.streu ? (i % 2 ? 1 : -1) * a.streu * (1 - p) : 0), y + dy * (1 - p), gr * (1 - .5 * fort), !(a.weiss || (a.bleibt && u > s + 1)), { mass: da, dreh: (a.dreh || 0) + (1 - p) * .12 * Math.sin(u * 4) });
       }
     },
-    bleibt(g, u, a, c) { const [x, y] = ort(a, c); ding(g, a.ding, x, y, a.g || 150, a.neu ? STILN : STIL, { mass: a.ab ? E.feder(seg(u, a.ab, a.ab + .4)) : 1, dreh: (a.dreh || 0) + (a.wackelt || 0) * Math.sin(u * 5) }); },
+    bleibt(g, u, a, c) { const [x, y] = ort(a, c); sache(g, a, x, y, a.g || 150, a.neu, { mass: a.ab ? E.feder(seg(u, a.ab, a.ab + .4)) : 1, dreh: (a.dreh || 0) + (a.wackelt || 0) * Math.sin(u * 5) }); },
+    /** Verlässt das Bild oder das Gerät in Richtung von. */
+    raus(g, u, a, c) { const [x, y] = ort(a, c), ab = a.ab ?? 1.1, p = E.ein(seg(u, ab, ab + .6)); if (p >= 1) return; sache(g, a, x + a.von[0] * p, y + a.von[1] * p, a.g || 150, a.neu, { dreh: (a.dreh || 0) + (a.kreisel || 0) * p, mass: a.klein ? 1 - .5 * p : 1 }); },
+    /** Luft: kurze Wellen, die in Richtung w davonziehen. */
+    wind(g, u, a, c) {
+      const [x, y] = c.P(...a.p), ab = a.ab ?? .4; if (u < ab) return;
+      g.save(); g.translate(x, y); g.rotate(a.w * Math.PI / 180);
+      for (let i = 0; i < 7; i++) { const k = ((u - ab) * 1.3 + i * .37) % 1, s = (i - 3) * (a.weite || 26), r = 24 + (a.lang || 260) * k, p = []; for (let j = 0; j <= 10; j++) p.push([r + j * 11, s + 9 * Math.sin(j * .75 + i)]); g.globalAlpha = Math.min(1, (u - ab) * 4) * Math.sin(Math.PI * clamp(k * 1.02)); linie(g, p, 9, i % 2 ? TINTE : ORANGE); }
+      g.restore();
+    },
     fuell(g, u, a, c) {
       const [x0, y0] = c.P(a.r[0], a.r[1]), [x1, y1] = c.P(a.r[2], a.r[3]), p = E.sanft(seg(u, a.ab ?? 1.2, (a.ab ?? 1.2) + 1.1)); if (p <= 0) return;
       const y = lerp(y1, y0, p); g.save(); g.beginPath(); g.moveTo(x0, y1); for (let i = 0; i <= 24; i++) g.lineTo(lerp(x0, x1, i / 24), y + 7 * Math.sin(i * .7 + u * 7) * (p < 1 ? 1 : .35)); g.lineTo(x1, y1); g.closePath(); g.clip(); lege(g, c.neu, c.x0, c.y0); g.restore();
@@ -126,14 +141,15 @@ export async function baue(F) {
     strahl(g, u, a, c) {
       const [x, y] = ort(a, c), ab = a.ab ?? .9, p = E.aus(seg(u, ab, ab + .3)); if (p <= 0) return;
       const pts = []; for (let i = 0; i <= 26; i++) { const k = i / 26 * p; pts.push([x + a.nach[0] * k, y + a.nach[1] * k + (a.fall || 0) * k * k]); }
-      K.rohr(g, pts, a.dick || 16, a.farbe || TON.wasser[0], 4);
-      const [ex, ey] = pts.at(-1); if (p >= 1) for (let i = 0; i < 6; i++) { const k = (u * 2.4 + i / 6) % 1, w = -Math.PI * (.12 + .76 * i / 5), r = 20 + 74 * k; g.save(); g.globalAlpha = 1 - k; g.beginPath(); g.arc(ex + Math.cos(w) * r, ey + Math.sin(w) * r + 60 * k * k, 9 - 4 * k, 0, TAU); g.fillStyle = a.farbe || TON.wasser[0]; g.fill(); g.lineWidth = 4; g.strokeStyle = TINTE; g.stroke(); g.restore(); }
+      const farbe = a.farbe === 'neu' ? TON.neu[1] : a.farbe || TON.wasser[0];
+      K.rohr(g, pts, a.dick || 16, farbe, 4);
+      const [ex, ey] = pts.at(-1); if (p >= 1) for (let i = 0; i < 6; i++) { const k = (u * 2.4 + i / 6) % 1, w = -Math.PI * (.12 + .76 * i / 5), r = 20 + 74 * k; g.save(); g.globalAlpha = 1 - k; g.beginPath(); g.arc(ex + Math.cos(w) * r, ey + Math.sin(w) * r + 60 * k * k, 9 - 4 * k, 0, TAU); g.fillStyle = farbe || TON.wasser[0]; g.fill(); g.lineWidth = 4; g.strokeStyle = TINTE; g.stroke(); g.restore(); }
     },
     licht(g, u, a, c) {
       const [x, y] = c.P(...a.p), w = a.w * Math.PI / 180, p = E.aus(seg(u, .9, 1.2)), auf = lerp(a.eng || .16, a.weit || .5, E.sanft(seg(u, 1.4, 2.3))) , l = a.lang || 900; if (p <= 0) return;
       g.save(); g.globalAlpha = .9 * p; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(w - auf) * l, y + Math.sin(w - auf) * l); g.lineTo(x + Math.cos(w + auf) * l, y + Math.sin(w + auf) * l); g.closePath(); g.fillStyle = '#F6C9A9'; g.fill(); g.lineWidth = 6; g.strokeStyle = TINTE; g.setLineDash([26, 20]); g.beginPath(); for (const s of [-auf, auf]) { g.moveTo(x, y); g.lineTo(x + Math.cos(w + s) * l, y + Math.sin(w + s) * l); } g.stroke(); g.restore();
     },
-    leuchte(g, u, a, c) { const [x, y] = c.P(...a.p), r = a.r || 46, an = seg(u, a.ab ?? .8, (a.ab ?? .8) + .15); if (an <= 0) return; const k = .5 + .5 * Math.sin(u * 7); g.save(); g.globalAlpha = an; for (let i = 0; i < 12; i++) { const w = i * TAU / 12; linie(g, [[x + Math.cos(w) * r, y + Math.sin(w) * r * (a.flach ?? 1)], [x + Math.cos(w) * (r + 22 + 14 * k), y + Math.sin(w) * (r + 22 + 14 * k) * (a.flach ?? 1)]], 8, TON.neu[1]); } g.restore(); },
+    leuchte(g, u, a, c) { const [x, y] = ort(a, c), r = a.r || 46, an = seg(u, a.ab ?? .8, (a.ab ?? .8) + .15); if (an <= 0) return; const k = .5 + .5 * Math.sin(u * 7); g.save(); g.globalAlpha = an; for (let i = 0; i < 12; i++) { const w = i * TAU / 12; linie(g, [[x + Math.cos(w) * r, y + Math.sin(w) * r * (a.flach ?? 1)], [x + Math.cos(w) * (r + 22 + 14 * k), y + Math.sin(w) * (r + 22 + 14 * k) * (a.flach ?? 1)]], 8, TON.neu[1]); } g.restore(); },
     zitter(g, u, a, c) { const [x, y] = c.P(...a.p); if (u < .7) return; for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const r = (a.r || 90) + i * 30 + 8 * Math.sin(u * 40 + i), p = []; for (let k = 0; k <= 10; k++) { const w = -.55 + 1.1 * k / 10; p.push([x + s * Math.cos(w) * r, y + Math.sin(w) * r]); } linie(g, p, 7, i === 1 ? TON.neu[1] : TINTE); } },
     lupe(g, u, a, c) { const [x, y] = c.P(...a.p), r = a.r || 150, p = E.feder(seg(u, .5, 1)); if (p <= 0) return; g.save(); g.beginPath(); g.arc(x, y, r * p, 0, TAU); g.lineWidth = 40; g.strokeStyle = '#fff'; g.stroke(); g.lineWidth = 22; g.strokeStyle = TON.neu[1]; g.stroke(); g.restore(); for (const [k, l] of [[r * p + 18, 5], [r * p - 18, 5]]) { g.beginPath(); g.arc(x, y, Math.max(1, k), 0, TAU); g.lineWidth = l; g.strokeStyle = TINTE; g.stroke(); } },
     text(g, u, a, c) { const p = E.feder(seg(u, a.ab ?? .8, (a.ab ?? .8) + .4)); if (p <= 0) return; const [x, y] = ort(a, c); T(g, a.s, x, y, a.px || 64, { an: 'm', g: 800, f: a.f || TINTE, mass: p, a: clamp(p * 3) }); },
@@ -162,9 +178,9 @@ export async function baue(F) {
     // Nummern mit Linie ans Teil, darunter die Legende
     if (blass > 0) {
       g.save(); g.globalAlpha = blass;
-      cfg.teile.forEach(([x, y, , sx, sy], i) => {
+      cfg.teile.forEach(([x, y], i) => {
         const ab = Z.teile + i * .42, p = seg(t, ab, ab + .22), k = E.feder(seg(t, ab + .16, ab + .6)); if (p <= 0) return;
-        const a = [tx + x / 100 * tb, ty + y / 100 * th], e = [f.x + sx * f.w, f.y + sy * f.h], b = [lerp(a[0], e[0], E.aus(p)), lerp(a[1], e[1], E.aus(p))];
+        const a = [tx + x / 100 * tb, ty + y / 100 * th], e = NUMMERN[i], b = [lerp(a[0], e[0], E.aus(p)), lerp(a[1], e[1], E.aus(p))];
         linie(g, [a, b], 14, '#fff'); linie(g, [a, b], 5); g.beginPath(); g.arc(a[0], a[1], 11, 0, TAU); g.fillStyle = TON.neu[1]; g.fill(); g.lineWidth = 5; g.strokeStyle = TINTE; g.stroke();
         if (k > 0) { g.save(); g.translate(...e); g.scale(k, k); g.beginPath(); g.arc(0, 0, 40, 0, TAU); g.fillStyle = TON.neu[1]; g.fill(); g.lineWidth = 6; g.strokeStyle = TINTE; g.stroke(); T(g, String(i + 1), 0, 20, 54, { an: 'm', g: 800, f: '#fff', deko: true }); g.restore(); }
       });
@@ -197,7 +213,7 @@ export async function baue(F) {
   }
 
   const schritt = (n) => (g, t) => {
-    const c = SCH[n], z = Z.schritte[n], u = t - z, f = SF, naechster = Z.schritte[n + 1] ?? Z.vier, neu = 1 - E.sanft(seg(u, 1.5, 2));
+    const c = SCH[n], z = Z.schritte[n], u = t - z, f = SF, naechster = HALTE.find((h) => h[0] > z)?.[0] ?? Z.uebersicht, neu = 1 - E.sanft(seg(u, 1.5, 2));
     c.dauer = naechster - z;
     c.senken = (v) => { const a = c.schieb; return a ? E.sanft(seg(v, a.ab ?? .8, (a.ab ?? .8) + (a.lang || .5))) : 0; };
     T(g, String(n + 1), 74, 196, 236, { g: 800, lauf: -.04, f: ORANGE, deko: true });
@@ -208,6 +224,22 @@ export async function baue(F) {
     if (c.kipp) { const [px, py] = c.P(...c.kipp.um), w = c.kipp.w * Math.PI / 180 * E.beide(seg(u, .4, .95)) + (c.kipp.zitter || 0) * Math.sin(u * 5); g.translate(px + (c.kipp.dx || 0) * E.beide(seg(u, .4, .95)), py + (c.kipp.dy || 0) * E.beide(seg(u, .4, .95))); g.rotate(w); g.translate(-px, -py); }
     tut(0);
     const produkt = (d) => {
+      if (c.stuecke) { // Stücke aus schnitte.js kommen an ihren Platz, gehen weg oder klappen um einen Punkt
+        const S2 = c.stuecke.map((s) => {
+          const bahn = (f) => { const w = new Path2D(); f.forEach(([x, y], i) => w[i ? 'lineTo' : 'moveTo'](...c.P(x, y))); w.closePath(); return w; }, ab = s.ab ?? .7, lang = s.lang ?? .55, v = s.zurueck ? E.beide(seg(u, ab, ab + lang)) : 1 - E.rueck(seg(u, ab, ab + lang));
+          return { ...s, p: s.weg ? 1 : v, bahn: bahn(s.form), loch: s.mulde && bahn(s.mulde) };
+        });
+        g.save(); for (const s of S2) if (s.p > .001 && !s.loch) { const alles = new Path2D(); alles.rect(-4000, -4000, 9000, 9000); alles.addPath(s.bahn); g.clip(alles, 'evenodd'); } lege(g, d, c.x0, c.y0); g.restore();
+        const imProdukt = (tu) => { g.save(); g.translate(c.x0, c.y0); g.clip(c.form, 'evenodd'); g.translate(-c.x0, -c.y0); tu(); g.restore(); };
+        for (const s of S2) if (s.p > .001) imProdukt(() => { if (s.loch) { g.fillStyle = TON.weiss[2]; g.fill(s.loch); } g.lineWidth = 7; g.strokeStyle = TINTE; g.stroke(s.loch || s.bahn); });
+        for (const s of S2) if (!s.weg && s.p > .001) {
+          const [ux, uy] = s.um ? c.P(...s.um) : [0, 0];
+          g.save(); if (s.um) { g.translate(ux, uy); g.rotate((s.winkel || 0) * Math.PI / 180 * s.p); g.translate(-ux, -uy); } else g.translate(s.von[0] * s.p, s.von[1] * s.p);
+          g.save(); g.clip(s.bahn); lege(g, d, c.x0, c.y0); if (neu > 0) { g.globalAlpha = neu; lege(g, c.neu, c.x0, c.y0); } g.restore();
+          imProdukt(() => { g.lineWidth = 7; g.strokeStyle = TINTE; g.stroke(s.bahn); }); g.restore();
+        } else if (!s.weg && neu > 0) { g.save(); g.clip(s.bahn); g.globalAlpha = neu; lege(g, c.neu, c.x0, c.y0); g.restore(); }
+        return;
+      }
       if (!c.teil) { lege(g, d, c.x0, c.y0); return; }
       // Ein Teil des Produkts bewegt sich für sich: Rechteck ausschneiden und versetzen
       const { r, von, ab = .7, lang = .55, zurueck } = c.teil, [x0, y0] = c.P(r[0], r[1]), [x1, y1] = c.P(r[2], r[3]), p = zurueck ? E.beide(seg(u, ab, ab + lang)) : 1 - E.rueck(seg(u, ab, ab + lang)), R = [x0 - 20, y0 - 20, x1 - x0 + 40, y1 - y0 + 40];
@@ -219,9 +251,20 @@ export async function baue(F) {
     };
     produkt(c.weiss);
     // Das betroffene Teil ist zuerst orange
-    if (c.neuR && neu > 0) { const [x0, y0] = c.P(c.neuR[0], c.neuR[1]), [x1, y1] = c.P(c.neuR[2], c.neuR[3]); g.save(); g.globalAlpha = neu * E.aus(seg(u, .15, .35)); g.beginPath(); if (c.neuR[4]) g.ellipse((x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2, 0, 0, TAU); else g.rect(x0, y0, x1 - x0, y1 - y0); g.clip(); lege(g, c.neu, c.x0, c.y0); g.restore(); }
+    if (c.neuR && neu > 0) {
+      const eckig = Array.isArray(c.neuR[0]), [x0, y0] = eckig ? [0, 0] : c.P(c.neuR[0], c.neuR[1]), [x1, y1] = eckig ? [0, 0] : c.P(c.neuR[2], c.neuR[3]);
+      g.save(); g.globalAlpha = neu * E.aus(seg(u, .15, .35)); g.beginPath();
+      if (eckig) { c.neuR.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](...c.P(...q))); g.closePath(); } else if (c.neuR[4]) g.ellipse((x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2, 0, 0, TAU); else g.rect(x0, y0, x1 - x0, y1 - y0);
+      g.clip(); lege(g, c.neu, c.x0, c.y0); g.restore();
+    }
     g.restore();
     tut(1);
+    for (const s of c.stuecke || []) if (s.von && !s.weg && s.pfeil !== false) {   // Pfeil neben dem Stück, in Richtung der Bewegung
+      const p = s.form.map(([x, y]) => c.P(clamp(x, 0, 100), clamp(y, 0, 100))), x0 = Math.min(...p.map((v) => v[0])), x1 = Math.max(...p.map((v) => v[0])), y0 = Math.min(...p.map((v) => v[1])), y1 = Math.max(...p.map((v) => v[1])), hoch = Math.abs(s.von[1]) > Math.abs(s.von[0]);
+      const mx = hoch ? (x1 + 170 < f.x + f.w ? Math.min(x1 + 85, f.x + f.w - 70) : Math.max(x0 - 85, f.x + 70)) : (x0 + x1) / 2, my = hoch ? (y0 + y1) / 2 : (y0 - 170 > f.y ? y0 - 80 : Math.min(y1 + 85, f.y + f.h - 70)), l = Math.hypot(...s.von), [ex, ey] = s.von.map((v) => v / l), an = E.aus(seg(u, .3, .7)), h = 10 * Math.sin(u * 5), weit = Math.max(150, l * .85);
+      const aussen = [mx + ex * (weit + h), my + ey * (weit + h)], innen = [mx + ex * h, my + ey * h];
+      pfeil(g, s.zurueck ? [innen, aussen] : [aussen, innen], 40, an);
+    }
     g.restore();
     kasten(g, f);
   };
@@ -243,9 +286,9 @@ export async function baue(F) {
   const steht = (i) => { const [x, y] = FELD(i); return [x + 540, y - 270 + 960, 1, 0]; }, f0 = steht(0), ganz = [BW / 2 + 6, BH / 2 - 56, .386, .026], KAM = [{ a: -1, b: 0, von: f0, nach: f0 }];
   let l = f0;
   const fahr = (a, d, nach, o = {}) => { KAM.push({ a, b: a + d, von: l, nach, ...o }); l = nach; F.klang(a - .02, 'wisch', o.st ?? .6); };
-  fahr(Z.karton - .42, .55, steht(1), { dip: .06 });
-  Z.schritte.forEach((z, i) => fahr(z - .5, .55, steht(2 + i), { dip: i % 2 ? .06 : .1 }));
-  fahr(Z.vier - .5, .55, steht(5), { dip: .06 }); fahr(Z.uebersicht, .8, ganz, { st: .8 }); fahr(Z.zurueck, .75, f0, { st: .8 });
+  const HALTE = [[Z.karton, 1], ...Z.schritte.map((z, i) => [z, 2 + i]), [Z.vier, 5]].sort((a, b) => a[0] - b[0]);
+  HALTE.forEach(([z, i], n) => fahr(z - .5, .55, steht(i), { dip: n % 2 ? .1 : .06 }));
+  fahr(Z.uebersicht, .8, ganz, { st: .8 }); fahr(Z.zurueck, .75, f0, { st: .8 });
   function kamera(t) {
     let k = f0;
     for (const s of KAM) { if (t < s.a) break; const p = E.beide(seg(t, s.a, s.b)); k = [lerp(s.von[0], s.nach[0], p), lerp(s.von[1], s.nach[1], p), Math.exp(lerp(Math.log(s.von[2]), Math.log(s.nach[2]), p)) * (1 - (s.dip || 0) * Math.sin(Math.PI * p)), lerp(s.von[3], s.nach[3], p)]; }
@@ -268,7 +311,7 @@ export async function baue(F) {
     linie(g, [[FW, 440], [FW, OBEN + 3 * FH - 6]], 4);
     const rest = seg(t, Z.zurueck + .35, Z.zurueck + .75); if (rest > 0) { g.save(); g.globalAlpha = rest; g.fillStyle = PAPIER; g.fillRect(6, OBEN + FH - 14, FW - 12, FH); g.fillRect(FW - 12, 446, FW, 2 * FH); g.restore(); }
     T(g, nr, BW - 80, OBEN + 3 * FH + 196, 110, { an: 'r', g: 800, deko: true }); T(g, 'maiosshop.com', 80, OBEN + 3 * FH + 190, 70, { g: 500, deko: true });
-    const p = seg(t, Z.stempel - .1, Z.stempel); if (p > 0 && t < Z.zurueck + .8) { const k = lerp(1.7, 1, E.ein(p)) * (1 + .03 * Math.exp(-(t - Z.stempel) * 14) * Math.sin((t - Z.stempel) * 60) * (t > Z.stempel ? 1 : 0)); g.save(); g.translate(1100, 2760); g.rotate(-.14); g.scale(k, k); g.globalAlpha = clamp(p * 1.6) * .96; g.fillStyle = ORANGE; g.beginPath(); g.roundRect(-860, -330, 1720, 660, 34); g.fill(); g.strokeStyle = PAPIER; g.lineWidth = 16; g.beginPath(); g.roundRect(-818, -288, 1636, 576, 18); g.stroke(); T(g, 'Fertig.', 0, 150, 440, { an: 'm', g: 800, f: PAPIER }); g.restore(); }
+    const p = seg(t, Z.stempel - .1, Z.stempel); if (p > 0 && t < Z.zurueck + .8) { const k = lerp(1.7, 1, E.ein(p)) * (1 + .03 * Math.exp(-(t - Z.stempel) * 14) * Math.sin((t - Z.stempel) * 60) * (t > Z.stempel ? 1 : 0)); g.save(); g.translate(1100, 2760); g.rotate(-.14); g.scale(k, k); g.globalAlpha = clamp(p * 1.6) * .96; g.fillStyle = ORANGE; g.beginPath(); g.roundRect(-860, -330, 1720, 660, 34); g.fill(); g.strokeStyle = PAPIER; g.lineWidth = 16; g.beginPath(); g.roundRect(-818, -288, 1636, 576, 18); g.stroke(); T(g, cfg.stempel, 0, 150, F.passend(cfg.stempel, 440, 1500, { g: 800, lauf: -.02 }), { an: 'm', g: 800, f: PAPIER }); g.restore(); }
     linie(g, [[0, 0], [BW, 0], [BW, BH], [0, BH]], 6, TINTE, true);
     g.save(); g.beginPath(); g.rect(0, 0, BW, BH); g.rect(TF.x, OBEN + TF.y, TF.w, TF.h); g.clip('evenodd'); g.fillStyle = korn; g.fillRect(Math.max(0, x0), Math.max(0, y0), Math.min(BW, x1) - Math.max(0, x0), Math.min(BH, y1) - Math.max(0, y0)); g.restore();
   }
