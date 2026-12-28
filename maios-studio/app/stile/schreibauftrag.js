@@ -142,6 +142,20 @@ const ZUTATEN = [
 const TABU = /streng limitiert|nur noch \d|bestseller|garant|perfekt|revolution|unglaublich|heilt|heilung|heilsam|schmerz|tut (?:so |mir |dir |ihm |ihr )?weh|wehtut|krampf|verspann|muskelkater|therap|\barzt|gesünder|gesundheit|beste[rsn]?\b|einzigartig|günstig|billig|rabatt|reduziert|statt \d|testsieger|gratis|kostenlos|für immer|\bewig|nie wieder|nie mehr|100 ?%|hundert prozent|das ist kein\w* [^.]{2,30}, (?:das|es) ist|€|\beuro\b|\bcent\b|https?:|www\.|\.com|@|#/i;
 /** Was in keine Werbung gehört, auch nicht im Scherz. */
 const UNPASSEND = /leiche|leichnam|\bsarg|\bsärge|\bgrab\b|\bmord|mörder|\bblut|selbstmord|suizid|umbring|erschieß|erstech|erwürg|\bwaffe|\bmesserstich|\bdroge|besoffen|betrunken|\bnackt|\bsex|porno|scheiß|\bkack|\barsch|\bfick|\bfuck|\bhure|\bnutte|\bnazi|\bidiot|\bbehinder|\bfette? (?:frau|sau|kuh)|terror|\bbombe|\bkrieg(?:e|s)?\b|gott|jesus|allah|politik/i;
+/**
+ * Fremde Marken gehören nicht in unsere Werbung. Stehen bleiben sie nur, wenn der Shop sie beim Produkt nennt („für CarPlay“); der Wunsch
+ * allein reicht nicht. Namen, die auch gewöhnliche Wörter sind (Golf, Ring, Tempo, Cola), fehlen mit Absicht.
+ */
+const MARKE = new RegExp(`(?<![a-zäöüß])(?:${[
+  // auch als Anfang eines längeren Worts: „Netflixabend“
+  'netflix|spotify|youtube|tiktok|tik tok|instagram|facebook|whatsapp|snapchat|pinterest|google|disney|paypal|klarna|zalando|ebay|airbnb|playstation|xbox|nintendo|minecraft|fortnite|pok[eé]mon|playmobil|lego',
+  'iphone|ipad|airpods|macbook|samsung|huawei|xiaomi|microsoft|carplay|android|dyson|thermomix|tupper|nespresso|tchibo|starbucks|mcdonald|burger king|coca[- ]?cola|pepsi|red ?bull|nutella|haribo|milka|ikea|lidl|rewe|edeka|hornbach',
+  'adidas|birkenstock|ferrari|porsche|mercedes|volkswagen|tesla|lufthansa|ryanair|star wars|harry potter|super mario|mario kart|spider-?man|batman|superman',
+  // nur als ganzes Wort
+  `(?:apple|amazon|barbie|sky|dazn|twitch|tinder|alexa|siri|sony|bosch|makita|miele|philips|tefal|aldi|kik|nike|puma|gucci|prada|rolex|bmw|audi|vw|opel|ford|uber|dhl|hermes|marvel|kleenex|chatgpt|tesa)(?![a-zäöüß])`
+].join('|')})`, 'gi');
+/** Nennt der Satz eine Marke, die beim Produkt nicht steht? */
+const fremdeMarke = (t, quelle) => (t.match(MARKE) || []).some((m) => !quelle.toLowerCase().includes(m.toLowerCase()));
 /** Eigenschaften und Gefahren, die nur stehen bleiben, wenn der Shop oder der Wunsch sie nennt. */
 const NUR_BELEGT = [
   /flamme|offene\w* feuer|in brand|brennt (?:ab|lichterloh)|explo/i,
@@ -190,7 +204,7 @@ function stimmt(t, zeile, alles) {
 
 /** Was von einer Zeile bleiben darf: die Sätze, die stimmen, so viele davon, wie der Film verträgt. Sonst ''. */
 function pruefe(roh, zeile, { quelle, wunsch = '' }) {
-  const platz = PLATZ[zeile], gut = glaette(roh).split(/(?<=[.!?…])\s+(?=[A-ZÄÖÜ0-9„])/).filter((t) => t.length > 3 && stimmt(t, zeile, `${quelle} ${wunsch}`));
+  const platz = PLATZ[zeile], gut = glaette(roh).split(/(?<=[.!?…])\s+(?=[A-ZÄÖÜ0-9„])/).filter((t) => t.length > 3 && !fremdeMarke(t, quelle) && stimmt(t, zeile, `${quelle} ${wunsch}`));
   let t = '';
   for (const s of gut) { if (`${t} ${s}`.trim().length > platz) break; t = `${t} ${s}`.trim(); }
   return EINSTIEGE.includes(zeile) && t.split(' ').length > 8 ? '' : t;
@@ -219,4 +233,4 @@ function ordne(zeilen, namen, { produkte, wunsch = '' }) {
   return { texte, einstiege };
 }
 
-module.exports = { FELDER, form, anfang, geschichte, SYSTEM, VORSPANN, ZUTATEN, WIRD, TABU, frage, lies, pruefe, pruefeIdee, ordne, schreibbar, noetig, belege };
+module.exports = { MARKE, FELDER, form, anfang, geschichte, SYSTEM, VORSPANN, ZUTATEN, WIRD, TABU, frage, lies, pruefe, pruefeIdee, ordne, schreibbar, noetig, belege };

@@ -42,6 +42,14 @@ test('Werbung: kein Heilversprechen, kein Superlativ, kein Preis, keine Adresse'
   for (const s of ['Der Schmerz ist weg.', 'Die perfekte Lampe.', 'Der beste Kocher der Stadt.', 'Nie wieder kalter Tee.', 'Nur 19 €.', 'Mehr auf www.maiosshop.com.', 'Garantiert leise.', 'Statt 40 jetzt 20.', 'Das ist kein Kocher, das ist ein Erlebnis.']) faellt(92, s);
 });
 
+test('Fremde Marken: nur, wenn der Shop sie beim Produkt nennt, auch nicht auf Wunsch', () => {
+  faellt(96, 'Alles grün, wir schauen Netflix.', 'Schluss');             // stand am 28.12.2026 so in einem fertigen Video
+  faellt(96, 'Alles grün, wir schauen Netflix.', 'Schluss', 'ein Abend mit Netflix'); faellt(96, 'Netflixabend ohne Strom.', '1'); faellt(96, 'Das iPhone ist leer.', 'Problem');
+  assert.equal(pruefe(96, 'Der Akku ist leer. Und Spotify schweigt.', 'Lage'), 'Der Akku ist leer.');
+  bleibt(97, 'Das iPhone ist leer.', 'Problem'); bleibt(61, 'Jetzt läuft CarPlay.', 'Wende');
+  bleibt(96, 'Alles grün, wir schauen weiter.', 'Schluss'); bleibt(96, 'Der Barbier wartet am Amazonas.', 'Lage');
+});
+
 test('Auch im Scherz nichts, was in keine Werbung gehört', () => {
   for (const s of ['Die Leiche liegt im Keller.', 'Opa liegt schon im Sarg.', 'Der Chef ist betrunken.', 'Scheiß drauf.']) faellt(92, s, 'Problem');
   bleibt(92, 'Alle kriegen Tee.', 'Schluss');                      // kein „Krieg“

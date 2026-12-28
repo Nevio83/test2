@@ -1,7 +1,7 @@
 {
   "name": "maios-studio",
   "productName": "Maios Studio",
-  "version": "2.4.0",
+  "version": "2.4.1",
   "private": true,
   "description": "Das Stil-Menü als Windows-App: Stil antippen, Produkt wählen, Video fertig.",
   "author": "Maios",
