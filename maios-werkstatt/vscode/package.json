@@ -1,0 +1,67 @@
+{
+  "name": "maios-werkstatt",
+  "displayName": "Maios Werkstatt",
+  "description": "Programmieren und Schreiben für Maios mit Gratis-Modellen aus der Cloud oder auf dem Laptop.",
+  "version": "1.0.0",
+  "publisher": "maios",
+  "private": true,
+  "license": "UNLICENSED",
+  "icon": "symbol.png",
+  "categories": ["AI", "Chat", "Other"],
+  "engines": { "vscode": "^1.100.0" },
+  "extensionKind": ["workspace"],
+  "main": "./vscode/erweiterung.js",
+  "activationEvents": ["onStartupFinished"],
+  "capabilities": {
+    "untrustedWorkspaces": { "supported": false, "description": "Die Werkstatt ändert Dateien und führt Befehle des Projekts aus. Dafür muss der Ordner als vertrauenswürdig gelten." },
+    "virtualWorkspaces": { "supported": false, "description": "Die Werkstatt braucht einen Ordner auf diesem Rechner." }
+  },
+  "contributes": {
+    "viewsContainers": { "activitybar": [{ "id": "maiosWerkstatt", "title": "Maios Werkstatt", "icon": "symbol.svg" }] },
+    "views": { "maiosWerkstatt": [{ "type": "webview", "id": "maiosWerkstatt.seite", "name": "Werkstatt" }] },
+    "commands": [
+      { "command": "maiosWerkstatt.oeffnen", "title": "Werkstatt öffnen", "category": "Maios" },
+      { "command": "maiosWerkstatt.neu", "title": "Neuer Auftrag", "category": "Maios", "icon": "$(add)" },
+      { "command": "maiosWerkstatt.vorschau", "title": "Vorschau des Shops", "category": "Maios", "icon": "$(open-preview)" },
+      { "command": "maiosWerkstatt.quelle", "title": "Cloud oder Laptop wählen", "category": "Maios" },
+      { "command": "maiosWerkstatt.modelle", "title": "Modelle und Schlüssel", "category": "Maios" },
+      { "command": "maiosWerkstatt.einstellungen", "title": "Einstellungen", "category": "Maios" },
+      { "command": "maiosWerkstatt.app", "title": "App öffnen", "category": "Maios" },
+      { "command": "maiosWerkstatt.erklaeren", "title": "Erklären lassen", "category": "Maios" },
+      { "command": "maiosWerkstatt.fehlerSuchen", "title": "Fehler suchen lassen", "category": "Maios" },
+      { "command": "maiosWerkstatt.aendern", "title": "Ändern lassen …", "category": "Maios" },
+      { "command": "maiosWerkstatt.beilegen", "title": "Dem Auftrag beilegen", "category": "Maios" },
+      { "command": "maiosWerkstatt.beheben", "title": "Von Maios beheben lassen", "category": "Maios" },
+      { "command": "maiosWerkstatt.beschreibung", "title": "Beschreibung schreiben lassen", "category": "Maios", "icon": "$(sparkle)" }
+    ],
+    "submenus": [{ "id": "maiosWerkstatt.stelle", "label": "Maios Werkstatt" }],
+    "menus": {
+      "view/title": [
+        { "command": "maiosWerkstatt.neu", "when": "view == maiosWerkstatt.seite", "group": "navigation" },
+        { "command": "maiosWerkstatt.einstellungen", "when": "view == maiosWerkstatt.seite", "group": "1" },
+        { "command": "maiosWerkstatt.app", "when": "view == maiosWerkstatt.seite && maiosWerkstatt.mitApp", "group": "1" }
+      ],
+      "editor/context": [{ "submenu": "maiosWerkstatt.stelle", "when": "resourceScheme == file", "group": "1_maios" }],
+      "maiosWerkstatt.stelle": [
+        { "command": "maiosWerkstatt.aendern", "group": "1@1" },
+        { "command": "maiosWerkstatt.erklaeren", "group": "1@2" },
+        { "command": "maiosWerkstatt.fehlerSuchen", "group": "1@3" }
+      ],
+      "explorer/context": [{ "command": "maiosWerkstatt.beilegen", "when": "resourceScheme == file && !explorerResourceIsFolder", "group": "7_modification@9" }],
+      "scm/title": [{ "command": "maiosWerkstatt.beschreibung", "when": "scmProvider == git", "group": "navigation@1" }],
+      "commandPalette": [
+        { "command": "maiosWerkstatt.beheben", "when": "false" },
+        { "command": "maiosWerkstatt.app", "when": "maiosWerkstatt.mitApp" },
+        { "command": "maiosWerkstatt.erklaeren", "when": "editorIsOpen" },
+        { "command": "maiosWerkstatt.fehlerSuchen", "when": "editorIsOpen" },
+        { "command": "maiosWerkstatt.aendern", "when": "editorIsOpen" },
+        { "command": "maiosWerkstatt.beilegen", "when": "editorIsOpen" }
+      ]
+    },
+    "keybindings": [
+      { "command": "maiosWerkstatt.oeffnen", "key": "alt+m", "when": "!editorHasSelection" },
+      { "command": "maiosWerkstatt.aendern", "key": "alt+m", "when": "editorHasSelection && editorTextFocus" }
+    ],
+    "languageModelChatProviders": [{ "vendor": "maios", "displayName": "Maios Werkstatt", "managementCommand": "maiosWerkstatt.modelle" }]
+  }
+}

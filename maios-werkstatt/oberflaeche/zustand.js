@@ -1,0 +1,170 @@
+// Der ganze Zustand der Oberfläche und alles, was ihn ändert.
+import { signal, computed, batch } from '@preact/signals';
+import { rufe, beiEreignis, ort } from './bruecke.js';
+
+export const stand = signal(null); // Antwort auf „stand“
+export const einst = signal({}); // Einstellungen
+export const projekt = signal(null);
+export const git = signal({ da: false });
+export const auftraege = signal([]);
+export const modelle = signal(null); // { anbieter, lokal, freeKey }
+export const vorschau = signal(null);
+export const seite = signal({ name: 'start' }); // start | auftrag | modelle | einstellungen
+export const offen = signal(null); // der geöffnete Auftrag, wird an Ort und Stelle geändert
+export const takt = signal(0); // zählt hoch, wenn sich im offenen Auftrag etwas geändert hat
+export const meldungen = signal([]);
+export const palette = signal(false);
+export const leiste = signal(true);
+export const bank = signal({ offen: false, reiter: 'vorschau', breite: 0 }); // rechte Seite
+export const gewaehlt = signal(null); // in der Vorschau angetippte Stelle
+export const waehlt = signal(false);
+export const seitenPfad = signal('/'); // Seite in der Vorschau
+export const seitenFehler = signal([]);
+export const dateiAuf = signal(null); // { datei, zeile }
+export const aenderungen = signal([]); // Unterschiede des offenen Auftrags
+export const befehle = signal([]); // selbst eingetippte Befehle mit Ausgabe
+export const entwurf = signal({ text: '', bilder: [], anhang: [], modell: null, karte: null, werte: {} });
+
+// ── Meldungen am unteren Rand ────────────────────────────────────────────
+let mNr = 0;
+// Die Erweiterung in VS Code einbauen (nur in der App)
+export async function bauInVscode() { const v = await tu('vscodeEinbauen'); if (v) { stand.value = { ...stand.value, vscode: v }; sag('Eingebaut. In VS Code findest du links das M von Maios.', 'ok'); } }
+
+export function sag(text, art = 'info', knopf = null) {
+  const id = ++mNr; meldungen.value = [...meldungen.value.slice(-2), { id, text, art, knopf }];
+  setTimeout(() => { meldungen.value = meldungen.value.filter((m) => m.id !== id); }, art === 'fehler' ? 9000 : art === 'ok' ? 3500 : 5000);
+}
+export const wegMit = (id) => { meldungen.value = meldungen.value.filter((m) => m.id !== id); };
+// Einen Befehl rufen; scheitert er, steht der Grund unten.
+export async function tu(name, args) { try { return await rufe(name, args); } catch (e) { sag(e.message, 'fehler'); return undefined; } }
+
+// ── Zeichnen höchstens einmal je Bild ────────────────────────────────────
+let wartet = false;
+export function neuZeichnen() { if (wartet) return; wartet = true; const f = () => { wartet = false; takt.value++; }; if (document.hidden) setTimeout(f, 200); else requestAnimationFrame(f); }
+
+export const antwortVon = (a, id) => { for (let i = a.ansicht.length - 1; i >= 0; i--) if (a.ansicht[i].id === id) return a.ansicht[i]; return null; };
+
+// ── Ereignisse ───────────────────────────────────────────────────────────
+function vomAuftrag(e) {
+  const a = offen.value; if (!a || a.id !== e.auftrag) return;
+  if (e.art === 'runde') {
+    a.titel = e.titel; a.laeuft = true; a.ansicht.push(e.nutzer, e.antwort); a.jetzt = { seit: Date.now(), art: 'fragt' }; neuZeichnen(); return;
+  }
+  if (e.art === 'absturz') { a.laeuft = false; sag(e.text, 'fehler'); neuZeichnen(); return; }
+  const n = antwortVon(a, e.antwort); if (!n) return;
+  const teil = (id) => n.teile.find((t) => t.id === id);
+  switch (e.art) {
+    case 'angefragt': a.jetzt = { ...a.jetzt, art: 'fragt', name: e.name, ort: e.ort, um: Date.now(), lesen: null }; break;
+    case 'warten': a.jetzt = { ...a.jetzt, art: 'wartet', grund: e.grund, bis: Date.now() + (e.ms || 0) }; break;
+    case 'wechsel': a.jetzt = { ...a.jetzt, wechsel: { name: e.name, grund: e.grund } }; break;
+    case 'modell': a.jetzt = { ...a.jetzt, art: 'schreibt', name: e.name, ort: e.ort }; if (!n.modelle.some((m) => m.key === e.key)) n.modelle.push({ key: e.key, name: e.name, ort: e.ort, anbieter: e.anbieterName }); break;
+    case 'fortschritt': a.jetzt = { ...a.jetzt, art: 'liest', lesen: { gelesen: e.gelesen, gesamt: e.gesamt, schon: e.schon } }; break;
+    case 'denken': a.jetzt = { ...a.jetzt, art: 'denkt', lesen: null }; break;
+    case 'text': {
+      const t = teil(e.id); if (t) { if (t.neu) t.text += e.stueck; else { t.text = e.stueck; t.neu = true; } } else n.teile.push({ typ: 'text', id: e.id, text: e.stueck, neu: true, ...(e.entwurf ? { entwurf: true } : {}) });
+      a.jetzt = { ...a.jetzt, art: 'schreibt', lesen: null }; break;
+    }
+    case 'text_neu': { const t = teil(e.id); if (t) t.text = e.text; else n.teile.push({ typ: 'text', id: e.id, text: e.text, ergebnis: e.ergebnis }); break; }
+    case 'text_weg': n.teile = n.teile.filter((t) => t.id !== e.id); break;
+    case 'text_zwischen': { const t = teil(e.id); if (t) t.zwischen = true; break; }
+    case 'schritt': { const i = n.teile.findIndex((t) => t.id === e.schritt.id); if (i === -1) n.teile.push(e.schritt); else n.teile[i] = { ...n.teile[i], ...e.schritt }; a.jetzt = { ...a.jetzt, art: e.schritt.status === 'laeuft' ? 'arbeitet' : 'fragt', schritt: e.schritt.id, um: Date.now(), lesen: null }; break; }
+    case 'ausgabe': { const s = n.teile.find((t) => t.id === (a.jetzt || {}).schritt); if (s) s.strom = ((s.strom || '') + e.text).slice(-6000); break; }
+    case 'datei': ladeAenderungenBald(); break;
+    case 'frage': a.fragen = [...(a.fragen || []), e.frage]; a.jetzt = { ...a.jetzt, art: 'frage' }; break;
+    case 'frage_weg': a.fragen = (a.fragen || []).filter((f) => f.id !== e.id); a.jetzt = { ...a.jetzt, art: 'arbeitet' }; break;
+    case 'hinweis': n.teile.push({ typ: 'hinweis', text: e.text }); break;
+    case 'pruefung': n.teile.push({ typ: 'pruefung', funde: e.funde }); break;
+    case 'ende': Object.assign(n, e.stand); a.laeuft = false; a.fragen = []; a.jetzt = null; ladeAenderungenBald(0); break;
+    default: return;
+  }
+  neuZeichnen();
+}
+
+beiEreignis((e) => batch(() => {
+  if (e.auftrag) return vomAuftrag(e);
+  switch (e.art) {
+    case 'auftraege': rufe('auftraege').then((l) => { auftraege.value = l; }); break;
+    case 'modelle': ladeModelle(); break;
+    case 'git': rufe('git').then((g) => { git.value = g; }).catch(() => {}); break;
+    case 'dateien': ladeAenderungenBald(); break;
+    case 'projekt': projekt.value = e.projekt; einst.value = { ...einst.value, projekt: e.projekt && e.projekt.ordner }; vorschau.value = null; dateiAuf.value = null; seitenPfad.value = '/'; rufe('git').then((g) => { git.value = g; }).catch(() => {}); break;
+    case 'einstellung': einst.value = { ...einst.value, [e.name]: e.wert }; break;
+    case 'vorschau': vorschau.value = e.stand; break;
+    case 'lokal': if (offen.value && offen.value.laeuft && e.was === 'startet') { offen.value.jetzt = { ...offen.value.jetzt, art: 'laedt', name: e.name }; neuZeichnen(); } break;
+    case 'meldung': sag(e.text, 'fehler'); break;
+    case 'befehl_ausgabe': { const l = befehle.value.map((b) => (b.lauf === e.lauf ? { ...b, ausgabe: (b.ausgabe + e.text).slice(-200000) } : b)); befehle.value = l; break; }
+    case 'zeige': zeige(e.ziel); break;
+    case 'gewaehlt': waehleStelle(e.stelle); break;
+    default:
+  }
+  return undefined;
+}));
+
+// ── Laden ────────────────────────────────────────────────────────────────
+export async function starte() {
+  const s = await rufe('stand');
+  batch(() => {
+    stand.value = s; einst.value = s.einstellungen; projekt.value = s.projekt; git.value = s.git; auftraege.value = s.auftraege; vorschau.value = s.vorschau;
+    entwurf.value = { ...entwurf.value };
+  });
+  ladeModelle();
+}
+let laeuftM = false, nochmalM = false;
+export async function ladeModelle(frisch = false) {
+  if (laeuftM) { nochmalM = true; return; } laeuftM = true;
+  try { const m = await rufe('modelle', { frisch }); batch(() => { modelle.value = m; if (m.einstellungen) einst.value = { ...einst.value, ...m.einstellungen }; }); } catch { /* beim nächsten Mal */ } finally { laeuftM = false; if (nochmalM) { nochmalM = false; ladeModelle(); } }
+}
+let aUhr = null;
+function ladeAenderungenBald(ms = 250) { clearTimeout(aUhr); aUhr = setTimeout(ladeAenderungen, ms); }
+export async function ladeAenderungen() {
+  const a = offen.value; if (!a || a.karte) { aenderungen.value = []; return; }
+  try { const l = await rufe('aenderungen', { id: a.id }); if (offen.value === a) aenderungen.value = l; } catch { /* Auftrag gelöscht */ }
+}
+
+// ── Handgriffe ───────────────────────────────────────────────────────────
+export function setze(name, wert) { einst.value = { ...einst.value, [name]: wert }; return tu('einstellung', { name, wert }); }
+export function geheZu(name) { batch(() => { seite.value = { name }; if (name === 'start') { offen.value = null; aenderungen.value = []; } }); if (name === 'modelle') ladeModelle(); }
+export function neuerAuftrag(karte = null, werte = {}) { batch(() => { geheZu('start'); entwurf.value = { ...entwurf.value, karte, werte }; }); setTimeout(() => { const f = document.querySelector('[data-erstes]') || document.querySelector('.zettel textarea'); if (f) f.focus(); }, 30); }
+export async function oeffneAuftrag(id) {
+  const a = await tu('auftrag', { id }); if (!a) return;
+  batch(() => { offen.value = a; seite.value = { name: 'auftrag', id }; if (a.laeuft) a.jetzt = { art: 'arbeitet', seit: Date.now() }; }); ladeAenderungen(); neuZeichnen();
+}
+
+// Schickt den Entwurf ab: als neuen Auftrag oder als Nachtrag zum offenen.
+export async function schicke({ text, ...mehr }) {
+  const e = entwurf.value, a = seite.value.name === 'auftrag' ? offen.value : null;
+  const o = { text, bilder: e.bilder, anhang: e.anhang, modell: e.modell, stelle: gewaehlt.value, quelle: einst.value.quelle, modus: einst.value.modus, ...(a ? { auftrag: a.id } : {}), ...mehr };
+  const r = await tu('sende', o); if (!r) return false;
+  batch(() => { entwurf.value = { text: '', bilder: [], anhang: [], modell: e.modell, karte: null, werte: {} }; gewaehlt.value = null; seitenFehler.value = []; });
+  if (!a) await oeffneAuftrag(r.id);
+  return true;
+}
+// In der Vorschau angetippt: liegt dem nächsten Auftrag bei
+export function waehleStelle(stelle) { batch(() => { if (!['start', 'auftrag'].includes(seite.value.name)) geheZu('start'); gewaehlt.value = stelle; }); setTimeout(() => { const t = document.querySelector('.zettel textarea'); if (t) t.focus(); }, 30); }
+export function haltAn() { if (offen.value && offen.value.laeuft) tu('stopp', { id: offen.value.id }); }
+export async function nimmZurueck(o) {
+  const a = offen.value; if (!a) return; const f = await tu('zurueck', { id: a.id, ...o }); if (!f) return;
+  sag(f.length ? `Zurückgenommen: ${f.join(', ')}` : 'Da war nichts mehr zurückzunehmen.'); await ladeAenderungen(); neuZeichnen();
+}
+
+export function zeigeBank(reiter, mehr = {}) { bank.value = { ...bank.value, offen: true, reiter, ...mehr }; }
+// „marke.css:217“ in einer Antwort oder einem Schritt
+export function oeffneDatei(datei, zeile = null) {
+  if (ort === 'vscode') { tu('zeigeDatei', { datei, zeile }); return; }
+  batch(() => { dateiAuf.value = { datei, zeile, um: Date.now() }; zeigeBank('dateien'); });
+}
+export function zeigeAenderung(datei) {
+  if (ort === 'vscode') { tu('zeigeUnterschied', { id: offen.value && offen.value.id, datei }); return; }
+  zeigeBank('aenderungen', { datei, wo: 'auftrag', um: Date.now() });
+}
+export async function starteVorschau(pfad = null) {
+  if (pfad) seitenPfad.value = pfad;
+  if (ort === 'vscode') { tu('zeigeVorschau', { pfad: seitenPfad.value }); return; }
+  zeigeBank('vorschau'); if (!vorschau.value || !vorschau.value.laeuft) { const s = await tu('vorschauStarte'); if (s) vorschau.value = s; }
+}
+function zeige(z) { if (!z) return; if (z.auftrag) oeffneAuftrag(z.auftrag); else if (z.karte) neuerAuftrag(z.karte, z.werte || {}); else if (z.seite) geheZu(z.seite); else if (z.anhang || z.text) { batch(() => { geheZu('start'); entwurf.value = { ...entwurf.value, text: z.text || entwurf.value.text, anhang: [...entwurf.value.anhang, ...(z.anhang || [])], karte: null }; }); setTimeout(() => { const f = document.querySelector('.zettel textarea'); if (f) f.focus(); }, 30); } }
+
+// ── Abgeleitet ───────────────────────────────────────────────────────────
+export const cloudDa = computed(() => Boolean(modelle.value && modelle.value.anbieter.some((a) => a.ort === 'cloud' && a.verbunden && a.modelle.some((m) => !m.aus && !m.kostet))));
+export const laptopDa = computed(() => Boolean(modelle.value && modelle.value.anbieter.some((a) => a.ort === 'laptop' && a.verbunden && a.modelle.some((m) => !m.aus))));
+export const bereit = computed(() => { const q = einst.value.quelle; return q === 'cloud' ? cloudDa.value : q === 'laptop' ? laptopDa.value : cloudDa.value || laptopDa.value; });

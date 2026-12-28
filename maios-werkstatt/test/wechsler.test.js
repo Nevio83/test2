@@ -1,0 +1,97 @@
+'use strict';
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { Wechsler, naechsterTag, dreht } = require('../kern/wechsler');
+const { ordne } = require('../kern/katalog');
+const { fehlerAus, sekunden } = require('../kern/anbieter/gemeinsam');
+const { nachrichtenFuer } = require('../kern/anbieter/openai');
+const { inhalte } = require('../kern/anbieter/gemini');
+const { rette } = require('../kern/anbieter/rettung');
+const { falschesModell } = require('./hilfe');
+
+const frage = { system: 's', nachrichten: [{ rolle: 'nutzer', text: 'Hallo' }], werkzeuge: [] };
+async function sammle(strom) { const l = []; for await (const s of strom) l.push(s); return l; }
+const text = (l) => l.filter((s) => s.art === 'text').map((s) => s.text).join('');
+// eigen = Cloud mit freier Adresse, lmstudio = Dienst auf dem Rechner
+async function bau(orte, mehr = {}) { const z = {}; for (const [id, m] of Object.entries(orte)) z[id] = { schluessel: 'x', basis: m.basis }; return new Wechsler({ zugang: async (i) => z[i] || null, ...mehr }); }
+
+test('nimmt das nächste Modell, wenn eins überlastet ist, und merkt es sich', async () => {
+  const m = await falschesModell((r) => (r.model === 'gpt-oss-120b' ? { status: 503 } : { text: `Antwort von ${r.model}` }), { modelle: ['gpt-oss-120b', 'gpt-oss-20b'] });
+  const w = await bau({ eigen: m }), l = await sammle(w.frage(frage, { art: 'code' }));
+  assert.equal(text(l), 'Antwort von gpt-oss-20b'); assert.ok(l.some((s) => s.art === 'verwerfen' && s.grund === 'ueberlastet'));
+  await sammle(w.frage(frage, { art: 'code' })); assert.equal(m.gesehen.filter((r) => r.model === 'gpt-oss-120b').length, 1);
+  const u = (await w.uebersicht()).find((a) => a.id === 'eigen'); assert.equal(u.modelle.find((x) => x.id === 'gpt-oss-120b').sperre.grund, 'überlastet'); assert.equal(u.modelle.find((x) => x.id === 'gpt-oss-20b').heute.n, 2);
+});
+test('wenn ein Modell hängt, startet nach kurzer Zeit das nächste daneben', async () => {
+  // 28.12.2026: 5 von 13 Google-Modellen antworteten eine Minute lang nicht.
+  const m = await falschesModell((r) => (r.model === 'gpt-oss-120b' ? { text: 'zu spät', verzug: 3000 } : { text: 'schnell' }), { modelle: ['gpt-oss-120b', 'gpt-oss-20b'] });
+  const w = await bau({ eigen: m }), t = Date.now(), l = await sammle(w.frage(frage, { art: 'code', rennenMs: 200 }));
+  assert.equal(text(l), 'schnell'); assert.ok(Date.now() - t < 1500); assert.ok(l.some((s) => s.art === 'angefragt' && s.nebenher));
+});
+test('bricht ein Modell mitten im Satz ab, zählt nur die neue Antwort', async () => {
+  const m = await falschesModell((r) => (r.model === 'gpt-oss-120b' ? { text: 'Halber Sa', bruch: true } : { text: 'Ganzer Satz.' }), { modelle: ['gpt-oss-120b', 'gpt-oss-20b'] });
+  const w = await bau({ eigen: m }), l = await sammle(w.frage(frage, { art: 'code' })); const i = l.findIndex((s) => s.art === 'verwerfen' && !s.leise);
+  assert.ok(i > 0); assert.equal(text(l.slice(i)), 'Ganzer Satz.');
+});
+test('schreibt ein Modell endlos dasselbe, macht das nächste weiter', async () => {
+  const m = await falschesModell((r) => (r.model === 'gpt-oss-120b' ? { text: `Fertig. ${'0'.repeat(20000)}` } : { text: 'Fertig.' }), { modelle: ['gpt-oss-120b', 'gpt-oss-20b'] });
+  const w = await bau({ eigen: m }), l = await sammle(w.frage(frage, { art: 'code' })), i = l.findIndex((s) => s.art === 'verwerfen' && s.grund === 'wirr');
+  assert.ok(i > 0); assert.equal(text(l.slice(i)), 'Fertig.'); assert.ok(text(l.slice(0, i)).length < 1500, 'früh genug abgebrochen');
+  for (const t of ['0'.repeat(500), 'ja, gut. '.repeat(60), `${'Die Karte ist jetzt breiter, sie passt an jedes Handy. '.repeat(9)}`]) assert.ok(dreht(t), t.slice(0, 30));
+  const css = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', '..', 'marke.css'), 'utf8');
+  for (let j = 2000; j < css.length; j += 150) assert.ok(!dreht(css.slice(j - 2000, j)), `Fehlalarm bei Zeichen ${j}`);
+  assert.ok(!dreht(`| Land | Versand |\n|${'-'.repeat(120)}|\n${Array.from({ length: 40 }, (_, k) => `| Zeile ${k} | 0,00 € |`).join('\n')}`));
+});
+test('Tageslimit sperrt bis morgen, Minutenlimit nur kurz', () => {
+  const tag = fehlerAus(429, JSON.stringify({ error: { message: 'Quota exceeded', details: [{ violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier' }] }] } })); assert.equal(tag.art, 'tageslimit');
+  const minute = fehlerAus(429, JSON.stringify({ error: { message: 'Rate limit reached: Limit 10 requests per minute. Please try again in 6.5s' } })); assert.equal(minute.art, 'limit');
+  assert.equal(fehlerAus(429, JSON.stringify({ error: { message: 'Quota exceeded, limit: 0, model: gemini-pro' } })).kostet, true);
+  assert.equal(fehlerAus(400, '{"error":{"message":"API key not valid. Please pass a valid API key."}}').art, 'schluessel'); assert.equal(fehlerAus(413, 'x').art, 'zu_gross'); assert.equal(fehlerAus(404, 'x').art, 'weg'); assert.equal(fehlerAus(529, 'x').art, 'ueberlastet');
+  assert.equal(sekunden('1m30s'), 90000); assert.equal(sekunden('12'), 12000); assert.equal(sekunden('250ms'), 250);
+  const z = Date.parse('2026-12-28T15:20:00Z'); assert.equal(new Date(naechsterTag('pazifik', z)).toISOString(), '2026-12-29T08:00:00.000Z'); assert.equal(new Date(naechsterTag('utc', z)).toISOString(), '2026-12-29T00:00:00.000Z');
+});
+test('Vertrauliches geht nur an Anbieter, die nicht mitlesen', async () => {
+  const m = await falschesModell([{ text: 'x' }]), w = await bau({ eigen: m });
+  await assert.rejects(sammle(w.frage(frage, { art: 'text', vertraulich: true })), (e) => e.art === 'vertraulich'); assert.equal(m.gesehen.length, 0);
+});
+test('Auto nimmt die Cloud zuerst, ohne Cloud den Laptop; „Laptop“ fragt nie die Cloud', async () => {
+  const c = await falschesModell([{ status: 503 }], { modelle: ['gpt-oss-120b'] }), l = await falschesModell([{ text: 'vom Laptop' }], { modelle: ['gemma-4-e4b'] });
+  const w = await bau({ eigen: c, lmstudio: l }); assert.equal(text(await sammle(w.frage(frage, { quelle: 'auto' }))), 'vom Laptop'); assert.equal(c.gesehen.length, 1);
+  await sammle(w.frage(frage, { quelle: 'laptop' })); assert.equal(c.gesehen.length, 1);
+});
+test('ein eigenes Bild braucht ein Modell mit Augen, ein Bildschirmfoto der Werkstatt nur zur Not', async () => {
+  // 28.12.2026: Nach einem Bildschirmfoto stand da „alle Modelle belegt“, dabei konnte das einzige nur keine Bilder ansehen.
+  const m = await falschesModell([{ text: 'weiter' }], { modelle: ['gpt-oss-120b'] }), w = await bau({ eigen: m }), b = { mime: 'image/png', daten: 'eA==' };
+  const foto = { system: 's', nachrichten: [{ rolle: 'nutzer', text: 'Größer' }, { rolle: 'modell', text: '', aufrufe: [{ id: '1', name: 'look_at_page', args: {} }] }, { rolle: 'werkzeug', ergebnisse: [{ id: '1', name: 'look_at_page', text: 'Screenshot of /.', bild: b }] }], werkzeuge: [] };
+  assert.equal(text(await sammle(w.frage(foto, { art: 'code', bild: 'gern' }))), 'weiter'); assert.match(JSON.stringify(m.gesehen[0].messages), /You cannot see pictures/); assert.ok(!/image_url/.test(JSON.stringify(m.gesehen[0].messages)));
+  await assert.rejects(sammle(w.frage({ ...frage, nachrichten: [{ rolle: 'nutzer', text: 'Was ist das?', bilder: [b] }] }, { art: 'text', bild: true })), (e) => e.art === 'bild' && /Bilder ansehen/.test(e.message)); assert.equal(m.gesehen.length, 1);
+});
+test('ohne alles sagt es, dass etwas einzurichten ist, ohne Netz etwas anderes', async () => {
+  const w = await bau({}); await assert.rejects(sammle(w.frage(frage)), (e) => e.art === 'einrichten');
+  const o = await bau({ eigen: { basis: 'http://127.0.0.1:9/v1' } }); await assert.rejects(sammle(o.frage(frage)), (e) => e.art === 'offline');
+});
+test('Anhalten beendet die Anfrage beim Anbieter', async () => {
+  const m = await falschesModell([{ text: 'a'.repeat(900), langsam: 30 }]), w = await bau({ eigen: m }), ab = new AbortController(); setTimeout(() => ab.abort(), 250);
+  await assert.rejects(sammle(w.frage({ ...frage, signal: ab.signal })), (e) => e.name === 'AbortError');
+});
+test('ein Aufruf mit unnötig langem Text wird auf dem Laptop früh abgebrochen', async () => {
+  // Gemma schrieb am 28.12.2026 fünf Minuten lang die halbe marke.css in einen Aufruf.
+  const m = await falschesModell([{ aufrufe: [{ name: 'edit_file', args: { path: 'a.css', old_text: 'x'.repeat(9000), new_text: 'y' } }] }], { modelle: ['gemma-4-e4b'] }), w = await bau({ lmstudio: m });
+  const l = await sammle(w.frage({ ...frage, werkzeuge: [{ name: 'edit_file', description: '', parameters: {} }] })), a = l.find((s) => s.art === 'aufruf'); assert.equal(a.args._zuLang, true);
+});
+
+test('sortiert unbrauchbare und bezahlte Modelle aus', () => {
+  const g = ordne('google', ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-4-carbon', 'gemini-3-flash-image', 'text-embedding-004', 'gemini-robotics-er-2', 'gemini-flash-latest', 'gemini-3.5-flash-tts'].map((id) => ({ id })));
+  assert.deepEqual(g.map((m) => m.id).sort(), ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-4-carbon']); assert.ok(g.find((m) => m.id === 'gemini-4-carbon').kostet);
+  assert.deepEqual(ordne('openrouter', [{ id: 'a/b:free' }, { id: 'a/c' }]).map((m) => m.id), ['a/b:free']);
+});
+test('das Gespräch kommt bei beiden Arten von Anbietern richtig an', () => {
+  const v = [{ rolle: 'nutzer', text: 'a', bilder: [{ mime: 'image/png', daten: 'QQ==' }] }, { rolle: 'modell', text: '', aufrufe: [{ id: '1', name: 'search', args: { query: 'x' } }] }, { rolle: 'werkzeug', ergebnisse: [{ id: '1', name: 'search', text: 'da' }] }];
+  const o = nachrichtenFuer('sys', v, { bilder: true }); assert.deepEqual(o.map((m) => m.role), ['system', 'user', 'assistant', 'tool']); assert.equal(o[1].content[1].image_url.url, 'data:image/png;base64,QQ=='); assert.equal(o[2].tool_calls[0].function.arguments, '{"query":"x"}');
+  const g = inhalte(v); assert.deepEqual(g.map((m) => m.role), ['user', 'model', 'user']); assert.equal(g[1].parts[0].functionCall.name, 'search'); assert.ok(g[1].parts[0].thoughtSignature);
+});
+test('rettet Aufrufe in fremden Schreibweisen', () => {
+  const n = ['read_file', 'search'];
+  for (const t of ['<tool_call>{"name":"search","arguments":{"query":"a"}}</tool_call>', '```json\n{"name": "search", "arguments": {"query": "a"}}\n```', '<function=search><parameter=query>a</parameter></function>']) { const r = rette.aufrufe(t, n); assert.equal(r.aufrufe.length, 1, t); assert.deepEqual(r.aufrufe[0], { name: 'search', args: { query: 'a' } }, t); }
+  assert.equal(rette.aufrufe('So sieht JSON aus: {"name": "Kaffee", "preis": 3}', n).aufrufe.length, 0);
+});

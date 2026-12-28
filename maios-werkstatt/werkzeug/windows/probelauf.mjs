@@ -1,0 +1,213 @@
+// Probelauf mit dem fertigen Setup auf einem echten Windows: einrichten, bedienen, ansehen, so wie es ein Mensch täte.
+//   node werkzeug/windows/probelauf.mjs programm     Doppelklick aufs Setup, Update bei offener App, ganzer Auftrag, Vorschau, Git, deinstallieren
+//   node werkzeug/windows/probelauf.mjs laptop       Gemma laden (4,2 GB), ohne Internet fragen und ändern lassen
+//   node werkzeug/windows/probelauf.mjs vscode       echtes VS Code holen, Erweiterung über die App einbauen, Auftrag, Vorschau, Chat
+//   node werkzeug/windows/probelauf.mjs bilder <protokoll.txt>   Bilder aus dem Protokoll eines Laufs holen
+// Bei jedem Push macht das .github/workflows/maios-werkstatt.yml auf einem Windows mit 150 % Anzeigegröße. Statt eines echten
+// Cloud-Modells antwortet dort eins aus Pappe (test/hilfe.js), Schlüssel braucht der Lauf also nicht.
+// Unter Linux laufen „programm“ und „laptop“ ohne das Setup mit Electron aus node_modules, zum schnellen Ausprobieren.
+
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync, spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const req = createRequire(import.meta.url), wurzel = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..'), ziel = path.join(wurzel, 'bau', 'probe'), win = process.platform === 'win32';
+const NAME = 'Maios Werkstatt', SETUP = path.join(wurzel, 'bau', 'Maios-Werkstatt-Setup.exe'), ORT = path.join(process.env.LOCALAPPDATA || '', 'Programs', NAME), DATEN = win ? path.join(process.env.APPDATA, NAME) : path.join(ziel, 'daten');
+const programm = win ? path.join(ORT, `${NAME}.exe`) : req('electron'), vorne = win ? [] : ['--no-sandbox', wurzel];
+const PROJEKT = path.resolve(process.env.PROBE_PROJEKT || path.join(os.homedir(), 'Documents', 'vscode', 'Maios'));
+
+const warte = (ms) => new Promise((ja) => { setTimeout(ja, ms); });
+const start = Date.now(), sag = (t) => console.log(`${String(Math.round((Date.now() - start) / 1000)).padStart(4)} s  ${t}`);
+const sek = (ab) => `${((Date.now() - ab) / 1000).toFixed(1).replace('.', ',')} s`;
+function stimmt(was, gut, dazu = '') { sag(`${gut ? '✅' : '❌'} ${was}${dazu ? `: ${dazu}` : ''}`); if (!gut) process.exitCode = 1; return gut; }
+async function bis(was, f, ms = 30000) { for (const ab = Date.now(); ;) { const da = await f(); if (da) return da; if (Date.now() - ab > ms) throw new Error(`Dauert zu lange: ${was}`); await warte(300); } }
+const ps = (befehl) => execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', befehl], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim();
+const git = (...a) => execFileSync('git', a, { cwd: PROJEKT, encoding: 'utf8' }).trim();
+
+// ── Bilder ───────────────────────────────────────────────────────────────
+// Im Protokoll stehen sie als Text, damit man sie auch dort ansehen kann, wo sich die Artefakte des Laufs nicht laden lassen.
+function lege(name, puffer) {
+  fs.mkdirSync(ziel, { recursive: true }); fs.writeFileSync(path.join(ziel, `${name}.jpg`), puffer);
+  if (process.env.GITHUB_ACTIONS) for (const [i, t] of puffer.toString('base64').match(/.{1,30000}/g).entries()) console.log(`@@bild ${name} ${i} ${t}`);
+}
+function hole(protokoll) {
+  const l = new Map(); for (const [, name, nr, t] of fs.readFileSync(protokoll, 'utf8').matchAll(/@@bild (\S+) (\d+) (\S+)/g)) { if (nr === '0') l.set(name, ''); l.set(name, l.get(name) + t); }
+  fs.mkdirSync(ziel, { recursive: true }); for (const [n, t] of l) fs.writeFileSync(path.join(ziel, `${n}.jpg`), Buffer.from(t, 'base64')); console.log(`${l.size} Bilder in ${ziel}: ${[...l.keys()].join(', ')}`);
+}
+// Der ganze Bildschirm, so wie man ihn sieht, mit Fensterrahmen und Taskleiste
+function bildschirm(name) {
+  if (!win) return; const d = path.join(os.tmpdir(), 'bildschirm.jpg');
+  ps(`Add-Type -AssemblyName System.Windows.Forms,System.Drawing; Add-Type -Namespace M -Name D -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();'; [void][M.D]::SetProcessDPIAware(); $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $i=New-Object System.Drawing.Bitmap $b.Width,$b.Height; $g=[System.Drawing.Graphics]::FromImage($i); $g.CopyFromScreen(0,0,0,0,$i.Size); $c=[System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object MimeType -eq 'image/jpeg'; $p=New-Object System.Drawing.Imaging.EncoderParameters 1; $p.Param[0]=New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality),([long]72); $i.Save('${d}',$c,$p)`);
+  lege(name, fs.readFileSync(d));
+}
+
+// ── Programme ────────────────────────────────────────────────────────────
+const zuende = (k, ms) => new Promise((ja, nein) => { const u = setTimeout(() => { k.kill(); nein(new Error(`${path.basename(k.spawnfile)} wird nicht fertig`)); }, ms); k.once('error', nein); k.once('exit', (c) => { clearTimeout(u); ja(c); }); });
+// Titel der offenen Fenster der App, leer heißt: läuft höchstens im Hintergrund
+const fenster = () => ps(`Get-Process '${NAME}' -ErrorAction SilentlyContinue | Where-Object MainWindowTitle | ForEach-Object MainWindowTitle`).split(/\r?\n/).filter(Boolean);
+const laeuft = (n = NAME) => Number(ps(`@(Get-Process '${n}' -ErrorAction SilentlyContinue).Count`));
+
+async function richteEin(still = true) {
+  if (!win) return; const ab = Date.now(), k = spawn(SETUP, still ? ['/S'] : [], { stdio: 'ignore' });
+  if (!still) { await warte(5000); bildschirm('1-setup'); }
+  const code = await zuende(k, 300000);
+  if (!stimmt(`Setup ${still ? 'still' : 'mit Doppelklick'}`, code === 0 && fs.existsSync(programm), `Ende mit ${code} nach ${sek(ab)}`)) throw new Error('Ohne Programm geht es nicht weiter.');
+}
+
+// Verbindet sich mit einem Programm auf Chromium, das mit --remote-debugging-port gestartet ist.
+async function draht(port) {
+  const { chromium } = req('playwright-core');
+  return bis('Verbindung zum Fenster', () => chromium.connectOverCDP(`http://127.0.0.1:${port}`, { timeout: 5000 }).catch(() => null), 90000);
+}
+
+async function oeffne(umgebung = {}) {
+  const k = spawn(programm, [...vorne, '--remote-debugging-port=9333'], { stdio: 'ignore', env: { ...process.env, ...(win ? {} : { WERKSTATT_ORDNER: DATEN, WERKSTATT_PROJEKT: PROJEKT, WERKSTATT_TEST: '1' }), ...umgebung } }), b = await draht(9333);
+  const s = await bis('Fenster der App', () => b.contexts().flatMap((c) => c.pages()).find((x) => x.url().startsWith('werkstatt://app')), 30000), fehler = [];
+  s.setDefaultTimeout(30000); s.on('pageerror', (e) => fehler.push(e.message)); s.on('console', (m) => { if (m.type() === 'error') fehler.push(m.text().slice(0, 300)); });
+  await s.waitForSelector('.rahmen .zettel');
+  return {
+    s, fehler, foto: async (n) => { await warte(400); lege(n, await s.screenshot({ type: 'jpeg', quality: 72, scale: 'device' })); },
+    rufe: (n, a) => s.evaluate(async ([x, y]) => { const r = await window.werkstatt.rufe(x, y); if (!r.ok) throw new Error(r.fehler); return r.wert; }, [n, a]),
+    // Das Modell aus Pappe eintragen, wie man eine eigene Adresse einträgt
+    async trage(basis) {
+      await s.click('.leiste-fuss button:has-text("Modelle")'); await s.click('.anbieter:has-text("Eigene Adresse") .knopf-rand'); await s.fill('.schluesselfeld input[type=url]', basis); await s.fill('.schluesselfeld input[type=password]', 'x'); await s.click('.schluesselfeld .knopf-tinte');
+      await s.waitForSelector('.anbieter.ist-ok:has-text("Eigene Adresse")'); await s.click('.neu-knopf');
+    },
+    async gib(text) { await s.fill('.zettel textarea', text); await s.press('.zettel textarea', 'Enter'); await s.waitForSelector('.auftrag-kopf'); },
+    // Wartet, bis der Auftrag fertig ist, und gibt zurück, was dasteht.
+    async fertig(ms = 60000) { await s.waitForSelector('.antwort:last-of-type .schluss-zeile', { timeout: ms }); await warte(500); return (await s.innerText('.antwort:last-of-type')).replace(/\n+/g, ' | '); },
+    async schliesse() { const ab = Date.now(); s.evaluate(() => window.close()).catch(() => {}); const c = await zuende(k, 20000); stimmt('App schließt sauber', c === 0, `${sek(ab)}`); },
+    brich: () => { if (k.exitCode === null) k.kill(); }
+  };
+}
+
+// Ein Modell aus Pappe, das einen Auftrag von vorn bis hinten durchspielt.
+async function pappe() {
+  const bilder = [], { falschesModell } = req('../../test/hilfe.js');
+  const m = await falschesModell((a) => {
+    const l = a.messages, frage = JSON.stringify(l.filter((x) => x.role === 'user')), n = l.filter((x) => x.role === 'tool').length;
+    for (const t of l.flatMap((x) => (Array.isArray(x.content) ? x.content : []))) if (t.image_url && !bilder.includes(t.image_url.url)) bilder.push(t.image_url.url);
+    if (/Commit-Nachricht/.test(JSON.stringify(l))) return { text: 'Preise auf den Karten sind größer' };
+    if (!/Preise auf den Karten/.test(frage)) return { text: 'Hallo Nevio, die Werkstatt ist da.' };
+    return [
+      { denken: 'Ich suche die Stelle.', aufrufe: [{ name: 'search', args: { query: '.m-preis' } }] },
+      { text: 'Die Preise stehen in der gemeinsamen Datei für das Aussehen.', aufrufe: [{ name: 'edit_file', args: { path: 'marke.css', old_text: '.m-preis { font-weight', new_text: '.m-preis { font-size: 1.2em; font-weight' } }] },
+      { aufrufe: [{ name: 'look_at_page', args: { page: '/', device: 'mobile', selector: '.m-karte' } }] }, { aufrufe: [{ name: 'look_at_page', args: { page: '/', device: 'desktop' } }] },
+      { aufrufe: [{ name: 'run_command', args: { command: 'node -v && echo Größe' } }] },
+      { aufrufe: [{ name: 'edit_file', args: { path: 'infos/agb.html', old_text: '<h1 class="m-seitentitel">', new_text: '<h1 class="m-seitentitel" id="agb">' } }] }
+    ][n] || { text: 'Die Preise auf den Karten sind jetzt etwas größer, am Handy und am Computer. Die Karten bleiben gleich hoch.' };
+  }, { modelle: ['gemini-3.5-flash'] });
+  return { ...m, bilder };
+}
+const AUFTRAG = 'Mach die Preise auf den Karten größer.';
+const erlaube = async (s, was) => { await s.click(`.rueckfrage:has-text("${was}") .knopf-los`, { timeout: 90000 }); await s.waitForSelector(`.rueckfrage:has-text("${was}")`, { state: 'detached' }); };
+const breite = (url) => { const b = Buffer.from(url.split(',')[1], 'base64'); for (let i = 2; i < b.length;) { const art = b[i + 1], n = b.readUInt16BE(i + 2); if (art >= 0xc0 && art <= 0xc2) return `${b.readUInt16BE(i + 7)}x${b.readUInt16BE(i + 5)}`; i += 2 + n; } return '?'; };
+
+// ── Teil 1: das Programm ─────────────────────────────────────────────────
+async function teilProgramm() {
+  if (win) {
+    await richteEin(false);
+    await bis('Fenster nach dem Einrichten', () => fenster().length, 60000); await warte(8000); bildschirm('2-erster-start');
+    const e = JSON.parse(fs.readFileSync(path.join(DATEN, 'einstellungen.json'), 'utf8'));
+    stimmt('Projektordner von selbst gefunden', e.projekt === PROJEKT, e.projekt);
+    stimmt('Verknüpfungen', [path.join(os.homedir(), 'Desktop'), path.join(process.env.APPDATA, 'Microsoft', 'Windows', 'Start Menu', 'Programs')].every((o) => fs.existsSync(path.join(o, `${NAME}.lnk`))));
+    await richteEin(); stimmt('Setup hat die offene App vorher geschlossen', !laeuft());
+  } else fs.rmSync(DATEN, { recursive: true, force: true });
+
+  const m = await pappe(), app = await oeffne(), { s } = app;
+  try {
+    const [anzeige, b, h] = await s.evaluate(() => [Math.round(devicePixelRatio * 100), innerWidth, innerHeight]); stimmt('Anzeigegröße', !process.env.ANZEIGE || anzeige === Number(process.env.ANZEIGE), `${anzeige} %, Fenster ${b}x${h}`);
+    await app.trage(m.basis); await app.foto('3-start');
+    await s.click('.tl-rechts button:last-child'); await s.waitForSelector('.vorschau iframe', { timeout: 60000 });
+    const shop = await bis('Shop in der Vorschau', () => s.frames().find((f) => /^http:\/\/127\.0\.0\.1:/.test(f.url())), 20000); await shop.waitForSelector('.m-karte', { timeout: 30000 }); await warte(2500); await app.foto('4-vorschau');
+    stimmt('Vorschau mit dem Server des Shops', (await app.rufe('stand')).vorschau.art === 'server');
+
+    const vorher = fs.readFileSync(path.join(PROJEKT, 'marke.css')), agb = fs.readFileSync(path.join(PROJEKT, 'infos', 'agb.html')), ab = Date.now();
+    await app.gib(AUFTRAG); await erlaube(s, 'node -v'); await s.waitForSelector('.rueckfrage:has-text("agb.html")'); await app.foto('5-rueckfrage'); bildschirm('5-bildschirm'); await erlaube(s, 'agb.html');
+    const t = await app.fertig(); await app.foto('6-fertig'); sag(`Auftrag nach ${sek(ab)}: ${t.slice(0, 700)}`);
+    stimmt('Dateien geändert', fs.readFileSync(path.join(PROJEKT, 'marke.css'), 'utf8').includes('.m-preis { font-size: 1.2em; font-weight') && fs.readFileSync(path.join(PROJEKT, 'infos', 'agb.html'), 'utf8').includes('id="agb"'));
+    stimmt('Bilder für das Modell', m.bilder.length === 2 && breite(m.bilder[0]) === '390x844' && breite(m.bilder[1]) === '1280x800', m.bilder.map(breite).join(', '));
+    m.bilder.forEach((x, i) => lege(`7-modell-sieht-${i + 1}`, Buffer.from(x.split(',')[1], 'base64')));
+    const befehl = m.gesehen.at(-1).messages.filter((x) => x.role === 'tool').map((x) => String(x.content)).find((x) => /v\d+\.\d+/.test(x)) || ''; stimmt('Befehl mit Umlaut', /v\d+\.\d+[\s\S]*Größe/.test(befehl), befehl.replace(/\s+/g, ' ').slice(0, 120));
+
+    // In Git speichern
+    await s.click('button:has-text("In Git speichern")'); await s.waitForSelector('.git-liste'); await s.click('.git-speichern .knopf-rand'); await bis('Vorschlag', () => s.inputValue('.git-speichern input[type=text]')); await app.foto('8-git');
+    await s.click('.git-speichern > .knopf-tinte'); await s.waitForSelector('.meldung:has-text("Gespeichert")'); const drin = git('show', '--name-only', '--format=%s').split(/\n+/); stimmt('Commit nur mit den Dateien des Auftrags', drin.join() === 'Preise auf den Karten sind größer,infos/agb.html,marke.css', drin.join(', '));
+
+    await s.click('.schluss button:has-text("Zurücknehmen")'); await s.click('button:has-text("Wirklich zurücknehmen?")');
+    await bis('Zurücknehmen', () => fs.readFileSync(path.join(PROJEKT, 'marke.css')).equals(vorher), 8000); stimmt('Zurückgenommen, Byte für Byte', fs.readFileSync(path.join(PROJEKT, 'infos', 'agb.html')).equals(agb));
+
+    await app.rufe('einstellung', { name: 'farben', wert: 'dunkel' }); await warte(900); bildschirm('9-dunkel'); await app.foto('9-dunkel-fenster');
+    stimmt('Keine Fehler in der Oberfläche', !app.fehler.length, app.fehler.slice(0, 4).join(' | ')); await app.schliesse();
+  } catch (e) { await app.foto('abbruch').catch(() => {}); bildschirm('abbruch-bildschirm'); throw e; } finally { app.brich(); await m.zu(); }
+
+  if (win) {
+    stimmt('Nichts läuft weiter', !laeuft() && !laeuft('llama-server'));
+    spawn(path.join(ORT, 'Deinstallieren.exe'), ['/S'], { stdio: 'ignore' }); await bis('Deinstallieren', () => !fs.existsSync(ORT), 90000).catch(() => {});
+    stimmt('Deinstalliert, Aufträge bleiben', !fs.existsSync(ORT) && !fs.existsSync(path.join(DATEN, 'verbindung.json')) && fs.existsSync(path.join(DATEN, 'auftraege.json')) && !fs.existsSync(path.join(os.homedir(), 'Desktop', `${NAME}.lnk`)));
+  }
+}
+
+// ── Teil 2: ein Modell auf dem Laptop ────────────────────────────────────
+async function teilLaptop() {
+  await richteEin(); const app = await oeffne(), { s } = app;
+  const antwort = async (was, ms) => { const ab = Date.now(), t = await app.fertig(ms); sag(`${was} nach ${sek(ab)}: ${t.slice(0, 1500)}`); return t; };
+  try {
+    await s.click('.leiste-fuss button:has-text("Modelle")'); const m = s.locator('.laptop-modell', { hasText: 'Gemma 4 E4B' }), ab = Date.now();
+    if (await m.locator('.laptop-da').count() === 0) { await m.getByRole('button', { name: /Laden/ }).click(); await warte(7000); await app.foto('1-laedt'); }
+    await m.locator('.laptop-da').waitFor({ timeout: 20 * 60000 }); sag(`Gemma geladen nach ${sek(ab)}`); await app.foto('2-geladen');
+    const waehle = (n) => s.getByRole('radio', { name: n }).click();
+    await s.click('.neu-knopf'); await waehle('Laptop'); await waehle('Fragen'); await app.gib('Was kostet das kabellose Ladepad, und wie schnell ist es beim Kunden?'); await warte(9000); await app.foto('3-denkt');
+    const eins = await antwort('Frage', 10 * 60000); await app.foto('4-frage'); stimmt('Antwort stimmt', /18,99|\d+,\d\d\s*(€|Euro)/.test(eins) && /3\D{1,8}8/.test(eins));
+    if (win) { const da = ps("(Get-Process 'llama-server').Modules.FileName").split(/\r?\n/).filter((d) => /(llama|ggml|msvcp140|vcruntime140)/i.test(path.basename(d))), fremd = da.filter((d) => !d.toLowerCase().startsWith(ORT.toLowerCase())); stimmt('Alle Bausteine kommen aus dem Setup', da.some((d) => /msvcp140/i.test(d)) && !fremd.length, da.map((d) => path.basename(d)).join(', ') + (fremd.length ? ` FREMD: ${fremd.join(', ')}` : '')); }
+    await s.click('.neu-knopf'); await waehle('Machen'); await app.gib('Ändere auf der Versandseite (infos/versand.html) die große Überschrift zu „Versand und Lieferzeit“.');
+    await antwort('Änderung', 15 * 60000); await app.foto('5-geaendert'); stimmt('Änderung stimmt', /<h1[^>]*>\s*Versand und Lieferzeit\s*<\/h1>/.test(fs.readFileSync(path.join(PROJEKT, 'infos', 'versand.html'), 'utf8')), git('diff', '--stat').replace(/\s+/g, ' '));
+    stimmt('Keine Fehler in der Oberfläche', !app.fehler.length, app.fehler.slice(0, 4).join(' | ')); await app.schliesse(); if (win) stimmt('Das Modell läuft nicht weiter', !laeuft('llama-server'));
+  } catch (e) { await app.foto('abbruch').catch(() => {}); throw e; } finally { app.brich(); }
+}
+
+// ── Teil 3: VS Code ──────────────────────────────────────────────────────
+async function teilVscode() {
+  await richteEin(); const m = await pappe(), code = path.join(process.env.LOCALAPPDATA, 'Programs', 'Microsoft VS Code'), da = path.join(os.tmpdir(), 'vscode-setup.exe');
+  if (!fs.existsSync(path.join(code, 'Code.exe'))) {
+    const a = await fetch('https://update.code.visualstudio.com/latest/win32-x64-user/stable'); fs.writeFileSync(da, Buffer.from(await a.arrayBuffer()));
+    await zuende(spawn(da, ['/VERYSILENT', '/NORESTART', '/MERGETASKS=!runcode'], { stdio: 'ignore' }), 300000);
+  }
+  sag(`VS Code ${execFileSync('cmd', ['/d', '/s', '/c', `""${path.join(code, 'bin', 'code.cmd')}" --version"`], { encoding: 'utf8', windowsVerbatimArguments: true }).split(/\r?\n/)[0]}`);
+  const app = await oeffne(); let ab = Date.now();
+  try {
+    await app.trage(m.basis); await app.s.waitForSelector('.angebot'); await app.foto('1-angebot'); await app.s.click('.angebot .knopf-rand'); await app.s.waitForSelector('.angebot', { state: 'detached', timeout: 120000 });
+    stimmt('Erweiterung über die App eingebaut', (await app.rufe('vscodeStand')).eingebaut === '1.0.0', sek(ab)); await app.schliesse();
+  } catch (e) { await app.foto('abbruch').catch(() => {}); throw e; } finally { app.brich(); }
+
+  const k = spawn(path.join(code, 'Code.exe'), ['--remote-debugging-port=9444', PROJEKT], { stdio: 'ignore' }), b = await draht(9444);
+  const s = await bis('Fenster von VS Code', () => b.contexts().flatMap((c) => c.pages()).find((x) => /workbench/.test(x.url())), 60000); s.setDefaultTimeout(30000);
+  const rahmen = (ansicht = '') => bis(`Webansicht ${ansicht}`, async () => { for (const f of s.frames()) { if (await f.evaluate((a) => Boolean(document.getElementById('werkstatt')) && (document.body.dataset.ansicht || '') === a, ansicht).catch(() => false)) return f; } return null; }, 30000);
+  const befehl = async (t) => { await s.keyboard.press('F1'); await s.waitForSelector('.quick-input-widget input'); await s.keyboard.type(t, { delay: 8 }); await warte(900); await s.keyboard.press('Enter'); await warte(600); };
+  try {
+    await s.waitForSelector('.monaco-workbench .activitybar'); await s.click('.monaco-dialog-box .monaco-button:has-text("trust")', { timeout: 15000 }).catch(() => sag('Keine Frage nach dem Vertrauen')); await warte(4000); bildschirm('2-vscode');
+    ab = Date.now(); await s.click('.activitybar [aria-label*="Maios Werkstatt"]'); const f = await rahmen(); await f.waitForSelector('.karten', { timeout: 60000 }); stimmt('Modelle kommen aus der App im Hintergrund', laeuft() > 0 && !fenster().length, sek(ab)); await warte(1200); bildschirm('3-leiste');
+    ab = Date.now(); await f.fill('.zettel textarea', AUFTRAG); await f.press('.zettel textarea', 'Enter'); await erlaube(f, 'node -v'); await f.waitForSelector('.rueckfrage:has-text("agb.html")'); await warte(500); bildschirm('4-rueckfrage'); await erlaube(f, 'agb.html'); await f.waitForSelector('.schluss-zeile', { timeout: 60000 }); await warte(600);
+    stimmt('Auftrag in VS Code', git('diff', '--stat').includes('marke.css') && m.bilder.length === 2, `${sek(ab)}, ${m.bilder.map(breite).join(', ')}`); await f.click('.datei-zeile:has-text("marke.css")'); await warte(2500); bildschirm('5-unterschied');
+    await f.click('[aria-label="Vorschau des Shops"]'); const v = await rahmen('vorschau'); await v.waitForSelector('iframe', { timeout: 60000 }); const shop = await bis('Shop', () => s.frames().find((x) => /^http:\/\/127\.0\.0\.1:417/.test(x.url())), 30000); await shop.waitForSelector('.m-karte'); await warte(2500); bildschirm('6-vorschau');
+    await chat(s, befehl);
+  } catch (e) { bildschirm('abbruch'); throw e; } finally { await befehl('workbench.action.quit').catch(() => {}); await zuende(k, 15000).catch(() => {}); await m.zu(); }
+  // Die App läuft jetzt noch ohne Fenster weiter. Ein Update muss trotzdem gehen.
+  sag(`App im Hintergrund: ${laeuft()} Prozesse`); await richteEin(); stimmt('Update schließt auch die App im Hintergrund', !laeuft());
+}
+
+// Der Chat, den VS Code selbst mitbringt, mit unseren Modellen und ohne Konto bei GitHub
+async function chat(s, befehl) {
+  await befehl('Chat: Open Chat'); await warte(3000); bildschirm('7-chat'); sag(`Chat: ${(await s.innerText('.auxiliarybar').catch(() => 'keine Leiste')).replace(/\n+/g, ' | ').slice(0, 700)}`);
+}
+
+const [was, ...arg] = process.argv.slice(2);
+if (was === 'bilder') hole(arg[0]);
+else {
+  const tu = { programm: teilProgramm, laptop: teilLaptop, vscode: teilVscode }[was]; if (!tu) throw new Error('programm, laptop, vscode oder bilder?');
+  try { await tu(); } catch (e) { console.log(`❌ ${e.stack}`); process.exitCode = 1; }
+  process.exit(process.exitCode || 0);
+}

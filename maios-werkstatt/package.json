@@ -1,0 +1,39 @@
+{
+  "name": "maios-werkstatt",
+  "productName": "Maios Werkstatt",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Programmieren und Schreiben für Maios mit Gratis-Modellen aus der Cloud oder auf dem Laptop.",
+  "author": "Maios",
+  "license": "UNLICENSED",
+  "main": "app/haupt.js",
+  "scripts": {
+    "start": "node werkzeug/oberflaeche.mjs && electron .",
+    "test": "node --test test/*.test.js",
+    "oberflaeche": "node werkzeug/oberflaeche.mjs",
+    "erweiterung": "node werkzeug/erweiterung.mjs",
+    "bauen": "node werkzeug/bauen.mjs"
+  },
+  "devDependencies": {
+    "@codemirror/commands": "^6.8.0",
+    "@codemirror/lang-css": "^6.3.0",
+    "@codemirror/lang-html": "^6.4.0",
+    "@codemirror/lang-javascript": "^6.2.0",
+    "@codemirror/lang-json": "^6.0.0",
+    "@codemirror/lang-markdown": "^6.3.0",
+    "@codemirror/lang-python": "6.2.1",
+    "@codemirror/language": "^6.11.0",
+    "@codemirror/search": "^6.5.0",
+    "@codemirror/state": "^6.5.0",
+    "@codemirror/view": "^6.36.0",
+    "@electron/packager": "20.3.1",
+    "@lezer/highlight": "^1.2.0",
+    "@preact/signals": "2.12.0",
+    "@vscode/vsce": "4.1.1",
+    "bootstrap-icons": "1.11.3",
+    "electron": "45.8.2",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.1",
+    "preact": "11.3.0"
+  }
+}
