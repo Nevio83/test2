@@ -82,6 +82,9 @@ jobs:
             befehl: node werkzeug/windows/probelauf.mjs laptop
           - teil: VS Code
             befehl: node werkzeug/windows/probelauf.mjs vscode
+          - teil: Geschützter Ordner
+            befehl: node werkzeug/windows/probelauf.mjs schutz
+            schutz: true
     env:
       ANZEIGE: 150
     steps:
@@ -123,6 +126,19 @@ jobs:
           # SPI_SETLOGICALDPIOVERRIDE: so viele Stufen über der empfohlenen Größe, 2 heißt 150 %
           $a::SystemParametersInfo(0x009F, 2, [IntPtr]::Zero, 1)
           Start-Sleep 3
+
+      # Auf Nevios Laptop lässt Windows fremde Programme in „Dokumente“ nichts ändern. GitHub stellt den Virenschutz, der
+      # dahintersteckt, auf seinen Rechnern ab, darum hier wieder an.
+      - name: Überwachten Ordnerzugriff einschalten
+        if: matrix.schutz
+        shell: pwsh
+        run: |
+          Set-MpPreference -DisableRealtimeMonitoring $false
+          foreach ($o in (Get-MpPreference).ExclusionPath) { Remove-MpPreference -ExclusionPath $o }
+          Set-MpPreference -EnableControlledFolderAccess Enabled
+          Start-Sleep 5
+          Get-MpComputerStatus | Format-List AMRunningMode, AMServiceEnabled, RealTimeProtectionEnabled, AntivirusEnabled
+          (Get-MpPreference).EnableControlledFolderAccess
 
       - name: ${{ matrix.teil }}
         run: ${{ matrix.befehl }}

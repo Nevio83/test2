@@ -2,6 +2,7 @@
 //   node werkzeug/windows/probelauf.mjs programm     Doppelklick aufs Setup, Update bei offener App, neuesten Stand holen, ganzer Auftrag, Vorschau, Git, deinstallieren
 //   node werkzeug/windows/probelauf.mjs laptop       Gemma laden (4,2 GB), ohne Internet fragen und ändern lassen
 //   node werkzeug/windows/probelauf.mjs vscode       echtes VS Code holen, Erweiterung über die App einbauen, Auftrag, Vorschau, Chat
+//   node werkzeug/windows/probelauf.mjs schutz       der Shop liegt in „Dokumente“, und Windows lässt dort nichts ändern: umziehen, holen, Auftrag
 //   node werkzeug/windows/probelauf.mjs bilder <protokoll.txt>   Bilder aus dem Protokoll eines Laufs holen
 // Bei jedem Push macht das .github/workflows/maios-werkstatt.yml auf einem Windows mit 150 % Anzeigegröße. Statt eines echten
 // Cloud-Modells antwortet dort eins aus Pappe (test/hilfe.js), Schlüssel braucht der Lauf also nicht.
@@ -236,10 +237,21 @@ async function chat(s, f) {
   await warte(800); bildschirm('8-chat-antwort'); stimmt('Chat von VS Code antwortet mit Maios Auto, ohne Anmeldung', true, sek(ab));
 }
 
+// ── Teil 4: Windows schützt „Dokumente“ ──────────────────────────────────
+async function teilSchutz() {
+  const versuch = (name, f) => { try { f(); sag(`${name}: geht`); } catch (e) { sag(`${name}: ${String(e.stderr || e.message).trim().split('\n').slice(-3).join(' | ')}`); } };
+  await richteEin();
+  versuch('Node', () => { fs.writeFileSync(path.join(PROJEKT, 'probe.txt'), 'x'); fs.rmSync(path.join(PROJEKT, 'probe.txt')); });
+  versuch('Git', () => execFileSync('git', ['fetch', 'origin'], { cwd: PROJEKT, stdio: 'pipe' }));
+  versuch('App', () => execFileSync(programm, ['-e', "require('fs').writeFileSync('probe-app.txt','x')"], { cwd: PROJEKT, stdio: 'pipe', env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } }));
+  versuch('App daneben', () => execFileSync(programm, ['-e', "require('fs').writeFileSync('probe-app.txt','x')"], { cwd: os.homedir(), stdio: 'pipe', env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } }));
+  sag(ps("Get-WinEvent -LogName 'Microsoft-Windows-Windows Defender/Operational' -MaxEvents 60 | Where-Object Id -in 1123,1124,1127,5007 | Select-Object -First 12 | ForEach-Object { [string]$_.Id + ' ' + ($_.Message -replace '\\s+',' ').Substring(0,260) }"));
+}
+
 const [was, ...arg] = process.argv.slice(2);
 if (was === 'bilder') hole(arg[0]);
 else {
-  const tu = { programm: teilProgramm, laptop: teilLaptop, vscode: teilVscode }[was]; if (!tu) throw new Error('programm, laptop, vscode oder bilder?');
+  const tu = { programm: teilProgramm, laptop: teilLaptop, vscode: teilVscode, schutz: teilSchutz }[was]; if (!tu) throw new Error('programm, laptop, vscode, schutz oder bilder?');
   try { await tu(); } catch (e) { console.log(`❌ ${e.stack}`); process.exitCode = 1; }
   process.exit(process.exitCode || 0);
 }
