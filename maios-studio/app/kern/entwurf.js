@@ -17,14 +17,14 @@ const KOPF = {
 class Entwurf {
   constructor({ shop }) { this.shop = shop; this.plaene = new Map(); this.nr = 0; }
 
-  /** { stil, produkte, folge, wunsch, stimme } → { adresse, stueck, musik, stumm, produkte, hook, texte } */
+  /** { stil, produkte, folge, wunsch, stimme } → { adresse, stueck, musik: ob welche läuft, produkte, gefaerbt, texte } */
   async mache({ stil, produkte, folge, wunsch, stimme }) {
     const plan = await plane({ stil, produkte, folge, wunsch, stimme: !!stimme, sage: async () => null, liste: this.shop.liste(), seite: async (p) => `/studio/seiten/${p.id}` });
     const nr = `${++this.nr}.json`;
     this.plaene.set(nr, JSON.stringify(plan.cfg));
     for (const alt of [...this.plaene.keys()].slice(0, -MEHR)) this.plaene.delete(alt);
     return {
-      adresse: `${BUEHNE}${plan.vorlage}${plan.vorlage.includes('?') ? '&' : '?'}cfg=/auftrag/${nr}`, stueck: plan.stueck, musik: plan.musik && plan.musik.stueck, stumm: plan.stumm, produkte: plan.produkte, texte: plan.texte
+      adresse: `${BUEHNE}${plan.vorlage}${plan.vorlage.includes('?') ? '&' : '?'}cfg=/auftrag/${nr}`, stueck: plan.stueck, musik: !!plan.musik, produkte: plan.produkte, gefaerbt: plan.gefaerbt, texte: plan.texte
     };
   }
 

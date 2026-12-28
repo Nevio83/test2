@@ -122,7 +122,7 @@ def tiefe(im):
 
 produkte = {p['id']: p for p in json.load(open(os.path.join(WURZEL, 'products.json'), encoding='utf-8'))}
 angaben = json.load(open(os.path.join(HIER, 'angaben.json'), encoding='utf-8'))
-os.makedirs(a.ziel, exist_ok=True)
+os.makedirs(os.path.join(a.ziel, 'klein'), exist_ok=True)
 
 
 def vorbereiten(pfad, ausschnitt=None, ohne=None, kissen=.04):
@@ -180,6 +180,11 @@ for pid in a.ids or sorted(produkte):
         if f < 1:
             aus = aus.resize((round(aus.width * f), round(aus.height * f)), Image.LANCZOS)
         aus.save(os.path.join(a.ziel, name + '.webp'), quality=90, method=6, exact=True)
+        klein = aus.copy()  # für das Auswahlfenster der App
+        klein.thumbnail((224, 224), Image.LANCZOS)
+        kachel = Image.new('RGBA', (240, 240), (0, 0, 0, 0))
+        kachel.paste(klein, ((240 - klein.width) // 2, (240 - klein.height) // 2))
+        kachel.save(os.path.join(a.ziel, 'klein', name + '.webp'), quality=82, method=6)
         t.thumbnail((256, 256), Image.LANCZOS)
         t.save(os.path.join(a.ziel, name + '-tiefe.webp'), quality=80, method=6)
         print(name, aus.size, flush=True)

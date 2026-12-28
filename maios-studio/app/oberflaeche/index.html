@@ -23,7 +23,7 @@
     <header class="breite">
       <div>
         <h1>Welcher Stil soll es sein?</h1>
-        <p>Tippe bis zu drei an, wähle ein Produkt, mit oder ohne Stimme, und die App macht dein Video. Unter „Neue Stile“ liegt, was es bei Maios noch nie gab.</p>
+        <p>Tippe bis zu drei an und wähle zu jedem das Produkt. „Anpassen“ zeigt dir das Video sofort, dort änderst du Texte, Farben, Tempo und Musik. Unter „Neue Stile“ liegt, was es bei Maios noch nie gab.</p>
       </div>
       <section class="tipp" aria-labelledby="tipp-name">
         <span class="bild"><video id="tipp-clip" muted loop playsinline preload="none" aria-hidden="true"></video></span>
@@ -37,7 +37,7 @@
     </header>
     <main class="breite">
       <div class="wahl">
-        <label class="produkt" for="produkt">Produkt<select id="produkt"><option value="">Noch offen</option></select></label>
+        <div class="produkt"><span id="fuer-alle">Ein Produkt für alle</span><button type="button" id="produkt" class="waehle" aria-describedby="fuer-alle"></button></div>
         <div class="filter" id="filter" role="group" aria-label="Zweck"></div>
       </div>
       <div class="teile" id="teile" role="group" aria-label="Welche Stile"><button type="button" data-neu="">Fertige Stile <span></span></button><button type="button" data-neu="1">Neue Stile <span></span></button></div>
@@ -47,12 +47,9 @@
     </main>
     <div id="leiste" hidden>
       <div class="breite">
-        <div><p id="gewaehlt"></p><p id="hinweis" role="status"></p></div>
-        <div class="stimme">
-          <div class="gruppe" id="stimme" role="group" aria-label="Stimme"><button type="button" data-wert="">Ohne Stimme</button><button type="button" data-wert="mit">Mit Stimme</button></div>
-          <div class="gruppe" id="wer" hidden><select id="sprecher" aria-label="Wer spricht"><optgroup label="Frau"><option value="frau">Frau, lebhaft</option><option value="frau-frisch">Frau, jung und frisch</option><option value="frau-klar">Frau, klar</option><option value="frau-ruhig">Frau, ruhig</option></optgroup><optgroup label="Mann"><option value="mann">Mann, ruhig</option><option value="mann-locker">Mann, locker</option><option value="mann-sanft">Mann, sanft</option><option value="mann-tief">Mann, tief</option></optgroup></select><button type="button" id="probe">Anhören</button></div>
-        </div>
-        <button id="machen" type="button" class="haupt">Video machen</button>
+        <ul id="gewaehlt" aria-label="Gewählte Stile"></ul>
+        <div class="gruppe" id="los"><button type="button" id="probe" class="symbol" aria-label="Stimme anhören" title="Stimme anhören"></button><button id="machen" type="button" class="haupt">Video machen</button></div>
+        <p id="hinweis" role="status"></p>
       </div>
     </div>
   </div>

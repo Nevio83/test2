@@ -21,18 +21,20 @@ const MAL = { ruhig: 1.2, flott: .86 };
 
 /**
  * Gibt es ein Produkt in mehreren Farben, wechselt auch die von Video zu Video, oder es gilt die gewünschte (wunsch.produktfarbe = { id: nr }).
- * Zeigt der Film ohnehin mehrere Farben oder die echte Produktseite, bleibt es bei der ersten.
+ * Zeigt der Film ohnehin mehrere Farben oder die echte Produktseite, bleibt es bei der ersten. Rückgabe: { cfg, gefaerbt: Produkte, bei denen man wählen kann }.
  */
 function produktfarben(cfg, ps, { wahl, wunsch }) {
+  const gefaerbt = [];
   let roh = JSON.stringify(cfg);
-  if (/"seite":"\//.test(roh)) return cfg;
+  if (/"seite":"\//.test(roh)) return { cfg, gefaerbt };
   for (const p of ps) {
     const farben = farbenVon(p), bild = `/freisteller/${p.id}`;
-    if (farben.length < 2 || new RegExp(`${bild}-\\d`).test(roh)) continue;
+    if (farben.length < 2 || !roh.includes(`${bild}.webp`) || new RegExp(`${bild}-\\d`).test(roh)) continue;
+    gefaerbt.push(p.id);
     const nr = farben.find((f) => f.nr === (wunsch.produktfarbe || {})[p.id])?.nr ?? wahl(`produktfarbe${p.id}`, farben).nr;
     if (nr) for (const e of ['.webp', '-tiefe.webp']) roh = roh.replaceAll(bild + e, `${bild}-${nr}${e}`);
   }
-  return JSON.parse(roh);
+  return { cfg: JSON.parse(roh), gefaerbt };
 }
 
 /**
@@ -40,7 +42,7 @@ function produktfarben(cfg, ps, { wahl, wunsch }) {
  * sage(text) spricht einen Satz und liefert { text, ton, rate, dauer }, ohne Stimme null; seite(p) liefert die Adresse eines Fotos der Produktseite.
  * folge = { stil, produkt } zählt die Videos und sorgt für Abwechslung (regie.js): Dieselben Zahlen ergeben denselben Film. Statt beider reicht eine: saat.
  * wunsch enthält eigene Texte, Farbe, Musik … (wunsch.js).
- * Rückgabe: { vorlage, cfg, sprache: [{ab, satz}], musik: {stueck, db, ab} | null, stueck, stumm, klangDb, ereignisse, titel, titelbild, produkte, beitrag, texte };
+ * Rückgabe: { vorlage, cfg, sprache: [{ab, satz}], musik: {stueck, db, ab} | null, stueck, stumm, klangDb, ereignisse, titel, titelbild, produkte, gefaerbt, beitrag, texte };
  * stueck ist das Musikstück, nach dem geschnitten wurde, stumm heißt ohne Geräusche.
  */
 async function plane({ stil, produkte = [], saat: nr = 1, folge = { stil: nr, produkt: nr }, stimme = false, sage, liste, seite, wunsch = {} }) {
@@ -57,7 +59,7 @@ async function plane({ stil, produkte = [], saat: nr = 1, folge = { stil: nr, pr
   if (Object.keys(wunsch.texte || {}).length) plan.cfg.eigen = true;
   if (ton) Object.assign(plan, { vorlage: `${plan.vorlage}?ton=${encodeURIComponent(JSON.stringify(ton))}`, cfg: faerbeCfg(plan.cfg, ton) });
   const gezeigt = plan.produkte || ps;
-  plan.cfg = produktfarben(plan.cfg, gezeigt, { wahl: r.wahl, wunsch });
+  const farben = produktfarben(plan.cfg, gezeigt, { wahl: r.wahl, wunsch });
   let frei = 0;
   // Kein Satz beginnt, bevor der vorige zu Ende ist.
   const sprache = (plan.sprache || []).map((s) => { const ab = Math.max(s.ab, frei); frei = ab + s.satz.dauer + .05; return { ...s, ab }; });
@@ -65,7 +67,7 @@ async function plane({ stil, produkte = [], saat: nr = 1, folge = { stil: nr, pr
   // Vor dem Beitragstext: Der liest auch Sätze, die im Film nicht vorkommen
   const texte = [...r.texte].filter(([name]) => stimme || !name.startsWith('sagt')).map(([name, t]) => ({ name, ...t }));
   return {
-    titelbild: 1, klangDb: 0, ...plan, sprache, stueck: plan.musik.stueck, musik: wunsch.musik === 'ohne' ? null : plan.musik, stumm: wunsch.geraeusche === false,
+    titelbild: 1, klangDb: 0, ...plan, cfg: farben.cfg, gefaerbt: farben.gefaerbt, sprache, stueck: plan.musik.stueck, musik: wunsch.musik === 'ohne' ? null : plan.musik, stumm: wunsch.geraeusche === false,
     produkte: gezeigt.map((p) => p.id),
     titel: plan.titel || (gezeigt.length === 1 ? gezeigt[0].name : 'Maios Shop'),
     beitrag: plan.beitrag || beitrag({ gezeigt, hook: einstieg && flach(einstieg), i: gezeigt.length === 1 ? (gezeigt[0] === ps[0] && r.inhalt) || inhalte[gezeigt[0].id] : null, stimme }),

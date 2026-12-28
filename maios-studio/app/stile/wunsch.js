@@ -25,7 +25,4 @@ function saeubere(roh) {
   return gut;
 }
 
-/** Für die nächste, andere Fassung: Farbe, Musik und Tempo bleiben gewünscht, die Texte wechseln wieder. */
-const ohneTexte = ({ texte: _t, ...rest } = {}) => rest;
-
-module.exports = { saeubere, ohneTexte, LANG };
+module.exports = { saeubere, LANG };

@@ -25,7 +25,7 @@ class Shop {
   /** Was die Oberfläche braucht: nur Lieferbares, Produkte, die es im Shop noch nicht gibt, sind gekennzeichnet. */
   menue() {
     return this.liste().filter((p) => this.inhalte[p.id] && p.inStock !== false)
-      .map((p) => ({ id: p.id, name: p.name, farben: farbenVon(p).length, fehlt: !!p.fehltImShop }));
+      .map((p) => ({ id: p.id, name: p.name, wort: this.inhalte[p.id].wort, art: p.category, farben: farbenVon(p), fehlt: !!p.fehltImShop }));
   }
 
   /** Der Shop schläft manchmal, deshalb mit langer Geduld. */

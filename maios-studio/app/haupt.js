@@ -12,6 +12,7 @@ const { Entwurf } = require('./kern/entwurf.js');
 const { WURZEL, STILMENUE, TYPEN, teile } = require('./kern/pfade.js');
 const menue = require('./stile/menue.js');
 const { saeubere } = require('./stile/wunsch.js');
+const { verstehe } = require('./stile/stichworte.js');
 
 const OBERFLAECHE = path.join(__dirname, 'oberflaeche');
 const HERKUNFT = 'maios://app';
@@ -35,6 +36,7 @@ protocol.registerSchemesAsPrivileged([{ scheme: 'maios', privileges: { standard:
 nativeTheme.themeSource = 'light';
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 app.commandLine.appendSwitch('disable-component-update');
+app.commandLine.appendSwitch('enable-unsafe-swiftshader');          // die Vorschau der 3D-Stile läuft auch ohne Grafikkarte, geladen werden nur eigene Seiten
 // Der Shop sieht einen gewöhnlichen Browser, keinen Namen der App
 app.userAgentFallback = app.userAgentFallback.replace(/\S+ (?=Chrome\/)/, '');
 
@@ -121,6 +123,8 @@ function richteEin() {
       const ids = produkte.map(Number), f = fassung(folge) || werkstatt.naechste(stil, ids);
       return { folge: f, ...await entwurf.mache({ stil, produkte: ids, folge: f, wunsch: saeubere(wunsch), stimme: !!stimme }) };
     },
+    // Wunschfeld im Fenster „Anpassen“
+    'verstehe': ({ text, produkte = [] }) => verstehe(String(text).slice(0, 500), shop.liste().filter((p) => produkte.includes(p.id)), menue.musik),
     'brich': (id) => werkstatt.brich(id),
     'arbeit': () => werkstatt.auftraege.filter((a) => a.stand === 'wartet' || a.stand === 'laeuft').map(({ ergebnis: _e, ...a }) => a),
 

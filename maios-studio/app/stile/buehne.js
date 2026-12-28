@@ -16,9 +16,9 @@ async function spiele(t) {
     const jetzt = await new Promise(requestAnimationFrame), bei = Math.max(0, (jetzt - ab) / 1000);
     if (ich !== lauf) return;
     const ende = bei >= window.__dauer;
+    if (!ende) await male(bei);
     if (ende || jetzt - gemeldet > 90) { gemeldet = jetzt; sage({ t: Math.min(bei, window.__dauer), ende }); }
     if (ende) return;
-    await male(bei);
   }
 }
 

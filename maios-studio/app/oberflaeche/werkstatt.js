@@ -5,7 +5,7 @@ import { $, h, m, symbol, melde, versuche, frage, komma } from './bau.js';
 const SCHRITTE = [['plan', 'Geschichte und Texte'], ['stimme', 'Stimme sprechen'], ['bilder', 'Bilder zeichnen'], ['ton', 'Musik und Geräusche'], ['pruefung', 'Prüfung für TikTok']];
 /** Alle Aufträge dieser Sitzung, neueste zuletzt, und die fertigen Videos. */
 export const auftraege = new Map();
-let filme = [], gruppe = [], gezeigt = null, beiAenderung = () => {};
+let filme = [], gruppe = [], gezeigt = null, beiAenderung = () => {}, aendere = () => {};
 
 const blatt = h('dialog', { id: 'blatt', 'aria-label': 'Video', onclose: () => { document.body.append($('meldung')); blatt.replaceChildren(); gezeigt = null; beiAenderung(); }, onclick: (e) => { if (e.target === blatt) blatt.close(); } });
 document.body.append(blatt);
@@ -63,7 +63,7 @@ function maleLauf(a) {
       !ende && h('ul.schritte', {}, SCHRITTE.filter(([k]) => k !== 'stimme' || a.stimme).map(([k, name]) => h('li', { 'data-schritt': k }, h('span'), name))),
       a.stand === 'fehler' && h('div.kasten.schlecht', { role: 'alert' }, a.fehler),
       !ende && h('p', { style: 'color:var(--text2)' }, 'Du kannst weiter stöbern oder etwas anderes machen. Den Stand siehst du oben in der Leiste.'),
-      h('div.gruppe.unten', {}, ende ? h('button.haupt', { onclick: () => nochmal(a) }, 'Noch einmal versuchen') : h('button', { onclick: () => blatt.close() }, 'Weiter stöbern'),
+      h('div.gruppe.unten', {}, ende ? h('button.haupt', { onclick: () => nochmal(a, a.wunsch, a.folge) }, 'Noch einmal versuchen') : h('button', { onclick: () => blatt.close() }, 'Weiter stöbern'),
         !ende && h('button', { onclick: versuche(() => m.brich(a.id)) }, 'Abbrechen'))),
     stapel(), zu()].filter(Boolean));
   if (!ende) stand(a);
@@ -104,7 +104,7 @@ function maleFilm(e, a) {
         e.beitrag && h('li', {}, h('div', {}, h('h3', {}, 'Als ersten Kommentar anpinnen'), h('p', { style: 'margin-bottom:8px;color:var(--text2)' }, e.beitrag.frage), h('button', { onclick: kopiere(() => e.beitrag.frage) }, 'Kommentar kopieren')))),
       e.stimme && h('div.kasten', {}, 'Es spricht eine Computerstimme. Schalte beim Hochladen unter „Mehr anzeigen“ den Punkt „KI-generierter Inhalt“ ein.'),
       e.ohneMusik && h('p', { style: 'font-size:14px;color:var(--text2)' }, 'Im Ordner „Ohne Musik“ liegt dieselbe Fassung ohne Musik, falls du bei TikTok einen Sound dazulegst.'),
-      h('div.gruppe.unten', {}, h('button', { onclick: () => nochmal(e) }, 'Noch einmal anders'), h('button', { onclick: versuche(() => loesche(e)) }, 'Löschen'))),
+      h('div.gruppe.unten', {}, h('button', { onclick: versuche(() => aendere(e)) }, 'Ändern'), h('button', { onclick: () => nochmal(e, ohneTexte(e.wunsch)) }, 'Noch einmal anders'), h('button', { onclick: versuche(() => loesche(e)) }, 'Löschen'))),
     a && stapel(), zu()].filter(Boolean));
   film.play().catch(() => {});
 }
@@ -116,10 +116,11 @@ async function loesche(e) {
   await frische();
 }
 
-/** Derselbe Stil mit demselben Produkt; der Zähler im Hintergrund sorgt für andere Texte und Farben. */
-const nochmal = versuche(async (x) => {
-  const produkte = x.wahl || x.produkte;
-  zeigeArbeit(await neu([{ stil: x.stil, stilName: x.stilName, bild: x.bild, produkte, name: x.name, stimme: x.stimme }]));
+/** Für die nächste Fassung: Farbe, Musik und Tempo bleiben gewünscht, die Texte wechseln wieder. */
+const ohneTexte = ({ texte: _t, ...rest } = {}) => rest;
+/** Derselbe Stil mit demselben Produkt. Ohne folge nimmt die Werkstatt die nächste Fassung, die es noch nicht gab. */
+const nochmal = versuche(async (x, wunsch, folge) => {
+  zeigeArbeit(await neu([{ stil: x.stil, stilName: x.stilName, bild: x.bild, produkte: x.wahl || x.produkte, name: x.name, stimme: x.stimme, wunsch, folge }]));
 });
 
 const bilder = new Map();
@@ -137,8 +138,10 @@ export async function frische() {
   return filme;
 }
 
-export async function richteEin(tu) {
+/** tu(filme) läuft bei jeder Änderung, tuAendere(film) öffnet „Anpassen“ für ein fertiges Video. */
+export async function richteEin(tu, tuAendere) {
   beiAenderung = tu;
+  aendere = tuAendere;
   const nimm = async (a) => {
     const vorher = auftraege.get(a.id);
     auftraege.set(a.id, { ...a, bild: bilder.get(a.stil) || a.stil });

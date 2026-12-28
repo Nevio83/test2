@@ -1,31 +1,25 @@
 // Stil-Menü, „Meine Videos“ und Titelleiste. Das Menü verhält sich wie Marketing/cgi/stilmenue/index.html, nur macht hier
 // der Hauptknopf das Video, statt einen Auftrag zu kopieren.
 
-import { $, h, m, symbol, melde, versuche, fenster, komma, wann } from './bau.js';
+import { $, h, m, symbol, melde, versuche, fenster, komma, wann, stimmwahl, produktbild } from './bau.js';
 import * as werkstatt from './werkstatt.js';
+import { waehleProdukt } from './produktwahl.js';
+import { passeAn } from './anpassen.js';
 
 const ARTEN = [['', 'Alle'], ['zeigen', 'Produkt zeigen'], ['mitmachen', 'Mitmachen'], ['geschichte', 'Geschichte'], ['shop', 'Shop und Marke']];
 const MAX = 3;
 const kannApp = await m.stile(), einst = await m.einstellungen.lies();
 let produkte = await m.produkte(), filme = [];
 
-const fuerApp = (s, neu) => ({ ...s, neu, passt: kannApp.passt[s.id] || s.passt, nur: kannApp.nur[s.id], kann: kannApp.kann.includes(s.id), sek: s.sek || kannApp.sek[s.id], bild: `${neu ? '' : '/menue'}/vorschau/${s.id}` });
+const fuerApp = (s, neu) => ({ ...s, neu, hoechstens: kannApp.mehrere[s.id] || 1, kann: kannApp.kann.includes(s.id), sek: s.sek || kannApp.sek[s.id], bild: `${neu ? '' : '/menue'}/vorschau/${s.id}` });
 const STILE = window.STILE.map((s) => fuerApp(s, false)), NEU = window.NEUE.map((s) => fuerApp(s, true));
 const stil = (id) => STILE.find((s) => s.id === id) || NEU.find((s) => s.id === id);
-let art = '', wahl = [], stimme = einst.stimme || '', neu = false;
-if (einst.sprecher) $('sprecher').value = einst.sprecher;
+let art = '', neu = false, stimme = einst.stimme || '', sprecher = einst.sprecher || 'frau', fuerAlle = null;
+/** Die gewählten Stile: { stil, produkte: [ids], wunsch, folge }. Ohne eigenes Produkt gilt das für alle, sonst sucht die App eins aus. */
+let wahl = [];
+const gewaehlt = (id) => wahl.find((a) => a.stil === id), produkt = (id) => produkte.find((p) => p.id === id);
+const produkteVon = (a) => (a && a.produkte.length ? a.produkte : fuerAlle ? [fuerAlle] : []);
 
-const produkt = () => produkte.find((p) => p.id === Number($('produkt').value));
-/** Stile mit mehreren Produkten nehmen das gewählte mit hinein; nur die Marken-Videos kommen ohne aus. */
-const passt = (s, p) => !p || s.passt === 'alle' || (s.passt === 'mehrere' && (!s.nur || s.nur.includes(p.id))) || (Array.isArray(s.passt) && s.passt.includes(p.id));
-const offen = (s) => (s.passt === 'mehrere' ? 'mehrere Produkte' : s.passt === 'marke' ? 'ohne einzelnes Produkt' : '');
-
-function fuelleProdukte() {
-  const vorher = $('produkt').value;
-  $('produkt').replaceChildren(new Option('Noch offen', ''), ...produkte.map((p) => { const o = new Option(p.fehlt ? `${p.name} (noch nicht im Shop)` : p.name, p.id); o.disabled = p.fehlt; return o; }));
-  $('produkt').value = produkte.some((p) => String(p.id) === vorher && !p.fehlt) ? vorher : '';
-}
-fuelleProdukte();
 $('filter').append(...ARTEN.map(([wert, name]) => {
   const b = h('button', { 'aria-pressed': String(wert === art), onclick: () => { art = wert; for (const x of $('filter').children) x.setAttribute('aria-pressed', x === b); zeige(); } }, name);
   return b;
@@ -34,7 +28,7 @@ for (const b of $('teile').children) b.onclick = () => { neu = !!b.dataset.neu; 
 
 // Clips laufen nur, solange sie zu sehen sind. Während ein Video entsteht, stehen sie still und der Rechner hat die Hände frei.
 const ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches, sichtbar = new Set();
-const haelt = () => ruhig || werkstatt.offen() || !!werkstatt.laufend() || document.hidden;
+const haelt = () => ruhig || !!document.querySelector('dialog[open]') || !!werkstatt.laufend() || document.hidden;
 function clips() { for (const v of sichtbar) if (haelt()) v.pause(); else v.play().catch(() => {}); }
 const sicht = new IntersectionObserver((liste) => {
   for (const e of liste) if (e.isIntersecting) sichtbar.add(e.target); else { sichtbar.delete(e.target); e.target.pause(); }
@@ -45,7 +39,7 @@ document.addEventListener('visibilitychange', clips);
 const beimZeigen = (k, v) => { const an = () => { v.play().catch(() => {}); }, aus = () => { if (haelt()) v.pause(); }; k.addEventListener('pointerenter', an); k.addEventListener('focus', an); k.addEventListener('pointerleave', aus); k.addEventListener('blur', aus); };
 
 const gemacht = (s) => filme.some((f) => f.stil === s.id);
-const info = (s) => [s.sek && `${s.sek} s`, s.ok && 'von dir abgenommen', offen(s), s.stimme && 'immer mit Stimme', gemacht(s) ? 'schon gemacht' : s.neu && 'noch nie gebaut'].filter(Boolean).join(' · ');
+const info = (s) => [s.sek && `${s.sek} s`, s.ok && 'von dir abgenommen', s.hoechstens > 1 && 'mehrere Produkte', s.stimme && 'immer mit Stimme', gemacht(s) ? 'schon gemacht' : s.neu && 'noch nie gebaut'].filter(Boolean).join(' · ');
 function baue(ul, liste) {
   ul.replaceChildren(...liste.map((s) => {
     const v = h('video', { src: `${s.bild}.mp4`, poster: `${s.bild}.jpg`, muted: true, loop: true, playsinline: true, preload: 'none', 'aria-hidden': 'true' });
@@ -53,21 +47,53 @@ function baue(ul, liste) {
       h('span.bild', {}, v, h('span.plus', s.kann ? { 'aria-hidden': 'true' } : {}, s.kann ? [symbol('kreuz'), symbol('haken')] : 'kommt noch')), h('span.name', {}, s.name), h('span.satz', {}, s.text), h('span.info', {}, info(s)));
     sicht.observe(v);
     beimZeigen(k, v);
-    return h('li', {}, k);
+    return h('li', {}, k, s.kann && h('button.waehle', { 'data-id': s.id, onclick: () => waehleFuer(s.id) }));
   }));
 }
 baue($('fertig'), STILE);
+/** Knopf mit Bild und Name der Produkte, oder dem Hinweis, was sonst passiert. */
+const zeigeProdukte = (knopf, ids, sonst) => knopf.replaceChildren(...(ids.length ? [...ids.slice(0, 5).map((id) => produktbild(id)), h('span', {}, ids.map((id) => produkt(id).wort).join(', '))] : [symbol('kreuz', 16), h('span', {}, sonst)]));
 
+/** Stil auf die Liste nehmen; false, wenn dort schon drei stehen. */
+function nimm(id) {
+  if (gewaehlt(id)) return true;
+  if (wahl.length === MAX) { hinweis = 'Höchstens drei auf einmal. Tippe zuerst einen gewählten Stil wieder ab.'; zeige(); return false; }
+  wahl.push({ stil: id, produkte: [], wunsch: {}, folge: null });
+  return true;
+}
 function tippe(id) {
   if (!stil(id).kann) { melde('Diesen Stil gibt es in der App noch nicht. Er kommt mit einer der nächsten Fassungen.'); return; }
-  if (wahl.includes(id)) wahl = wahl.filter((x) => x !== id);
-  else if (wahl.length < MAX) wahl.push(id);
-  else { $('hinweis').textContent = 'Höchstens drei. Tippe zuerst einen gewählten Stil wieder ab.'; return; }
+  if (gewaehlt(id)) wahl = wahl.filter((a) => a.stil !== id); else if (!nimm(id)) return;
   zeige();
 }
+let hinweis = '';
+/** Produktfenster; ändert sich das Produkt, gelten Texte und Fassung vom alten nicht mehr. */
+const oeffneProdukte = versuche(async (a) => {
+  const s = stil(a.stil), ids = await waehleProdukt({ fuer: `„${s.name}“`, produkte, gewaehlt: produkteVon(a), hoechstens: s.hoechstens });
+  clips();
+  if (!ids || String(ids) === String(a.produkte)) return;
+  Object.assign(a, { produkte: ids, wunsch: fuerNeues(a.wunsch), folge: null });
+});
+const fuerNeues = ({ texte: _t, produktfarbe: _p, ...rest }) => rest;
+async function waehleFuer(id) {
+  const neuer = !gewaehlt(id);
+  if (!nimm(id)) return;
+  const a = gewaehlt(id), vorher = a.produkte;
+  await oeffneProdukte(a);
+  if (neuer && a.produkte === vorher && !fuerAlle) wahl = wahl.filter((x) => x !== a);   // abgebrochen
+  zeige();
+}
+$('produkt').onclick = versuche(async () => {
+  const ids = await waehleProdukt({ fuer: 'alle Stile', produkte, gewaehlt: fuerAlle ? [fuerAlle] : [] });
+  clips();
+  if (!ids) return;
+  fuerAlle = ids[0] || null;
+  for (const a of wahl) if (!a.produkte.length) Object.assign(a, { wunsch: fuerNeues(a.wunsch), folge: null });
+  zeige();
+});
 
 // Gegen Eintönigkeit: jede Woche der nächste neue Stil als Vorschlag, „Überrasch mich“ würfelt unter den übrigen. Schon gemachte kommen zuletzt wieder.
-const passende = () => { const da = (l) => l.filter((s) => s.kann && passt(s, produkt())), n = da(NEU), alle = n.length > 2 ? n : [...n, ...da(STILE)], frisch = alle.filter((s) => !gemacht(s)); return frisch.length > 2 ? frisch : alle; };
+const passende = () => { const da = (l) => l.filter((s) => s.kann), n = da(NEU), alle = n.length > 2 ? n : [...n, ...da(STILE)], frisch = alle.filter((s) => !gemacht(s)); return frisch.length > 2 ? frisch : alle; };
 let tipp, gesehen = [];
 function schlageVor(s, was) {
   tipp = s;
@@ -87,69 +113,113 @@ $('ueberraschen').onclick = () => {
   schlageVor(rest[Math.floor(Math.random() * rest.length)], 'Wie wäre es damit?');
   zeige();
 };
-$('produkt').onchange = () => { if (!passt(tipp, produkt())) dieseWoche(); zeige(); };
 
-// Hörprobe: alle Stimmen sprechen denselben Satz; hört auf, sobald die Wahl sich ändert.
-const ton = new Audio();
-const still = () => { ton.pause(); $('probe').textContent = 'Anhören'; };
+// Stimme: gilt für alle gewählten Videos. Hörprobe: alle Stimmen sprechen denselben Satz; hört auf, sobald die Wahl sich ändert.
+const ton = new Audio(), probe = (an) => $('probe').replaceChildren(symbol(an ? 'halt' : 'ton')), still = () => { ton.pause(); probe(false); };
 ton.onended = still;
-const merkeStimme = () => m.einstellungen.setze({ stimme, sprecher: $('sprecher').value });
-for (const b of $('stimme').children) b.onclick = () => { still(); stimme = b.dataset.wert && $('sprecher').value; merkeStimme(); zeige(); };
-$('sprecher').onchange = () => { still(); if (stimme) stimme = $('sprecher').value; merkeStimme(); zeige(); };
+const waehler = stimmwahl({ id: 'stimme', onchange: () => { still(); setzeStimme(waehler.value); } });
+$('probe').before(waehler);
+function setzeStimme(wert) {
+  stimme = wert;
+  if (wert) sprecher = wert;
+  m.einstellungen.setze({ stimme, sprecher });
+  zeige();
+}
 $('probe').onclick = () => {
   if (!ton.paused) { still(); return; }
-  ton.src = `/stimme/${$('sprecher').value}.m4a`;
-  ton.play().then(() => { $('probe').textContent = 'Stopp'; }, () => { $('hinweis').textContent = 'Die Hörprobe lässt sich nicht abspielen.'; });
+  ton.src = `/stimme/${stimme || sprecher}.m4a`;
+  ton.play().then(() => probe(true), () => melde('Die Hörprobe lässt sich nicht abspielen.'));
 };
 
-/** Ist kein Produkt gewählt, sucht die App eins aus, das zum Stil passt und lange nicht dran war. */
+/** Ist kein Produkt gewählt, sucht die App eins aus, das lange nicht dran war. Stile mit mehreren Produkten suchen selbst. */
 function sucheProdukt(s, vergeben) {
-  if (s.passt === 'mehrere' || s.passt === 'marke') return null;
+  if (s.hoechstens > 1) return [];
   const zuletzt = (p) => { const i = filme.findIndex((f) => f.produkte.includes(p.id)); return i < 0 ? 1e3 : i; };
-  const da = produkte.filter((p) => !p.fehlt && passt(s, p) && !vergeben.includes(p.id)).map((p) => [zuletzt(p) + Math.random() * 8, p]).sort((a, b) => b[0] - a[0]);
-  return da.length ? da[0][1] : null;
+  const da = produkte.filter((p) => !p.fehlt && !vergeben.includes(p.id)).map((p) => [zuletzt(p) + Math.random() * 8, p.id]).sort((a, b) => b[0] - a[0]);
+  return da.length ? [da[0][1]] : [];
 }
-
-$('machen').onclick = versuche(async () => {
-  const vergeben = [], liste = wahl.map((id) => {
-    const s = stil(id), p = s.passt === 'marke' ? null : produkt() || sucheProdukt(s, vergeben);
-    if (p) vergeben.push(p.id);
-    return { stil: id, stilName: s.name, bild: s.bild, produkte: p ? [p.id] : [], name: p ? p.name : s.name, stimme: stimme || (s.stimme ? $('sprecher').value : null) };
-  });
+/** Fassungen vergibt die Werkstatt; steht dasselbe Produkt zweimal auf der Liste, bekommt das zweite Video hier die nächste Nummer. */
+function freieFassung(folge, a) {
+  const id = produkteVon(a)[0], belegt = wahl.filter((x) => x !== a && x.folge && id && produkteVon(x)[0] === id).map((x) => x.folge.produkt);
+  while (belegt.includes(folge.produkt)) folge = { ...folge, produkt: folge.produkt + 1 };
+  return folge;
+}
+/** Was die Werkstatt braucht, aus einem Eintrag { stil, produkte, wunsch, folge }. */
+const auftrag = (a, spricht) => {
+  const s = stil(a.stil);
+  return { stil: s.id, stilName: s.name, bild: s.bild, produkte: a.produkte, name: a.produkte.length === 1 && s.hoechstens === 1 ? produkt(a.produkte[0]).name : s.name, wunsch: a.wunsch, folge: a.folge, stimme: spricht || (s.stimme ? sprecher : null) };
+};
+/** Spätestens jetzt steht das Produkt fest. */
+const legeFest = (a) => { a.produkte = produkteVon(a); if (!a.produkte.length) a.produkte = sucheProdukt(stil(a.stil), wahl.flatMap(produkteVon)); return a; };
+async function mache(liste) {
   still();
-  const ids = await werkstatt.neu(liste);
-  wahl = [];
+  const ids = await werkstatt.neu(liste.map(legeFest).map((a) => auftrag(a, stimme)));
+  wahl = wahl.filter((a) => !liste.includes(a));
   zeige();
   werkstatt.zeigeArbeit(ids);
-});
+}
+$('machen').onclick = versuche(() => mache(wahl));
+
+/** Fenster „Anpassen“; e = { stil, produkte, wunsch, folge } wird fortgeschrieben. Liefert true, wenn das Video jetzt gemacht werden soll. */
+async function oeffneAnpassen(e, spricht, mehr) {
+  const s = stil(e.stil), a = Object.assign(e, { stilName: s.name, bild: s.bild, stimme: spricht || (s.stimme ? sprecher : '') });
+  still();
+  const waehle = async () => { const ids = await waehleProdukt({ fuer: `„${s.name}“`, produkte, gewaehlt: a.produkte, hoechstens: s.hoechstens }); if (ids) a.produkte = ids.length ? ids : sucheProdukt(s, a.produkte); };
+  const los = await passeAn(a, { kann: kannApp, produkte, waehle, ...mehr });
+  clips();
+  return los;
+}
+/** Für einen Stil auf der Liste. */
+async function passeEintragAn(a) {
+  const vorher = stimme, los = await oeffneAnpassen(legeFest(a), stimme, { frei: freieFassung });
+  if (a.stimme !== vorher && !(stil(a.stil).stimme && a.stimme === sprecher)) setzeStimme(a.stimme);
+  if (los) await mache([a]); else zeige();
+}
+/** Für ein fertiges Video: dieselbe Fassung, nur mit dem, was man umstellt. */
+async function aendere(film) {
+  const s = stil(film.stil), ids = film.wahl || (s.hoechstens > 1 ? [] : film.produkte);
+  if (ids.some((id) => !produkt(id) || produkt(id).fehlt)) throw new Error('Das Produkt gibt es gerade nicht zu kaufen.');
+  const a = { stil: s.id, produkte: ids, wunsch: film.wunsch || {}, folge: film.folge || null, fertig: !!film.folge };
+  if (await oeffneAnpassen(a, film.stimme, { knopf: 'Neues Video machen' })) werkstatt.zeigeArbeit(await werkstatt.neu([auftrag(a, a.stimme)]));
+}
 
 function zeige() {
-  const p = produkt(), da = (s) => (!art || s.art === art) && passt(s, p);
-  // Was nicht mehr zum Produkt passt, fliegt aus der Auswahl; der Zweck-Filter blendet nur aus.
-  wahl = wahl.filter((id) => passt(stil(id), p));
+  const da = (s) => !art || s.art === art;
   if (neu && !$('neue').children.length) baue($('neue'), NEU);
   $('fertig').hidden = neu;
   $('neue').hidden = !neu;
   for (const k of document.querySelectorAll('#menue .karte')) {
-    k.parentElement.hidden = !da(stil(k.dataset.id));
-    if (k.hasAttribute('aria-pressed')) k.setAttribute('aria-pressed', wahl.includes(k.dataset.id));
-    k.querySelector('.info').textContent = info(stil(k.dataset.id));
+    const id = k.dataset.id, a = gewaehlt(id);
+    k.parentElement.hidden = !da(stil(id));
+    if (k.hasAttribute('aria-pressed')) k.setAttribute('aria-pressed', !!a);
+    k.querySelector('.info').textContent = info(stil(id));
+    if (k.nextElementSibling) zeigeProdukte(k.nextElementSibling, produkteVon(a), 'Produkt wählen');
   }
   for (const b of $('teile').children) {
     b.setAttribute('aria-pressed', !!b.dataset.neu === neu);
     b.lastElementChild.textContent = (b.dataset.neu ? NEU : STILE).filter(da).length;
   }
-  $('nehmen').setAttribute('aria-pressed', wahl.includes(tipp.id));
-  $('nehmen').textContent = wahl.includes(tipp.id) ? 'Ausgewählt' : 'Diesen nehmen';
+  $('nehmen').setAttribute('aria-pressed', !!gewaehlt(tipp.id));
+  $('nehmen').textContent = gewaehlt(tipp.id) ? 'Ausgewählt' : 'Diesen nehmen';
+  zeigeProdukte($('produkt'), fuerAlle ? [fuerAlle] : [], 'Noch offen');
+  if (fuerAlle) $('produkt').lastChild.textContent = produkt(fuerAlle).name;
   const n = (neu ? NEU : STILE).filter(da).length;
-  $('anzahl').textContent = n === 0 ? 'Kein Stil passt zu dieser Auswahl.' : `${n} ${neu ? (n === 1 ? 'neuer Stil' : 'neue Stile') : (n === 1 ? 'fertiger Stil' : 'fertige Stile')}${p ? ` für ${p.name}` : ''}`;
+  $('anzahl').textContent = `${n} ${neu ? (n === 1 ? 'neuer Stil' : 'neue Stile') : (n === 1 ? 'fertiger Stil' : 'fertige Stile')}`;
   $('leiste').hidden = !wahl.length;
-  if (!wahl.length) { still(); return; }
-  const immer = wahl.map(stil).filter((s) => s.stimme);
-  for (const b of $('stimme').children) b.setAttribute('aria-pressed', !!b.dataset.wert === !!stimme);
-  $('wer').hidden = !stimme && !immer.length;
-  $('hinweis').textContent = [p ? p.name : 'Noch kein Produkt gewählt, die App sucht dann eins aus.', !stimme && immer.length ? `„${immer[0].name}“ gibt es nur mit Stimme.` : ''].filter(Boolean).join(' ');
-  $('gewaehlt').textContent = wahl.map((id) => stil(id).name).join(', ');
+  if (!wahl.length) { still(); hinweis = ''; return; }
+  $('gewaehlt').replaceChildren(...wahl.map((a) => {
+    const s = stil(a.stil), was = h('button.waehle', { onclick: async () => { await oeffneProdukte(a); zeige(); } }), mini = h('span.mini');
+    mini.style.backgroundImage = `url("${s.bild}.jpg")`;
+    zeigeProdukte(was, produkteVon(a), 'App sucht aus');
+    return h('li', { 'data-id': s.id }, h('div.zettel', {}, mini, h('b', {}, s.name), h('button.weg', { 'aria-label': `${s.name} abwählen`, onclick: () => tippe(s.id) }, symbol('zu', 14)),
+      h('div', {}, was, h('button.anpassen', { onclick: versuche(() => passeEintragAn(a)) }, Object.keys(a.wunsch).length || a.folge ? 'Angepasst' : 'Anpassen'))));
+  }));
+  const immer = wahl.map((a) => stil(a.stil)).filter((s) => s.stimme);
+  waehler.value = stimme;
+  $('probe').hidden = !stimme && !immer.length;
+  $('hinweis').textContent = hinweis || (!stimme && immer.length ? `„${immer[0].name}“ gibt es nur mit Stimme.` : '');
+  $('hinweis').hidden = !$('hinweis').textContent;
+  hinweis = '';
   $('machen').textContent = wahl.length > 1 ? `${wahl.length} Videos machen` : 'Video machen';
 }
 
@@ -198,7 +268,14 @@ function maleArbeit() {
   knopf.onclick = () => werkstatt.zeigeArbeit(alle.map((x) => x.id));
 }
 
-m.bei('produkte', (l) => { produkte = l; fuelleProdukte(); zeige(); });
+m.bei('produkte', (l) => {
+  produkte = l;
+  // Was es nicht mehr zu kaufen gibt, fliegt aus der Auswahl
+  const da = (id) => produkt(id) && !produkt(id).fehlt;
+  if (fuerAlle && !da(fuerAlle)) fuerAlle = null;
+  for (const a of wahl) if (!a.produkte.every(da)) Object.assign(a, { produkte: a.produkte.filter(da), folge: null });
+  zeige();
+});
 // Dateien, die auf das Fenster fallen, soll die Seite nicht öffnen
 for (const n of ['dragover', 'drop']) addEventListener(n, (e) => e.preventDefault());
 addEventListener('unhandledrejection', (e) => melde(e.reason.message || String(e.reason)));
@@ -212,5 +289,5 @@ await werkstatt.richteEin((neueFilme) => {
   if (neueFilme) { filme = neueFilme; maleSammlung(); if (gemacht(tipp)) dieseWoche(); zeige(); }
   maleArbeit();
   if (hielt !== haelt()) { hielt = haelt(); clips(); }
-});
+}, aendere);
 document.body.dataset.bereit = '1';
