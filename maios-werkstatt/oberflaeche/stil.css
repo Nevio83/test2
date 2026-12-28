@@ -210,6 +210,16 @@ input[type='checkbox'] { width: 16px; height: 16px; flex: none; accent-color: va
 .hinweis-kasten .reihe { margin-top: 10px; }
 .angebot { display: flex; align-items: center; gap: 10px; margin-top: 16px; padding: 8px 8px 8px 16px; border: 1px dashed var(--rand2); border-radius: var(--r2); }
 .angebot > span { flex: 1; min-width: 0; }
+.neuer-stand { min-height: 48px; margin: 0 0 16px; border: 1px solid var(--rand2); background: var(--flaeche); }
+.neuer-stand:is(.laedt, .klemmt) { display: grid; grid-template-columns: auto 1fr auto; }
+.neuer-stand.laedt { row-gap: 5px; padding-right: 16px; }
+.neuer-stand.laedt small { color: var(--text2); font-size: 12.5px; }
+.neuer-stand.laedt .balken { grid-column: 1 / -1; }
+.neuer-stand.klemmt { align-items: start; row-gap: 8px; padding-block: 12px; }
+.neuer-stand.klemmt > .s { margin-top: 3px; }
+.neuer-stand.klemmt .knopf-rund { margin: -6px 0; }
+.neuer-stand.klemmt .knopf-rand { grid-column: 2; justify-self: start; }
+.git .neuer-stand { margin: 0 12px 12px; padding-left: 12px; }
 .karten { margin-top: 32px; }
 .kartengruppe + .kartengruppe { margin-top: 24px; }
 .kartengruppe h2 { margin-bottom: 8px; color: var(--text2); font-size: 14px; }
@@ -229,7 +239,7 @@ input[type='checkbox'] { width: 16px; height: 16px; flex: none; accent-color: va
 .weg { padding: 16px; border: 1px solid var(--rand2); border-radius: var(--r2); background: var(--flaeche); }
 .weg > h2 { display: flex; align-items: center; gap: 8px; font-size: 16px; margin-bottom: 4px; }
 .weg > p { color: var(--text2); margin-bottom: 12px; }
-.einrichten > .weg { margin-top: 16px; }
+.einrichten > .weg, .mit-cloud { margin-top: 16px; }
 .schluesselfeld { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 .schluesselfeld ol { counter-reset: n; display: flex; flex-direction: column; gap: 4px; }
 .schluesselfeld li { counter-increment: n; display: flex; gap: 10px; }
@@ -412,8 +422,17 @@ body.zieht { cursor: col-resize; } body.zieht iframe { pointer-events: none; }
 .git-liste button[aria-expanded] { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 34px; }
 .git-liste button[aria-expanded] .mono { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; direction: rtl; }
 .git-liste button[aria-expanded] small { color: var(--text3); font-size: 12.5px; }
+.git-andere { border-bottom: 1px solid var(--rand); }
+.git-andere > button { display: flex; align-items: center; gap: 8px; width: 100%; height: 38px; padding: 0 12px; color: var(--text2); }
+.git-andere > button:hover { background: var(--flaeche2); }
+.git-andere > button .s { transition: transform var(--schnell) var(--kurve); }
+.git-andere > button[aria-expanded='true'] .s { transform: rotate(90deg); }
+.git-andere .anzahl { background: var(--flaeche3); color: var(--text2); }
+.git-andere > p { padding: 0 12px 10px 31px; color: var(--text3); font-size: 12.5px; line-height: 1.4; }
+.git-andere .git-liste { border-bottom: 0; }
 .git-speichern { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; }
 .git-hoch { padding: 12px; border-top: 1px dashed var(--rand2); }
+.git-andere + .git-hoch { border-top: 0; }
 .git-hoch p { margin-bottom: 8px; color: var(--text2); }
 .dateien, .datei-auf { display: flex; flex-direction: column; min-height: 0; }
 .datei-liste { flex: 1; min-height: 0; overflow: auto; padding: 0 8px 12px; }
@@ -592,6 +611,7 @@ body.zieht { cursor: col-resize; } body.zieht iframe { pointer-events: none; }
 @media (max-width: 380px) {
   .kopf-vscode .umschalter button:not([aria-checked='true']) > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .in-vscode .zettel-fuss .umschalter button { padding: 0 7px; } .in-vscode .modell-wahl > svg:last-child, .in-vscode .zettel-fuss .knopf-rand > span { display: none; }
+  .in-vscode .zettel-fuss .knopf-text { padding: 0 6px; } .in-vscode .zettel-fuss .knopf-los { padding: 0 8px; }
   .in-vscode .ist-ok .zahl + span { display: none; } /* der Haken links sagt schon, dass es geprüft ist */
 }
 @media (max-width: 560px) {

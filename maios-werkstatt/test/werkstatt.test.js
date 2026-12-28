@@ -52,6 +52,36 @@ test('speichert in Git, schlägt eine Zeile vor und lässt .env draußen', async
   assert.equal((await x.w.rufe('gitDiff', { datei: 'marke.css' })).plus, 1); const t = await x.w.rufe('gitVorschlag', { dateien: ['marke.css'] }); assert.equal(t, 'Knöpfe auf den Karten höher');
   await x.w.rufe('gitSpeichere', { dateien: ['marke.css'], text: t }); assert.match(g('log', '-1', '--pretty=%s'), /Knöpfe auf den Karten höher/); assert.doesNotMatch(g('ls-files'), /\.env/); await assert.rejects(x.w.rufe('gitSpeichere', { dateien: ['.env'], text: 'x' }));
 });
+// Ein Shop-Ordner, der von einem GitHub im Kleinen kommt; neu() ändert dort etwas.
+function mitGithub(mehr = {}) {
+  const g = (o, ...a) => execFileSync('git', a, { cwd: o, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }), dort = kleinerShop({ '.gitignore': '.env\n', ...mehr }), fern = ordner('fern'), shop = ordner('hier'), ich = (o) => { g(o, 'config', 'user.name', 't'); g(o, 'config', 'user.email', 't@t'); };
+  g(fern, 'init', '-q', '--bare', '-b', 'rebrand'); g(dort, 'init', '-q', '-b', 'rebrand'); ich(dort); g(dort, 'add', '-A'); g(dort, 'commit', '-qm', 'Anfang'); g(dort, 'remote', 'add', 'origin', fern); g(dort, 'push', '-qu', 'origin', 'rebrand'); g(shop, 'clone', '-q', fern, '.'); ich(shop);
+  return { shop, neu(datei, f) { const p = pfad.join(dort, datei); fs.writeFileSync(p, f(fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : '')); g(dort, 'add', '-A'); g(dort, 'commit', '-qm', 'Neu'); g(dort, 'push', '-q'); } };
+}
+test('holt den neuesten Stand: Hinweis von selbst, Fortschritt, neue Preise gelten sofort, währenddessen ruht alles andere', async () => {
+  const h = mitGithub(), x = await werkstattMit([{ text: 'x' }], { shop: h.shop }), git = async () => (await x.w.rufe('stand')).git; h.neu('products.json', (t) => t.replace('29.99', '27.99'));
+  assert.equal((await git()).neues, false); await x.w.rufe('gitNeues'); assert.equal((await git()).neues, true); assert.equal((await x.w.rufe('produkte', { frage: '58' }))[0].preis, '29,99 €');
+  const holt = x.w.rufe('gitHole'); await assert.rejects(x.w.rufe('sende', { text: 'Hallo' }), /Gleich geht es weiter/); await assert.rejects(x.w.rufe('gitHole'), /Gleich geht es weiter/); assert.deepEqual(await holt, { neu: 1, dateien: 1, pakete: false });
+  assert.equal((await git()).neues, false); assert.equal((await x.w.rufe('produkte', { frage: '58' }))[0].preis, '27,99 €'); assert.ok(x.ereignisse.some((e) => e.art === 'git_hole' && e.teil === 'einbauen')); assert.ok(x.ereignisse.some((e) => e.art === 'dateien' && e.dateien.includes('products.json')));
+  assert.equal((await x.mach('Hallo')).status, 'fertig');
+});
+test('zum Speichern steht nur bereit, was in der Werkstatt geändert wurde, auch durch Befehle und nach einem Neustart', async () => {
+  const h = mitGithub(); fs.writeFileSync(pfad.join(h.shop, 'altes-foto.txt'), 'x'); fs.appendFileSync(pfad.join(h.shop, 'home.js'), '// von woanders\n');
+  const x = await werkstattMit(AENDERE, { shop: h.shop }), eigen = async (w = x.w) => (await w.rufe('git')).dateien.filter((d) => d.eigen).map((d) => d.datei).sort(); assert.deepEqual(await eigen(), []); assert.equal((await x.w.rufe('git')).dateien.length, 2);
+  const r = await x.mach('Mach die Knöpfe höher'); assert.deepEqual(await eigen(), ['marke.css']); const v = await x.w.rufe('datei', { pfad: 'index.html' }); await x.w.rufe('speichereDatei', { pfad: 'index.html', text: v.text.replace('Willkommen', 'Hallo') });
+  await x.w.rufe('befehl', { text: `node -e "require('fs').writeFileSync('gebaut.txt','x')"`, lauf: 'a' }); assert.deepEqual(await eigen(), ['gebaut.txt', 'index.html', 'marke.css']);
+  await x.w.rufe('gitSpeichere', { dateien: ['index.html'], text: 'Neue Begrüßung' }); assert.deepEqual(await eigen(), ['gebaut.txt', 'marke.css']); await x.w.rufe('zurueck', { id: r.id }); assert.deepEqual(await eigen(), ['gebaut.txt']); await x.w.rufe('stelleHer', { id: r.id }); assert.deepEqual(await eigen(), ['gebaut.txt', 'marke.css']);
+  await x.w.beende(); const n = new Werkstatt({ daten: x.daten, tresor: tresorAus({}), projektVorschlaege: [h.shop] }); danach(() => n.beende()); assert.deepEqual(await eigen(n), ['gebaut.txt', 'marke.css']);
+  // Aus der Zeit, bevor das mitgeschrieben wurde: Es ergibt sich aus den Aufträgen.
+  delete n.verzeichnis.wert.eigen; assert.deepEqual(await eigen(n), ['marke.css']);
+});
+test('Zurücknehmen wirft nicht weg, was inzwischen von GitHub dazukam', async () => {
+  const h = mitGithub({ 'marke.css': `.titel { font-size: 32px; }\n${'.zeile {}\n'.repeat(12)}.m-karte-knoepfe > * { min-height: 44px; }\n` }), x = await werkstattMit(AENDERE, { shop: h.shop }), r = await x.mach('Mach die Knöpfe höher'); await x.w.rufe('gitSpeichere', { dateien: ['marke.css'], text: 'Knöpfe höher' });
+  h.neu('marke.css', (t) => t.replace('32px', '40px')); await x.w.rufe('gitHole'); const beides = x.lies('marke.css'); assert.match(beides, /40px[\s\S]*48px/);
+  assert.equal((await x.w.rufe('aenderungen', { id: r.id }))[0].fremd, true); await assert.rejects(x.w.rufe('zurueck', { id: r.id }), /inzwischen auch woanders geändert/); assert.equal(x.lies('marke.css'), beides);
+  // Stelle für Stelle geht: nur die eigene, die von GitHub bleibt.
+  const b = (await x.w.rufe('aenderungen', { id: r.id }))[0].bloecke, i = b.findIndex((y) => y.zeilen.some((z) => z.art === '+' && /48px/.test(z.text))); await x.w.rufe('zurueck', { id: r.id, datei: 'marke.css', block: i }); assert.match(x.lies('marke.css'), /40px[\s\S]*44px/);
+});
 test('eigene Befehle: erlaubte laufen mit Ausgabe, gesperrte nicht', async () => {
   const x = await werkstattMit([{ text: 'x' }]); assert.equal((await x.w.rufe('befehl', { text: 'node -e "console.log(6*7)"', lauf: 'a' })).code, 0); assert.match(x.ereignisse.filter((e) => e.art === 'befehl_ausgabe').map((e) => e.text).join(''), /42/);
   for (const b of ['rm -rf .', 'git push --force', 'cat .env']) assert.equal((await x.w.rufe('befehl', { text: b, lauf: 'b' })).gesperrt, true, b);

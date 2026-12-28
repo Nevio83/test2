@@ -63,6 +63,8 @@ const kuerze = (t, n) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
 const einzeiler = (t, n = 80) => kuerze(String(t || '').replace(/\s+/g, ' ').trim(), n);
 const mehrzahl = (n, ein, mehr) => `${n} ${n === 1 ? ein : mehr}`;
 
+const ALT = { blatt: 'no page loads this file', seite: 'this product is no longer in products.json' };
+
 class Werkzeuge {
   // umgebung: { frage(anliegen) → {ja, hinweis}, ansicht(seite, geraet, wahl) → {bild, text} }
   constructor({ projekt, sicherung, produkte, umgebung = {}, umfang = 'gross', signal, melde = () => {} }) {
@@ -116,7 +118,7 @@ class Werkzeuge {
       const n = await this.projekt.aehnlich(query, 5);
       return { text: `No match for "${query}"${path ? ` in ${path}` : ''}.${n.length ? ` Files with a similar name: ${n.join(', ')}` : ' Try a shorter or different word.'}`, kurz: 'nichts gefunden' };
     }
-    const z = r.treffer.map((d) => `${d.datei}${d.tot ? ' (old, no page loads this file)' : ''}${d.gleich ? ` (and ${d.gleich} more files in this folder with the same lines)` : ''}\n`
+    const z = r.treffer.map((d) => `${d.datei}${d.tot ? ` (old, ${ALT[d.tot]})` : ''}${d.gleich ? ` (and ${d.gleich} more files in this folder with the same lines)` : ''}\n`
       + d.zeilen.map((x) => `  ${x.zeile}: ${x.text.trim()}`).join('\n') + (d.weitere ? `\n  … ${d.weitere} more in this file` : ''));
     const rest = r.abgeschnitten ? `\n… and ${r.abgeschnitten} more files. Narrow the search with path.` : '';
     return { text: `${r.gesamt} matches in ${r.dateien} files:\n${z.join('\n')}${rest}`, kurz: `${mehrzahl(r.gesamt, 'Stelle', 'Stellen')} in ${mehrzahl(r.dateien, 'Datei', 'Dateien')}` };
@@ -142,10 +144,10 @@ class Werkzeuge {
       n += z.length + 1; aus.push(z);
     }
     this.gelesen.set(d.rel, d.text);
-    const tot = (await this.projekt.totes()).has(d.rel);
+    const tot = (await this.projekt.totes()).get(d.rel);
     const mehr = letzte < ende || (!bis && letzte < zeilen.length);
     return {
-      text: `${d.rel}, lines ${von}-${letzte} of ${zeilen.length}${mehr ? ` (more: read_file with start_line ${letzte + 1})` : ''}${gefunden ? '. Credentials were removed from this text.' : ''}${tot ? '. OLD FILE: no page loads it, changes here have no effect. Look for the rule in another stylesheet.' : ''}\n\n${aus.join('\n')}`,
+      text: `${d.rel}, lines ${von}-${letzte} of ${zeilen.length}${mehr ? ` (more: read_file with start_line ${letzte + 1})` : ''}${gefunden ? '. Credentials were removed from this text.' : ''}${tot ? `. OLD FILE: ${ALT[tot]}, changes here have no effect.${tot === 'blatt' ? ' Look for the rule in another stylesheet.' : ''}` : ''}\n\n${aus.join('\n')}`,
       kurz: von === 1 && letzte === zeilen.length ? mehrzahl(zeilen.length, 'Zeile', 'Zeilen') : `Zeile ${von} bis ${letzte} von ${zeilen.length}`,
       stelle: { datei: d.rel, zeile: von }
     };
@@ -198,7 +200,7 @@ class Werkzeuge {
     if (vorher !== null && this.projekt.leseGanz(rel).text !== vorher) {
       return { fehler: true, text: `Error: ${rel} was changed by someone else in the meantime. Read it again.`, kurz: 'inzwischen geändert' };
     }
-    this.sicherung.merke(rel, vorher);
+    this.sicherung.merke(rel, vorher, nachher);
     this.projekt.schreibe(rel, nachher);
     this.gelesen.set(rel, nachher); this.gespeichert = true;
     // Gemessen am Stand vor dem Auftrag, sonst gälte ein eben selbst gemachter
@@ -225,7 +227,7 @@ class Werkzeuge {
       const n = await this.projekt.aehnlich(path);
       return { fehler: true, text: `Error: ${path} does not exist.${n.length ? ` Did you mean: ${n.join(', ')}` : ' Use write_file for a new file.'}`, kurz: 'gibt es nicht' };
     }
-    if ((await this.projekt.totes()).has(d.rel) && !this.gewarnt) {
+    if ((await this.projekt.totes()).get(d.rel) === 'blatt' && !this.gewarnt) {
       this.gewarnt = true;
       return { fehler: true, text: `Error: no page loads ${d.rel}, a change there has no effect. Find the rule in a stylesheet that is used${this.projekt.istMaios ? ' (marke.css, startseite.css, produkte/produkt-premium.css)' : ''}.`, kurz: 'alte Datei, ohne Wirkung' };
     }
@@ -241,7 +243,7 @@ class Werkzeuge {
     if (typeof text !== 'string' || !text.trim() || !Number.isFinite(Number(nach))) return { fehler: true, text: 'Error: after_line and text are required.', kurz: 'unvollständig' };
     const d = this.projekt.leseGanz(path), ende = zeilenEnde(d.text), z = d.text.split(/\r?\n/), letzte = z.length - (z[z.length - 1] === '' ? 1 : 0), n = Math.max(0, Math.min(Math.floor(Number(nach)), letzte));
     if (Number(nach) > letzte + 1) return { fehler: true, text: `Error: ${d.rel} has only ${letzte} lines.`, kurz: `nur ${letzte} Zeilen` };
-    if ((await this.projekt.totes()).has(d.rel)) return { fehler: true, text: `Error: no page loads ${d.rel}, a change there has no effect.`, kurz: 'alte Datei, ohne Wirkung' };
+    if ((await this.projekt.totes()).get(d.rel) === 'blatt') return { fehler: true, text: `Error: no page loads ${d.rel}, a change there has no effect.`, kurz: 'alte Datei, ohne Wirkung' };
     const neu = nurLf(text).replace(/^\n+|\n+$/g, '').split('\n');
     if (neu.every((x, i) => (z[n + i] || '').trim() === x.trim())) return { fehler: true, text: 'Error: these lines are already there.', kurz: 'steht schon so da' };
     const aus = await this.speichern(d.rel, d.text, [...z.slice(0, n), ...neu, ...z.slice(n)].join(ende));
@@ -276,7 +278,8 @@ class Werkzeuge {
       if (!a || !a.ja) return { fehler: true, abgelehnt: true, text: `The user did not allow this command.${a && a.hinweis ? ` They said: "${a.hinweis}"` : ''} Continue without it.`, kurz: 'nicht erlaubt' };
       if (a.immer) this.freigegeben.add(`befehl:${b}`);
     }
-    const r = await fuehreAus(b, this.projekt.ordner, { signal: this.signal, melde: (t) => this.melde({ art: 'ausgabe', text: t }) });
+    const los = () => fuehreAus(b, this.projekt.ordner, { signal: this.signal, melde: (t) => this.melde({ art: 'ausgabe', text: t }) });
+    const r = await (u.erlaubt === 'fragen' && this.umgebung.spur ? this.umgebung.spur(los) : los());
     this.projekt._listeUm = 0;
     const max = this.g.ausgabe, roh = schutz.schwaerze(r.ausgabe).text.trim();
     const t = roh.length > max ? `${roh.slice(0, Math.floor(max * 0.3))}\n… (${roh.length - max} characters left out) …\n${roh.slice(-Math.floor(max * 0.7))}` : roh;

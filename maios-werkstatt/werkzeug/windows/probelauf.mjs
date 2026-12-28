@@ -1,5 +1,5 @@
 // Probelauf mit dem fertigen Setup auf einem echten Windows: einrichten, bedienen, ansehen, so wie es ein Mensch täte.
-//   node werkzeug/windows/probelauf.mjs programm     Doppelklick aufs Setup, Update bei offener App, ganzer Auftrag, Vorschau, Git, deinstallieren
+//   node werkzeug/windows/probelauf.mjs programm     Doppelklick aufs Setup, Update bei offener App, neuesten Stand holen, ganzer Auftrag, Vorschau, Git, deinstallieren
 //   node werkzeug/windows/probelauf.mjs laptop       Gemma laden (4,2 GB), ohne Internet fragen und ändern lassen
 //   node werkzeug/windows/probelauf.mjs vscode       echtes VS Code holen, Erweiterung über die App einbauen, Auftrag, Vorschau, Chat
 //   node werkzeug/windows/probelauf.mjs bilder <protokoll.txt>   Bilder aus dem Protokoll eines Laufs holen
@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 const req = createRequire(import.meta.url), wurzel = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..'), ziel = path.join(wurzel, 'bau', 'probe'), win = process.platform === 'win32';
 const NAME = 'Maios Werkstatt', SETUP = path.join(wurzel, 'bau', 'Maios-Werkstatt-Setup.exe'), ORT = path.join(process.env.LOCALAPPDATA || '', 'Programs', NAME), DATEN = win ? path.join(process.env.APPDATA, NAME) : path.join(ziel, 'daten');
 const programm = win ? path.join(ORT, `${NAME}.exe`) : req('electron'), vorne = win ? [] : ['--no-sandbox', wurzel];
-const PROJEKT = path.resolve(process.env.PROBE_PROJEKT || path.join(os.homedir(), 'Documents', 'vscode', 'Maios'));
+const PROJEKT = path.resolve(process.env.PROBE_PROJEKT || path.join(os.homedir(), 'Documents', 'vscode', 'Maios')), FASSUNG = req('../../package.json').version;
 
 const warte = (ms) => new Promise((ja) => { setTimeout(ja, ms); });
 const start = Date.now(), sag = (t) => console.log(`${String(Math.round((Date.now() - start) / 1000)).padStart(4)} s  ${t}`);
@@ -104,6 +104,16 @@ async function pappe() {
 }
 const AUFTRAG = 'Mach die Preise auf den Karten größer.';
 const erlaube = async (s, was) => { await s.click(`.rueckfrage:has-text("${was}") .knopf-los`, { timeout: 90000 }); await s.waitForSelector(`.rueckfrage:has-text("${was}")`, { state: 'detached' }); };
+// GitHub im Kleinen: Der Ordner bekommt eine Gegenstelle, und dort liegt schon etwas Neueres.
+function neueresAufGithub() {
+  const [oben, dort] = ['maios-oben.git', 'maios-dort'].map((n) => path.join(os.tmpdir(), n)), g = (...a) => execFileSync('git', a, { cwd: dort, stdio: ['ignore', 'ignore', 'inherit'] }), schreib = (n, t) => fs.writeFileSync(path.join(dort, n), t);
+  for (const o of [oben, dort]) fs.rmSync(o, { recursive: true, force: true });
+  execFileSync('git', ['clone', '-q', '--bare', PROJEKT, oben]); execFileSync('git', ['clone', '-q', '-b', 'rebrand', oben, dort]); g('config', 'user.name', 'Dort'); g('config', 'user.email', 'dort@example.invalid');
+  for (const n of ['server.js', ...fs.readdirSync(path.join(dort, 'produkte')).filter((x) => x.endsWith('.html')).map((x) => `produkte/${x}`)]) fs.appendFileSync(path.join(dort, n), '\n');
+  schreib('produkt bilder/Größe [neu].txt', 'neu\n'); fs.rmSync(path.join(dort, 'robots.txt')); g('add', '-A'); g('commit', '-qm', 'Neues von dort'); g('push', '-q');
+  git('remote', 'set-url', 'origin', oben); git('update-ref', 'refs/remotes/origin/rebrand', 'HEAD'); git('branch', '-q', '-u', 'origin/rebrand');
+  return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: dort, encoding: 'utf8' }).trim();
+}
 const breite = (url) => { const b = Buffer.from(url.split(',')[1], 'base64'); for (let i = 2; i < b.length;) { const art = b[i + 1], n = b.readUInt16BE(i + 2); if (art >= 0xc0 && art <= 0xc2) return `${b.readUInt16BE(i + 7)}x${b.readUInt16BE(i + 5)}`; i += 2 + n; } return '?'; };
 
 // ── Teil 1: das Programm ─────────────────────────────────────────────────
@@ -117,13 +127,18 @@ async function teilProgramm() {
     await richteEin(); stimmt('Setup hat die offene App vorher geschlossen', !laeuft());
   } else fs.rmSync(DATEN, { recursive: true, force: true });
 
-  const m = await pappe(), app = await oeffne(), { s } = app;
+  const neuester = neueresAufGithub(), m = await pappe(), app = await oeffne(), { s } = app;
   try {
     const [anzeige, b, h] = await s.evaluate(() => [Math.round(devicePixelRatio * 100), innerWidth, innerHeight]); stimmt('Anzeigegröße', !process.env.ANZEIGE || anzeige === Number(process.env.ANZEIGE), `${anzeige} %, Fenster ${b}x${h}`);
     await app.trage(m.basis); await app.foto('3-start');
     await s.click('.tl-rechts button:last-child'); await s.waitForSelector('.vorschau iframe', { timeout: 60000 });
     const shop = await bis('Shop in der Vorschau', () => s.frames().find((f) => /^http:\/\/127\.0\.0\.1:/.test(f.url())), 20000); await shop.waitForSelector('.m-karte', { timeout: 30000 }); await warte(2500); await app.foto('4-vorschau');
     stimmt('Vorschau mit dem Server des Shops', (await app.rufe('stand')).vorschau.art === 'server');
+
+    // Neuesten Stand holen, während die Vorschau läuft. Was nur hier liegt, bleibt.
+    fs.writeFileSync(path.join(PROJEKT, 'nur hier.txt'), 'x'); await s.waitForSelector('.neuer-stand'); await app.foto('4-neuer-stand'); const holAb = Date.now(); await s.click('.neuer-stand .knopf-rand'); await s.waitForSelector('.neuer-stand', { state: 'detached', timeout: 120000 });
+    const steht = (n) => fs.existsSync(path.join(PROJEKT, n)); stimmt('Neuester Stand geholt', git('rev-parse', 'HEAD') === neuester && steht('produkt bilder/Größe [neu].txt') && !steht('robots.txt') && git('status', '--porcelain') === '?? "nur hier.txt"', `${sek(holAb)}, ${(await s.innerText('.meldung')).trim()}`);
+    fs.rmSync(path.join(PROJEKT, 'nur hier.txt')); await bis('Vorschau danach', async () => (await app.rufe('stand')).vorschau.laeuft, 30000);
 
     const vorher = fs.readFileSync(path.join(PROJEKT, 'marke.css')), agb = fs.readFileSync(path.join(PROJEKT, 'infos', 'agb.html')), ab = Date.now();
     await app.gib(AUFTRAG); await erlaube(s, 'node -v'); await s.waitForSelector('.rueckfrage:has-text("agb.html")'); await app.foto('5-rueckfrage'); bildschirm('5-bildschirm'); await erlaube(s, 'agb.html');
@@ -182,8 +197,11 @@ async function teilVscode() {
   const app = await oeffne(); let ab = Date.now();
   try {
     await app.trage(m.basis); await app.s.waitForSelector('.angebot'); await app.foto('1-angebot'); await app.s.click('.angebot .knopf-rand'); await app.s.waitForSelector('.angebot', { state: 'detached', timeout: 120000 });
-    stimmt('Erweiterung über die App eingebaut', (await app.rufe('vscodeStand')).eingebaut === '1.0.0', sek(ab)); await app.schliesse();
+    stimmt('Erweiterung über die App eingebaut', (await app.rufe('vscodeStand')).eingebaut === FASSUNG, sek(ab)); await app.schliesse();
   } catch (e) { await app.foto('abbruch').catch(() => {}); throw e; } finally { app.brich(); }
+  // Steht dort noch eine ältere Fassung, zieht die App sie von selbst nach.
+  const liste = path.join(os.homedir(), '.vscode', 'extensions', 'extensions.json'); fs.writeFileSync(liste, fs.readFileSync(liste, 'utf8').replace(`"version":"${FASSUNG}"`, '"version":"0.9.0"')); const app2 = await oeffne(); ab = Date.now();
+  try { const vorher = (await app2.rufe('vscodeStand')).eingebaut; await bis('Neue Fassung der Erweiterung', async () => (await app2.rufe('vscodeStand')).eingebaut === FASSUNG, 90000); stimmt('Ältere Erweiterung von selbst erneuert', vorher === '0.9.0', sek(ab)); await app2.schliesse(); } finally { app2.brich(); }
 
   const k = spawn(path.join(code, 'Code.exe'), ['--remote-debugging-port=9444', PROJEKT], { stdio: 'ignore' }), b = await draht(9444);
   const s = await bis('Fenster von VS Code', () => b.contexts().flatMap((c) => c.pages()).find((x) => /workbench/.test(x.url())), 60000); s.setDefaultTimeout(30000);

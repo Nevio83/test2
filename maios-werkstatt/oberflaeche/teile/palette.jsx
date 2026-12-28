@@ -1,7 +1,7 @@
 // Strg+K: alles über die Tastatur erreichen. Seiten, Karten, Aufträge,
 // Dateien und Produktseiten in einer Liste.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { palette, stand, auftraege, projekt, einst, setze, geheZu, neuerAuftrag, oeffneAuftrag, zeigeBank, oeffneDatei, starteVorschau } from '../zustand.js';
+import { palette, stand, auftraege, projekt, git, einst, setze, geheZu, neuerAuftrag, oeffneAuftrag, zeigeBank, oeffneDatei, starteVorschau, holeStand } from '../zustand.js';
 import { rufe, ort } from '../bruecke.js';
 import { Symbol } from '../symbole.jsx';
 
@@ -17,7 +17,7 @@ export function Palette() {
   const l = useMemo(() => {
     const q = einst.value.quelle, tun = [
       { n: 'Neuer Auftrag', k: 'Strg N', s: 'plus', f: () => neuerAuftrag() }, { n: 'Modelle', s: 'chip', f: () => geheZu('modelle') }, { n: 'Einstellungen', s: 'zahnrad', f: () => geheZu('einstellungen') },
-      ...(projekt.value ? [{ n: 'Vorschau öffnen', s: 'auge', f: () => starteVorschau() }, ...(app ? [{ n: 'Änderungen ansehen', s: 'git', f: () => zeigeBank('aenderungen') }, { n: 'Dateien durchsuchen', s: 'blatt', f: () => { zeigeBank('dateien'); setTimeout(() => { const x = document.querySelector('[data-datei-suche]'); if (x) x.focus(); }, 60); } }, { n: 'Befehl ausführen', s: 'befehl', f: () => { zeigeBank('befehle'); setTimeout(() => { const x = document.querySelector('.befehl-eingabe input'); if (x) x.focus(); }, 60); } }] : [])] : []),
+      ...(projekt.value ? [{ n: 'Vorschau öffnen', s: 'auge', f: () => starteVorschau() }, ...(git.value.fern ? [{ n: 'Neuesten Stand holen', s: 'holen', f: holeStand }] : []), ...(app ? [{ n: 'Änderungen ansehen', s: 'git', f: () => zeigeBank('aenderungen') }, { n: 'Dateien durchsuchen', s: 'blatt', f: () => { zeigeBank('dateien'); setTimeout(() => { const x = document.querySelector('[data-datei-suche]'); if (x) x.focus(); }, 60); } }, { n: 'Befehl ausführen', s: 'befehl', f: () => { zeigeBank('befehle'); setTimeout(() => { const x = document.querySelector('.befehl-eingabe input'); if (x) x.focus(); }, 60); } }] : [])] : []),
       ...[['auto', 'Automatisch wählen'], ['cloud', 'In der Cloud arbeiten'], ['laptop', 'Auf dem Laptop arbeiten']].filter(([x]) => x !== q).map(([x, n]) => ({ n, s: x, f: () => setze('quelle', x) }))
     ];
     const g = (name, liste2, max) => { const x = liste2.map((y) => [punkte(y.n, w), y]).filter(([p]) => p > 0).sort((a, b) => b[0] - a[0]).slice(0, max).map(([, y]) => y); return x.length ? [{ name, l: x }] : []; };

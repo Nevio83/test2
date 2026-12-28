@@ -1,10 +1,10 @@
 // Der Rahmen: Titelleiste, Aufträge links, Werkbank rechts, Meldungen unten.
 // In VS Code gibt es davon nur die Mitte, den Rest bringt VS Code mit.
 import { useEffect, useState } from 'preact/hooks';
-import { stand, einst, projekt, git, auftraege, modelle, seite, offen, meldungen, palette, leiste, bank, cloudDa, laptopDa, geheZu, neuerAuftrag, oeffneAuftrag, haltAn, wegMit, zeigeBank, setze, tu, waehlt, starteVorschau } from '../zustand.js';
+import { stand, einst, projekt, git, auftraege, modelle, seite, offen, meldungen, palette, leiste, bank, cloudDa, laptopDa, geheZu, neuerAuftrag, oeffneAuftrag, haltAn, wegMit, zeigeBank, setze, tu, waehlt, starteVorschau, holeStand } from '../zustand.js';
 import { ort } from '../bruecke.js';
 import { Symbol, Marke } from '../symbole.jsx';
-import { Umschalter, Klappe, tagesName } from './bausteine.jsx';
+import { Umschalter, Klappe, tagesName, datum } from './bausteine.jsx';
 import { Start } from './start.jsx';
 import { AuftragSeite } from './auftrag.jsx';
 import { Modelle } from './modelle.jsx';
@@ -23,7 +23,7 @@ function Quelle({ gross }) {
 function ProjektWahl() {
   const [auf, setAuf] = useState(false), p = projekt.value, g = git.value, z = (einst.value.zuletzt || []).filter((x) => !p || x !== p.ordner).slice(0, 4);
   return <div class="klapp-ort projekt-wahl"><button aria-expanded={auf} onClick={() => setAuf(!auf)} title={p ? p.ordner : 'Projektordner wählen'}><b>{p ? p.name : 'Kein Ordner offen'}</b>{g.da && g.zweig && <span class="mono">{g.zweig}</span>}<Symbol n="runter" g={10} /></button>
-    <Klappe auf={auf} zu={() => setAuf(false)} breit={340} name="Projektordner">{p && <p class="klappe-pfad mono">{p.ordner}</p>}{z.map((o) => <button key={o} class="wahl" title={o} onClick={() => { setAuf(false); tu('projekt', { ordner: o }); }}><Symbol n="ordner" g={14} /><span><b>{o.split(/[\\/]/).pop()}</b><small>{o}</small></span></button>)}<button class="wahl" onClick={() => { setAuf(false); tu('waehleOrdner'); }}><Symbol n="plus" g={13} /><span>Anderen Ordner wählen</span></button></Klappe></div>;
+    <Klappe auf={auf} zu={() => setAuf(false)} breit={340} name="Projektordner">{p && <p class="klappe-pfad mono">{p.ordner}</p>}{g.fern && <button class="wahl" onClick={() => { setAuf(false); holeStand(); }}><Symbol n="holen" g={14} /><span><b>Neuesten Stand holen</b>{g.letzter && <small>Dein Ordner ist vom {datum(g.letzter.zeit)}</small>}</span></button>}{z.map((o) => <button key={o} class="wahl" title={o} onClick={() => { setAuf(false); tu('projekt', { ordner: o }); }}><Symbol n="ordner" g={14} /><span><b>{o.split(/[\\/]/).pop()}</b><small>{o}</small></span></button>)}<button class="wahl" onClick={() => { setAuf(false); tu('waehleOrdner'); }}><Symbol n="plus" g={13} /><span>Anderen Ordner wählen</span></button></Klappe></div>;
 }
 
 function Titelleiste() {

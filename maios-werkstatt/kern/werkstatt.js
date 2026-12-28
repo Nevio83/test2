@@ -28,8 +28,10 @@ const { karten, GRUPPEN, vorlage, fehlt } = require('./vorlagen');
 const schutz = require('./schutz');
 const diff = require('./diff');
 
-const VORGABE = { projekt: null, zuletzt: [], quelle: 'auto', modus: 'machen', farben: 'hell', aus: [], reihenfolge: [], eingerichtet: false, schnittstelle: true, lokalAn: true, vscodeAus: false };
+const VORGABE = { projekt: null, zuletzt: [], quelle: 'auto', modus: 'machen', farben: 'hell', aus: [], reihenfolge: [], eingerichtet: false, schnittstelle: true, lokalAn: true, vscodeAus: false, cloudAus: false };
 const HOECHSTENS = 200; // so viele Aufträge bleiben gespeichert
+// Was warten muss, solange der neueste Stand von GitHub in den Ordner kommt
+const RUHT = ['sende', 'projekt', 'speichereDatei', 'zurueck', 'stelleHer', 'gitSpeichere', 'gitHochladen', 'gitHole', 'befehl'];
 
 class Werkstatt extends EventEmitter {
   constructor({ daten, tresor, lokal = null, wechsler = null, ansicht = null, oeffne = () => {}, version = '', projektVorschlaege = [], holer = undefined, projekt = undefined }) {
@@ -88,7 +90,7 @@ class Werkstatt extends EventEmitter {
     const neu = new Set(); let uhr = null;
     try {
       this._waechter = fs.watch(this.projekt.ordner, { recursive: process.platform === 'win32' || process.platform === 'darwin' }, (art, name) => {
-        if (!name) return;
+        if (!name || this._holt || Date.now() < (this._ruheBis || 0)) return; // Was von GitHub kommt, meldet gitHole selbst
         const rel = schutz.norm(name);
         if (/(^|\/)(node_modules|\.git)(\/|$)|\.werkstatt-neu$|~$|\.tmp$/.test(rel) || !/\.(html?|css|js|mjs|json|svg|png|jpe?g|webp)$/i.test(rel)) return;
         neu.add(rel); clearTimeout(uhr);
@@ -98,15 +100,40 @@ class Werkstatt extends EventEmitter {
     } catch { /* Netzlaufwerk: dann eben ohne */ }
   }
 
+  // Was hier in der Werkstatt geändert wurde und noch nicht gespeichert ist. Alles andere, das Git meldet
+  // (alte Fotos, Berichte, Arbeit aus anderen Programmen), soll niemand aus Versehen mit speichern.
+  _eigene(ordner) {
+    const l = this.verzeichnis.wert; l.eigen = l.eigen || {};
+    // Beim ersten Mal aus den Aufträgen, die schon da sind
+    if (!l.eigen[ordner]) l.eigen[ordner] = [...new Set(l.liste.filter((a) => a.ordner === ordner && a.dateien).flatMap((a) => lese(pfad.join(this.daten, 'sicherungen', a.id, 'verzeichnis.json'), {}).runden || []).flatMap((r) => Object.keys(r.dateien)))];
+    return l.eigen[ordner];
+  }
+  _merkeEigene(ordner, dateien) {
+    const e = this._eigene(ordner), neu = dateien.filter((d) => !e.includes(d)); if (!neu.length) return;
+    e.push(...neu); e.splice(0, e.length - 5000); this.verzeichnis.geaendert();
+  }
+  // Auch was ein Befehl ändert, den man hier ausführt, gehört dazu.
+  async _mitSpur(projekt, los) {
+    const git = new Git(projekt.ordner), offen = () => git.offene().then((l) => l.map((x) => x.datei), () => []), vor = new Set(await offen());
+    try { return await los(); } finally { this._merkeEigene(projekt.ordner, (await offen()).filter((d) => !vor.has(d))); }
+  }
+  async _gitStand() {
+    if (!this.git) return { da: false };
+    const o = this.projekt.ordner, e = this._eigene(o), vor = new Set(e), s = await this.git.stand(); if (!s.da) return s;
+    // Gespeichertes und Zurückgenommenes ist erledigt.
+    const offen = new Set(s.dateien.map((d) => d.datei)), noch = e.filter((d) => offen.has(d) || !vor.has(d)); if (noch.length < e.length) { this.verzeichnis.wert.eigen[o] = noch; this.verzeichnis.geaendert(); }
+    return { ...s, dateien: s.dateien.map((d) => (noch.includes(d.datei) ? { ...d, eigen: true } : d)) };
+  }
+
   _projektInfo() { return this.projekt ? { ordner: this.projekt.ordner, name: this.projekt.name, istMaios: this.projekt.istMaios } : null; }
 
   // ── Aufträge ─────────────────────────────────────────────────────────
   _datei(i) { if (!/^[a-z][0-9a-f]{12}$/.test(i)) throw new Error('Unbekannter Auftrag.'); return pfad.join(this.daten, 'auftraege', `${i}.json`); }
-  _umgebung() {
+  _umgebung(projekt) {
     return {
       frage: (f, signal) => new Promise((ja) => { this.fragen.set(f.id, { ja, frage: f }); signal.addEventListener('abort', () => this.fragen.delete(f.id), { once: true }); }),
       ansicht: this.ansicht ? async (a) => { const s = await this.vorschau.starte(); if (!s.laeuft || s.art === 'kaputt') return { fehler: s.meldung || 'the preview did not start' }; return this.ansicht({ ...a, adresse: s.adresse }); } : null,
-      git: this.git,
+      git: this.git, spur: (los) => this._mitSpur(projekt, los),
       schon: (karte, w) => (karte === 'tiktok' ? this.gemerkt.wert.hooks[w.produkt] || [] : []),
       merke: (karte, w, l) => { if (karte !== 'tiktok') return; const h = this.gemerkt.wert.hooks; h[w.produkt] = [...(h[w.produkt] || []), ...l].slice(-40); this.gemerkt.geaendert(); }
     };
@@ -121,7 +148,7 @@ class Werkstatt extends EventEmitter {
     const ordner = d.ordner || (this.projekt && this.projekt.ordner);
     const selber = this.projekt && ordner === this.projekt.ordner;
     const projekt = selber ? this.projekt : ordner && fs.existsSync(ordner) ? new Projekt(ordner) : null;
-    const a = new Auftrag(d, { projekt, wechsler: this.wechsler, produkte: projekt ? (selber ? this.produkte : new Produkte(projekt)) : null, sicherung: null, umgebung: this._umgebung() }, (e) => this._vomAuftrag(a, e));
+    const a = new Auftrag(d, { projekt, wechsler: this.wechsler, produkte: projekt ? (selber ? this.produkte : new Produkte(projekt)) : null, sicherung: null, umgebung: this._umgebung(projekt) }, (e) => this._vomAuftrag(a, e));
     if (projekt) a.sicherung = new Sicherung(pfad.join(this.daten, 'sicherungen', a.d.id), projekt);
     this.offen.set(a.d.id, a);
     // Nur wenige im Speicher halten, laufende nie wegwerfen.
@@ -131,7 +158,7 @@ class Werkstatt extends EventEmitter {
 
   _vomAuftrag(a, e) {
     this.melde({ auftrag: a.d.id, ...e });
-    if (e.art === 'datei') { this._bald('git'); if (this.projekt && a.projekt === this.projekt) this.vorschau.geaendert([e.datei]).catch(() => {}); }
+    if (e.art === 'datei') { this._merkeEigene(a.projekt.ordner, [e.datei]); this._bald('git'); if (this.projekt && a.projekt === this.projekt) this.vorschau.geaendert([e.datei]).catch(() => {}); }
     if (e.art === 'runde' || e.art === 'ende') { this._speichere(a); this.melde({ art: 'auftraege' }); }
   }
 
@@ -155,7 +182,7 @@ class Werkstatt extends EventEmitter {
   _nachher(a, dateien, notiz) {
     if (!dateien.length) return dateien;
     a.d.verlauf.push({ rolle: 'notiz', text: `${notiz}: ${dateien.join(', ')}` });
-    this._speichere(a); this.melde({ art: 'auftraege' }); this._bald('git'); if (a.projekt === this.projekt) this.vorschau.geaendert(dateien).catch(() => {});
+    this._merkeEigene(a.projekt.ordner, dateien); this._speichere(a); this.melde({ art: 'auftraege' }); this._bald('git'); if (a.projekt === this.projekt) this.vorschau.geaendert(dateien).catch(() => {});
     return dateien;
   }
 
@@ -163,6 +190,7 @@ class Werkstatt extends EventEmitter {
   async rufe(name, args = {}) {
     const f = Object.prototype.hasOwnProperty.call(BEFEHLE, name) ? BEFEHLE[name] : null;
     if (!f) throw new Error(`Gibt es nicht: ${name}`);
+    if (this._holt && RUHT.includes(name)) throw new Error('Gerade kommt der neueste Stand in den Ordner. Gleich geht es weiter.');
     return f.call(this, args || {});
   }
 
@@ -179,7 +207,7 @@ const BEFEHLE = {
   async stand() {
     return {
       version: this.version, einstellungen: { ...this.e }, projekt: this._projektInfo(), vorschlaege: this.projektVorschlaege.filter((p) => fs.existsSync(p)), vorschau: this.vorschau ? this.vorschau.stand() : null,
-      karten: karten(), gruppen: GRUPPEN, auftraege: this.verzeichnis.wert.liste, kannAnsehen: Boolean(this.ansicht), kannLokal: Boolean(this.lokal && this.lokal.verfuegbar()), git: this.git ? await this.git.stand().catch(() => ({ da: false })) : { da: false }
+      karten: karten(), gruppen: GRUPPEN, auftraege: this.verzeichnis.wert.liste, kannAnsehen: Boolean(this.ansicht), kannLokal: Boolean(this.lokal && this.lokal.verfuegbar()), git: await this._gitStand().catch(() => ({ da: false }))
     };
   },
   einstellung({ name, wert }) {
@@ -206,7 +234,7 @@ const BEFEHLE = {
     const { zeilenEnde } = require('./aendern'), { neueFehler } = require('./pruefen');
     const neu = text.replace(/\r\n?/g, '\n').replace(/\n/g, zeilenEnde(d.text));
     const fehler = await neueFehler(d.rel, d.text, neu);
-    this.projekt.schreibe(d.rel, neu); this._bald('git'); this.vorschau.geaendert([d.rel]).catch(() => {});
+    this.projekt.schreibe(d.rel, neu); this._merkeEigene(this.projekt.ordner, [d.rel]); this._bald('git'); this.vorschau.geaendert([d.rel]).catch(() => {});
     return { fehler: fehler || [] };
   },
   async suche({ text }) { return this.projekt.suche({ text, max: 60, jeDatei: 8 }); },
@@ -242,13 +270,34 @@ const BEFEHLE = {
   vorher({ id: i, datei, runde = null }) { const a = this._hole(i), v = a.sicherung ? a.sicherung.vorher(datei, runde) : null; return { da: Boolean(v && v.da && v.text !== null), text: v && v.text ? schutz.schwaerze(v.text).text : '' }; },
   zurueck({ id: i, datei = null, runde = null, block = null }) {
     const a = this._hole(i); if (a.laeuft) throw new Error('Halte den Auftrag zuerst an.');
-    return this._nachher(a, a.sicherung.zurueck({ datei, runde, block }), 'The user took back changes in');
+    const fertig = a.sicherung.zurueck({ datei, runde, block }), f = a.sicherung.fremd;
+    const liegt = f.length ? `${f.join(', ')} ${f.length === 1 ? 'wurde' : 'wurden'} inzwischen auch woanders geändert und ${f.length === 1 ? 'bleibt' : 'bleiben'} so, damit davon nichts verloren geht. Unter „Änderungen“ kannst du dort jede Stelle einzeln zurücknehmen.` : null;
+    if (liegt && !fertig.length) throw new Error(liegt);
+    if (liegt) this.melde({ art: 'meldung', text: liegt });
+    return this._nachher(a, fertig, 'The user took back changes in');
   },
   // Zurückgenommenes der letzten Antwort wiederherstellen
   stelleHer({ id: i }) { const a = this._hole(i); if (a.laeuft) throw new Error('Halte den Auftrag zuerst an.'); return this._nachher(a, a.sicherung.stelleHer(this._zurueckgenommen(a)), 'The user restored the changes in'); },
 
   // Speichern in Git
-  async git() { return this.git ? this.git.stand() : { da: false }; },
+  git() { return this._gitStand(); },
+  // Liegt auf GitHub etwas Neueres? Fragt nur nach, lädt nichts, und das höchstens alle zehn Minuten.
+  async gitNeues() {
+    const g = this.git; if (!g || this._holt || Date.now() < (g.wiederAb || 0)) return;
+    g.wiederAb = Date.now() + 600000; if (!(await g.siehNach())) g.wiederAb = Date.now() + 60000;
+    if (g === this.git) this._bald('git');
+  },
+  // Den neuesten Stand in den Ordner holen, siehe git.js
+  async gitHole() {
+    if (!this.git) throw new Error('Öffne zuerst den Projektordner.');
+    if ([...this.offen.values()].some((a) => a.laeuft) || (this._befehle && this._befehle.size)) throw new Error('Es läuft noch etwas. Warte, bis es fertig ist, oder halte es an.');
+    this._holt = true; let r;
+    try { r = await this.git.hole((e) => this.melde({ art: 'git_hole', ...e })); } finally { this._holt = false; this._ruheBis = Date.now() + 1500; this._bald('git'); }
+    if (r.dateien.length) {
+      this.projekt.vergiss(); this.vorschau.geaendert(r.dateien).catch(() => {}); this.melde({ art: 'dateien', dateien: r.dateien });
+    }
+    return { neu: r.neu, dateien: r.dateien.length, pakete: r.dateien.includes('package-lock.json') };
+  },
   async gitDiff({ datei }) {
     const d = this.projekt.aufloesen(datei).rel; let alt = null;
     try { alt = await this.git._git(['show', `HEAD:${d}`], { roh: true }); } catch { /* neue Datei */ }
@@ -276,7 +325,8 @@ const BEFEHLE = {
     const u = schutz.pruefeBefehl(text, this.projekt.ordner);
     if (u.erlaubt === 'nein') return { code: null, gesperrt: true, ausgabe: u.grund };
     this._befehle = this._befehle || new Map(); const ab = new AbortController(); this._befehle.set(lauf, ab);
-    try { const r = await fuehreAus(text, this.projekt.ordner, { signal: ab.signal, grenzeMs: 900000, melde: (t) => this.melde({ art: 'befehl_ausgabe', lauf, text: schutz.schwaerze(t).text }) }); this._bald('git'); return { code: r.code, zeitlimit: r.zeitlimit }; } finally { this._befehle.delete(lauf); }
+    const los = () => fuehreAus(text, this.projekt.ordner, { signal: ab.signal, grenzeMs: 900000, melde: (t) => this.melde({ art: 'befehl_ausgabe', lauf, text: schutz.schwaerze(t).text }) });
+    try { const r = await (u.erlaubt === 'ja' ? los() : this._mitSpur(this.projekt, los)); this._bald('git'); return { code: r.code, zeitlimit: r.zeitlimit }; } finally { this._befehle.delete(lauf); }
   },
   befehlStopp({ lauf }) { const a = this._befehle && this._befehle.get(lauf); if (a) a.abort(); },
 

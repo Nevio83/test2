@@ -22,6 +22,9 @@ class Projekt {
     this._texte = new Map(); // rel -> { mtime, groesse, text }
   }
 
+  // Der Ordner hat sich auf einen Schlag geändert (neuer Stand von GitHub): nichts Gemerktes mehr glauben.
+  vergiss() { this._listeUm = 0; this._totUm = 0; this._maios = undefined; }
+
   get istMaios() {
     if (this._maios === undefined) {
       this._maios = ['products.json', 'server.js', 'price-validator.js'].every((d) => fs.existsSync(pfad.join(this.ordner, d)));
@@ -167,8 +170,9 @@ class Projekt {
     return 1;
   }
 
-  // Stylesheets, die keine Seite mehr lädt. Nach dem Rebrand liegen sie noch
-  // herum, und Modelle ändern mit Vorliebe dort, natürlich ohne Wirkung.
+  // Altlasten: Stylesheets, die keine Seite mehr lädt („blatt“), und Seiten von
+  // Produkten, die nicht mehr in products.json stehen („seite“). Beides liegt
+  // noch herum, und Modelle ändern mit Vorliebe dort, natürlich ohne Wirkung.
   async totes() {
     if (this._tot && Date.now() - this._totUm < 60000) return this._tot;
     const alle = await this.liste(), blaetter = alle.filter((d) => /\.css$/i.test(d)), genannt = new Set();
@@ -184,8 +188,14 @@ class Projekt {
       }
     }
     // Nennt niemand auch nur ein Stylesheet, bindet dieses Projekt sie anders ein.
-    this._tot = new Set(genannt.size ? blaetter.filter((d) => !genannt.has(d.split('/').pop().toLowerCase())) : []); this._totUm = Date.now();
-    return this._tot;
+    const tot = new Map(genannt.size ? blaetter.filter((d) => !genannt.has(d.split('/').pop().toLowerCase())).map((d) => [d, 'blatt']) : []);
+    if (this.istMaios) {
+      try {
+        const da = new Set(JSON.parse(this.leseGanz('products.json').text.replace(/^\uFEFF/, '')).map((p) => `produkte/${p.slug}.html`));
+        for (const d of alle) if (/^produkte\/[^/]+\.html$/.test(d) && !da.has(d)) tot.set(d, 'seite');
+      } catch { /* products.json ist gerade kaputt */ }
+    }
+    this._totUm = Date.now(); return (this._tot = tot);
   }
 
   async suche({ text, regex = false, pfad: wo = '', max = 40, jeDatei = 5, grossKlein = false } = {}) {
@@ -239,7 +249,7 @@ class Projekt {
       if (rest <= 0) break;
       const z = d.zeilen.slice(0, Math.min(jeDatei, rest));
       rest -= z.length;
-      gezeigt.push({ datei: d.datei, zeilen: z, weitere: d.zeilen.length - z.length, gleich: d.gleich || 0, ...(tot.has(d.datei) ? { tot: true } : {}) });
+      gezeigt.push({ datei: d.datei, zeilen: z, weitere: d.zeilen.length - z.length, gleich: d.gleich || 0, ...(tot.has(d.datei) ? { tot: tot.get(d.datei) } : {}) });
     }
     return { treffer: gezeigt, gesamt, dateien: mitTreffer, abgeschnitten: aus.length - gezeigt.length };
   }

@@ -34,10 +34,17 @@ test('Wünsche fürs Handy bekommen die fertige Zeile dazu, andere nicht', async
 
 test('Stylesheets, die keine Seite lädt, werden erkannt und nicht geändert', async () => {
   const shop = kleinerShop({ 'styles.css': '.m-karte-knoepfe > * { min-height: 40px; }\n' });
-  assert.deepEqual([...await new Projekt(shop).totes()], ['styles.css']);
+  assert.deepEqual([...await new Projekt(shop).totes()], [['styles.css', 'blatt']]);
   // Gemma, 28.12.2026: änderte die alte styles.css, zu sehen war nichts.
   const x = await werkstattMit([ruf('edit_file', { path: 'styles.css', old_text: '40px', new_text: '48px' }), { text: 'Das konnte ich nicht ändern, die Datei wird nicht benutzt.' }], { shop });
   const s = await x.mach('Mach die Knöpfe höher.'); assert.equal(s.schritte[0].status, 'fehler'); assert.match(x.lies('styles.css'), /40px/);
+});
+
+test('Seiten von Produkten, die es nicht mehr gibt, stehen in der Suche hinten und heißen alt', async () => {
+  const seite = (n) => `<html lang="de"><body><h1>${n}</h1><p>Akku mit 2000 mAh</p></body></html>\n`, shop = kleinerShop({ 'produkte/akku-reinigungsbuerste.html': seite('Akku-Reinigungsbürste'), 'produkte/a-luftbefeuchter.html': seite('Luftbefeuchter') });
+  assert.deepEqual([...await new Projekt(shop).totes()], [['produkte/a-luftbefeuchter.html', 'seite']]);
+  const x = await werkstattMit([ruf('search', { query: '<h1>' }), ruf('read_file', { path: 'produkte/a-luftbefeuchter.html' }), { text: 'Fertig.' }], { shop }); await x.mach({ text: 'Welche Seiten gibt es?', modus: 'fragen' });
+  const gesagt = x.m.gesehen.map((r) => r.messages.filter((n) => n.role === 'tool').map((n) => n.content)).at(-1); assert.match(gesagt[0], /a-luftbefeuchter\.html \(old, this product is no longer in products\.json\)/); assert.ok(gesagt[0].indexOf('akku-reinigungsbuerste.html') < gesagt[0].indexOf('a-luftbefeuchter.html')); assert.match(gesagt[1], /OLD FILE: this product/);
 });
 
 test('insert_lines fügt nach der Zeile ein, prüft und lässt sich zurücknehmen', async () => {

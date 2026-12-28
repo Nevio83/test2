@@ -6,6 +6,7 @@ export const stand = signal(null); // Antwort auf „stand“
 export const einst = signal({}); // Einstellungen
 export const projekt = signal(null);
 export const git = signal({ da: false });
+export const holt = signal(null); // der neueste Stand kommt gerade: { teil, prozent }, ging nicht: { fehler }
 export const auftraege = signal([]);
 export const modelle = signal(null); // { anbieter, lokal, freeKey }
 export const vorschau = signal(null);
@@ -32,7 +33,7 @@ export async function bauInVscode() { const v = await tu('vscodeEinbauen'); if (
 
 export function sag(text, art = 'info', knopf = null) {
   const id = ++mNr; meldungen.value = [...meldungen.value.slice(-2), { id, text, art, knopf }];
-  setTimeout(() => { meldungen.value = meldungen.value.filter((m) => m.id !== id); }, art === 'fehler' ? 9000 : art === 'ok' ? 3500 : 5000);
+  setTimeout(() => { meldungen.value = meldungen.value.filter((m) => m.id !== id); }, knopf ? 20000 : art === 'fehler' ? 9000 : art === 'ok' ? 3500 : 5000);
 }
 export const wegMit = (id) => { meldungen.value = meldungen.value.filter((m) => m.id !== id); };
 // Einen Befehl rufen; scheitert er, steht der Grund unten.
@@ -85,9 +86,10 @@ beiEreignis((e) => batch(() => {
   switch (e.art) {
     case 'auftraege': rufe('auftraege').then((l) => { auftraege.value = l; }); break;
     case 'modelle': ladeModelle(); break;
-    case 'git': rufe('git').then((g) => { git.value = g; }).catch(() => {}); break;
+    case 'git': ladeGit(); break;
+    case 'git_hole': if (holt.value && holt.value.teil) holt.value = { teil: e.teil, prozent: e.prozent }; break;
     case 'dateien': ladeAenderungenBald(); break;
-    case 'projekt': projekt.value = e.projekt; einst.value = { ...einst.value, projekt: e.projekt && e.projekt.ordner }; vorschau.value = null; dateiAuf.value = null; seitenPfad.value = '/'; rufe('git').then((g) => { git.value = g; }).catch(() => {}); break;
+    case 'projekt': projekt.value = e.projekt; einst.value = { ...einst.value, projekt: e.projekt && e.projekt.ordner }; vorschau.value = null; dateiAuf.value = null; seitenPfad.value = '/'; holt.value = null; geschaut = 0; schauNach(); break;
     case 'einstellung': einst.value = { ...einst.value, [e.name]: e.wert }; break;
     case 'vorschau': vorschau.value = e.stand; break;
     case 'lokal': if (offen.value && offen.value.laeuft && e.was === 'startet') { offen.value.jetzt = { ...offen.value.jetzt, art: 'laedt', name: e.name }; neuZeichnen(); } break;
@@ -107,8 +109,15 @@ export async function starte() {
     stand.value = s; einst.value = s.einstellungen; projekt.value = s.projekt; git.value = s.git; auftraege.value = s.auftraege; vorschau.value = s.vorschau;
     entwurf.value = { ...entwurf.value };
   });
-  ladeModelle();
+  ladeModelle(); schauNach(); window.addEventListener('focus', schauNach);
 }
+// Ein Fehler beim Holen gilt nur so lange, bis sich im Ordner etwas getan hat.
+const ordnerStand = (g) => JSON.stringify([g.zweig, g.letzter, g.dateien]);
+const ladeGit = () => rufe('git').then((g) => batch(() => { if (holt.value && holt.value.fehler && ordnerStand(g) !== ordnerStand(git.value)) holt.value = null; git.value = g; })).catch(() => {});
+// Beim Start, bei einem anderen Ordner und wenn man ins Fenster zurückkommt: Vielleicht hat VS Code
+// inzwischen gespeichert, oder auf GitHub liegt etwas Neues.
+let geschaut = 0;
+function schauNach() { if (!projekt.value || Date.now() - geschaut < 5000) return; geschaut = Date.now(); ladeGit(); rufe('gitNeues').catch(() => {}); }
 let laeuftM = false, nochmalM = false;
 export async function ladeModelle(frisch = false) {
   if (laeuftM) { nochmalM = true; return; } laeuftM = true;
@@ -151,11 +160,37 @@ export async function schicke({ text, ...mehr }) {
 export function waehleStelle(stelle) { batch(() => { if (!['start', 'auftrag'].includes(seite.value.name)) geheZu('start'); gewaehlt.value = stelle; }); setTimeout(() => { const t = document.querySelector('.zettel textarea'); if (t) t.focus(); }, 30); }
 export function haltAn() { if (offen.value && offen.value.laeuft) tu('stopp', { id: offen.value.id }); }
 export async function nimmZurueck(o) {
-  const a = offen.value; if (!a) return; const f = await tu('zurueck', { id: a.id, ...o }); if (!f) return;
+  const a = offen.value; if (!a) return; const f = await tu('zurueck', { id: a.id, ...o }); if (!f) { ladeAenderungen(); return; }
   if (!f.length) sag('Da war nichts mehr zurückzunehmen.'); await dateienNeu(a);
 }
 export async function stelleHer() { const a = offen.value; if (a && await tu('stelleHer', { id: a.id })) await dateienNeu(a); }
 async function dateienNeu(a) { const x = await tu('auftrag', { id: a.id }); if (x) a.zurueck = x.zurueck; await ladeAenderungen(); neuZeichnen(); }
+
+// Den neuesten Stand von GitHub in den Ordner holen. Wie weit es ist, steht in der Leiste NeuerStand.
+export async function holeStand() {
+  if (holt.value && holt.value.teil) return;
+  if (!document.querySelector('.neuer-stand')) geheZu('start');
+  holt.value = { teil: 'laden', prozent: 0 };
+  try {
+    const r = await rufe('gitHole'); await ladeGit(); holt.value = null;
+    if (r.pakete) sag('Der neueste Stand ist da. Die Vorschau braucht dafür noch neue Bausteine.', 'ok', { name: 'Laden', tun: ladeBausteine });
+    else sag(r.neu ? `Der neueste Stand ist da. ${r.dateien === 1 ? 'Eine Datei ist' : `${r.dateien.toLocaleString('de-DE')} Dateien sind`} neu oder geändert.` : 'Dein Ordner ist schon auf dem neuesten Stand.', 'ok');
+  } catch (e) { await ladeGit(); holt.value = { fehler: e.message }; }
+}
+async function ladeBausteine() {
+  if (ort === 'vscode') sag('Lädt die Bausteine. Das dauert ungefähr eine Minute.'); else zeigeBank('befehle');
+  const r = await starteBefehl('npm install'); if (!r) return;
+  if (r.code !== 0) { sag('Die Bausteine ließen sich nicht laden. Versuch es später noch einmal mit dem Befehl „npm install“.', 'fehler'); return; }
+  sag('Die Bausteine sind da.', 'ok'); if (vorschau.value && vorschau.value.laeuft) tu('vorschauNeu');
+}
+
+// Ein selbst gewählter Befehl; was er ausgibt, steht in der Werkbank unter „Befehle“.
+export async function starteBefehl(text) {
+  if (!text.trim() || befehle.value.some((b) => b.laeuft)) return null;
+  const lauf = `b${Date.now()}`; befehle.value = [...befehle.value.slice(-15), { lauf, text, ausgabe: '', laeuft: true, seit: Date.now() }];
+  const r = await tu('befehl', { text, lauf });
+  befehle.value = befehle.value.map((b) => (b.lauf === lauf ? { ...b, laeuft: false, code: r ? r.code : 1, ausgabe: r && r.gesperrt ? r.ausgabe : b.ausgabe, dauer: Date.now() - b.seit } : b)); return r;
+}
 
 export function zeigeBank(reiter, mehr = {}) { bank.value = { ...bank.value, offen: true, reiter, ...mehr }; }
 // „marke.css:217“ in einer Antwort oder einem Schritt
@@ -175,6 +210,7 @@ export async function starteVorschau(pfad = null) {
 function zeige(z) { if (!z) return; if (z.auftrag) oeffneAuftrag(z.auftrag); else if (z.karte) neuerAuftrag(z.karte, z.werte || {}); else if (z.seite) geheZu(z.seite); else if (z.anhang || z.text) { batch(() => { geheZu('start'); entwurf.value = { ...entwurf.value, text: z.text || entwurf.value.text, anhang: [...entwurf.value.anhang, ...(z.anhang || [])], karte: null }; }); setTimeout(() => { const f = document.querySelector('.zettel textarea'); if (f) f.focus(); }, 30); } }
 
 // ── Abgeleitet ───────────────────────────────────────────────────────────
+export const eigene = computed(() => (git.value.da ? git.value.dateien.filter((d) => d.eigen) : [])); // in der Werkstatt geändert, noch nicht gespeichert
 export const cloudDa = computed(() => Boolean(modelle.value && modelle.value.anbieter.some((a) => a.ort === 'cloud' && a.verbunden && a.modelle.some((m) => !m.aus && !m.kostet))));
 export const laptopDa = computed(() => Boolean(modelle.value && modelle.value.anbieter.some((a) => a.ort === 'laptop' && a.verbunden && a.modelle.some((m) => !m.aus))));
 export const bereit = computed(() => { const q = einst.value.quelle; return q === 'cloud' ? cloudDa.value : q === 'laptop' ? laptopDa.value : cloudDa.value || laptopDa.value; });

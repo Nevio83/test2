@@ -131,7 +131,7 @@ class Zentrale {
       return r;
     }
     // Der Auftrag liest von der Platte: Ungespeichertes käme sonst nicht vor.
-    if (name === 'sende') await vscode.workspace.saveAll(false);
+    if (name === 'sende' || name === 'gitHole') await vscode.workspace.saveAll(false);
     return this.w.rufe(name, args);
   }
 

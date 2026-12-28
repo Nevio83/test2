@@ -51,12 +51,13 @@ import mehr from 'symbol:three-dots';
 import liste from 'symbol:list-ul';
 import schloss from 'symbol:lock';
 import hoch from 'symbol:cloud-upload';
+import holen from 'symbol:cloud-download';
 import chip from 'symbol:cpu';
 import verlauf from 'symbol:clock-history';
 import haus from 'symbol:house';
 import maios from 'symbol:maios';
 
-const ALLE = { plus, los, stopp, haken, kreuz, lupe, blatt, stift, befehl, auge, paket, zahnrad, cloud, laptop, auto, runter, weiter, klammer, handy, rechner, neu, zurueck, links, raus, code, kopie, ordner, git, leiste, werkbank, kaefer, frage, hakenfeld, film, schild, brief, zeitung, text, globus, sprechblase, ziel, achtung, gesperrt, schluessel, laden, muell, pause, mehr, liste, schloss, hoch, chip, verlauf, haus };
+const ALLE = { plus, los, stopp, haken, kreuz, lupe, blatt, stift, befehl, auge, paket, zahnrad, cloud, laptop, auto, runter, weiter, klammer, handy, rechner, neu, zurueck, links, raus, code, kopie, ordner, git, leiste, werkbank, kaefer, frage, hakenfeld, film, schild, brief, zeitung, text, globus, sprechblase, ziel, achtung, gesperrt, schluessel, laden, muell, pause, mehr, liste, schloss, hoch, holen, chip, verlauf, haus };
 // Die Auftragskarten nennen ihr Symbol selbst (kern/vorlagen.js).
 const KARTEN = { haken: 'hakenfeld' };
 

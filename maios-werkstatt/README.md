@@ -18,7 +18,10 @@ Nur für den eigenen Gebrauch bei Maios. Lizenzen der mitgelieferten Teile: in d
   nicht steht, wird angestrichen.
 - **Alles umkehrbar:** Vor jeder Änderung merkt sich die Werkstatt den alten Stand. Zurück geht eine Stelle, eine Datei oder der
   ganze Auftrag, und das Zurücknehmen lässt sich wiederherstellen. Braucht kein Git.
-- **Git ohne Git-Kenntnisse:** Dateien ankreuzen, Beschreibung vorschlagen lassen, speichern, hochladen.
+- **Git ohne Git-Kenntnisse:** Liegt auf GitHub etwas Neueres als im Ordner, steht es auf der Startseite, und „Holen“ bringt es
+  herein. Was im Ordner noch nicht gespeichert ist, bleibt dabei liegen; geht das Holen nicht, ist der Ordner danach wie vorher.
+  Speichern: Beschreibung vorschlagen lassen, speichern, hochladen. Angekreuzt ist nur, was in der Werkstatt geändert wurde,
+  alles andere steht eingeklappt unter „Andere Dateien“.
 - **Gratis-Modelle an einer Stelle:** Google, Groq, OpenRouter, Z.ai, Cloudflare, ein laufendes FreeLLMAPI, Ollama, LM Studio und
   jede eigene Adresse mit OpenAI-Anschluss. Ist bei einem Modell das Tageskontingent leer oder antwortet es nicht, übernimmt
   mitten im Auftrag das nächste.
@@ -127,6 +130,7 @@ Ausprobieren ohne Windows das `.deb` von `packages.microsoft.com/repos/code` aus
 | `kern/katalog.js`, `kern/wechsler.js` | Anbieter und Modelle mit Punkten; wer ist dran, Verbrauch, Pausen, Wechsel |
 | `kern/lokal.js` | Modelle auf dem Laptop: laden, prüfen, starten, wieder schließen (llama.cpp) |
 | `kern/vorlagen.js`, `kern/fakten.js` | die Karten; gleicht jede Angabe im Text mit `products.json` ab |
+| `kern/sicherung.js`, `kern/git.js` | alten Stand je Auftrag merken und zurücknehmen; speichern, hochladen, neuesten Stand holen (nachgesehen wird höchstens alle zehn Minuten, ohne etwas zu laden) |
 | `kern/vorschau.js`, `kern/stellen.js` | Server des Shops ohne Zugangsdaten starten, angetippte Stelle in Dateien finden |
 | `kern/schnittstelle.js` | Anschluss für andere Programme und für VS Code |
 | `app/` | Fenster, Schlüssel über Windows verschlüsseln, Bilder der Seiten, Einbau in VS Code |
