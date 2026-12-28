@@ -222,17 +222,30 @@ dialog.anpassen > .fuss, .regler { grid-column: 2 / -1; }
 .prompt { grid-column: 1 / -1; }
 .regler textarea { display: block; width: 100%; padding: 10px 12px; background: var(--weiss); border: 1px solid var(--text3); line-height: 1.4; resize: none; user-select: text; }
 .regler h3 { font-size: 16px; }
-.prompt > div { display: flex; gap: 8px; }
+.prompt > .zeile { display: flex; gap: 8px; }
 .prompt textarea { height: 68px; border: 1.5px solid var(--tinte); }
-.prompt button { flex: none; min-height: 68px; }
+.zeile button { flex: none; width: 108px; min-height: 68px; }
+.prompt .gruppe { gap: 6px; margin-top: 8px; }
+.prompt .gruppe button, .vorschlaege button { min-height: 36px; padding: 6px 12px; font-size: 14px; }
 .antwort:not(:empty) { margin-top: 8px; font-size: 15px; }
+.helfer { display: grid; grid-template-columns: 1fr auto; gap: 10px 16px; align-items: center; margin-top: 8px; padding: 12px 14px; background: var(--weiss); border: 1px solid var(--text3); border-radius: 4px; font-size: 15px; line-height: 1.4; }
+.helfer .balken { grid-column: 1 / -1; width: auto; }
+.titelzeile { display: flex; align-items: center; gap: 6px; min-height: 40px; margin-bottom: 8px; }
+.titelzeile h3 { flex: 1; margin: 0; }
+.titelzeile button { display: flex; align-items: center; gap: 8px; min-height: 40px; padding-inline: 12px; font-size: 15px; }
 .regler .klein { width: auto; padding: 0; margin-top: 10px; font-size: 14px; line-height: 1.4; color: var(--text2); }
 .texte { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .texte li { display: grid; grid-template-columns: 96px 1fr; gap: 12px; }
 .texte label { padding-top: 13px; font: 13px/1.4 var(--mono); color: var(--text3); }
 .feld { position: relative; display: block; }
 .feld textarea { min-height: 44px; padding-right: 44px; field-sizing: content; }
-.feld .symbol { position: absolute; top: 2px; right: 2px; background: none; border: 0; }
+.feld:has(.werkzeug > :nth-child(2):not([hidden])) textarea { padding-right: 84px; }
+.werkzeug { position: absolute; top: 2px; right: 2px; display: flex; }
+.werkzeug .symbol { background: none; border: 0; }
+.wartet textarea { color: var(--text3); animation: wartet .8s ease-in-out infinite alternate; }
+@keyframes wartet { to { background: var(--band); } }
+.vorschlaege { grid-column: 2; display: flex; flex-wrap: wrap; gap: 6px; margin-top: -2px; }
+.vorschlaege button { text-align: left; }
 div.spalte { display: grid; gap: 16px; align-content: start; }
 .spalte > div:empty { display: none; }
 .spalte > div > section + section { margin-top: 16px; }

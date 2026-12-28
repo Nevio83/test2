@@ -7,6 +7,7 @@ const path = require('node:path');
 const { stilDatei, TYPEN } = require('./pfade.js');
 const { faerbeDatei } = require('./farbton.js');
 const { plane } = require('../stile/plan.js');
+const { schreibbar } = require('../stile/schreibauftrag.js');
 
 const BUEHNE = 'maios://buehne', MEHR = 6;                        // so viele Entwürfe bleiben abrufbar
 const KOPF = {
@@ -17,14 +18,15 @@ const KOPF = {
 class Entwurf {
   constructor({ shop }) { this.shop = shop; this.plaene = new Map(); this.nr = 0; }
 
-  /** { stil, produkte, folge, wunsch, stimme } → { adresse, stueck, musik: ob welche läuft, produkte, gefaerbt, texte } */
+  /** { stil, produkte, folge, wunsch, stimme } → { adresse, stueck, musik: ob welche läuft, produkte, gefaerbt, texte, schreibbar: [Namen der Texte, die der Texthelfer schreiben darf] } */
   async mache({ stil, produkte, folge, wunsch, stimme }) {
     const plan = await plane({ stil, produkte, folge, wunsch, stimme: !!stimme, sage: async () => null, liste: this.shop.liste(), seite: async (p) => `/studio/seiten/${p.id}` });
     const nr = `${++this.nr}.json`;
     this.plaene.set(nr, JSON.stringify(plan.cfg));
     for (const alt of [...this.plaene.keys()].slice(0, -MEHR)) this.plaene.delete(alt);
     return {
-      adresse: `${BUEHNE}${plan.vorlage}${plan.vorlage.includes('?') ? '&' : '?'}cfg=/auftrag/${nr}`, stueck: plan.stueck, musik: !!plan.musik, produkte: plan.produkte, gefaerbt: plan.gefaerbt, texte: plan.texte
+      adresse: `${BUEHNE}${plan.vorlage}${plan.vorlage.includes('?') ? '&' : '?'}cfg=/auftrag/${nr}`, stueck: plan.stueck, musik: !!plan.musik, produkte: plan.produkte, gefaerbt: plan.gefaerbt, texte: plan.texte,
+      schreibbar: schreibbar(stil, plan.texte.map((t) => t.name))
     };
   }
 

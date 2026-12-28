@@ -15,7 +15,7 @@ export function vorschau({ bild }) {
   // Die Vorlagen sind 1080 Punkte breit, hier ist weniger Platz
   const passt = new ResizeObserver(() => huelle.style.setProperty('--k', huelle.clientWidth / 1080));
   passt.observe(huelle);
-  let da = null, neu = null, ab = 0, dauer = 0, t = 0, laeuft = true, lief = false;
+  let da = null, neu = null, ab = 0, dauer = 0, t = 0, laeuft = true, lief = false, wieder = false;
   ton.loop = true;
 
   const sende = (d) => { if (da) da.contentWindow.postMessage(d, BUEHNE); };
@@ -68,12 +68,15 @@ export function vorschau({ bild }) {
     lade({ adresse, stueck, musik }, von) {
       if (neu) neu.remove();
       ab = von ?? t;
+      if (wieder) { wieder = false; laeuft = true; }
       huelle.classList.add('laedt');
       neu = h('iframe', { src: adresse, tabindex: -1, 'aria-hidden': 'true' });
       huelle.append(neu);
       const quelle = musik ? `/musik/${stueck}.m4a` : '';
       if (ton.getAttribute('src') !== quelle) { ton.pause(); if (quelle) ton.src = quelle; else ton.removeAttribute('src'); }
     },
+    /** Stillstehen, bis der nächste Entwurf kommt. */
+    pause() { wieder ||= laeuft; halte(); },
     fehler: () => klappt(false),
     schliesse() { removeEventListener('message', hoere); document.removeEventListener('visibilitychange', verborgen); passt.disconnect(); ton.pause(); ton.removeAttribute('src'); huelle.replaceChildren(); }
   };

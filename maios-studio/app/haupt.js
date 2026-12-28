@@ -9,6 +9,7 @@ const { Ablage, beschreibbar } = require('./kern/ablage.js');
 const { Shop } = require('./kern/shop.js');
 const { Werkstatt, verstaendlich, fassung } = require('./kern/werkstatt.js');
 const { Entwurf } = require('./kern/entwurf.js');
+const { Texthelfer } = require('./kern/texthelfer.js');
 const { WURZEL, STILMENUE, TYPEN, teile } = require('./kern/pfade.js');
 const menue = require('./stile/menue.js');
 const { saeubere } = require('./stile/wunsch.js');
@@ -40,7 +41,7 @@ app.commandLine.appendSwitch('enable-unsafe-swiftshader');          // die Vorsc
 // Der Shop sieht einen gewöhnlichen Browser, keinen Namen der App
 app.userAgentFallback = app.userAgentFallback.replace(/\S+ (?=Chrome\/)/, '');
 
-let fenster = null, ablage, shop, werkstatt, entwurf;
+let fenster = null, ablage, shop, werkstatt, entwurf, helfer;
 
 /** Datei ausliefern, auch in Stücken, damit man in Videos springen kann. */
 async function liefere(datei, anfrage) {
@@ -82,18 +83,28 @@ function befehle(liste) {
   }
 }
 
-let wach = null;
-/** Stand eines Auftrags weitergeben: ans Fenster, an die Taskleiste, und der Rechner bleibt so lange wach. */
+const wach = {};
+/** Solange etwas läuft, geht der Rechner nicht schlafen. */
+function halteWach(was, laeuft) {
+  if (laeuft) wach[was] ??= powerSaveBlocker.start('prevent-app-suspension');
+  else if (wach[was] !== undefined) { powerSaveBlocker.stop(wach[was]); delete wach[was]; }
+}
+/** Stand eines Auftrags weitergeben: ans Fenster und an die Taskleiste. */
 function gibStand(a) {
   const { ergebnis, ...rest } = a;
   sende('arbeit', { ...rest, ergebnis: ergebnis ? ergebnis.id : null });
   const laeuft = werkstatt.offen > 0;
-  if (laeuft && wach === null) wach = powerSaveBlocker.start('prevent-app-suspension');
-  if (!laeuft && wach !== null) { powerSaveBlocker.stop(wach); wach = null; }
+  halteWach('video', laeuft);
   if (!fenster || fenster.isDestroyed()) return;
   fenster.setProgressBar(laeuft ? Math.max(.02, a.stand === 'laeuft' ? a.anteil : 0) : -1);
   if ((a.stand === 'fertig' || a.stand === 'fehler') && !fenster.isFocused()) fenster.flashFrame(true);
 }
+
+/** Stand des Texthelfers: ob sein Modell da ist, wie weit es geladen ist. */
+function gibHelfer(stand) { sende('texthelfer', { stand }); halteWach('modell', stand.art === 'laedt'); }
+
+const satz = (t) => String(t ?? '').replace(/\s+/g, ' ').trim().slice(0, 300);
+const vomShop = (ids) => ids.map((id) => shop.liste().find((p) => p.id === Number(id))).filter(Boolean);
 
 function richteEin() {
   befehle({
@@ -115,6 +126,7 @@ function richteEin() {
 
     'mache': async (liste) => {
       if (!Array.isArray(liste) || !liste.length || liste.some((a) => !menue.kann.includes(a.stil))) throw new Error('Diesen Stil gibt es in der App noch nicht.');
+      helfer.schliesse();                                          // Speicher und Rechenzeit gehören jetzt dem Video
       return (await werkstatt.mache(liste)).map((a) => ({ ...a }));
     },
     // Film ansehen, bevor er gerechnet wird; ohne folge die nächste Fassung, die es noch nicht gab
@@ -124,7 +136,17 @@ function richteEin() {
       return { folge: f, ...await entwurf.mache({ stil, produkte: ids, folge: f, wunsch: saeubere(wunsch), stimme: !!stimme }) };
     },
     // Wunschfeld im Fenster „Anpassen“
-    'verstehe': ({ text, produkte = [] }) => verstehe(String(text).slice(0, 500), shop.liste().filter((p) => produkte.includes(p.id)), menue.musik),
+    'verstehe': ({ text, produkte = [] }) => verstehe(String(text).slice(0, 500), vomShop(produkte), menue.musik),
+    'texthelfer:stand': () => helfer.stand(),
+    'texthelfer:hole': () => { helfer.hole(); return helfer.stand(); },
+    'texthelfer:halt': () => helfer.halt(),
+    'texthelfer:loesche': () => helfer.loesche(),
+    'texthelfer:bereite': () => { if (helfer.da()) helfer.bereite(); },
+    'texthelfer:still': () => helfer.still(),
+    // Texte neu schreiben lassen; fertige Sätze kommen schon vor dem Ende über den Kanal „texthelfer“
+    'texthelfer:schreib': ({ nr, stil, produkte = [], wunsch, namen = [], jetzt, nur, nochmal, nicht = [] }) => helfer.schreib({
+      stil: String(stil), produkte: vomShop(produkte), wunsch: satz(wunsch), namen: namen.map(String), jetzt: Object.fromEntries(Object.entries(jetzt || {}).map(([k, t]) => [k, satz(t)])), nur: nur ? String(nur) : undefined, nochmal: Number(nochmal) || 0, nicht: nicht.map(satz)
+    }, (teil) => sende('texthelfer', { nr, ...teil })),
     'brich': (id) => werkstatt.brich(id),
     'arbeit': () => werkstatt.auftraege.filter((a) => a.stand === 'wartet' || a.stand === 'laeuft').map(({ ergebnis: _e, ...a }) => a),
 
@@ -192,6 +214,8 @@ else {
     if (geschrieben || !ablage) return;
     e.preventDefault();
     werkstatt.brichAlles();
+    helfer.halt();
+    helfer.schliesse();
     ablage.ruhe().then(() => { geschrieben = true; app.quit(); });
   });
   app.whenReady().then(async () => {
@@ -201,6 +225,7 @@ else {
     shop = new Shop({ ablage, hole: (url, wahl) => net.fetch(url, wahl), liste: path.join(WURZEL, 'products.json'), inhalte: require('./stile/inhalte.js') });
     werkstatt = new Werkstatt({ ablage, shop, melde: gibStand });
     entwurf = new Entwurf({ shop });
+    helfer = new Texthelfer({ ordner: path.join(app.getPath('userData'), 'texthelfer'), hole: (url, wahl) => net.fetch(url, wahl), melde: gibHelfer });
     session.defaultSession.setPermissionRequestHandler((_w, _p, ja) => ja(false));
     session.defaultSession.setSpellCheckerEnabled(false);      // sonst holt Chromium Wörterbücher bei Google
     session.defaultSession.setSpellCheckerLanguages([]);

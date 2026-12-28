@@ -19,8 +19,9 @@ contextBridge.exposeInMainWorld('maios', {
   mache: befehl('mache'),
   entwurf: befehl('entwurf'),
   verstehe: befehl('verstehe'),
+  texthelfer: Object.fromEntries(['stand', 'hole', 'halt', 'loesche', 'bereite', 'still', 'schreib'].map((n) => [n, befehl(`texthelfer:${n}`)])),
   brich: befehl('brich'),
   arbeit: befehl('arbeit'),
   sammlung: { liste: befehl('sammlung'), zeige: befehl('sammlung:zeige'), zieh: befehl('sammlung:zieh'), text: befehl('sammlung:text'), loesche: befehl('sammlung:loesche') },
-  bei: (kanal, tu) => { if (['arbeit', 'produkte'].includes(kanal)) ipcRenderer.on(kanal, (_e, d) => tu(d)); }
+  bei: (kanal, tu) => { if (['arbeit', 'produkte', 'texthelfer'].includes(kanal)) ipcRenderer.on(kanal, (_e, d) => tu(d)); }
 });

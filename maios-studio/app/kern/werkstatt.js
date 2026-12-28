@@ -15,6 +15,7 @@ const SPANNE = { plan: [0, .02], stimme: [.02, .07], bilder: [.07, .93], ton: [.
 
 /** Aus Fehlern des Systems Sätze machen, mit denen man etwas anfangen kann. */
 function verstaendlich(f) {
+  if (f.klartext) return f.klartext;
   const t = `${f.code || ''} ${f.message || f}`;
   if (/ENOSPC|no space left/i.test(t)) return 'Auf der Festplatte ist kein Platz mehr. Mach etwas frei und versuch es noch einmal.';
   if (/EPERM|EACCES|EROFS/.test(t)) return 'Windows lässt die App hier nicht schreiben. Wähl oben rechts unter „Einstellungen“ einen anderen Ordner.';
