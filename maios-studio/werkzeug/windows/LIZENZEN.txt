@@ -16,6 +16,14 @@ Stimme
   Die wichtigste im Alltag: Wer etwas mit dieser Stimme veröffentlicht, muss sagen, dass sie von einer KI stammt.
   Auf TikTok ist das der Schalter „KI-generiert“ beim Hochladen.
 
+Texthelfer
+  node-llama-cpp          MIT                https://github.com/withcatai/node-llama-cpp   mit seinen Bausteinen von npm, alle Texte im Ordner „Lizenzen“
+  llama.cpp und ggml      MIT                https://github.com/ggml-org/llama.cpp
+  Microsoft Visual C++ Runtime (msvcp140.dll, vcruntime140.dll, vcruntime140_1.dll), unverändert, © Microsoft Corporation
+  Gemma 4 E4B (Google)    Apache 2.0         https://ai.google.dev/gemma/docs/gemma_4_license
+  Das Modell steckt nicht in diesem Programm. Es kommt erst auf den Rechner, wenn man den Texthelfer lädt, in der Fassung von
+  Unsloth: https://huggingface.co/unsloth/gemma-4-E4B-it-qat-GGUF
+
 Schrift und Zeichen
   Schriften               SIL Open Font License 1.1 oder Apache 2.0, einzeln aufgeführt im Ordner „Lizenzen“
   Bootstrap Icons         MIT                https://github.com/twbs/icons

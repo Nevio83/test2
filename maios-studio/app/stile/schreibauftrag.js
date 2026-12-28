@@ -168,7 +168,7 @@ function glaette(roh) {
   let t = String(roh).replace(/\p{Extended_Pictographic}|️|\*/gu, '').replace(/\s*[–—]\s*/g, ', ').replace(/[<>|{}[\]\\]/g, ' ').replace(/\s+/g, ' ').trim();
   // Der ganze Satz in Anführungszeichen: weg damit. Mitten im Satz bleiben sie, aber deutsch und ohne Punkt dahinter
   if (/^[„"'‚“][^„"“”]*[“"'‘”][.!?…]?$/.test(t)) t = t.replace(/[„"'‚“”‘]/g, '').trim();
-  t = t.replace(/[„"“”]([^„"“”]+)["“”]/g, '„$1“').replace(/([.!?…]“)[.,;:]$/, '$1');
+  t = t.replace(/\bein Komma\b/gi, 'eins Komma').replace(/[„"“”]([^„"“”]+)["“”]/g, '„$1“').replace(/([.!?…]“)[.,;:]$/, '$1');
   if (t && !/[.!?…]“?$/.test(t)) t = t.replace(/[,;:]$/, '') + '.';
   return t.replace(/^[a-zäöü]/, (c) => c.toUpperCase());
 }
@@ -184,7 +184,7 @@ function stimmt(t, zeile, alles) {
   return !behauptet || [...t.toLowerCase().matchAll(/(?:(?<![a-zäöüß])([a-zäöüß]+) komma )?(?<![a-zäöüß])([a-zäöüß]+) (?=([a-zäöüß]+))/g)].every(([, ganze, w, wort]) => {
     const [stamm, mass] = MASSE.find(([m]) => wort.includes(m)) || [], z = WORTZAHL[w];
     if (!mass || z === undefined || (!sprecher && !PRODUKTMASS.includes(stamm))) return true;
-    return ganze ? steht(`${ganze} komma ${w}|${WORTZAHL[ganze] ?? '?'},${z}(?!\\d)`, 'i') : steht(`(?<!komma |[\\d.,a-zäöüß])(?:${w}|${z})${mass}`, 'i');
+    return ganze ? steht(`${ganze} komma ${w}|(?<!\\d)${WORTZAHL[ganze]},${z}(?!\\d)`, 'i') : steht(`(?<!komma |[\\d.,a-zäöüß])(?:${w}|${z})${mass}`, 'i');
   });
 }
 

@@ -70,7 +70,7 @@ async function plane({ stil, produkte = [], saat: nr = 1, folge = { stil: nr, pr
     titelbild: 1, klangDb: 0, ...plan, cfg: farben.cfg, gefaerbt: farben.gefaerbt, sprache, stueck: plan.musik.stueck, musik: wunsch.musik === 'ohne' ? null : plan.musik, stumm: wunsch.geraeusche === false,
     produkte: gezeigt.map((p) => p.id),
     titel: plan.titel || (gezeigt.length === 1 ? gezeigt[0].name : 'Maios Shop'),
-    beitrag: plan.beitrag || beitrag({ gezeigt, hook: einstieg && flach(einstieg), i: gezeigt.length === 1 ? (gezeigt[0] === ps[0] && r.inhalt) || inhalte[gezeigt[0].id] : null, stimme }),
+    beitrag: beitrag({ gezeigt, hook: einstieg && flach(einstieg), i: gezeigt.length === 1 ? (gezeigt[0] === ps[0] && r.inhalt) || inhalte[gezeigt[0].id] : null, stimme, quellen: plan.quellen }),
     texte
   };
 }

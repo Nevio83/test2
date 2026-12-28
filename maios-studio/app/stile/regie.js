@@ -20,21 +20,28 @@ function wechsel(n, k, name = '') {
 /** Reihenfolgen für vier Angaben; jede darf einmal vorne stehen. */
 const FOLGEN = [[0, 1, 2, 3], [2, 0, 3, 1], [1, 3, 0, 2], [3, 2, 1, 0], [0, 2, 3, 1], [1, 0, 2, 3]];
 
-/**
- * Was der Nutzer selbst schreibt. Wo der Film mehrere Zeilen zeigt, bricht ein Zeilenumbruch auch dort um, und lange Einzeiler teilt die
- * App in zwei oder drei etwa gleich lange; sonst bleibt alles in einer Zeile.
- */
-function eigenerText(roh, mehrzeilig = true) {
-  const t = String(roh).replace(/[<>]/g, '');                     // die Vorlagen lesen Texte als HTML
-  if (!mehrzeilig) return t.replace(/[\s|]+/g, ' ').trim();
-  const s = t.replace(/\s*(?:\n|\|)\s*/g, '|').replace(/[ \t]+/g, ' ').replace(/^\||\|$/g, '').trim(), worte = s.split(' ');
-  if (s.includes('|') || s.length <= 24 || worte.length < 2) return s;
-  const n = s.length > 52 && worte.length > 2 ? 3 : 2, zeilen = [''];
-  for (const w of worte) {
-    const i = zeilen.length - 1, bisher = zeilen.join(' ').length, soll = s.length / n * (i + 1);
+/** Teilt einen Satz in n etwa gleich lange Zeilen. */
+function teile(satz, n) {
+  const zeilen = [''];
+  for (const w of satz.split(' ')) {
+    const i = zeilen.length - 1, bisher = zeilen.join(' ').length, soll = satz.length / n * (i + 1);
     if (zeilen[i] && i < n - 1 && bisher + w.length / 2 > soll) zeilen.push(w); else zeilen[i] = `${zeilen[i]} ${w}`.trim();
   }
-  return zeilen.join('|');
+  return zeilen;
+}
+
+/** Für Vorlagen, die nur zwei Zeilen zeigen: Was mehr hat, wird neu geteilt, damit kein Wort verloren geht. */
+const zweizeiler = (text) => { const l = text.split('|'); return l.length < 3 ? l : teile(l.join(' '), 2); };
+
+/**
+ * Was der Nutzer selbst schreibt. Wo der Film mehrere Zeilen zeigt, bricht ein Zeilenumbruch auch dort um, und lange Einzeiler teilt die
+ * App in etwa gleich lange; sonst bleibt alles in einer Zeile. zeilen(Länge) sagt, in wie viele.
+ */
+function eigenerText(roh, mehrzeilig = true, zeilen = (n) => (n > 52 ? 3 : n > 24 ? 2 : 1)) {
+  const t = String(roh).replace(/[<>]/g, '');                     // die Vorlagen lesen Texte als HTML
+  if (!mehrzeilig) return t.replace(/[\s|]+/g, ' ').trim();
+  const s = t.replace(/\s*(?:\n|\|)\s*/g, '|').replace(/[ \t]+/g, ' ').replace(/^\||\|$/g, '').trim();
+  return s.includes('|') ? s : teile(s, Math.min(zeilen(s.length), s.split(' ').length)).join('|');
 }
 
 /**
@@ -45,8 +52,8 @@ function regie({ stil, p, i, folge, wunsch = {} }) {
   const texte = new Map(), eigen = wunsch.texte || {};
   const wahl = (name, liste, von = 'stil') => liste[wechsel(folge[von] - 1, liste.length, `${von === 'stil' ? stil : p.id}:${name}`)];
   /** Text für den Film; merkt sich, was benutzt wurde, damit man es im Drehbuch ändern kann. */
-  const text = (name, vorgabe) => {
-    if (!texte.has(name)) texte.set(name, { text: eigen[name] ? eigenerText(eigen[name], name === 'haken' || vorgabe.includes('|')) : vorgabe, vorgabe });
+  const text = (name, vorgabe, zeilen) => {
+    if (!texte.has(name)) texte.set(name, { text: eigen[name] ? eigenerText(eigen[name], name === 'haken' || vorgabe.includes('|'), zeilen) : vorgabe, vorgabe });
     return texte.get(name).text;
   };
   const offen = (name, liste) => liste.reduce((l, s, n) => Object.defineProperty(l, n, { enumerable: true, get: () => text(`${name}${n + 1}`, s) }), Object.defineProperty([], 'roh', { value: liste }));
@@ -72,4 +79,4 @@ function regie({ stil, p, i, folge, wunsch = {} }) {
   return { inhalt, wahl, text, texte, stueck, haken: () => text('haken', wahl('haken', haken, 'produkt')) };
 }
 
-module.exports = { regie, wechsel, eigenerText };
+module.exports = { regie, wechsel, eigenerText, zweizeiler };

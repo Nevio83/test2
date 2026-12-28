@@ -24,6 +24,11 @@ const STIMME = {
   sha: '82fa96f91c4ef8abaae3a14a3f4153facf88bed821d1f7331cec2700f432c427',
   dateien: ['duration_predictor.int8.onnx', 'text_encoder.int8.onnx', 'vector_estimator.int8.onnx', 'vocoder.int8.onnx', 'unicode_indexer.bin', 'voice.bin']
 };
+/** Laufzeit von Microsoft, ohne die der Rechenkern des Texthelfers nicht startet. Nicht auf jedem Windows vorhanden, deshalb liegt sie bei ihm im Ordner. */
+const LAUFZEIT = {
+  url: 'https://files.pythonhosted.org/packages/98/33/be9ef68901200813fc174a06758b4ae48ca4eb58fa783280dd879d5fd048/msvc_runtime-14.51.36231-cp312-cp312-win_amd64.whl',
+  sha: '89f70d1a37bb64164cdb09d02dd82d6b1400e1310be2995b4ed5a9f23efe2222', dateien: ['msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll']
+};
 const sag = (t) => console.log(`\n${t}`);
 const groesse = (o) => fs.readdirSync(o, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? groesse(path.join(o, e.name)) : fs.statSync(path.join(o, e.name)).size), 0);
 
@@ -39,14 +44,70 @@ async function hole(url, ziel, entpacke = false) {
   return datei;
 }
 
-/** Das Sprachmodell liegt nicht im Repo (145 MB). */
+/** Datei holen und nur nehmen, wenn die Prüfsumme stimmt; summe wie im Lockfile von npm („sha512-…“) oder als sha256 in Hex. */
+async function holeGeprueft(url, ziel, summe) {
+  const datei = await hole(url, ziel), [art, soll] = summe.startsWith('sha512-') ? ['sha512', Buffer.from(summe.slice(7), 'base64').toString('hex')] : ['sha256', summe];
+  const ist = crypto.createHash(art).update(await fsp.readFile(datei)).digest('hex');
+  if (ist !== soll) { await fsp.rm(datei); throw new Error(`${ziel} hat eine andere Prüfsumme: ${ist}`); }
+  return datei;
+}
+
+/** Einzelne Dateien aus einem ZIP, gesucht am Ende ihres Namens. → { 'a.dll': Buffer } */
+async function ausZip(datei, namen) {
+  const b = await fsp.readFile(datei), raus = {};
+  for (let o = b.readUInt32LE(b.lastIndexOf('PK\x05\x06', undefined, 'latin1') + 16); b.readUInt32LE(o) === 0x02014b50;) {
+    const [art, gepackt, n, mehr, notiz, ab] = [b.readUInt16LE(o + 10), b.readUInt32LE(o + 20), b.readUInt16LE(o + 28), b.readUInt16LE(o + 30), b.readUInt16LE(o + 32), b.readUInt32LE(o + 42)], name = path.posix.basename(b.toString('utf8', o + 46, o + 46 + n));
+    if (namen.includes(name)) { const von = ab + 30 + b.readUInt16LE(ab + 26) + b.readUInt16LE(ab + 28), roh = b.subarray(von, von + gepackt); raus[name] = art ? zlib.inflateRawSync(roh) : roh; }
+    o += 46 + n + mehr + notiz;
+  }
+  if (Object.keys(raus).length !== namen.length) throw new Error(`In ${datei} fehlt etwas von ${namen.join(', ')}`);
+  return raus;
+}
+
+/** Ein Paket und alles, was es braucht, als Orte im Lockfile. Gesucht wird wie in Node: erst im eigenen node_modules, dann immer eins weiter außen. */
+function huelle(pakete, start) {
+  const da = new Set(), offen = [start];
+  while (offen.length) {
+    const ort = offen.pop();
+    if (da.has(ort)) continue;
+    da.add(ort);
+    for (const name of Object.keys(pakete[ort].dependencies || {})) {
+      let o = ort;
+      while (o && !pakete[`${o}/node_modules/${name}`]) o = o.slice(0, Math.max(0, o.lastIndexOf('/node_modules/')));
+      offen.push(o ? `${o}/node_modules/${name}` : `node_modules/${name}`);
+    }
+  }
+  return [...da].sort();
+}
+
+/** Der Rechenkern des Texthelfers: node-llama-cpp ohne Quelltexte, die fertigen Programme für Windows und die Laufzeit von Microsoft. Liefert alle Lizenztexte am Stück. */
+async function legeTexthelfer(programm) {
+  const pakete = JSON.parse(await fsp.readFile(path.join(wurzel, 'package-lock.json'), 'utf8')).packages, orte = huelle(pakete, 'node_modules/node-llama-cpp'), texte = [];
+  for (const ort of orte) {
+    const von = path.join(wurzel, ort);
+    await kopiere(von, path.join(programm, ort), { filter: (d) => d === von || (path.basename(d) !== 'node_modules' && (fs.statSync(d).isDirectory() || /\.(?:[cm]?js|json)$/.test(d))) });
+    const lizenz = fs.readdirSync(von).find((d) => /^(?:licen[cs]e|copying)/i.test(d)), { name = path.basename(ort), version } = JSON.parse(await fsp.readFile(path.join(von, 'package.json'), 'utf8'));
+    texte.push(`${'='.repeat(100)}\n${name} ${version} (${pakete[ort].license || 'siehe Text'})\n\n${lizenz ? (await fsp.readFile(path.join(von, lizenz), 'utf8')).trim() : 'Ohne eigene Lizenzdatei im Paket.'}\n`);
+  }
+  const kern = '@node-llama-cpp/win-x64', { version, resolved, integrity } = pakete[`node_modules/${kern}`], ziel = path.join(programm, 'node_modules', kern);
+  const archiv = await holeGeprueft(resolved, `rechenkern-${version}.tgz`, integrity);
+  await fsp.mkdir(ziel, { recursive: true });
+  await fsp.copyFile(archiv, path.join(ziel, 'kern.tgz'));
+  execFileSync('tar', ['-xzf', 'kern.tgz', '--strip-components=1'], { cwd: ziel });
+  await fsp.rm(path.join(ziel, 'kern.tgz'));
+  const bins = path.join(ziel, 'bins', 'win-x64');
+  await fsp.rm(path.join(bins, 'llama-addon.lib'), { force: true });   // braucht nur, wer selbst übersetzt
+  for (const [name, inhalt] of Object.entries(await ausZip(await holeGeprueft(LAUFZEIT.url, 'laufzeit.whl', LAUFZEIT.sha), LAUFZEIT.dateien))) await fsp.writeFile(path.join(bins, name), inhalt);
+  console.log(`Texthelfer: ${orte.length} Pakete, ${Math.round((groesse(ziel) + groesse(path.join(programm, 'node_modules', 'node-llama-cpp'))) / 1e6)} MB`);
+  return texte.join('\n');
+}
+
+/** Das Sprachmodell der Stimme liegt nicht im Repo (145 MB). */
 async function holeStimme() {
   const ziel = path.join(lager, 'stimme');
   if (STIMME.dateien.every((d) => fs.existsSync(path.join(ziel, d)))) return ziel;
   sag('Sprachmodell holen');
-  const archiv = await hole(STIMME.url, 'stimme.tar.bz2');
-  const summe = crypto.createHash('sha256').update(await fsp.readFile(archiv)).digest('hex');
-  if (summe !== STIMME.sha) throw new Error(`Das Sprachmodell hat eine andere Prüfsumme: ${summe}`);
+  const archiv = await holeGeprueft(STIMME.url, 'stimme.tar.bz2', STIMME.sha);
   await fsp.mkdir(ziel, { recursive: true });
   // Kurze Namen, weil tar aus der Git Bash „D:“ für einen fremden Rechner hält
   execFileSync('tar', ['-xjf', path.basename(archiv), '-C', path.basename(ziel), '--strip-components=1', '--wildcards', ...STIMME.dateien.map((d) => `*/${d}`)], { cwd: lager });
@@ -54,7 +115,7 @@ async function holeStimme() {
   return ziel;
 }
 
-/** Was jeder Stil für jedes Produkt an Dateien braucht: alle Pläne einmal durchrechnen und die Bildpfade einsammeln. */
+/** Was jeder Stil für jedes Produkt an Dateien braucht: die ersten zwölf Fassungen durchrechnen und die Bildpfade einsammeln. */
 async function gebraucht(app) {
   const r = createRequire(path.join(app, 'stile', 'plan.js')), { plane, STILE } = r('./plan.js'), inhalte = r('./inhalte.js'), { WURZEL } = r('../kern/pfade.js');
   const liste = JSON.parse(await fsp.readFile(path.join(WURZEL, 'products.json'), 'utf8')), orte = new Set(), leer = [];
@@ -64,8 +125,8 @@ async function gebraucht(app) {
   };
   for (const stil of Object.keys(STILE)) {
     let n = 0;
-    for (const id of Object.keys(inhalte).filter((x) => /^\d+$/.test(x))) for (let saat = 1; saat <= 4; saat++) {
-      try { geh(await plane({ stil, produkte: [Number(id)], saat, stimme: 'ohne', sage: async () => null, liste, seite: async () => '/auftrag/seite.png' })); n++; }
+    for (const id of Object.keys(inhalte).filter((x) => /^\d+$/.test(x))) for (let saat = 1; saat <= 12; saat++) {
+      try { geh(await plane({ stil, produkte: [Number(id)], saat, sage: async () => null, liste, seite: async () => '/auftrag/seite.png' })); n++; }
       catch (f) { if (f.code) throw f; /* fehlende Datei; alles andere heißt nur: Stil passt nicht zu diesem Produkt */ }
     }
     if (!n) leer.push(stil);
@@ -117,6 +178,7 @@ await kopiere(stimme, path.join(spiegel, 'stimme'));
 const nm = path.join(programm, 'node_modules');
 for (const d of ['package.json', 'dist/ort.node.min.js', 'dist/ort-wasm-simd-threaded.mjs', 'dist/ort-wasm-simd-threaded.wasm']) await kopiere(path.join(wurzel, 'node_modules', 'onnxruntime-web', d), path.join(nm, 'onnxruntime-web', d));
 await kopiere(path.join(wurzel, 'node_modules', 'onnxruntime-common'), path.join(nm, 'onnxruntime-common'), { filter: (d) => !/\.map$|\.d\.ts$|[\\/](lib|docs|esm)$/.test(d) });
+const bausteine = await legeTexthelfer(programm);
 
 sag('Nachsehen, ob alles da ist');
 const { orte: braucht, stilDatei } = await gebraucht(path.join(programm, 'app')), fehlt = braucht.filter((o) => !fs.existsSync(stilDatei(o, ordner)));
@@ -140,8 +202,9 @@ for (const [von, nach] of [
   [path.join(hier, 'windows', 'LIZENZEN.txt'), path.join('..', 'LIZENZEN.txt')],
   [path.join(hier, 'windows', 'lizenz-supertonic-3.txt'), 'Supertonic 3 Modell (OpenRAIL-M).txt'], [path.join(hier, 'windows', 'lizenz-supertonic-code.txt'), 'Supertonic 3 Code (MIT).txt'],
   [path.join(wurzel, 'app', 'stile', 'schriften', 'LIZENZEN.txt'), 'Schriften der Stile (OFL, Apache).txt'], [path.join(repo, 'schriften', 'OFL.txt'), 'Schriften von Maios (OFL).txt'],
-  [path.join(repo, 'schriften', 'bootstrap-icons', 'LICENSE'), 'Bootstrap Icons (MIT).txt'], [path.join(three, 'LICENSE'), 'three.js (MIT).txt'], [path.join(hier, 'windows', 'lizenz-onnxruntime.txt'), 'ONNX Runtime (MIT).txt']
+  [path.join(repo, 'schriften', 'bootstrap-icons', 'LICENSE'), 'Bootstrap Icons (MIT).txt'], [path.join(three, 'LICENSE'), 'three.js (MIT).txt'], [path.join(hier, 'windows', 'lizenz-onnxruntime.txt'), 'ONNX Runtime (MIT).txt'], [path.join(hier, 'windows', 'lizenz-llama-cpp.txt'), 'llama.cpp (MIT).txt']
 ]) await fsp.copyFile(von, path.join(lizenzen, nach));
+await fsp.writeFile(path.join(lizenzen, 'Texthelfer, Bausteine von npm.txt'), bausteine);
 
 // Die Oberfläche ist deutsch, die übrigen 50 Sprachen von Chromium braucht niemand
 for (const d of await fsp.readdir(path.join(ordner, 'locales'))) if (!/^(de|en-US)\.pak$/.test(d)) await fsp.rm(path.join(ordner, 'locales', d));

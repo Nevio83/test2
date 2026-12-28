@@ -35,7 +35,7 @@ function frage(p, i) {
   return 'Welches würdest du nehmen?';
 }
 
-function beitrag({ gezeigt, hook, i, stimme }) {
+function beitrag({ gezeigt, hook, i, stimme, quellen }) {
   if (!gezeigt.length) {
     return { text: `Praktisches für zuhause.\n\nVersandkostenfrei in Deutschland. Den Link findest du im Profil.`, tags: ['#werbung', '#zuhause', '#maiosshop'], frage: 'Was fehlt dir zuhause noch?', ki: stimme };
   }
@@ -47,7 +47,7 @@ function beitrag({ gezeigt, hook, i, stimme }) {
   }
   const p = gezeigt[0], zusatz = p.id === 118 ? 'Die Bilder zeigen die schmalere Ausführung mit 60 cm.' : p.id === 103 ? 'Nicht für iPhone 15 und 16 mit USB-C.' : '';
   return {
-    text: [p.name, [hook, i && ziffern(i.sagt.join(' ')), zusatz].filter(Boolean).join('\n'), `${preis(p)}, versandkostenfrei in Deutschland. Den Link findest du im Profil.`, frage(p, i)].join('\n\n'),
+    text: [p.name, [hook, i && ziffern(i.sagt.join(' ')), zusatz].filter(Boolean).join('\n'), `${preis(p)}, versandkostenfrei in Deutschland. Den Link findest du im Profil.`, frage(p, i), quellen && `Quellen: ${quellen.join(' · ')}`].filter(Boolean).join('\n\n'),
     tags: [...new Set(['#werbung', wort(i ? i.wort : p.name), wort(THEMA[p.category] || 'zuhause'), '#maiosshop'])], frage: frage(p, i), ki: stimme
   };
 }

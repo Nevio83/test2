@@ -4,6 +4,7 @@
 // Flaschen, Bildschirm) liegt nicht im Paket: Der Scanner sieht sie nicht, und ein Schild sagt es dazu.
 
 const { freisteller, textBreite, flach, schlagVon, aufSchlag, PROFIL } = require('./hilfen.js');
+const { zweizeiler } = require('./regie.js');
 const { auswahl, KANN } = require('./sets.js');
 
 /** Maße in Hundertsteln: Orte vom Freisteller, Längen von seiner langen Seite. w = Drehung in Grad, 'z' = zeigt zum Betrachter. */
@@ -100,7 +101,7 @@ async function roentgen(x) {
   const ps = auswahl(x, 3).ps.map((p) => [GEMEIN.includes(p.id) ? 30 - GEMEIN.indexOf(p.id) + z() * 6 : z() * 10, p]).sort((a, b) => a[0] - b[0]).map((e) => e[1]);
   const lang = (s, ohne) => (s ? s.dauer : ohne), sprache = [], chips = [], runden = [], fragen = x.wahl('fragen', FRAGEN(was, viele)), hell = x.wahl('schluss', SCHLUSS);
   /** Text fürs Bild in zwei Zeilen und der Satz für die Stimme. Wer den Text ändert, hört auch den geänderten. */
-  const rede = (name, [zeigt, sagt = flach(zeigt)]) => { const t = x.text(name, zeigt); return [t.split('|').slice(0, 2), t === zeigt ? sagt : flach(t)]; };
+  const rede = (name, [zeigt, sagt = flach(zeigt)]) => { const t = x.text(name, zeigt); return [zweizeiler(t), t === zeigt ? sagt : flach(t)]; };
   const groesse = (zeilen, px) => Math.min(...zeilen.map((s) => passend(s, 850, px))), sag = (ab, satz) => { if (satz) sprache.push({ ab, satz }); };
   let an = -.5;
   for (const [n, p] of ps.entries()) {

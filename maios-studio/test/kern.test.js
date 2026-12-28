@@ -14,6 +14,7 @@ const ton = require('../app/kern/ton.js');
 const { Ablage, Datei, sauber, verschiebe } = require('../app/kern/ablage.js');
 const { Werkstatt, verstaendlich } = require('../app/kern/werkstatt.js');
 const { Shop } = require('../app/kern/shop.js');
+const { Entwurf, BUEHNE } = require('../app/kern/entwurf.js');
 const { Stimme, sprechbar, RATE } = require('../app/kern/stimme.js');
 const { STIMME, stilDatei, teile } = require('../app/kern/pfade.js');
 
@@ -98,31 +99,32 @@ const falscherMeister = () => {
     m({schritt:'plan'});
     if(a.stil==='kaputt'){m({fehler:"EPERM: operation not permitted, open 'x'"});process.exit(1)}
     if(a.stil==='stumm')process.exit(3);
-    if(a.stil!=='ewig'){m({schritt:'bilder',anteil:.5});for(const n of ['film.mp4','ohne-musik.mp4','plakat.jpg'])fs.writeFileSync(path.join(o,n),n+a.saat);
+    if(a.stil!=='ewig'){m({schritt:'bilder',anteil:.5});for(const n of ['film.mp4','ohne-musik.mp4','plakat.jpg'])fs.writeFileSync(path.join(o,n),n+JSON.stringify([a.folge,a.wunsch]));
     m({fertig:{film:path.join(o,'film.mp4'),ohneMusik:path.join(o,'ohne-musik.mp4'),plakat:path.join(o,'plakat.jpg'),dauer:9.5,titel:'Dampfreiniger',produkte:a.produkte,stimme:null,pruefung:[],grafik:true}});process.exit(0)}`);
   return d;
 };
-const werkstatt = () => {
-  const ablage = frisch('Videos'), warten = new Map();
+const werkstatt = (ablage = frisch('Videos')) => {
+  const warten = new Map();
   const w = new Werkstatt({ ablage, shop: { liste: () => [] }, umgebung: {}, meister: falscherMeister(), melde: (a) => { if (['fertig', 'fehler', 'abgebrochen'].includes(a.stand) && warten.has(a.id)) warten.get(a.id)(a); } });
   return { w, ablage, ende: (a) => new Promise((ja) => { if (['fertig', 'fehler', 'abgebrochen'].includes(a.stand)) ja(a); else warten.set(a.id, ja); }) };
 };
 
 test('Werkstatt: fertige Videos landen mit Namen im Ordner, jedes Mal in einer anderen Fassung', async () => {
-  const { w, ablage, ende } = werkstatt(), [a, b] = w.mache([1, 2].map(() => ({ stil: 'edel', stilName: 'Edel', produkte: [56], name: 'Dampfreiniger' })));
+  const { w, ablage, ende } = werkstatt(), [a, b] = await w.mache([1, 2].map(() => ({ stil: 'edel', stilName: 'Edel', produkte: [56], name: 'Dampfreiniger', wunsch: { farbe: 'blau', unsinn: 1 } })));
   await ende(a);
   await ende(b);
-  assert.deepEqual([a.stand, b.stand, a.saat, b.saat], ['fertig', 'fertig', 1, 2]);
+  assert.deepEqual([a.stand, b.stand], ['fertig', 'fertig']);
   assert.equal(path.basename(a.ergebnis.datei), 'Edel, Dampfreiniger.mp4');
   assert.equal(path.basename(b.ergebnis.datei), 'Edel, Dampfreiniger 2.mp4');
   assert.equal(path.basename(path.dirname(a.ergebnis.ohneMusik)), 'Ohne Musik');
-  assert.equal(fs.readFileSync(b.ergebnis.datei, 'utf8'), 'film.mp42');
+  // Fassung und Wunsch kommen beim Meister an, Unbekanntes nicht
+  assert.equal(fs.readFileSync(b.ergebnis.datei, 'utf8'), `film.mp4${JSON.stringify([{ stil: 2, produkt: 2 }, { farbe: 'blau' }])}`);
   assert.equal(ablage.liste().length, 2);
   assert.deepEqual(fs.readdirSync(path.join(ablage.daten, 'zwischen')), [], 'Zwischendateien bleiben liegen');
 });
 
 test('Werkstatt: Nach einem Fehler geht es mit dem nächsten Auftrag weiter', async () => {
-  const { w, ende } = werkstatt(), [a, b, c] = w.mache(['kaputt', 'stumm', 'edel'].map((stil) => ({ stil, stilName: stil, produkte: [1], name: 'x' })));
+  const { w, ende } = werkstatt(), [a, b, c] = await w.mache(['kaputt', 'stumm', 'edel'].map((stil) => ({ stil, stilName: stil, produkte: [1], name: 'x' })));
   await Promise.all([a, b, c].map(ende));
   assert.deepEqual([a.stand, b.stand, c.stand], ['fehler', 'fehler', 'fertig']);
   assert.match(a.fehler, /nicht schreiben/);
@@ -130,12 +132,49 @@ test('Werkstatt: Nach einem Fehler geht es mit dem nächsten Auftrag weiter', as
 });
 
 test('Werkstatt: Abbrechen beendet den laufenden Auftrag und nimmt wartende heraus', async () => {
-  const { w, ablage, ende } = werkstatt(), [a, b] = w.mache(['ewig', 'edel'].map((stil) => ({ stil, stilName: stil, produkte: [1], name: 'x' })));
+  const { w, ablage, ende } = werkstatt(), [a, b] = await w.mache(['ewig', 'edel'].map((stil) => ({ stil, stilName: stil, produkte: [1], name: 'x' })));
   await new Promise((ja) => setTimeout(ja, 400));
   w.brich(b.id);
   w.brich(a.id);
   await ende(a);
   assert.deepEqual([a.stand, b.stand, w.offen, ablage.liste().length], ['abgebrochen', 'abgebrochen', 0, 0]);
+});
+
+test('Fassungen: Jedes Video bekommt die nächste Nummer seines Stils und seines Produkts, auch nach einem Neustart', async () => {
+  const auftrag = (stil, id, folge) => ({ stil, stilName: stil, produkte: id ? [id] : [], name: 'x', folge }), nummern = (l) => l.map((a) => [a.folge.stil, a.folge.produkt]);
+  const { w, ablage, ende } = werkstatt(), eins = await w.mache([auftrag('edel', 92), auftrag('edel', 56), auftrag('spot', 92), auftrag('ring')]);
+  assert.deepEqual(nummern(eins), [[1, 1], [2, 1], [1, 2], [1, 1]]);
+  await Promise.all(eins.map(ende));
+  const zwei = werkstatt(new Ablage({ daten: ablage.daten, ordner: ablage.orte })), l = await zwei.w.mache([auftrag('edel', 92), auftrag('ring')]);
+  assert.deepEqual(nummern(l), [[3, 3], [2, 2]]);
+  await Promise.all(l.map(zwei.ende));
+});
+
+test('Fassungen: Was jemand ausgesucht hat, bleibt, und die anderen weichen aus', async () => {
+  const { w, ende } = werkstatt(), auftrag = (folge) => ({ stil: 'edel', stilName: 'Edel', produkte: [92], name: 'x', folge });
+  const l = await w.mache([auftrag(), auftrag({ stil: 1, produkt: 1 }), auftrag(), auftrag({ stil: 'x', produkt: -1 })]);
+  assert.deepEqual(l.map((a) => a.folge.stil), [2, 1, 3, 4]);
+  assert.equal(new Set(l.map((a) => a.folge.produkt)).size, 4);
+  assert.deepEqual(w.naechste('edel', [92]), { stil: 5, produkt: 5 });
+  await Promise.all(l.map(ende));
+});
+
+test('Fassungen: Videos aus älteren Fassungen der App zählen mit', async () => {
+  const a = frisch('Videos');
+  await a.schreib({ zaehler: { 'edel:92': 2, 'spot:92': 1, 'edel:56': 1, 'katalog:92+76': 1 } });
+  assert.deepEqual(werkstatt(a).w.naechste('edel', [92]), { stil: 4, produkt: 5 });
+});
+
+test('Vorschau: Das Drehbuch liegt nur auf der Bühne, und die gibt nichts anderes heraus', async () => {
+  const liste = require('../../products.json'), e = new Entwurf({ shop: { liste: () => liste } }), lies = async (ort) => { const a = await e.liefere(new Request(`${BUEHNE}${ort}`)); return [a.status, await a.text()]; };
+  const eins = await e.mache({ stil: 'crayon-book', produkte: [113], folge: { stil: 1, produkt: 1 }, wunsch: { texte: { haken: 'Papa sucht das Licht.' } } });
+  assert.ok(eins.adresse.startsWith(`${BUEHNE}/`) && eins.texte.some((t) => t.name === 'haken' && t.vorgabe !== t.text) && eins.schreibbar.includes('haken') && /Monster/.test(eins.bild));
+  const plan = new URL(eins.adresse).searchParams.get('cfg');
+  assert.ok((await lies(plan))[1].includes('Papa sucht'));
+  assert.match((await lies(new URL(eins.adresse).pathname))[1], /buehne\.js/);
+  for (const ort of ['/auftrag/99.json', '/../haupt.js', '/kern/texthelfer.js', '/studio/../kern/shop.js']) assert.equal((await lies(ort))[0], 404, ort);
+  for (let n = 2; n < 9; n++) await e.mache({ stil: 'edel', produkte: [92], folge: { stil: n, produkt: n } });
+  assert.equal((await lies(plan))[0], 404, 'alte Entwürfe bleiben liegen');
 });
 
 test('Adressen: Kein Weg führt aus dem Ordner der App heraus', () => {

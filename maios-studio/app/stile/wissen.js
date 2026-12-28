@@ -8,7 +8,6 @@
 const { PROFIL, schlagVon, ende, freisteller, lieferzeit } = require('./hilfen.js');
 const { umrisse } = require('./zeichen.js');
 const { farbwelt } = require('./farben.js');
-const { beitrag } = require('./beitrag.js');
 const { TEMPO } = require('./neue/geruest.js');
 
 const F = ['F'], E = (n, ...a) => ['E', n, ...a], S = (z, wort) => ['S', z, wort], J = (jahr, wort) => ['J', jahr, wort], Z = (zahl, einheit, wort) => ['Z', zahl, einheit, wort], P = (wer, name, wort) => ['P', wer, name, wort], X = (wort) => ['X', wort], W = (a, b, wort) => ['W', a, b, wort], V = (a, b, mitte) => ['V', a, b, mitte];
@@ -416,8 +415,7 @@ async function wissen(x) {
   return {
     vorlage: '/studio/leinwand.html', musik: { stueck }, titelbild: Math.min(1.1, saetze[0].bis - .15), hook: frage,
     cfg: { stil: 'wissen', produkt: p.id, wort: i.wort, foto: freisteller(p.id), dauer, schlag: schlagVon(stueck), saat, farbe, papier: x.wahl('papier', PAPIER)(farbe, x.wunsch.farbe && x.wunsch.farbe !== 'original'), rahmen: x.wahl('rahmen', ['rund', 'foto', 'klebe']), unten: x.wahl('aufbau', [0, 1]), saetze, ende: ende(p), lieferzeit: lieferzeit(p) },
-    beitrag: (() => { const b = beitrag({ gezeigt: [p], hook: frage, i, stimme: sprache.length > 0 }); return { ...b, text: `${b.text}\n\nQuellen: ${thema.quellen.join(' · ')}` }; })(),
-    sprache
+    quellen: thema.quellen, sprache
   };
 }
 

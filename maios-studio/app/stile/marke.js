@@ -40,9 +40,9 @@ async function ring(x) {
   const { ps, z, sage, inhalte } = x, stueck = x.stueck('neugier', 'house', 'pop', 'lofi'), B = schlagVon(stueck), da = zeigbar(x), mein = ps.slice(0, 3), worte = new Set();
   const wort = ({ id }) => { const w = [...ORTE[inhalte[id].ort], 'Zuhause'].find((q) => !worte.has(q)); worte.add(w); return w; };
   const themen = dreier(THEMEN, x.wahl('themen', [0, 1, 2]), da, mein.map((p) => ({ wort: wort(p), ...studiofoto(p.id, inhalte[p.id]) })));
-  // Der Ring sitzt im einzigen O der Überschrift
-  const passt = (t) => { const l = t.toUpperCase().split('|'); return l.length <= 3 && l.some((q) => /O/.test(q)) && l.every((q) => q.length < 15 && (q.match(/O/g) || []).length < 2); };
-  const vorgabe = x.wahl('haken', ['Was|fehlt|noch?', 'Womit|fängst|du an?', 'Schon|gesehen?', 'Was soll|es sein?']), eigen = x.text('haken', vorgabe), hook = passt(eigen) ? eigen : vorgabe;
+  // Der Ring sitzt in einem O der Überschrift. Hat eine eigene keins, bekommt er eine Zeile für sich.
+  const hook = x.text('haken', x.wahl('haken', ['Was|fehlt|noch?', 'Womit|fängst|du an?', 'Schon|gesehen?', 'Was soll|es sein?']), (n) => (n > 14 ? 3 : n > 7 ? 2 : 1)), [eins, zwei = '', ...rest] = hook.toUpperCase().split('|');
+  const zeilen = [eins, zwei, rest.join(' ')].filter(Boolean);
   const wandText = x.text('zeile', 'Such dir was aus.'), satz = x.text('da', 'Praktisches für zuhause.');
   const s = [await sage(hook.replace(/\|/g, ' ')), await sage(wandText)], reden = [];
   for (const t of themen) reden.push(await sage(`${t.wort}.`));
@@ -53,7 +53,7 @@ async function ring(x) {
   return {
     vorlage: spot('ring'), musik: { stueck }, titelbild: .8, hook: hook.replace(/\|/g, ' '), titel: 'Ring-Spot', produkte: mein,
     cfg: {
-      schlag: B, wort: 'Maios Shop', hook: hook.toUpperCase().split('|'), hook_fotos: dreier(LINSE, x.wahl('linse', [0, 1, 2]), da, mein.map((p) => studiofoto(p.id, inhalte[p.id], true))), wand_text: wandText, wand, wand_ziele: [0, 8, 9], themen, paket_text: ['KOMMT', 'ZU DIR.'],
+      schlag: B, wort: 'Maios Shop', hook: /O/.test(zeilen) ? zeilen : [...zeilen, 'O'], hook_fotos: dreier(LINSE, x.wahl('linse', [0, 1, 2]), da, mein.map((p) => studiofoto(p.id, inhalte[p.id], true))), wand_text: wandText, wand, wand_ziele: [0, 8, 9], themen, paket_text: ['KOMMT', 'ZU DIR.'],
       zeit: { von: 3, bis: 8, wort: 'Werktage', zeile: 'ab Lager Deutschland' }, ende: { satz, knopf: 'maiosshop.com', zeile1: 'Link im Profil', zeile2: 'Versandkostenfrei in Deutschland' }
     },
     sprache: spur([.12, s[0]], [4 * B + .1, s[1]], ...reden.map((w, k) => [(8 + 2 * k) * B + .1, w]), [ende + .05, s3], [ende + 4 * B + .1, s4], [ende + 8 * B + .5, s5])

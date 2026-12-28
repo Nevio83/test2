@@ -3,6 +3,7 @@
 const { film, ARTIKEL } = require('./geruest.js');
 const { KANN, SETS } = require('../sets.js');
 const { PROFIL, VERSAND, LINK, preis, freisteller, zeigbar } = require('../hilfen.js');
+const { zweizeiler } = require('../regie.js');
 
 /** So viele Produkte zeigt ein Film höchstens. */
 const VIELE = 4;
@@ -95,7 +96,7 @@ async function minispiele(x) {
   return film({ ...x, p: null }, 'microgame', {
     stueck: ['konsole', 'druck', 'pop'], titelbild: 1, hook: hook.replace('|', ' '), produkte: folge.map((q) => alle.get(q.id)),
     szenen: [['haken', hook, 2], ...folge.map((q, n) => [`spiel${n}`, `${q.befehl} ${q.name} ${KANN[q.id]}.`, 3.4]), ['ende', PROFIL, 3.6]],
-    cfg: { wort: s.wort, hook: hook.includes('|') ? hook.split('|').slice(0, 2) : ['Aufgepasst!', hook], spiele: folge, ende: schluss('Vier von vier!') }
+    cfg: { wort: s.wort, hook: hook.includes('|') ? zweizeiler(hook) : ['Aufgepasst!', hook], spiele: folge, ende: schluss('Vier von vier!') }
   });
 }
 /** Fabrik: ein Werkstück, vier Stationen. Je Station die Produkte, die dasselbe tun; `tut` verändert das Werkstück. */
