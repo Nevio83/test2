@@ -7,6 +7,12 @@ Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in d
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
 ## 2026-12-28
+- **Eigene App „Maios Werkstatt“ und dasselbe in VS Code** (Nevio: „eine App zum programmieren oder weitere Dinge für maios wo das entweder lokal oder auch cloud geht sowas wie
+  freellmapi nur als schöne app und in vscode“). Gratis-Modelle aus der Cloud oder Gemma auf dem Laptop, von selbst im Wechsel. Aufträge am Shop, Vorschau zum Antippen, Karten für
+  TikTok, Produkttexte und Kundenantworten, Anschluss für andere Programme. FreeLLMAPI bleibt, wie es ist, und lässt sich als Quelle mitbenutzen. [[maios-werkstatt/README]].
+- **Was die Werkstatt nie darf, steht im Programm und nicht nur in der Anweisung an das Modell:** `.env` bleibt zu; Kasse, Preise, Bestellnummern, Lieferant, Sicherheit und
+  Rechtstexte nur nach einem Ja je Datei; nichts auf `main`, nichts live: [[maios-werkstatt/kern/schutz.js]]. Ausnahme: Im Chat, den VS Code selbst mitbringt, fragt niemand
+  eigens nach, dort werden nur Zugangsdaten unkenntlich. Das steht neben dem Knopf, der ihn öffnet.
 - **Maios Studio 2.4.0: jedes Produkt in jedem Stil, nie zweimal dasselbe Video, mehr selbst bestimmen** (Nevio: „mach noch einen knop rein wo man jedes einzelne produkte
   auswählen kann für jedes einzelne stil“, „das man mehr für das video sagen kann wie ein prompter“, „das man immer wieder ein neues resultat bekommt“). Unter jedem Stil steht
   „Produkt wählen“, das Fenster „Anpassen“ zeigt das Video sofort als Vorschau, und jede Fassung hat andere Texte, Farben, Musik und Szenen. [[maios-studio/README]].

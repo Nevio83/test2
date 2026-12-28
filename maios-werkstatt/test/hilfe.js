@@ -52,7 +52,7 @@ async function falschesModell(antworten = [], { modelle = ['test-modell'], schlu
   const s = http.createServer(async (q, a) => {
     const teile = []; for await (const d of q) teile.push(d);
     if (schluessel && q.headers.authorization !== `Bearer ${schluessel}`) { a.writeHead(401, { 'content-type': 'application/json' }); return a.end('{"error":{"message":"Invalid API Key"}}'); }
-    if (q.url.endsWith('/models')) { a.writeHead(200, { 'content-type': 'application/json' }); return a.end(JSON.stringify({ data: modelle.map((id) => ({ id })) })); }
+    if (q.url.endsWith('/models')) { a.writeHead(200, { 'content-type': 'application/json' }); return a.end(JSON.stringify({ data: modelle.map((m) => (typeof m === 'string' ? { id: m } : m)) })); }
     const rumpf = JSON.parse(Buffer.concat(teile).toString('utf8') || '{}'); rumpf.kopf = q.headers; gesehen.push(rumpf);
     const w = typeof antworten === 'function' ? antworten(rumpf, nr++) : antworten[Math.min(nr++, antworten.length - 1)];
     if (w.verzug) await new Promise((r) => setTimeout(r, w.verzug));

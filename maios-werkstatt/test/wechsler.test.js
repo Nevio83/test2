@@ -7,7 +7,7 @@ const { fehlerAus, sekunden } = require('../kern/anbieter/gemeinsam');
 const { nachrichtenFuer } = require('../kern/anbieter/openai');
 const { inhalte } = require('../kern/anbieter/gemini');
 const { rette } = require('../kern/anbieter/rettung');
-const { falschesModell } = require('./hilfe');
+const { ERFUNDEN, falschesModell } = require('./hilfe');
 
 const frage = { system: 's', nachrichten: [{ rolle: 'nutzer', text: 'Hallo' }], werkzeuge: [] };
 async function sammle(strom) { const l = []; for await (const s of strom) l.push(s); return l; }
@@ -54,10 +54,21 @@ test('Vertrauliches geht nur an Anbieter, die nicht mitlesen', async () => {
   const m = await falschesModell([{ text: 'x' }]), w = await bau({ eigen: m });
   await assert.rejects(sammle(w.frage(frage, { art: 'text', vertraulich: true })), (e) => e.art === 'vertraulich'); assert.equal(m.gesehen.length, 0);
 });
+test('Zugangsdaten gehen nie hinaus, egal von wo die Frage kommt', async () => {
+  // Der Chat von VS Code liest Dateien mit eigenen Werkzeugen, auch eine .env. Der Wechsler ist die letzte Stelle davor.
+  const m = await falschesModell([{ text: 'x' }]), w = await bau({ eigen: m }), geheim = ['geheim1234', ERFUNDEN.stripe, 'hunter2hunter2'];
+  const nachrichten = [{ rolle: 'nutzer', text: `Was ist ${geheim[1]}?` }, { rolle: 'modell', text: '', aufrufe: [{ id: '1', name: 'read', args: { path: '.env' } }] }, { rolle: 'werkzeug', ergebnisse: [{ id: '1', name: 'read', text: `PORT=3000\nADMIN_PASSWORD=${geheim[2]}` }] }];
+  await sammle(w.frage({ system: `CJ_API_KEY=${geheim[0]}`, nachrichten, werkzeuge: [] }, { art: 'text' }));
+  const raus = JSON.stringify(m.gesehen[0].messages); for (const g of geheim) assert.ok(!raus.includes(g), g);
+  assert.match(raus, /PORT=3000/); assert.ok(nachrichten[2].ergebnisse[0].text.includes(geheim[2]), 'das Gespräch selbst bleibt, wie es ist');
+});
 test('Auto nimmt die Cloud zuerst, ohne Cloud den Laptop; „Laptop“ fragt nie die Cloud', async () => {
   const c = await falschesModell([{ status: 503 }], { modelle: ['gpt-oss-120b'] }), l = await falschesModell([{ text: 'vom Laptop' }], { modelle: ['gemma-4-e4b'] });
   const w = await bau({ eigen: c, lmstudio: l }); assert.equal(text(await sammle(w.frage(frage, { quelle: 'auto' }))), 'vom Laptop'); assert.equal(c.gesehen.length, 1);
   await sammle(w.frage(frage, { quelle: 'laptop' })); assert.equal(c.gesehen.length, 1);
+  // Der Grund muss stimmen: „noch kein Modell geladen“ schickt einen sonst zum Herunterladen, obwohl es nur zu lang war.
+  const warum = (mehr, bedarf) => sammle(w.frage({ ...frage, ...mehr }, { quelle: 'laptop', ...bedarf })).then(() => '', (e) => `${e.art}: ${e.message}`);
+  assert.match(await warum({ system: 'x'.repeat(200000) }), /^zu_gross: .*zu lang/); assert.match(await warum({}, { bild: true }), /^bild: .*keine Bilder/);
 });
 test('beim Tippen liest das Modell auf dem Laptop schon die Anweisung, der echte Auftrag geht vor', async () => {
   const m = await falschesModell((r) => ({ text: 'Da.', verzug: r.max_tokens === 1 ? 4000 : 0 }));

@@ -10,14 +10,16 @@ Programmieren und Schreiben für Maios, mit Gratis-Modellen aus der Cloud oder a
 - **Vorschau des Shops** (Auge oben in der Seitenleiste): Stelle antippen, die geändert werden soll.
 - **Git:** Der Stern über der Commit-Nachricht schreibt sie für dich.
 - **Unten rechts** schaltest du zwischen Auto, Cloud und Laptop um.
-- Im Chat von VS Code stehen dieselben Modelle unter „Maios Werkstatt“.
+- **Im Chat von VS Code** gehen dieselben Modelle, ohne Anmeldung bei GitHub: in der Seitenleiste oben rechts auf „Modelle“, ganz unten auf „Chat mit diesen Modellen öffnen“. Einmal genügt. Dort gelten die Regeln von VS Code, nicht die von unten: Vor Kasse, Preisen und Rechtstexten fragt er nicht eigens nach. Zugangsdaten macht die Werkstatt auch dort unkenntlich. Je Frage gehen rund 44.000 Token hinaus, das Kontingent ist also schneller leer. „Maios Laptop“ schafft dort nur „Ask“, nicht „Agent“.
 
-Ist die App „Maios Werkstatt“ auf dem Rechner, kommen Modelle und Schlüssel von dort. Ohne die App trägst du einen kostenlosen Schlüssel direkt hier ein.
+Ist die App „Maios Werkstatt“ auf dem Rechner, kommen Modelle und Schlüssel von dort, auch wenn ihr Fenster zu ist. Ohne die App trägst du einen kostenlosen Schlüssel direkt hier ein.
+
+Steht hinter dem M nur „VS Code hält diesen Ordner noch für fremd“: auf „Ordner freigeben“ und dort auf „Trust“ klicken. Das ist einmal je Ordner nötig.
 
 ## Was die Werkstatt nie macht
 
 - Zugangsdaten wie die `.env` lesen.
-- Kasse, Gutscheine, Anmeldung oder Rechtstexte ändern, ohne dass du die Änderung gesehen und erlaubt hast.
+- Kasse, Preise, Gutscheine, Anmeldung oder Rechtstexte ändern, ohne dass du die Änderung gesehen und erlaubt hast.
 - Auf `main` speichern oder etwas live stellen.
 
-Vor jeder Änderung merkt sie sich den alten Stand. Jede Änderung lässt sich einzeln zurücknehmen.
+Vor jeder Änderung merkt sie sich den alten Stand. Jede Änderung lässt sich einzeln zurücknehmen und auch wiederherstellen.

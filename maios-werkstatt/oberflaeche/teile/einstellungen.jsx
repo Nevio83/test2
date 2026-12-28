@@ -17,7 +17,7 @@ export function Einstellungen() {
     {ort !== 'vscode' && <section class="einst"><div><h2>Farben</h2></div><div><Umschalter name="Farben" wert={einst.value.farben} wahl={FARBEN} setze={(w) => setze('farben', w)} /></div></section>}
     {ort !== 'vscode' && <VsCode />}
     <section class="einst"><div><h2>Sicherheit</h2><p>Das ist fest eingebaut und lässt sich nicht abschalten.</p></div><ul class="fest">
-      <li><Symbol n="schloss" g={14} />Zugangsdaten wie die .env liest kein Modell.</li><li><Symbol n="schloss" g={14} />Kasse, Gutscheine, Anmeldung und Rechtstexte ändert die Werkstatt nur, wenn du die Änderung gesehen und erlaubt hast.</li><li><Symbol n="schloss" g={14} />Auf „main“ wird nichts gespeichert und nichts hochgeladen, live gehen kann von hier aus nichts.</li><li><Symbol n="schloss" g={14} />Vor jeder Änderung wird der alte Stand gemerkt.</li></ul></section>
+      <li><Symbol n="schloss" g={14} />Zugangsdaten wie die .env liest kein Modell.</li><li><Symbol n="schloss" g={14} />Kasse, Preise, Gutscheine, Anmeldung und Rechtstexte ändert die Werkstatt nur, wenn du die Änderung gesehen und erlaubt hast.</li><li><Symbol n="schloss" g={14} />Auf „main“ wird nichts gespeichert und nichts hochgeladen, live gehen kann von hier aus nichts.</li><li><Symbol n="schloss" g={14} />Vor jeder Änderung wird der alte Stand gemerkt.</li></ul></section>
     <section class="einst"><div><h2>Über</h2></div><div class="ueber"><Marke g={40} /><p><b>Maios Werkstatt {s.version}</b><span class="reihe">{ort !== 'vscode' && <button class="knopf-text klein" onClick={() => tu('oeffneDaten')}>Ordner mit den Daten</button>}<button class="knopf-text klein" onClick={() => tu('lizenzen')}>Lizenzen</button></span></p></div></section>
   </div>;
 }

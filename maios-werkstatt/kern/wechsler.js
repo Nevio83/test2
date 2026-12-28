@@ -10,6 +10,7 @@ const { anbieterVon, ordne } = require('./katalog');
 const { AnbieterFehler, abbruch } = require('./anbieter/gemeinsam');
 const gemini = require('./anbieter/gemini');
 const openai = require('./anbieter/openai');
+const { schwaerze } = require('./schutz');
 
 const MINUTE = 60000, STUNDE = 3600000;
 const schaetze = (t) => Math.ceil(String(t || '').length / 3.5);
@@ -24,6 +25,10 @@ function tokenVon(system, nachrichten, werkzeuge) {
   }
   return n;
 }
+
+// Alles, was an ein Modell geht, kommt hier vorbei, auch aus dem Chat von VS Code und aus anderen Programmen.
+const rein = (t) => (t ? schwaerze(t).text : t);
+const ohneZugangsdaten = (i) => ({ ...i, system: rein(i.system), nachrichten: i.nachrichten.map((n) => ({ ...n, text: rein(n.text), ...(n.ergebnisse ? { ergebnisse: n.ergebnisse.map((e) => ({ ...e, text: rein(e.text) })) } : {}) })) });
 
 // Der Agent schickt an kleine Modelle auf dem Laptop eine kürzere Fassung.
 const umfangVon = (m) => (anbieterVon(m.anbieter).ort === 'laptop' ? 'klein' : 'gross');
@@ -223,7 +228,7 @@ class Wechsler extends EventEmitter {
   // brauchbaren Stück ein; der Rest wird danach über "strom" abgeholt.
   _versuch(k, anfrage, bedarf) {
     const { m, key } = k, a = anbieterVon(m.anbieter), ab = new AbortController(), beginn = Date.now();
-    const inhalt = anfrage.fuer ? anfrage.fuer(umfangVon(m), m) : anfrage;
+    const inhalt = ohneZugangsdaten(anfrage.fuer ? anfrage.fuer(umfangVon(m), m) : anfrage);
     const signal = anfrage.signal ? AbortSignal.any([anfrage.signal, ab.signal]) : ab.signal;
     const v = { m, key, a, beginn, ab, frei: () => {}, strom: null };
     v.erstes = (async () => {
@@ -384,7 +389,13 @@ class Wechsler extends EventEmitter {
     const g = (x) => raus.filter((r) => r.grund === x);
     const schluessel = [...new Set([...g('schluessel').map((r) => r.m.anbieter), ...fehler.filter((f) => f.art === 'schluessel').map((f) => f.key.split('/')[0])])];
     let art = 'nichts', text;
-    if (bedarf.quelle === 'laptop') { art = 'lokal'; text = fehler.length ? `Das Modell auf dem Laptop hat nicht geantwortet: ${fehler[0].text}` : 'Auf dem Laptop ist noch kein Modell geladen.'; }
+    if (bedarf.quelle === 'laptop') {
+      art = 'lokal';
+      if (fehler.length) text = `Das Modell auf dem Laptop hat nicht geantwortet: ${fehler[0].text}`;
+      else if (g('zu klein').length) { art = 'zu_gross'; text = 'Für das Modell auf dem Laptop ist das zu lang. Fang einen neuen Auftrag an oder stell auf „Cloud“ um.'; }
+      else if (g('sieht keine Bilder').length) { art = 'bild'; text = 'Das Modell auf dem Laptop kann keine Bilder ansehen. Nimm das Bild heraus oder stell auf „Cloud“ um.'; }
+      else text = raus.length ? 'Das Modell auf dem Laptop ist gerade nicht bereit. Versuch es gleich noch einmal.' : 'Auf dem Laptop ist noch kein Modell geladen.';
+    }
     else if (!raus.length && !fehler.length) {
       const l = [...this.listen.values()].filter((x) => x.fehler);
       if (l.some((x) => x.fehler.art === 'schluessel')) { art = 'schluessel'; text = 'Der Schlüssel wird nicht angenommen. Leg einen neuen an und trag ihn unter „Modelle“ ein.'; }

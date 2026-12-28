@@ -48,7 +48,7 @@ const ANBIETER = [
   {
     id: 'freellmapi', name: 'FreeLLMAPI', art: 'openai', ort: 'cloud', basis: 'http://127.0.0.1:31415/v1', dienst: true,
     kurz: 'Läuft FreeLLMAPI auf diesem PC, nimmt die Werkstatt dessen Schlüssel mit.', seite: 'http://127.0.0.1:31415', muster: /^freellmapi-\w{8,}$|^\S{12,}$/,
-    daten: 'Reicht an die dort eingetragenen Anbieter weiter.', liestMit: true, tag: 'utc', modelle: ['auto:smart', 'auto', 'auto:fast']
+    daten: 'Reicht an die dort eingetragenen Anbieter weiter.', liestMit: true, tag: 'utc', modelle: ['auto:smart', 'auto', 'auto:fast'], kontext: 131072 // sucht selbst ein Modell, in das die Anfrage passt
   },
   { id: 'laptop', name: 'Auf diesem Laptop', art: 'openai', ort: 'laptop', eingebaut: true, kurz: 'Läuft ohne Internet, nichts verlässt den Rechner.', daten: 'Bleibt vollständig auf dem Rechner.' },
   { id: 'ollama', name: 'Ollama', art: 'openai', ort: 'laptop', basis: 'http://127.0.0.1:11434/v1', dienst: true, kurz: 'Modelle, die in Ollama liegen.', daten: 'Bleibt auf dem Rechner.' },
@@ -95,7 +95,7 @@ const PUNKTE = [
   [/north-mini-code|qwen3-(30b|32b|next)/, 58, 58, 50],
   // FreeLLMAPI verteilt selbst
   [/^auto:smart$/, 78, 82, 55], [/^auto$/, 72, 80, 65], [/^auto:fast$/, 58, 74, 90],
-  // Auf dem Laptop, eigene Messung (test/messung)
+  // Auf dem Laptop, eigene Messung
   [/minicpm5-15b/i, 56, 62, 22], [/qwen4-35b/i, 66, 70, 14], [/granite-4\.2-8b/i, 46, 46, 14], [/ornith-1\.5-9b/i, 48, 50, 12],
   [/ling-3\.0-tiny/i, 38, 48, 45], [/gemma-4-e4b/i, 36, 60, 28], [/qwen3\.5-4b/i, 34, 48, 26]
 ];
@@ -124,7 +124,7 @@ function ordne(anbieter, liste) {
     aus.push({
       anbieter, id: m.id, name: m.name && m.name.length < 44 && !/^@|\//.test(m.name) ? m.name.replace(/\s*\(free\)$/i, '').replace(/^[^:]{2,20}:\s+/, '') : schoen(m.id),
       code: p.code, text: p.text, tempo: p.tempo, bekannt: p.bekannt, kostet: Boolean(p.kostet),
-      kontext: m.kontext || (a && a.grenzen && a.grenzen.tpm ? 131072 : 32768), ausgabe: m.ausgabe || 8192,
+      kontext: m.kontext || (a && (a.kontext || (a.grenzen && a.grenzen.tpm && 131072))) || 32768, ausgabe: m.ausgabe || 8192,
       werkzeuge: m.werkzeuge !== false, bild: m.bild != null ? m.bild : Boolean(p.bild) || /^(google\/)?gemini-/.test(m.id) // die sehen alle, auch über FreeLLMAPI
     });
   }

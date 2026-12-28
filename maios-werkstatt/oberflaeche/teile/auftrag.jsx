@@ -46,11 +46,12 @@ const Ergebnis = ({ t, fertig }) => <div class="ergebnis"><Text t={t.text} />{fe
 const Pruefliste = ({ funde }) => <div class="pruefliste"><h4>Bitte ansehen, bevor du es benutzt</h4><ul>{funde.map((f, i) => <li key={i}><b>„{f.stelle}“</b> {f.grund}</li>)}</ul></div>;
 
 // ── Was gerade passiert ──────────────────────────────────────────────────
+const WARUM = { ueberlastet: 'war überlastet', limit: 'macht Pause', tageslimit: 'ist für heute aufgebraucht', netz: 'war nicht erreichbar', zeit: 'antwortete nicht', langsam: 'brauchte zu lange', wirr: 'hat sich verhakt', abbruch: 'brach ab', leer: 'antwortete leer', schluessel: 'nimmt den Schlüssel nicht an', zu_gross: 'ist für diesen Auftrag zu klein', weg: 'gibt es nicht mehr' };
 function Jetzt({ j }) {
   if (!j || j.art === 'arbeitet' || j.art === 'frage') return null;
   const l = j.lesen, anteil = l && l.gesamt ? Math.max(0, (l.gelesen - (l.schon || 0)) / Math.max(1, l.gesamt - (l.schon || 0))) : 0, wer = j.name || 'das Modell';
   const satz = { fragt: `Fragt ${wer}`, laedt: `${wer} wird gestartet`, liest: `${wer} liest den Auftrag, ${Math.round(anteil * 100)} %`, denkt: `${wer} denkt nach`, schreibt: `${wer} schreibt`, wartet: j.grund === 'kurze Pause' ? 'Das Gratis-Limit verlangt eine kurze Pause, weiter' : 'Gerade sind alle Modelle überlastet, nächster Versuch' }[j.art] || 'Arbeitet';
-  return <div class="jetzt" role="status"><span class="schritt-stand"><i class="laeuft-punkt" /></span><span>{satz}</span>{l && l.gesamt ? <Balken anteil={anteil} name="Gelesen" /> : null}{j.art === 'wartet' ? <Uhr bis={j.bis} /> : <Uhr seit={j.um || j.seit} />}{j.wechsel && <small>{j.wechsel.name} {({ ueberlastet: 'war überlastet', limit: 'macht Pause', tageslimit: 'ist für heute aufgebraucht', netz: 'war nicht erreichbar', zeit: 'antwortete nicht', langsam: 'brauchte zu lange', wirr: 'hat sich verhakt', abbruch: 'brach ab' })[j.wechsel.grund] || 'ging nicht'}</small>}</div>;
+  return <div class="jetzt" role="status"><span class="schritt-stand"><i class="laeuft-punkt" /></span><span>{satz}</span>{l && l.gesamt ? <Balken anteil={anteil} name="Gelesen" /> : null}{j.art === 'wartet' ? <Uhr bis={j.bis} /> : <Uhr seit={j.um || j.seit} />}{j.wechsel && <small>{j.wechsel.name} {WARUM[j.wechsel.grund] || 'ging nicht'}</small>}</div>;
 }
 
 function Rueckfrage({ f }) {
@@ -58,7 +59,7 @@ function Rueckfrage({ f }) {
   useEffect(() => { if (f.art === 'datei') import('../../kern/diff.js').then((m) => setD(m.bloecke(f.vorher || '', f.nachher || ''))); }, [f.id]);
   return <div class="rueckfrage" role="alertdialog" aria-label="Rückfrage">
     <h3>{f.art === 'befehl' ? 'Darf dieser Befehl laufen?' : <>Darf <span class="mono">{f.datei}</span> geändert werden?</>}</h3>
-    {f.art === 'befehl' ? <pre class="befehl-zeile mono">{f.befehl}</pre> : <p>Die Datei gehört zu: {f.bereich}. Lies kurz, was sich ändert.</p>}
+    {f.art === 'befehl' ? <pre class="befehl-zeile mono">{f.befehl}</pre> : <p>Das betrifft: {f.bereich}. Lies kurz, was sich ändert.</p>}
     {d && <div class="rueckfrage-diff">{d.bloecke.slice(0, 6).map((b, i) => <Block key={i} b={b} datei={f.datei} />)}</div>}
     <div class="reihe"><button class="knopf-los" onClick={() => antworte(true)}>Erlauben</button><button class="knopf-rand" onClick={() => antworte(false)}>Ablehnen</button><label class="haekchen"><input type="checkbox" checked={immer} onChange={(e) => setImmer(e.currentTarget.checked)} />In diesem Auftrag nicht mehr fragen</label></div>
     <input type="text" class="rueckfrage-hinweis" placeholder="Beim Ablehnen: Was soll stattdessen passieren? (freiwillig)" value={hin} onInput={(e) => setHin(e.currentTarget.value)} onKeyDown={(e) => { if (e.key === 'Enter' && hin.trim()) antworte(false); }} />
@@ -67,8 +68,8 @@ function Rueckfrage({ f }) {
 
 function Fehler({ n, letzte }) {
   const f = n.fehler; if (!f) return null;
-  const v = (f.versuche || []).slice(0, 6), nochmal = () => schicke({ text: 'Mach bitte dort weiter, wo du aufgehört hast.' });
-  return <div class="fehler"><p><Symbol n="achtung" g={15} />{f.text}</p>{v.length > 0 && <details><summary>Was versucht wurde</summary><ul>{v.map((x, i) => <li key={i}>{x.name || x.key}: {x.text || x.grund}</li>)}</ul></details>}
+  const v = [...new Set((f.versuche || []).map((x) => (WARUM[x.art] ? `${x.name || x.key} ${WARUM[x.art]}` : `${x.name || x.key}: ${x.text || x.grund}`)))].slice(0, 6), nochmal = () => schicke({ text: 'Mach bitte dort weiter, wo du aufgehört hast.' });
+  return <div class="fehler"><p><Symbol n="achtung" g={15} />{f.text}</p>{v.length > 0 && <details><summary>Was versucht wurde</summary><ul>{v.map((x) => <li key={x}>{x}</li>)}</ul></details>}
     {letzte && <div class="reihe"><button class="knopf-rand klein" onClick={nochmal}><Symbol n="neu" g={14} />Noch einmal versuchen</button>{f.art !== 'programm' && <button class="knopf-text klein" onClick={() => geheZu('modelle')}>Modelle ansehen</button>}{einst.value.quelle === 'cloud' && <button class="knopf-text klein" onClick={() => { setze('quelle', 'auto'); nochmal(); }}>Auf Auto stellen</button>}</div>}</div>;
 }
 

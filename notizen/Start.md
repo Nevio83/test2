@@ -12,6 +12,7 @@ Die Quelle der Wahrheit bleiben die Dateien im Repo, nicht diese Notiz.
 - [[DESIGN]]: Marke „Packzettel“, maßgeblich für jede Gestaltung
 - [[CLAUDE-DESIGN]]: Design, Barrierefreiheit, SEO
 - [[SKILLS-MAIOS]]: welcher Skill wann
+- [[maios-werkstatt/README|Maios Werkstatt]]: Windows-App und VS-Code-Erweiterung zum Programmieren und Schreiben mit Gratis-Modellen, ohne Claude
 - [[CJ-AUTOMATISIERUNG]] · [[RETOUREN-AUTOMATISIERUNG]] · [[VERSANDMETHODEN]] · [[KASSENBON-SYSTEM]]
 
 ## Marketing und Videos

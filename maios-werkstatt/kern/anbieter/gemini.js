@@ -50,7 +50,8 @@ async function* sende({ basis, modell, schluessel, system, nachrichten, werkzeug
     contents: inhalte(nachrichten),
     generationConfig: { maxOutputTokens: maxTokens || 16384, ...(temperatur != null && !/^gemini-[3-9]/.test(modell) ? { temperature: temperatur } : {}), ...(denkart(modell, denken) || {}) }
   };
-  if (werkzeuge && werkzeuge.length) rumpf.tools = [{ functionDeclarations: werkzeuge.map((w) => ({ name: w.name, description: w.description, parameters: w.parameters })) }];
+  // „parameters“ kennt nur einen Teil von JSON-Schema und lehnt die Werkzeuge aus dem Chat von VS Code ab ($comment, enumDescriptions).
+  if (werkzeuge && werkzeuge.length) rumpf.tools = [{ functionDeclarations: werkzeuge.map((w) => ({ name: w.name, description: w.description, parametersJsonSchema: w.parameters })) }];
   const teile = []; let ende = null, verbrauch = null, etwas = false, nr = 0;
   for await (const s of stroeme({ url, kopf: { 'x-goog-api-key': schluessel }, rumpf, signal, holer, ersteMs, pauseMs })) {
     if (!s.daten) continue;

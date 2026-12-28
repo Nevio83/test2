@@ -32,6 +32,7 @@
       { "command": "maiosWerkstatt.quelle", "title": "Cloud oder Laptop wählen", "category": "Maios" },
       { "command": "maiosWerkstatt.modelle", "title": "Modelle und Schlüssel", "category": "Maios" },
       { "command": "maiosWerkstatt.einstellungen", "title": "Einstellungen", "category": "Maios" },
+      { "command": "maiosWerkstatt.chat", "title": "Im Chat von VS Code benutzen", "category": "Maios" },
       { "command": "maiosWerkstatt.app", "title": "App öffnen", "category": "Maios" },
       { "command": "maiosWerkstatt.erklaeren", "title": "Erklären lassen", "category": "Maios" },
       { "command": "maiosWerkstatt.fehlerSuchen", "title": "Fehler suchen lassen", "category": "Maios" },
@@ -68,6 +69,7 @@
       { "command": "maiosWerkstatt.oeffnen", "key": "alt+m", "when": "!editorHasSelection" },
       { "command": "maiosWerkstatt.aendern", "key": "alt+m", "when": "editorHasSelection && editorTextFocus" }
     ],
-    "languageModelChatProviders": [{ "vendor": "maios", "displayName": "Maios Werkstatt", "managementCommand": "maiosWerkstatt.modelle" }]
+    "languageModelChatProviders": [{ "vendor": "maios", "displayName": "Maios Werkstatt", "managementCommand": "maiosWerkstatt.modelle" }],
+    "configurationDefaults": { "chat.byokUtilityModelDefault": "mainAgent" }
   }
 }

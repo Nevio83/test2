@@ -12,7 +12,7 @@ const pfad = require('path');
 const { FernWechsler } = require('../kern/fern');
 const { istGeheim, schwaerze } = require('../kern/schutz');
 const { lese } = require('../kern/ablage');
-const { meldeModelleAn } = require('./sprachmodelle');
+const { meldeModelleAn, imChat } = require('./sprachmodelle');
 
 const SEITE = 'maiosWerkstatt.seite', VORHER = 'maios-vorher';
 const QUELLEN = { auto: ['Auto', 'arrow-swap', 'Cloud zuerst, ohne Internet oder ohne Kontingent der Laptop'], cloud: ['Cloud', 'cloud', 'Schnell, braucht Internet'], laptop: ['Laptop', 'device-desktop', 'Nichts verlässt diesen Rechner'] };
@@ -165,6 +165,7 @@ const GAST = {
   },
   async gewaehlt({ stelle }) { await this.zeige(); if (this.seite) this.seite.gib({ ereignis: { art: 'gewaehlt', stelle } }); },
   behebe({ text }) { return this.zeige({ text }); },
+  imChat,
   async lizenzen() { await vscode.window.showTextDocument(vscode.Uri.file(pfad.join(this.oberflaeche, 'LIZENZEN.txt'))); }
 };
 
@@ -241,6 +242,7 @@ function starte(ctx) {
   befehl('beilegen', (u) => z.zeige({ anhang: [{ datei: z.relativ(u || (vscode.window.activeTextEditor || { document: {} }).document.uri) }] }));
   befehl('beheben', (f) => { const a = stelle(z, new vscode.Range(Math.max(0, f.zeile - 15), 0, f.bis + 15, 0)); return gleich(z, { titel: `Fehler in ${name(a)}, Zeile ${f.zeile + 1} beheben`, text: `Behebe das in ${a.datei}:\n${f.text}`, anhang: [a], modus: 'machen' }); });
   befehl('beschreibung', (ziel) => beschreibe(z, ziel));
+  befehl('chat', imChat);
   befehl('app', async () => { if (!z.mitApp) throw new Error('Die App „Maios Werkstatt“ ist auf diesem Rechner nicht eingerichtet.'); await z.fern.ruf('zeige', {}); });
   vscode.commands.executeCommand('setContext', 'maiosWerkstatt.mitApp', z.mitApp);
   meldeModelleAn(ctx, z);

@@ -65,9 +65,11 @@ export function Modelle() {
     <h2><Symbol n="laptop" />Auf diesem Laptop</h2>
     {m.lokal && m.lokal.verfuegbar ? <><p class="klein-text">Arbeitsspeicher {gb(m.lokal.speicher.gesamt)}, davon frei {gb(m.lokal.speicher.frei)}. {m.lokal.laeuft ? <>Ein Modell ist gestartet und hält Arbeitsspeicher belegt. <button class="knopf-text klein" onClick={() => tu('lokalEnde')}>Jetzt freigeben</button></> : 'Das Modell startet erst, wenn es gebraucht wird.'}</p><div class="kasten laptop-liste">{m.lokal.modelle.map((x) => <LaptopModell key={x.id} m={x} />)}</div></> : <p class="klein-text">{ort === 'vscode' ? 'Laptop-Modelle bringt die App „Maios Werkstatt“ mit. Ist sie installiert, benutzt VS Code sie von selbst.' : 'Auf diesem Rechner nicht verfügbar.'}</p>}
     {dienste.length > 0 ? <div class="kasten">{dienste.map((a) => <Anbieter key={a.id} a={a} />)}</div> : ort !== 'vscode' && <p class="klein-text">Ollama und LM Studio werden erkannt, sobald sie laufen.</p>}
-    {ort !== 'vscode' && <Andere />}
+    {ort === 'vscode' ? <ImChat /> : <Andere />}
   </div>;
 }
+
+const ImChat = () => <><h2><Symbol n="code" />Im Chat von VS Code</h2><p class="klein-text">VS Code bringt einen eigenen Chat mit. Auch dort antworten diese Modelle, ohne Anmeldung bei GitHub. Er schickt bei jedem Schritt viel mehr Text mit als die Werkstatt, das Kontingent ist also schneller leer. Und es gelten seine Regeln: Vor Kasse, Preisen und Rechtstexten fragt er nicht eigens nach.</p><button class="knopf-rand klein" onClick={() => tu('imChat')}>Chat mit diesen Modellen öffnen</button></>;
 
 function Andere() {
   const s = stand.value.schnittstelle; if (!s) return null;

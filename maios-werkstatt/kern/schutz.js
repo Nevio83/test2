@@ -54,7 +54,9 @@ const MUSTER = [
   [/\bAKIA[0-9A-Z]{16}\b/g, 'AWS-Schlüssel'],
   [/\b(postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis|amqp):\/\/([^\s:@/'"`]+):([^\s@'"`]+)@/g, 'Datenbank-Zugang'],
   [/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g, 'privater Schlüssel'],
-  [/\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g, 'Anmelde-Token']
+  [/\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g, 'Anmelde-Token'],
+  // Eine Zeile aus einer .env, auch mit Zeilennummer davor. Platzhalter wie „xxx“ und Verweise wie „$NAME“ bleiben stehen.
+  [/^((?:[ \t]*\d+[ \t]*[:|→])?[ \t]*(?:export +|set +)?[A-Z0-9_]*(?<![A-Z0-9])(?:API)?(?:KEY|SECRET|TOKEN|PASSWORD|PASSWORT|PASS|PWD)(?![A-Z0-9])[A-Z0-9_]*)=(?!["']?\$|\S*(?:xxx|\.\.\.|dein|your|example))["']?[^\s"'#]{6,}["']?/gm, 'Zeile']
 ];
 
 // Gibt { text, gefunden } zurück. Aus "postgres://nutzer:geheim@host" wird
@@ -66,6 +68,7 @@ function schwaerze(text) {
     t = t.replace(muster, (...a) => {
       gefunden++;
       if (art === 'Datenbank-Zugang') return `${a[1]}://[geschützt]@`;
+      if (art === 'Zeile') return `${a[1]}=[geschützt]`;
       return `[geschützt: ${art}]`;
     });
   }
@@ -101,6 +104,18 @@ function bereich(rel, istMaios = true) {
     if (muster.some((r) => r.test(p))) return { id, name };
   }
   return null;
+}
+
+// In products.json sind Namen, Texte und Bilder frei. Was die Kasse oder eine Bestellung daraus liest, braucht ein Ja.
+const AUS_DER_LISTE = ['id', 'price', 'sku', 'cjPid', 'lager', 'inStock', 'bundles'];
+function fuerDieKasse(text) {
+  try { return JSON.stringify(JSON.parse(String(text || '').replace(/^\uFEFF/, '')).map((p) => [AUS_DER_LISTE.map((f) => p[f]), (p.colors || []).map((c) => [c.sku, c.price])])); } catch { return null; }
+}
+// Welcher heikle Bereich ist von genau dieser Änderung betroffen?
+function betroffen(rel, vorher, nachher, istMaios = true) {
+  const b = bereich(rel, istMaios); if (b || !istMaios || norm(rel) !== 'products.json') return b;
+  const v = fuerDieKasse(vorher), n = fuerDieKasse(nachher);
+  return n === null || v !== n ? { id: 'preise', name: 'Preise, Bestellnummern und Lieferbarkeit' } : null;
 }
 
 // ── 4. Befehle ───────────────────────────────────────────────────────────
@@ -173,4 +188,4 @@ function innerhalb(ordner, voll) {
   return r === '' || (!r.startsWith('..') && !pfad.isAbsolute(r));
 }
 
-module.exports = { norm, istGeheim, schwaerze, bereich, pruefeBefehl, saubereUmgebung, innerhalb };
+module.exports = { norm, istGeheim, schwaerze, bereich, betroffen, pruefeBefehl, saubereUmgebung, innerhalb };

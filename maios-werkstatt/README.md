@@ -1,0 +1,144 @@
+# Maios Werkstatt
+
+Programmieren und Schreiben für Maios mit Gratis-Modellen: als Windows-App und als Seitenleiste in VS Code. Auftrag
+aufschreiben, zusehen, Änderung ansehen, behalten oder zurücknehmen. Gedacht wird wahlweise in der **Cloud** (schnell, gut im
+Programmieren), auf dem **Laptop** (ohne Internet, nichts verlässt den Rechner) oder **automatisch** da, wo gerade etwas frei ist.
+Kostet nichts, braucht kein Claude und kein Abo. Läuft auf Windows 10 und 11 (64 Bit), eine Grafikkarte ist nicht nötig.
+
+Nur für den eigenen Gebrauch bei Maios. Lizenzen der mitgelieferten Teile: in der App unter „Einstellungen“, „Lizenzen“.
+
+## Was drin ist
+
+- **Aufträge am Shop:** Das Modell sucht, liest und ändert Dateien, prüft jede Änderung (Syntax, Klammern, Preise und Texte
+  gegen `products.json`), sieht sich die Seite als Bild an und bessert nach. „Fragen“ erklärt nur, „Machen“ ändert.
+- **Vorschau des Shops** daneben, in Handy- und Computerbreite. „Antippen“: eine Stelle auf der Seite wählen, die geändert werden
+  soll, die Werkstatt findet die passende Datei und Zeile dazu.
+- **Karten für Alltägliches:** TikTok-Paket, Produkttext, Kunden antworten, Newsletter, Text verbessern, Übersetzen, Produkte
+  durchsuchen, Fehler finden, Änderungen prüfen. Preise, Lieferzeiten und Eigenschaften kommen aus `products.json`; was dort
+  nicht steht, wird angestrichen.
+- **Alles umkehrbar:** Vor jeder Änderung merkt sich die Werkstatt den alten Stand. Zurück geht eine Stelle, eine Datei oder der
+  ganze Auftrag, und das Zurücknehmen lässt sich wiederherstellen. Braucht kein Git.
+- **Git ohne Git-Kenntnisse:** Dateien ankreuzen, Beschreibung vorschlagen lassen, speichern, hochladen.
+- **Gratis-Modelle an einer Stelle:** Google, Groq, OpenRouter, Z.ai, Cloudflare, ein laufendes FreeLLMAPI, Ollama, LM Studio und
+  jede eigene Adresse mit OpenAI-Anschluss. Ist bei einem Modell das Tageskontingent leer oder antwortet es nicht, übernimmt
+  mitten im Auftrag das nächste.
+- **Anschluss für andere Programme:** `http://127.0.0.1:31416/v1`, Modelle `maios-auto`, `maios-cloud`, `maios-laptop`.
+  Adresse und Schlüssel stehen unter „Modelle“. Geht für Cline, Continue, Open WebUI und alles mit OpenAI-Anschluss.
+
+## Was sie nie macht
+
+Fest eingebaut in `kern/schutz.js`, nicht nur als Bitte an das Modell:
+
+- Zugangsdaten lesen, schreiben oder auflisten (`.env`, Schlüsseldateien). Stehen welche in einem anderen Text, werden sie
+  unkenntlich gemacht, bevor etwas an ein Modell geht. Das gilt auch für den Chat von VS Code und den Anschluss.
+- Kasse, Gutscheine, Preise, Bestellnummern, Lieferbarkeit, Anmeldung, Sicherheit, Datenbank oder Rechtstexte ändern, ohne dass
+  die Änderung vorher gezeigt und erlaubt wurde.
+- Einen Befehl ausführen, der mehr kann als lesen, ohne vorher zu fragen. Manche nie (löschen, veröffentlichen, `git push --force`).
+- Auf `main` speichern oder hochladen. Live stellen geht von hier aus nicht.
+- Außerhalb des Projektordners etwas anfassen.
+
+Geprüft wird trotzdem vom Menschen: Gratis-Modelle irren sich öfter als Claude. Kasse, Rechtliches und Sicherheit gehören nicht hierher.
+
+## Einrichten
+
+1. `Maios-Werkstatt-Setup.exe` doppelklicken. Es fragt nichts, braucht keine Administratorrechte und öffnet danach die App.
+   Sie findet den Maios-Ordner selbst. Ein neueres Setup ersetzt die alte Fassung, Aufträge und Schlüssel bleiben.
+2. Ein Modell wählen, beides geht auch zusammen:
+   - **Cloud:** kostenlosen Schlüssel bei Google AI Studio holen (die App öffnet die Seite) und einfügen. Läuft FreeLLMAPI auf dem
+     Rechner, reicht ein Klick.
+   - **Laptop:** Gemma 4 laden (4,2 GB, einmal). Hat Maios Studio es schon geladen, wird dieselbe Datei benutzt.
+3. In VS Code: „Einstellungen“, „In VS Code einbauen“. Dort links auf das M, Modelle und Schlüssel kommen aus der App.
+   Näheres in `vscode/README.md`.
+
+Schlüssel liegen verschlüsselt über Windows (DPAPI) unter `%APPDATA%\Maios Werkstatt`, nie im Projektordner.
+
+## Modelle
+
+Gemessen am 28.12.2026. Welches Modell drankommt, entscheiden die Punkte in `kern/katalog.js` (Code, Text, Tempo), der
+Verbrauch von heute und was gerade antwortet. Die Listen holt die Werkstatt bei den Anbietern ab, neue Modelle erscheinen von selbst.
+
+| Cloud | gratis | gut für |
+|---|---|---|
+| Google AI Studio | je Modell ein eigenes Tageskontingent, zu sehen in AI Studio | alles, damit anfangen. Schnell: `gemini-3-flash`, `3.5-flash-lite`; stärker, aber langsamer: `3.5-flash`, `3.6-flash` |
+| Groq | 100 Anfragen und 200.000 Tokens am Tag, 8.000 Tokens je Minute | Texte und kurze Fragen, sehr schnell |
+| OpenRouter | 50 Anfragen am Tag für alle Modelle zusammen | Reserve. Die Gratis-Modelle dürfen mitlesen |
+| Z.ai | kein festes Tageslimit, eine Anfrage nach der anderen | Reserve. Anbieter aus China |
+| Cloudflare | kleines Tagesguthaben | Reserve |
+
+Nicht dabei, weil nicht (mehr) kostenlos: Mistral, Cerebras, GitHub Models, Hugging Face. Karten mit Kundendaten gehen nie an
+Anbieter, die mitlesen.
+
+| Laptop | Datei | Arbeitsspeicher | liest | schreibt | gut für |
+|---|---|---|---|---|---|
+| Gemma 4 E4B (Vorgabe) | 4,2 GB | 7,1–7,6 GB, davon 4,1 GB die Datei selbst | 124/s | 13,5/s | Texte, Fragen, kleine Änderungen; bestes Deutsch der drei |
+| Ling 3.0 Tiny | 4,8 GB | 5,3 GB | 103/s | 16,3/s | Code erklären, Stellen finden |
+| MiniCPM5 15B | 8,6 GB | rund 9,5 GB | – | – | bester Code der drei, aber langsam und braucht 16 GB |
+
+Tempo in Zeichenstücken (Tokens) auf vier Rechenkernen ohne Grafikkarte, Denkmodus aus. Ein Laptop liegt eher darunter. Damit das
+nicht stört, liest das Modell seine feste Anweisung schon, während man tippt (`Wechsler.waerme`): Die Antwort beginnt dann nach
+0,1 statt 12 Sekunden. Nach fünf Minuten ohne Auftrag macht es den Speicher wieder frei. Ausprobiert und verworfen: Vorhersage mit
+einem zweiten kleinen Modell oder aus dem eigenen Text (`--draft`, `ngram`), beides war bei freien Texten langsamer.
+
+## Entwickeln
+
+```bash
+npm install            # Electron, Preact, CodeMirror, esbuild
+npm start              # Oberfläche bauen und App starten
+npm test               # Kern, Schutzregeln, Wechsel zwischen Modellen, Vorschau, Schnittstelle
+npm run oberflaeche    # nur die Oberfläche neu bauen (oberflaeche/fertig/)
+npm run erweiterung    # bau/beilage/maios-werkstatt.vsix
+npm run bauen          # bau/Maios-Werkstatt-Setup.exe, läuft auch unter Linux (braucht nsis)
+```
+
+`npm run bauen` holt llama.cpp und die Bausteine von Microsoft selbst und prüft ihre Prüfsummen. Die Prüfungen reden mit einem
+Schein-Modell auf dem eigenen Rechner (`test/hilfe.js`), kein Schlüssel und kein Internet nötig.
+
+**Jeder Push läuft auf echtem Windows** (`.github/workflows/maios-werkstatt.yml`), Anzeige auf 150 %: Setup per Doppelklick, ein
+Auftrag von Anfang bis Zurücknehmen, Gemma ohne Internet, das echte VS Code samt Chat. Dasselbe von Hand:
+`node werkzeug/windows/probelauf.mjs programm|laptop|vscode`. Die Bilder hängen drei Tage am Lauf und stehen als Text im
+Protokoll; `probelauf.mjs bilder <protokoll.txt>` macht wieder Bilder daraus.
+
+## Vom Auftrag zur Änderung
+
+`kern/werkstatt.js` ist die Zentrale: Die Oberfläche ruft Befehle mit Namen (`rufe(name, args)`) und hört auf Ereignisse. App und
+VS Code sind nur zwei Hüllen darum. Eine Runde läuft so:
+
+1. `hinweise.js` sucht vorab, welche Stellen zum Auftrag passen (Text auf der Seite → HTML/JS → passende CSS-Regel). Kleine Modelle
+   finden sonst die richtige Datei nicht.
+2. `agent.js` fragt über `wechsler.js` ein Modell und führt dessen Aufrufe aus (`werkzeuge.js`: suchen, lesen, ändern, ansehen,
+   Befehl). Kleine Modelle bekommen eine kürzere Anweisung und weniger Werkzeuge.
+3. Jede Änderung geht durch `aendern.js` (findet die Stelle auch bei ungenauem Zitat), `schutz.js`, `sicherung.js` und
+   `pruefen.js`. Geht dabei etwas kaputt, erfährt es das Modell sofort und bessert nach.
+4. Fällt ein Modell aus, macht das nächste mit demselben Verlauf weiter.
+
+Läuft die App, benutzt VS Code deren Modelle und Schlüssel (`fern.js`); ist sie zu, startet die Erweiterung sie unsichtbar.
+Ohne App verwaltet die Erweiterung eigene Schlüssel.
+
+Im **Chat, den VS Code selbst mitbringt**, antworten dieselben Modelle (`vscode/sprachmodelle.js`). Er verlangt eine Anmeldung bei
+GitHub, bis zwei Dinge stimmen; „Chat mit diesen Modellen öffnen“ auf der Seite „Modelle“ erledigt beide. Dort arbeiten die Werkzeuge
+von VS Code, nicht die der Werkstatt: Nur Zugangsdaten werden auch da unkenntlich, vor Kasse und Preisen fragt er nicht eigens. Zum
+Ausprobieren ohne Windows das `.deb` von `packages.microsoft.com/repos/code` auspacken und mit `xvfb-run` starten.
+
+| Pfad | Zweck |
+|---|---|
+| `kern/schutz.js`, `kern/ohne-zugang.js` | was gesperrt ist, was gefragt werden muss, Umgebung für Befehle ohne Zugangsdaten |
+| `kern/wissen.js` | die Anweisung an das Modell, Landkarte des Shops, Produktliste |
+| `kern/anbieter/` | Übersetzer für Google und für alles mit OpenAI-Anschluss; `rettung.js` liest verunglückte Aufrufe |
+| `kern/katalog.js`, `kern/wechsler.js` | Anbieter und Modelle mit Punkten; wer ist dran, Verbrauch, Pausen, Wechsel |
+| `kern/lokal.js` | Modelle auf dem Laptop: laden, prüfen, starten, wieder schließen (llama.cpp) |
+| `kern/vorlagen.js`, `kern/fakten.js` | die Karten; gleicht jede Angabe im Text mit `products.json` ab |
+| `kern/vorschau.js`, `kern/stellen.js` | Server des Shops ohne Zugangsdaten starten, angetippte Stelle in Dateien finden |
+| `kern/schnittstelle.js` | Anschluss für andere Programme und für VS Code |
+| `app/` | Fenster, Schlüssel über Windows verschlüsseln, Bilder der Seiten, Einbau in VS Code |
+| `oberflaeche/` | Preact, eine Oberfläche für App und VS Code; Aussehen nach `DESIGN.md` in `stil.css` |
+| `vscode/` | Erweiterung: Seitenleiste, Rechtsklick, Glühbirne, Modelle für den Chat von VS Code |
+
+## Etwas dazutun
+
+- **Neuer Anbieter:** Eintrag in `ANBIETER` (`kern/katalog.js`) mit Adresse, Seite für den Schlüssel, Grenzen und `liestMit`, wenn er mit
+  den Eingaben lernt. Mit OpenAI-Anschluss reicht das.
+- **Neues Modell zu weit hinten?** Muster mit Punkten in `PUNKTE` (`kern/katalog.js`) dazuschreiben.
+- **Neues Laptop-Modell:** Eintrag in `MODELLE` (`kern/lokal.js`) mit Adresse, Größe und Prüfsumme der GGUF-Datei.
+- **Neue Karte:** Eintrag in `kern/vorlagen.js`, Symbol in `oberflaeche/symbole.jsx`.
+- **Datei im Shop umbenannt oder dazugekommen:** Landkarte `KARTE` in `kern/wissen.js` anpassen, der Test nennt fehlende Dateien.
+- **Neuer heikler Bereich im Shop:** `kern/schutz.js`, dann fragt die Werkstatt vor jeder Änderung daran.

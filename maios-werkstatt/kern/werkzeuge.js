@@ -176,9 +176,9 @@ class Werkzeuge {
     return { text: r.text, kurz: mehrzahl(r.treffer, 'Produkt', 'Produkte') };
   }
 
-  // Ja holen, wenn die Datei in einem heiklen Bereich liegt.
+  // Ja holen, wenn die Änderung einen heiklen Bereich trifft.
   async darfDatei(rel, vorher, nachher) {
-    const b = schutz.bereich(rel, this.projekt.istMaios);
+    const b = schutz.betroffen(rel, vorher, nachher, this.projekt.istMaios);
     if (!b || this.freigegeben.has(`datei:${rel}`)) return { ja: true };
     if (!this.umgebung.frage) return { ja: false };
     const a = await this.umgebung.frage({ art: 'datei', datei: rel, bereich: b.name, vorher: vorher || '', nachher });

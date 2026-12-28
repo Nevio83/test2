@@ -99,7 +99,7 @@ async function pappe() {
       { aufrufe: [{ name: 'run_command', args: { command: 'node -v && echo Größe' } }] },
       { aufrufe: [{ name: 'edit_file', args: { path: 'infos/agb.html', old_text: '<h1 class="m-seitentitel">', new_text: '<h1 class="m-seitentitel" id="agb">' } }] }
     ][n] || { text: 'Die Preise auf den Karten sind jetzt etwas größer, am Handy und am Computer. Die Karten bleiben gleich hoch.' };
-  }, { modelle: ['gemini-3.5-flash'] });
+  }, { modelle: [{ id: 'gemini-3.5-flash', context_length: 1048576 }] }); // so groß wie das echte: Der Chat von VS Code braucht 44.000 Token je Frage
   return { ...m, bilder };
 }
 const AUFTRAG = 'Mach die Preise auf den Karten größer.';
@@ -202,19 +202,20 @@ async function teilVscode() {
     ab = Date.now(); await f.fill('.zettel textarea', AUFTRAG); await f.press('.zettel textarea', 'Enter'); await erlaube(f, 'node -v'); await f.waitForSelector('.rueckfrage:has-text("agb.html")'); await warte(500); bildschirm('4-rueckfrage'); await erlaube(f, 'agb.html'); await f.waitForSelector('.schluss-zeile', { timeout: 60000 }); await warte(600);
     stimmt('Auftrag in VS Code', git('diff', '--stat').includes('marke.css') && m.bilder.length === 2, `${sek(ab)}, ${m.bilder.map(breite).join(', ')}`); await f.click('.datei-zeile:has-text("marke.css")'); await warte(2500); bildschirm('5-unterschied');
     await f.click('[aria-label="Vorschau des Shops"]'); const v = await rahmen('vorschau'); await v.waitForSelector('iframe', { timeout: 60000 }); const shop = await bis('Shop', () => s.frames().find((x) => /^http:\/\/127\.0\.0\.1:417/.test(x.url())), 30000); await shop.waitForSelector('.m-karte'); await warte(2500); bildschirm('6-vorschau');
-    await chat(s, befehl).catch((e) => { stimmt('Chat von VS Code', false, e.message.split('\n')[0]); bildschirm('7-chat-abbruch'); });
+    await chat(s, f).catch((e) => { stimmt('Chat von VS Code', false, e.message.split('\n')[0]); bildschirm('7-chat-abbruch'); });
   } catch (e) { bildschirm('abbruch'); throw e; } finally { await befehl('workbench.action.quit').catch(() => {}); await zuende(k, 15000).catch(() => {}); await m.zu(); }
   // Die App läuft jetzt noch ohne Fenster weiter. Ein Update muss trotzdem gehen.
   sag(`App im Hintergrund: ${laeuft()} Prozesse`); await richteEin(); stimmt('Update schließt auch die App im Hintergrund', !laeuft());
 }
 
-// Der Chat, den VS Code selbst mitbringt, mit unseren Modellen und ohne Konto bei GitHub: unten „Local“ statt „Copilot“ wählen.
-async function chat(s, befehl) {
-  const steht = async () => (await s.innerText('.auxiliarybar')).replace(/\n+/g, ' | ');
-  await befehl('Chat: Open Chat'); await s.waitForSelector('.auxiliarybar .interactive-input-editor'); await warte(2500); sag(`Chat: ${(await steht()).slice(0, 700)}`);
-  await s.click('.auxiliarybar >> text=Copilot >> nth=-1'); await s.click('.action-widget >> text=/^Local/ >> nth=0'); await s.waitForSelector('.auxiliarybar >> text=Maios Auto'); await warte(600); bildschirm('7-chat');
+// Der Chat, den VS Code selbst mitbringt: ein Knopf in der Seitenleiste, dann fragen. Ohne Konto bei GitHub.
+async function chat(s, f) {
+  const steht = async () => (await s.innerText('.auxiliarybar')).replace(/\n+/g, ' | '), ab = Date.now();
+  await f.click('[aria-label="Modelle"]'); await f.click('text=Chat mit diesen Modellen öffnen'); await bis('Chat mit „Local“', async () => await s.locator('.auxiliarybar .interactive-input-editor').count() && / Local /.test(await steht()), 60000);
+  await warte(2500); bildschirm('7-chat'); sag(`Chat nach ${sek(ab)}: ${(await steht()).slice(0, 400)}`);
   await s.click('.auxiliarybar .interactive-input-editor'); await s.keyboard.type('Sag hallo'); await s.keyboard.press('Enter');
-  await bis('Antwort im Chat', async () => (await steht()).includes('die Werkstatt ist da'), 60000); await warte(800); bildschirm('8-chat-antwort'); stimmt('Chat von VS Code antwortet mit Maios Auto, ohne Anmeldung', true);
+  await bis('Antwort im Chat', async () => { if (await s.locator('.monaco-dialog-box').count()) throw new Error(`Fenster: ${(await s.innerText('.monaco-dialog-box')).replace(/\n+/g, ' ').slice(0, 200)}`); return (await steht()).includes('die Werkstatt ist da'); }, 60000);
+  await warte(800); bildschirm('8-chat-antwort'); stimmt('Chat von VS Code antwortet mit Maios Auto, ohne Anmeldung', true, sek(ab));
 }
 
 const [was, ...arg] = process.argv.slice(2);
