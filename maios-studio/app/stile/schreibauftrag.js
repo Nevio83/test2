@@ -5,6 +5,7 @@
 const inhalte = require('./inhalte.js');
 const mehr = require('./mehr.js');
 const { flach } = require('./hilfen.js');
+const { imBild } = require('./imbild.js');
 
 /**
  * Zeilen der Antwort in der Reihenfolge, in der sie entstehen: [Name, Zeichen, die er schreiben darf, Zeichen, die der Film verträgt].
@@ -24,19 +25,12 @@ const form = (zeilen) => `root ::= ${zeilen.map((n, i) => `"${i ? `${n}:` : ''} 
 /** Welche Zeile zu welchem Text im Drehbuch wird (stile/regie.js). Angaben, Tipps und Schritte stehen nicht dabei: Die bleiben, wie sie sind. */
 const WIRD = { lage: 'Problem', da: 'Wende', versuch: 'Versuch', jubel: 'Schluss', akte1: 'Lage', akte2: 'Problem', akte3: 'Versuch', akte4: 'Wende', akte5: 'Schluss', sagt1: 'Stimme', sagt2: 'Stimme 2' };
 
-/** Was man in Stilen sieht, die keine Geschichte erzählen. */
-const IM_BILD = {
-  duell: 'Zwei Farben treten gegeneinander an, die Zuschauer stimmen ab.', route: 'Eine Linie fährt vom Lager in Deutschland durch eine Stadt bis zur Haustür.', knopf: 'Jemand tippt auf den Warenkorb-Knopf.', mischen: 'Ein Suchbild. Das Produkt ist versteckt.',
-  katalog: 'Vier Produkte nacheinander.', liste: 'Eine Liste mit fünf Produkten.', ring: 'Produkte ziehen im Kreis vorbei.', vision: 'Eine Stadt bei Nacht, in jedem Fenster steht ein Produkt.', roentgen: 'Pakete laufen durch ein Röntgengerät. Was ist drin?',
-  'transit-map': 'Ein Liniennetz, jede Haltestelle ist ein Produkt.', microgame: 'Vier winzige Spiele, jedes dauert drei Sekunden.', 'assembly-line-diagram': 'Ein Fließband, an jeder Station hilft ein Produkt.', 'silkscreen-poster': 'Ein Plakat, das die Zuschauer auswendig lernen sollen.',
-  zerlegt: 'Das Produkt schwebt, Teil für Teil fliegt dazu.', cutaway: 'Das Produkt zerlegt sich von selbst in seine Teile.', anleitung: 'Eine Bedienungsanleitung in drei Schritten.'
-};
 /** Hier passt nur ein neuer Einstieg; der Rest gehört zum Bild. Im Rätsel und im Wissensvideo hängt auch der Einstieg an den Fakten. */
 const NUR_EINSTIEG = new Set(['duell', 'route', 'katalog', 'liste', 'ring', 'vision', 'roentgen', 'transit-map', 'microgame', 'assembly-line-diagram', 'silkscreen-poster']), NUR_STIMME = new Set(['raetsel', 'wissen']);
 
-const SYSTEM = `Du schreibst die Texte für kurze deutsche Videos. Du bekommst ein Produkt, seine Geschichte und einen Wunsch. Erzähl dieselbe Geschichte neu: Problem und Lösung bleiben, aber Ort, Leute und Ton passen zum Wunsch.
+const SYSTEM = `Du schreibst die Texte für kurze deutsche Videos. Du bekommst ein Produkt, seine Geschichte und einen Wunsch. Erzähl dieselbe Geschichte neu: Problem und Lösung bleiben, aber Ort, Leute und Ton passen zum Wunsch. Steht da, was im Bild zu sehen ist, dann spielt die Geschichte genau dort, und die Figuren im Bild erleben den Wunsch.
 
-Thema: worum es geht.
+Thema: worum es geht. Im Bild: was die Zuschauer sehen.
 Idee: die ganze Geschichte in einem Satz, mit einem kleinen Dreh am Ende.
 1 bis 4: vier ganz verschiedene erste Sätze mit 2 bis 6 Wörtern. Sie machen neugierig und verraten das Produkt nicht.
 Lage: wo und wann. Problem: was schiefgeht. Versuch: was nicht klappt. Wende: Das Produkt hilft. Schluss: wie es ausgeht. Jeder Satz hat 3 bis 7 Wörter.
@@ -86,11 +80,16 @@ const BEISPIELE = [
     'Oma wird achtzig.', 'Oma sagt: Ich brauche nichts.', 'Ihr Radio rauscht seit März.', 'Und dann hat sie getanzt.',
     'Sonntag, Kuchen bei Oma.', 'Ihr Radio rauscht nur noch.', 'Opa dreht seit Ostern an der Antenne.', 'Dann packt sie das neue aus.', 'Und Oma tanzt in der Küche.',
     'Ein großer Knopf für laut und leise, vier Tasten für ihre Lieblingssender.', 'Einmal drücken, und der richtige Sender läuft. Opa darf auch mal.']],
+  ['der Regenschirm, unterwegs', 'er', 'Er passt in die Handtasche und klappt auf Knopfdruck auf.', 'Mitten in der Stadt. Es fängt an zu schütten. Unterstellen und warten? Auf den Knopf drücken. Trocken bis nach Hause.', 'Nass bis auf die Socken?', 'lustig, im Urlaub mit der ganzen Familie', [
+    'Familie Fuchs fährt endlich ans Meer, es regnet jeden Tag, und Papa Fuchs liegt trotzdem im Liegestuhl.',
+    'Familie Fuchs will ans Meer.', 'Sind wir bald da?', 'Papa Fuchs hat Sonne versprochen.', 'Sieben Füchse, ein Handtuch.',
+    'Erster Urlaubstag bei Familie Fuchs.', 'Es regnet seit dem Frühstück.', 'Mit dem Eimer auf dem Kopf?', 'Klick, da geht der Schirm auf.', 'Papa liegt trotzdem im Liegestuhl.',
+    'Er passt in die Handtasche und klappt auf Knopfdruck auf. Sogar mit Pfoten.', 'Und wenn die Sonne kommt, verschwindet er wieder in der Tasche.'], 'Ein Kinderbuch. Im Wald wohnt ein Fuchs, am Ende steht er unter dem Produkt.'],
   ['die Trinkflasche, beim Sport', 'sie', 'Ein Liter passt rein. Sie hält dicht, der Strohhalm lässt sich ausklappen.', 'Nach dem Training. Die Flasche läuft in der Tasche aus. Ein Handtuch drumwickeln? Deckel zu und dicht. Die Tasche bleibt trocken.', 'Team Blau oder Team Rot?', 'frech, für Geschwister', [
     'Zwei Geschwister streiten um eine Flasche, bis jeder seine eigene Farbe hat, und finden dann etwas Neues zum Streiten.',
     'Blau ist meine. Finger weg.', 'Rot gewinnt, sagt mein Bruder.', 'Wer hat recht, er oder ich?', 'Zwei Geschwister, ein Streit.',
     'Nach dem Training, in der Umkleide.', 'Wem gehört hier welche Flasche?', 'Name drauf? Schon abgewaschen.', 'Eine in Blau, eine in Rot.', 'Jetzt streiten wir über Socken.',
-    'Ein Liter passt rein, und zum Trinken klappst du den Strohhalm aus.', 'Sie hält dicht, auch wenn mein Bruder die Tasche wirft.'], IM_BILD.duell]
+    'Ein Liter passt rein, und zum Trinken klappst du den Strohhalm aus.', 'Sie hält dicht, auch wenn mein Bruder die Tasche wirft.'], imBild('duell')]
 ];
 
 const zeilen = (saetze) => saetze.map((s, i) => `${FELDER[i][0]}: ${s}\n`).join('');
@@ -100,13 +99,13 @@ const ORT = {
 };
 const PRONOMEN = { der: 'er', die: 'sie', das: 'es' };
 
-const text = (produkt, er, kann, geschichte, einstieg, wunsch, bild) => [`Produkt: ${produkt}`, `Das kann ${er}: ${kann}`, ...(bild ? [`Im Video: ${bild}`] : []), ...(geschichte ? [`Geschichte bisher: ${geschichte}`] : []), `Einstieg bisher: ${einstieg}`, `Wunsch: ${wunsch}`].join('\n');
+const text = (produkt, er, kann, geschichte, einstieg, wunsch, bild) => [`Produkt: ${produkt}`, `Das kann ${er}: ${kann}`, ...(geschichte ? [`Geschichte bisher: ${geschichte}`] : []), `Einstieg bisher: ${einstieg}`, ...(bild ? [`Im Bild: ${bild}`] : []), `Wunsch: ${wunsch}`].join('\n');
 
-/** Damit fängt jede Antwort an: mit dem Wunsch. */
-const thema = (wunsch) => `Thema: ${wunsch[0].toUpperCase()}${wunsch.slice(1).replace(/[.!?\s]+$/, '')}.\n`;
+/** Damit fängt jede Antwort an: mit dem Wunsch und dem, was im Bild zu sehen ist. */
+const thema = (wunsch, bild) => `Thema: ${wunsch[0].toUpperCase()}${wunsch.slice(1).replace(/[.!?\s]+$/, '')}.\n${bild ? `Im Bild: ${bild}\n` : ''}`;
 
 /** Das Gespräch, mit dem jeder Auftrag anfängt: [[Frage, Antwort], …]. */
-const VORSPANN = BEISPIELE.map(([p, er, kann, g, e, w, antwort, bild]) => [text(p, er, kann, g, e, w, bild), thema(w) + zeilen(antwort)]);
+const VORSPANN = BEISPIELE.map(([p, er, kann, g, e, w, antwort, bild]) => [text(p, er, kann, g, e, w, bild), thema(w, bild) + zeilen(antwort)]);
 
 /** Die kleine Geschichte, nach der das Modell erzählen soll: die, aus der die Texte von jetzt stammen, sonst irgendeine der drei des Produkts. */
 function geschichte(ids, zufall, jetzt = {}) {
@@ -114,22 +113,22 @@ function geschichte(ids, zufall, jetzt = {}) {
   return alle.find((g) => g.some((s) => da.includes(flach(s)))) || alle[zufall % alle.length];
 }
 
-/** Die Frage an das Modell. saetze: Geschichte, wie sie der Film bisher erzählt; ohne sie die des Produkts. */
-function frage({ ids, stil, wunsch, saetze, einstieg }) {
+/** Die Frage an das Modell. bild: was der Film zeigt (imbild.js); saetze: Geschichte, wie er sie bisher erzählt, ohne sie die des Produkts. */
+function frage({ ids, bild, wunsch, saetze, einstieg }) {
   const [erstes] = ids, i = inhalte[erstes], e = flach(einstieg || i.hooks[0]);
-  if (ids.length === 1) return text(`${i.der} ${i.wort}, ${ORT[i.ort]}`, PRONOMEN[i.der], i.sagt.join(' '), (saetze || i.akte).map(flach).join(' '), e, wunsch, IM_BILD[stil]);
+  if (ids.length === 1) return text(`${i.der} ${i.wort}, ${ORT[i.ort]}`, PRONOMEN[i.der], i.sagt.join(' '), (saetze || i.akte).map(flach).join(' '), e, wunsch, bild);
   const einige = ids.slice(0, 5).map((id) => inhalte[id]);
-  return text(einige.map((x) => `${x.der} ${x.wort}`).join(', '), 'alles zusammen', einige.map((x) => `${x.wort}: ${x.fakten[0]}`).join('. ') + '.', '', e, wunsch, IM_BILD[stil]);
+  return text(einige.map((x) => `${x.der} ${x.wort}`).join(', '), 'alles zusammen', einige.map((x) => `${x.wort}: ${x.fakten[0]}`).join('. ') + '.', '', e, wunsch, bild);
 }
 
 /**
  * Was von der Antwort schon dasteht, bevor das Modell mit der Zeile ab weitermacht: der Wunsch, die Idee und alles, was der Film davor erzählt.
  * jetzt: { haken, lage, akte1, … } sind seine Texte von jetzt. Ohne Idee ist es die bisherige Geschichte.
  */
-function anfang(ab, { ids, wunsch, idee, jetzt = {}, saetze }) {
+function anfang(ab, { ids, bild, wunsch, idee, jetzt = {}, saetze }) {
   const da = { Idee: idee || (saetze || inhalte[ids[0]].akte).map(flach).join(' '), 1: jetzt.haken, ...Object.fromEntries(Object.entries(WIRD).map(([n, z]) => [z, jetzt[n]]).filter(([, t]) => t)) };
   const davor = FELDER.map(([n]) => n).slice(0, FELDER.findIndex(([n]) => n === ab)).filter((n) => da[n]);
-  return `${thema(wunsch)}${davor.map((n) => `${n}: ${flach(da[n])}\n`).join('')}${ab}:`;
+  return `${thema(wunsch, bild)}${davor.map((n) => `${n}: ${flach(da[n])}\n`).join('')}${ab}:`;
 }
 
 /** Damit auch derselbe Wunsch jedes Mal eine andere Geschichte ergibt. */

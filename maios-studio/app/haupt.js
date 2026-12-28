@@ -144,8 +144,8 @@ function richteEin() {
     'texthelfer:bereite': () => { if (helfer.da()) helfer.bereite(); },
     'texthelfer:still': () => helfer.still(),
     // Texte neu schreiben lassen; fertige Sätze kommen schon vor dem Ende über den Kanal „texthelfer“
-    'texthelfer:schreib': ({ nr, stil, produkte = [], wunsch, namen = [], jetzt, idee, nur, nochmal, nicht = [] }) => helfer.schreib({
-      stil: String(stil), produkte: vomShop(produkte), wunsch: satz(wunsch), namen: namen.map(String), jetzt: Object.fromEntries(Object.entries(jetzt || {}).map(([k, t]) => [k, satz(t)])), idee: satz(idee), nur: nur ? String(nur) : undefined, nochmal: Number(nochmal) || 0, nicht: nicht.map(satz)
+    'texthelfer:schreib': ({ nr, stil, produkte = [], bild, erzaehlt = [], wunsch, namen = [], jetzt, idee, nur, nochmal, nicht = [] }) => helfer.schreib({
+      stil: String(stil), produkte: vomShop(produkte), bild: satz(bild), erzaehlt: erzaehlt.map(satz), wunsch: satz(wunsch), namen: namen.map(String), jetzt: Object.fromEntries(Object.entries(jetzt || {}).map(([k, t]) => [k, satz(t)])), idee: satz(idee), nur: nur ? String(nur) : undefined, nochmal: Number(nochmal) || 0, nicht: nicht.map(satz)
     }, (teil) => sende('texthelfer', { nr, ...teil })),
     'brich': (id) => werkstatt.brich(id),
     'arbeit': () => werkstatt.auftraege.filter((a) => a.stand === 'wartet' || a.stand === 'laeuft').map(({ ergebnis: _e, ...a }) => a),

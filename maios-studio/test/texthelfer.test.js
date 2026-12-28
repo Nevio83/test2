@@ -205,3 +205,14 @@ test('Stürzt der Schreiber ab, gibt es eine Meldung, mit der man etwas anfangen
   try { await assert.rejects(t.schreib(FILM), (f) => /Texthelfer/.test(f.klartext)); } finally { console.error = laut; }
   assert.equal(t.schreiber, null, 'beim nächsten Mal fängt er nicht neu an');
 });
+
+test('Bild: Zeigt der Stil eine Szene, kennt der Texthelfer sie und erzählt deren Geschichte statt der allgemeinen', async () => {
+  const [t, p] = schreibt(), bild = 'Ein Ritter sucht nachts etwas.', erzaehlt = ['Ein Ritter zieht los.', 'Er fand erst mal gar nichts.'];
+  await t.schreib({ ...FILM, bild, erzaehlt });
+  await t.schreib(FILM);
+  t.schliesse();
+  const [mit, , ohne] = p.auftraege;
+  assert.ok(mit.frage.includes(`Geschichte bisher: ${erzaehlt.join(' ')}`) && mit.frage.includes(`Im Bild: ${bild}`), mit.frage);
+  assert.ok(mit.anfang.endsWith(`Im Bild: ${bild}\nIdee:`), mit.anfang);
+  assert.ok(!/Im Bild/.test(ohne.frage + ohne.anfang));
+});

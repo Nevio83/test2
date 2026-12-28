@@ -148,7 +148,7 @@ export function passeAn(a, { kann, produkte, waehle, frei = (f) => f, knopf = 'D
       male();
       let e = null;
       try {
-        e = await helfer.schreib({ stil: a.stil, produkte: entwurf.produkte, wunsch: w, namen: entwurf.schreibbar, jetzt: Object.fromEntries(entwurf.texte.map(({ name }) => [name, wert(name)])), idee, nur, nochmal, nicht: nur ? [...gezeigt.get(nur)] : [] },
+        e = await helfer.schreib({ stil: a.stil, produkte: entwurf.produkte, bild: entwurf.bild, erzaehlt: entwurf.erzaehlt, wunsch: w, namen: entwurf.schreibbar, jetzt: Object.fromEntries(entwurf.texte.map(({ name }) => [name, wert(name)])), idee, nur, nochmal, nicht: nur ? [...gezeigt.get(nur)] : [] },
           (teil) => { if (schreibt === ich) { ich.da = teil.texte; ich.idee = teil.idee; male(); } });
       } catch (f) { if (schreibt === ich) sag(f.message); ich.fehler = true; }
       if (schreibt !== ich) return;                                 // angehalten oder Fenster zu

@@ -183,16 +183,16 @@ class Texthelfer {
 
   /**
    * Schreibt Texte eines Films neu.
-   * um = { stil, produkte: [aus dem Shop], wunsch: 'frech, für Studenten', namen: ['haken', 'lage', …], jetzt: { haken: '…' }, idee: die Geschichte dahinter, wenn sie schon von hier stammt,
+   * um = { stil, produkte: [aus dem Shop], bild: was der Film zeigt, erzaehlt: [Sätze, die er dazu erzählt], wunsch: 'frech, für Studenten', namen: ['haken', 'lage', …], jetzt: { haken: '…' }, idee: die Geschichte dahinter, wenn sie schon von hier stammt,
    *        nur: 'lage' für einen einzigen Text, nochmal: das wievielte Mal, nicht: [schon Gezeigtes] }
    * bei({ idee, texte, einstiege }) meldet Zwischenstände. Liefert dasselbe am Ende oder null, wenn etwas dazwischenkam.
    */
-  async schreib({ stil, produkte, wunsch, namen, jetzt = {}, idee = '', nur, nochmal = 0, nicht = [] }, bei = () => {}) {
+  async schreib({ stil, produkte, bild = '', erzaehlt = [], wunsch, namen, jetzt = {}, idee = '', nur, nochmal = 0, nicht = [] }, bei = () => {}) {
     const darf = A.schreibbar(stil, nur ? [nur] : namen), ids = produkte.map((p) => p.id), z = Math.floor(Math.random() * 1e6);
     if (!darf.length) return { idee, texte: {}, einstiege: [] };
     // Derselbe Wunsch ein zweites Mal: eine Zutat dazu, sonst kämen fast dieselben Sätze. Ein einzelner Satz soll zum Rest passen und bekommt keine.
     const zutat = !nur && (nochmal || !wunsch) ? A.ZUTATEN[z % A.ZUTATEN.length] : '', ganz = [wunsch, zutat].filter(Boolean).join(', ') || 'anders gesagt';
-    const um = { ids, stil, wunsch: ganz, saetze: A.geschichte(ids, z, nur ? jetzt : {}) }, frage = A.frage({ ...um, einstieg: jetzt.haken }), pruefe = { produkte, wunsch: ganz };
+    const um = { ids, bild, wunsch: ganz, saetze: bild && erzaehlt.length ? erzaehlt : A.geschichte(ids, z, nur ? jetzt : {}) }, frage = A.frage({ ...um, einstieg: jetzt.haken }), pruefe = { produkte, wunsch: ganz };
     const e = { idee: nur ? idee : '', texte: {}, einstiege: [] };
     const auftrag = (zeilen) => ({ frage, anfang: A.anfang(zeilen[0], { ...um, idee: e.idee, jetzt: { ...(nur ? jetzt : {}), ...e.texte } }), form: A.form(zeilen), saat: Math.floor(Math.random() * 2 ** 31) });
     const einmal = async (zeilen, waerme, gib) => { const antwort = await this.frag({ ...auftrag(zeilen), waerme }, gib); return antwort === null ? null : A.lies(antwort); };
