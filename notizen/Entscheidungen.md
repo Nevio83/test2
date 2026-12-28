@@ -13,6 +13,8 @@ Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAU
 - **Texthelfer: ein Sprachmodell auf dem Laptop schreibt die Texte nach Wunsch** (Nevio per Karte: „Ja, mit Texthelfer“, dann „ich will texthelfer das man es immer dynamisch
   ändern kann“). Gemma 4 E4B von Google, Apache 2.0, einmal 4,2 GB, danach offline. Die kleinere Schwester (2,8 GB) schrieb deutlich schlechteres Deutsch. Was nicht im Shop
   steht, fällt durch die Prüfung: [[maios-studio/app/stile/schreibauftrag.js]].
+- **Gemeinsame Vorlagen geprüft:** Alle 31 vorhandenen Video-Konfigurationen in `Marketing/cgi/spot/` sehen mit den Zusätzen für die App aus wie vorher (Bild für Bild
+  verglichen, für gelöschte Produktfotos mit Ersatzfoto). Neue Zusätze an diesen Vorlagen nur so einbauen, dass sie ohne Schalter in der Konfiguration nichts ändern.
 
 ## 2026-12-27
 - **Maios Studio läuft auch bei vergrößerter Windows-Anzeige** (Fassung 2.3.1). Auf Nevios Laptop brach das erste Video ab („Kein neues Bild vom Grafiksystem (1080x1928)“):

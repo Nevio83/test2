@@ -308,7 +308,7 @@ async function start(){
 
   /* Hook */
   // So groß, wie das längste Wort zwischen die Ränder passt
-  const breite=w=>{mess.font='700 236px Chivo';return [...w].reduce((a,ch)=>a+(ch==='O'?cap*236*1.06+12:mess.measureText(ch).width)+8.3,0)},gr=Math.min(236,236*840/Math.max(...CFG.hook.map(breite))),ab=226*(.35+.65*gr/236);let O;
+  const breite=w=>{mess.font='700 236px Chivo';return [...w].reduce((a,ch)=>a+(ch==='O'?cap*236*1.06+12:mess.measureText(ch).width)+8.3,0)},gr=Math.min(236,236*850/Math.max(...CFG.hook.map(breite))),ab=226*(.35+.65*gr/236);let O;
   const mitRing=CFG.hook.map(w=>w.includes('O')).lastIndexOf(true),mitte=Math.max(1,(CFG.hook.length-1)/2);
   CFG.hook.forEach((w,i)=>{O=zeile(w,gr,CY+(i-mitte)*ab,0,S.wand-.26+i*.03,0,true,i===mitRing)||O});
   let h0=0;CFG.hook_fotos.forEach(h=>{HF.push({...h,s:h0*B});h0+=h.schlaege});
