@@ -56,7 +56,7 @@ const MUSTER = [
   [/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g, 'privater Schlüssel'],
   [/\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g, 'Anmelde-Token'],
   // Eine Zeile aus einer .env, auch mit Zeilennummer davor. Platzhalter wie „xxx“ und Verweise wie „$NAME“ bleiben stehen.
-  [/^((?:[ \t]*\d+[ \t]*[:|→])?[ \t]*(?:export +|set +)?[A-Z0-9_]*(?<![A-Z0-9])(?:API)?(?:KEY|SECRET|TOKEN|PASSWORD|PASSWORT|PASS|PWD)(?![A-Z0-9])[A-Z0-9_]*)=(?!["']?\$|\S*(?:xxx|\.\.\.|dein|your|example))["']?[^\s"'#]{6,}["']?/gm, 'Zeile']
+  [/^((?:[ \t]*\d+[ \t]*[:|→])?[ \t]*(?:export +|set +)?[A-Z0-9_]{0,60}(?<![A-Z0-9])(?:API)?(?:KEY|SECRET|TOKEN|PASSWORD|PASSWORT|PASS|PWD)(?![A-Z0-9])[A-Z0-9_]{0,60})=(?!["']?\$|\S*(?:xxx|\.\.\.|dein|your|example))["']?[^\s"'#]{6,}["']?/gm, 'Zeile']
 ];
 
 // Gibt { text, gefunden } zurück. Aus "postgres://nutzer:geheim@host" wird
