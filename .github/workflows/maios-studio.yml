@@ -32,9 +32,11 @@ jobs:
           - teil: Tests und Bedienung
             befehl: MAIOS_FFMPEG="$(pwd -W)/bau/Maios Studio-win32-x64/resources/ffmpeg/ffmpeg.exe" npm test && node werkzeug/windows/probelauf.mjs app cel-anime-80s:61
           - teil: Ganze Filme
-            befehl: node werkzeug/windows/probelauf.mjs filme cel-anime-80s:61:frau liste:0:mann knopf:58:ohne route:58:ohne cutaway:58:ohne edel:71:ohne pixelspiel:113:ohne
+            befehl: node werkzeug/windows/probelauf.mjs filme cel-anime-80s:61:frau:2 liste:0:mann:3 knopf:92:ohne:2 route:58 cutaway:58 edel:71:ohne:4 pixelspiel:113
           - teil: Alle Stile
             befehl: node werkzeug/windows/probelauf.mjs bogen
+          - teil: Texthelfer
+            befehl: node werkzeug/windows/probelauf.mjs texthelfer silent-film:92 "Oma kommt unangemeldet zu Besuch und will Tee"
     env:
       ANZEIGE: 150
       ELECTRON_SKIP_BINARY_DOWNLOAD: 1
