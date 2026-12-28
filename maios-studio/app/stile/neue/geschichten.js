@@ -47,7 +47,8 @@ const FREI = {
   ],
   'silent-film': [
     ['Haltet|$A!', 'Halt! Ich|brauche dich!', 'Endlich|gefangen.'], ['$P|läuft davon!', 'Bleib hier!|Bitte!', 'Und Schluss.|Hab ich dich.'],
-    ['Wer rennt|da so?', 'Das ist ja|$N!', 'Erwischt.|Endlich.']
+    ['Wer rennt|da so?', 'Das ist ja|$N!', 'Erwischt.|Endlich.'],
+    ['Potzblitz!|$E ist weg!', 'Stehen bleiben!|Sofort!', 'Na also.|Ab nach Hause.'], ['Das wilde Rennen|beginnt.', 'Links herum!|Nein, rechts!', 'Um Haaresbreite|erwischt.']
   ],
   chalkboard: [
     ['Ruhe bitte.|Wer kennt das?', 'Heute dran:|$N.'], ['Aufpassen.|Das kommt dran.', 'Wir schauen uns|$A an.'], ['Erste Stunde:|$W.', 'Bitte mitschreiben.'],
@@ -101,7 +102,7 @@ const EIGEN = {
   'silent-film': Object.fromEntries([[65, 'Einfach|ablegen.'], [68, 'Sieben auf|einen Streich.'], [96, 'Drei Geräte.|Ein Akku.'], [97, 'Einfach|anstecken.']].map(([id, da]) => [id, [['Das letzte Prozent|haut ab!', 'Halt! Ich|brauche dich!', da]]])),
   chalkboard: {
     91: [['Wie macht Schall|eine Brille sauber?', 'Ultraschall läuft durch das Wasser.', 'Winzige Bläschen entstehen und platzen. Dabei löst sich der Schmutz.', 'Achtzehn Zeitstufen, und die Heizfunktion hilft mit.']],
-    77: [['Wie viel wiegt|nur das Mehl?', 'Leere Schüssel auf die Waage, dann Tara drücken.', 'Die Anzeige steht auf null. Jetzt zählt nur noch das Mehl.', 'Sie wiegt bis zehn Kilo, aufs Gramm genau.']],
+    77: [['Wie viel wiegt|nur das Mehl?', 'Leere Schüssel auf die Waage, dann Tara drücken.', 'Die Anzeige steht auf null. Jetzt zählt nur das Mehl.', 'Sie wiegt bis zehn Kilo, aufs Gramm genau.']],
     84: [['Wo kommt keine|Bürste hin?', 'Zwischen den Zähnen ist es eng. Die Borsten sind zu dick.', 'Ein Wasserstrahl passt durch und spült den Rest heraus.', 'Vier Modi, kabellos und leise.']]
   },
   'thermal-camera': Object.fromEntries([56, 81, 92, 115, 120].map((id) => [id, [['Was ist da|so heiß?', 'Alles kalt. Nur|eine Stelle nicht.', '$P.']]]))
@@ -116,6 +117,6 @@ function setzeEin(satz, { der, wort }) {
 
 const eigene = (stil, id) => (EIGEN[stil] || {})[id] || [];
 /** Alle Geschichten eines Stils für ein Produkt, die eigenen zuerst. */
-const geschichten = (stil, i, id) => [...eigene(stil, id), ...(FREI[stil] || [])].map((g) => g.map((s) => s && setzeEin(s, i)));
+const geschichten = (stil, i, id) => [...eigene(stil, id), ...(FREI[stil] || [])].filter((g, n, l) => l.findIndex((q) => q[0] === g[0]) === n).map((g) => g.map((s) => s && setzeEin(s, i)));
 
 module.exports = { FREI, EIGEN, BILD, setzeEin, eigene, geschichten };

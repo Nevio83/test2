@@ -93,7 +93,7 @@ module.exports = {
   },
   83: {
     hooks: ['Was macht|der Pilz da?', 'Hut ab.|Wellen an.', 'Einschlafen|mit Meerblick.', 'Sechzehn Farben.|Ein Pilz.'],
-    akten: [['Date auf dem Balkon.', 'Die Kerze geht ständig aus.', 'Handylicht? Sehr romantisch.', 'Pilz auf den Tisch.', 'Warmes Licht, ganz ohne Kabel.'], ['Kind im Bett. Hellwach.', 'Im Schrank ist ein Monster.', 'Nachschauen? Zum 4. Mal?', 'Schirm ab, Wellen an.', 'Das Monster schaut auch zu.']],
+    akten: [['Date auf dem Balkon.', 'Die Kerze geht ständig aus.', 'Handylicht? Sehr romantisch.', 'Pilz auf den Tisch.', 'Warmes Licht, ganz ohne Kabel.'], ['Kind im Bett. Hellwach.', 'Im Schrank ist ein Monster.', 'Nachschauen? Zum 4. Mal?', 'Dann eben Wellen an die Decke.', 'Das Monster schaut auch zu.']],
     sagt: [['Nimm den Schirm ab, und an der Decke laufen Wellen. Setz ihn auf, und es ist eine Tischlampe.', 'Sechzehn Farben, mit Fernbedienung.'], ['Ein Akku, kein Kabel, zwei Stimmungen: warmes Licht oder Wasserwellen.', 'Geladen wird über USB-C.']]
   },
   84: {

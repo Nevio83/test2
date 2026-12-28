@@ -47,7 +47,7 @@ const THEMEN = {
     ['Sie zogen Zähne, / richteten Knochen / und ließen Leute zur Ader.', S('zahn', 'Zähne ziehen'), E('knochen'), E('ader')],
     ['Rot steht für das Blut, / Weiß für die Verbände.', E('stange', 1), E('stange', 2)],
     ['So erklären es jedenfalls viele Historiker.', S('journal-text', 'sagen Historiker')],
-    ['Heute geht es zum Glück nur noch um den Bart.', E('stange', 0)]
+    ['Heute geht es zum Glück nur um den Bart.', E('stange', 0)]
   ] },
   blauzahn: { quellen: ['bluetooth.com', 'Snopes'], s: [
     ['Bluetooth ist nach einem Wikinger benannt.', P('harald', 'Harald Blauzahn', 'König der Dänen')],
@@ -160,7 +160,7 @@ const THEMEN = {
     ['Dieser Krebs schießt mit Blasen.', E('krebs', 0)],
     ['Der Pistolenkrebs schnappt so schnell zu, / dass im Wasser eine Blase entsteht.', E('krebs', 0), E('krebs', 1)],
     ['Sie fällt sofort zusammen, / und darin wird es für einen Moment mehrere tausend Grad heiß.', E('blase', 0), E('blase', 1)],
-    ['Dazu kommt ein lauter Knall.', S('volume', 'Knall')],
+    ['Dazu kommt ein lauter Knall.', S('megaphone', 'Knall')],
     ['Im Ultraschallbad passiert etwas Ähnliches, nur winzig klein: / Lauter Bläschen platzen am Schmutz.', E('bad', 0), E('bad', 1)]
   ] },
   kessel: { quellen: ['The Naked Scientists', 'Physics Forums'], s: [
@@ -308,7 +308,7 @@ const BEI_ALLEN = {
     ['Kurz darauf schickte ein Paar aus Ohio sein Baby zur Oma. / Porto: {15|fünfzehn} Cent.', E('postkind'), Z(15, 'Cent', 'bis zu Oma')],
     ['Die kleine May fuhr sogar über {100|hundert} Kilometer im Postzug mit.', E('lok')],
     ['Später hat die Post das verboten.', X('Kinderpost')]
-  ], zu: ['Heute dürfen nur noch Dinge ins Paket. / Zum Beispiel das hier.', E('karton', 1), F] },
+  ], zu: ['Heute dürfen nur Dinge ins Paket. / Zum Beispiel das hier.', E('karton', 1), F] },
   luftpolster: { quellen: ['Smithsonian Magazine', 'Wikipedia, Bubble Wrap'], s: [
     ['Luftpolsterfolie sollte eine Tapete werden.', E('blasentapete')],
     ['{1957|Neunzehnhundertsiebenundfünfzig} schweißten zwei Erfinder zwei Duschvorhänge zusammen. / Dazwischen blieben lauter Luftblasen.', E('vorhaenge', 0), E('vorhaenge', 1)],
@@ -384,7 +384,7 @@ function zerlege(text) {
 const TEXTE = { buerste: 1, strumpf: 1, pommes: 1, kartoffel: 1, reifen: 1, duese: 1, baer: 1, auto: 1 };
 /** Zeichen in Bildern gleich als Umriss mitgeben, eigene Zeichnungen bleiben Namen. */
 function bild(b) {
-  if (b[0] === 'S') return b[1] === 'volume' ? ['S', umrisse('megaphone'), b[2]] : ['S', umrisse(b[1]), b[2]];
+  if (b[0] === 'S') return ['S', umrisse(b[1]), b[2]];
   if (b[0] === 'V') return ['V', ...b.slice(1, 3).map(([n, w]) => (TEXTE[n] ? [n, w] : [umrisse(n), w])), b[3]];
   return b;
 }

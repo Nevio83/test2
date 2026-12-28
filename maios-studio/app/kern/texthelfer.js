@@ -49,6 +49,7 @@ class Texthelfer {
     const halt = this.laden = new AbortController();
     this.fehler = ''; this.sekunden = undefined;
     try { this.geladen = fs.statSync(this.teil).size; } catch { this.geladen = 0; }
+    this.melde(this.stand());
     try {
       await this.lade(halt.signal);
     } catch (f) {

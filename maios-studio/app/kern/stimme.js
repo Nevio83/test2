@@ -21,18 +21,32 @@ function zahlwort(n, allein = true) {
   return String(n);
 }
 
-const EINHEITEN = { W: 'Watt', V: 'Volt', mAh: 'Milliamperestunden', cm: 'Zentimeter', mm: 'Millimeter', m: 'Meter', kg: 'Kilogramm', g: 'Gramm', ml: 'Milliliter', l: 'Liter', '°C': 'Grad', '°': 'Grad', '%': 'Prozent', bar: 'Bar', min: 'Minuten', s: 'Sekunden', h: 'Stunden' };
+const EINHEITEN = { W: 'Watt', V: 'Volt', mAh: 'Milliamperestunden', cm: 'Zentimeter', mm: 'Millimeter', m: 'Meter', kg: 'Kilogramm', g: 'Gramm', ml: 'Milliliter', l: 'Liter', '°C': 'Grad', '°': 'Grad', '%': 'Prozent', bar: 'Bar', min: 'Minuten', s: 'Sekunden', h: 'Stunden',
+  A: 'Ampere', kWh: 'Kilowattstunden', Pa: 'Pascal', kPa: 'Kilopascal', Nm: 'Newtonmeter', GHz: 'Gigahertz', km: 'Kilometer', 'km/h': 'Kilometer pro Stunde', 'U/min': 'Umdrehungen pro Minute', 'l/min': 'Liter pro Minute', 'Mbit/s': 'Megabit pro Sekunde' };
+const EINHEIT = `(?:${Object.keys(EINHEITEN).sort((a, b) => b.length - a.length).join('|')})(?![\\p{L}\\d])`;
+const JAHR = new RegExp(`(?<![\\d.,])1[1-9]\\d\\d(?![\\d.,]?\\d|-|\\s?${EINHEIT}| Euro)`, 'gu'), MIT_EINHEIT = new RegExp(`(\\d+|[a-zäöüß]+)\\s?(${EINHEIT})`, 'gu');
+const SATZANFANG = '(?!\\s+(?:Und|Oder|Aber|Ich|Du|Er|Sie|Es|Wir|Ihr|Der|Die|Das|Ein|Eine|Kein|Keine|Was|Wer|Wie|Wo|Dann|Jetzt|Nur|So|Da|Für|Mit|Ohne)(?!\\p{L}))';
+const ORDNUNG = new RegExp(`(?<!\\p{L})(zum|beim|am|vom|im|den|dem|des|jeden|jedem|der|die|das)\\s+(\\d\\d?)\\.(?=\\s+\\p{Lu})${SATZANFANG}`, 'giu');
+
+/** „4.“ vor einem Hauptwort: vierte, nach „zum“ oder „den“ vierten. */
+const ordnung = (n, endung) => ({ 1: 'ers', 3: 'drit', 7: 'sieb', 8: 'ach' }[n] || zahlwort(n) + (n < 20 ? '' : 's')) + endung;
+/** 1954 als Jahr: neunzehnhundertvierundfünfzig. */
+const jahr = (z) => `${zahlwort(+z.slice(0, 2))}hundert${+z.slice(2) ? zahlwort(+z.slice(2)) : ''}`;
 
 /** Zahlen und Einheiten ausschreiben, damit die Stimme sie richtig liest. */
 function sprechbar(text) {
   return text.normalize('NFC')
+    .replace(/(?<![\d.,:])([01]?\d|2[0-4]):([0-5]\d)(?:\s*Uhr)?(?![\d:])/g, (_m, a, b) => `${zahlwort(+a, false)} Uhr${+b ? ` ${zahlwort(+b)}` : ''}`)
+    .replace(/(?<![\d.,])(\d{1,4}),(\d\d)\s?(?:€|Euro)/g, (_m, a, b) => `${zahlwort(+a, false)} Euro${+b ? ` ${zahlwort(+b)}` : ''}`).replace(/(\d)\s?€/g, '$1 Euro')
+    .replace(ORDNUNG, (_m, w, z) => `${w} ${ordnung(+z, /^(der|die|das)$/i.test(w) ? 'te' : 'ten')}`)
+    .replace(JAHR, jahr)
     .replace(/(\d)\.(\d{3})(?!\d)/g, '$1$2')
     .replace(/(\d+)\s*-in-\s*(\d+)/gi, (_m, a, b) => `${zahlwort(+a)} in ${zahlwort(+b)}`)
     .replace(/(\d+),(\d+)/g, (_m, a, b) => `${zahlwort(+a)} Komma ${[...b].map((z) => zahlwort(+z)).join(' ')}`)
-    .replace(/(\d+|[a-zäöüß]+)\s?(mAh|cm|mm|ml|kg|°C|bar|min|[WVmglsh%°])(?![\p{L}\d])/gu, (m, a, e) => (/^\d+$/.test(a) ? `${zahlwort(+a, false)} ${EINHEITEN[e]}` : /(eins|zwei|drei|vier|fünf|sechs|sieben|acht|neun|null)$/.test(a) && /\s/.test(m) ? `${a} ${EINHEITEN[e]}` : m))
+    .replace(MIT_EINHEIT, (m, a, e) => (/^\d+$/.test(a) ? `${zahlwort(+a, false)} ${EINHEITEN[e]}` : /(eins|zwei|drei|vier|fünf|sechs|sieben|acht|neun|null)$/.test(a) && /\s/.test(m) ? `${a} ${EINHEITEN[e]}` : m))
     .replace(/(\d+)-(fach|teilig|stufig)/g, (_m, a, b) => zahlwort(+a, false) + b)
     .replace(/\d+/g, (z) => zahlwort(+z, true))
-    .replace(/USB-C/g, 'U S B C').replace(/\bUSB\b/g, 'U S B').replace(/\bLED\b/g, 'L E D').replace(/\bWLAN\b/g, 'W-Lan').replace(/\bKfz\b/g, 'K F Z')
+    .replace(/\s*×\s*/g, ' mal ').replace(/-Ah-/g, ' Amperestunden ').replace(/(?<!\p{L})ca\./gu, 'circa').replace(/USB-([AC])/g, 'U S B $1').replace(/\bUSB\b/g, 'U S B').replace(/\bLED\b/g, 'L E D').replace(/\bWLAN\b/g, 'W-Lan').replace(/\bKfz\b/g, 'K F Z')
     .replace(/&/g, 'und').replace(/[„“”"»«]/g, '').replace(/[–—]/g, ', ').replace(/\s+([,.!?])/g, '$1').replace(/\s+/g, ' ').trim();
 }
 

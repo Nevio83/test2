@@ -188,7 +188,7 @@ module.exports = {
     ['kueche', 'SALZ WEG!', 'SALZ DA!', 'stapel', 'Zwölf Gläser', ['Alles umräumen', 'Klirr!', 'weit auf']],
     ['kueche', 'DREIMAL ZIMT!', 'EINMAL ZIMT!', 'stapel', 'Ein Vorratsturm', ['Noch einen kaufen', 'Nummer vier.', 'genervt zu']],
     ['kueche', 'ALLES KIPPT!', 'ALLES STEHT!', 'stapel', 'Ein Flaschen-Chaos', ['Reinkriechen', 'Rums!', 'weit auf', 'dunkel']]],
-  117: ['pfeile', [['Nur noch baden', 'Kein Platz!', 'weit auf'], ['Alles in den Eimer', 'Platsch!', 'weit auf']],
+  117: ['pfeile', [['Einfach baden', 'Kein Platz!', 'weit auf'], ['Alles in den Eimer', 'Platsch!', 'weit auf']],
     ['bad', 'BODEN VOLL!', 'BODEN FREI!', 'stapel', 'Zehn Flaschen', ['Drüberspringen', 'Autsch!', 'weit auf']],
     ['bad', 'WEM IST DAS?', 'JEDEM EINE!', 'frage', 'Ein Shampoo-Rätsel', ['Namen draufkleben', 'Nass. Ab.', 'genervt zu', 'zettel']],
     ['bad', 'LÖCHER ZÄHLEN!', 'NULL LÖCHER!', 'wand:fliese', 'Eine löchrige Wand', ['Zahnpasta rein', 'Merkt er.', 'genervt zu', 'zahnbuerste']]],

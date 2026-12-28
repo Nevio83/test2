@@ -208,7 +208,11 @@ test('Film: Aus zwei Teilen, Klang und Musik wird eine Datei nach den Regeln von
 });
 
 test('Stimme: Zahlen und Einheiten werden so gesprochen, wie man sie liest', () => {
-  for (const [ein, aus] of [['Bis 150 W Leistung', 'Bis einhundertfünfzig Watt Leistung'], ['1,7 l', 'eins Komma sieben Liter'], ['3-in-1', 'drei in eins'], ['4.000 mAh', 'viertausend Milliamperestunden'], ['21 V', 'einundzwanzig Volt']]) assert.equal(sprechbar(ein), aus);
+  for (const [ein, aus] of [['Bis 150 W Leistung', 'Bis einhundertfünfzig Watt Leistung'], ['1,7 l', 'eins Komma sieben Liter'], ['3-in-1', 'drei in eins'], ['4.000 mAh', 'viertausend Milliamperestunden'], ['21 V', 'einundzwanzig Volt'],
+    // Eigene Texte dürfen alles enthalten
+    ['Seit 1954 im Einsatz.', 'Seit neunzehnhundertvierundfünfzig im Einsatz.'], ['1900 war alles anders.', 'neunzehnhundert war alles anders.'], ['1.700 mal', 'eintausendsiebenhundert mal'], ['1200 mAh', 'eintausendzweihundert Milliamperestunden'], ['Im Jahr 2026', 'Im Jahr zweitausendsechsundzwanzig'],
+    ['Zum 4. Mal?', 'Zum vierten Mal?'], ['Der 3. Versuch, am 21. Tag.', 'Der dritte Versuch, am einundzwanzigsten Tag.'], ['Ich nehme die 4. Und du?', 'Ich nehme die vier. Und du?'],
+    ['Um 7:30 klingelt es.', 'Um sieben Uhr dreißig klingelt es.'], ['1:00 Uhr nachts', 'ein Uhr nachts'], ['Für 33,99 €.', 'Für dreiunddreißig Euro neunundneunzig.'], ['Keine 20 €!', 'Keine zwanzig Euro!'], ['nur 5,00 Euro', 'nur fünf Euro'], ['4× USB-C', 'vier mal U S B C'], ['5 V/2 A', 'fünf Volt/zwei Ampere'], ['2,4 GHz mit 300 Mbit/s', 'zwei Komma vier Gigahertz mit dreihundert Megabit pro Sekunde']]) assert.equal(sprechbar(ein), aus);
 });
 
 test('Stimme: ein Satz, ohne Internet gesprochen', { skip: !Stimme.da(STIMME) && 'Sprachmodell nicht da' }, async () => {
