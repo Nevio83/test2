@@ -150,6 +150,8 @@ function frame(t){
 
 async function start(){
   CFG=await (await fetch(Q.get('cfg'))).json();
+  const frei=CFG.kategorien.flatMap(k=>k.fotos).filter(f=>f.frei);
+  if(frei.length){const {studio}=await import('./lib/studio.js');for(const f of frei)f.src=await studio(f.src)}  // Freisteller statt Foto
   B=CFG.schlag;T=4*B;D=2*T;EN=6*T;DAUER=EN+CFG.ende.schlaege*B;
   welt=document.getElementById('welt');
   document.getElementById('pwort').textContent=CFG.wort;
@@ -183,7 +185,7 @@ async function start(){
   CFG.kategorien.forEach((k,ki)=>{
     const k0=t;
     k.fotos.forEach((f,fi)=>{
-      const img=el('img','',karte);img.src='/'+encodeURI(f.src);
+      const img=el('img','',karte);img.src=f.src.startsWith('data:')?f.src:'/'+encodeURI(f.src);
       const s=t,e=t+f.schlaege*B;FOTO.push({img,s,e,zoom:f.zoom||1,fx:f.fx??.5,fy:f.fy??.5});
       if(fi>0)ev(s,'klick',0.35);t=e;
     });
@@ -207,6 +209,8 @@ async function start(){
   await Promise.all([...document.images].map(i=>i.decode().catch(()=>{throw new Error('Bild fehlt: '+decodeURI(i.src))})));
   await document.fonts.ready;
   if(!document.fonts.check('800 40px Manrope'))throw new Error('Schrift Manrope fehlt (../fonts/manrope-*.woff2)');
+  // Zu lange Zeilen kleiner setzen, damit sie vor dem Rand enden
+  for(const {d,ws} of TX){d.style.display='block';const b=ws.at(-1).getBoundingClientRect().right-ws[0].getBoundingClientRect().left;if(b>850)d.style.fontSize=parseFloat(d.style.fontSize)*850/b+'px'}
   window.__ready=true;
   if(Q.has('t'))frame(+Q.get('t'));
 }

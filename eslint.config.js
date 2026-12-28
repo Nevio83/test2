@@ -16,6 +16,8 @@ module.exports = [
       'graphify-out/**',
       'design_handoff_*/**',
       'Claude design review-handoff/**',
+      // Fertig gebaute Fassungen der Windows-App
+      'maios-studio/bau/**',
       '**/*.min.js'
     ]
   },
@@ -42,7 +44,7 @@ module.exports = [
   {
     // .mjs-Skripte (free-claude, ask-free) nutzen import/export. Muss NACH dem
     // Block oben stehen, sonst überschreibt dessen sourceType 'commonjs' das hier.
-    files: ['**/*.mjs'],
+    files: ['**/*.mjs', 'maios-studio/app/oberflaeche/**/*.js', 'maios-studio/app/stile/leinwand/**/*.js'],
     languageOptions: { sourceType: 'module' }
   }
 ];

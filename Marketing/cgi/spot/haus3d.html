@@ -63,20 +63,24 @@ const CFG = await (await fetch(qs.get('cfg'))).json();
 const TX = CFG.texte;
 
 // ---------------------------------------------------------------- Zeitplan (Schnitte auf den Schlag, 112 BPM: 0,534 s)
-const B = 0.5341;
-const SH = [
-  { id: 'hook',    t0: 0,       t1: 5 * B },    // 0 – 2,67  Produkt nah → Rückfahrt aufs ganze Haus
-  { id: 'buero',   t0: 5 * B,   t1: 8 * B },    // 2,67 – 4,27  Büro oben: Laptop lädt nicht
-  { id: 'stecken', t0: 8 * B,   t1: 11 * B },   // 4,27 – 5,87  Repeater in die Steckdose
-  { id: 'wirkung', t0: 11 * B,  t1: 14 * B },   // 5,87 – 7,48  Wellen erreichen das Büro
-  { id: 'daten',   t0: 14 * B,  t1: 17 * B },   // 7,48 – 9,08  Fahrt um den Repeater
-  { id: 'ende',    t0: 17 * B,  t1: 17 * B + 3.0 } // 9,08 – 12,08  Endkarte
-];
+const B = CFG.schlag || 0.5341;
+// "schlaege" (optional): Schläge je Einstellung, damit eine Stimme ausreden kann · "aufsteller" (optional): irgendein Produkt als
+// Freisteller im Haus statt des Repeaters, { bild, breite, hoehe (Meter), ort: kueche | tisch | schreibtisch | kommode }
+const AUF = CFG.aufsteller || null;
+const SCHLAEGE = CFG.schlaege || [5, 3, 3, 3, 3];
+const SH = [];
+['hook',      // Produkt nah → Rückfahrt aufs ganze Haus (0 – 2,67)
+  'buero',    // Büro oben: Laptop lädt nicht (– 4,27)
+  'stecken',  // Repeater in die Steckdose (– 5,87)
+  'wirkung',  // Wellen erreichen das Büro (– 7,48)
+  'daten',    // Fahrt um den Repeater (– 9,08)
+  'ende'      // Endkarte (– 12,08)
+].forEach((id, i) => { const t0 = i ? SH[i - 1].t1 : 0; SH.push({ id, t0, t1: t0 + (id === 'ende' ? CFG.ende.dauer || 3.0 : SCHLAEGE[i] * B) }); });
 const DAUER = SH[SH.length - 1].t1;
 const T_HOCH0 = SH[2].t0 + 0.12, T_HOCH1 = SH[2].t0 + 0.62;   // Repeater fährt zur Steckdose
 const T_LED = SH[2].t0 + 0.74;                                  // LEDs an
 const T_WELLE = SH[2].t0 + 0.80;                                // Wellen des Repeaters starten
-const T_B2 = SH[3].t0 + 0.42, T_B3 = SH[3].t0 + 0.66, T_OK = SH[3].t0 + 0.80;   // Büro: 2 Balken, 3 Balken, Seite geladen
+const T_B2 = SH[3].t0 + 0.42, T_B3 = SH[3].t0 + 0.66, T_OK = AUF ? -9 : SH[3].t0 + 0.80;   // Büro: 2 Balken, 3 Balken, Seite geladen
 
 // ---------------------------------------------------------------- Renderer, Szene, Licht
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -238,11 +242,12 @@ const puls = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 96), new THREE.MeshBa
 puls.position.set(-0.9, 3.3, -2.47); puls.renderOrder = 6; scene.add(puls);   // Ring an der Wand beim Einstecken
 
 // ---------------------------------------------------------------- Der Repeater (echte Maße aus dem Shopfoto, Vorderseite = Shopfoto)
-const [cx0, cy0, cx1, cy1] = CFG.fotoAusschnitt;
-const foto = await new Promise((res, rej) => new THREE.TextureLoader().load(encodeURI(CFG.foto), res, undefined, () => rej(new Error('Foto fehlt: ' + CFG.foto))));
+const [cx0, cy0, cx1, cy1] = CFG.fotoAusschnitt || [0, 0, 1, 1];
+const lade = (pfad) => new Promise((res, rej) => new THREE.TextureLoader().load(encodeURI(pfad), res, undefined, () => rej(new Error('Foto fehlt: ' + pfad))));
+const foto = await lade(AUF ? AUF.bild : CFG.foto);
 foto.colorSpace = THREE.SRGBColorSpace; foto.anisotropy = 8;
 const FW = foto.image.width, FH = foto.image.height;
-foto.repeat.set((cx1 - cx0) / FW, (cy1 - cy0) / FH); foto.offset.set(cx0 / FW, 1 - cy1 / FH);
+if (!AUF) { foto.repeat.set((cx1 - cx0) / FW, (cy1 - cy0) / FH); foto.offset.set(cx0 / FW, 1 - cy1 / FH); }
 const BW = 0.061, BH = 0.089, BD = 0.036;                     // Gehäuse 6,1 × 8,9 cm (Maßstab aus der 8,8-cm-Linie im Foto), Tiefe angenommen
 const rep = new THREE.Group(); scene.add(rep);
 const weissMat = new THREE.MeshStandardMaterial({ color: '#F3F3F0', roughness: 0.42 });
@@ -282,6 +287,50 @@ function repZustand(t) {
   const rMax = (sh === 'wirkung' || sh === 'ende') ? 0.5 : 0.07;
   const p = t < T_LED - 0.02 ? -1 : ((t - T_LED + 0.02) / 0.9) % 1;
   puls.visible = p >= 0; puls.scale.setScalar(0.03 + eout(Math.max(p, 0)) * rMax); puls.material.opacity = 0.75 * (1 - Math.max(p, 0)) * (sh === 'daten' ? 0.3 : 1);
+}
+
+// ---------------------------------------------------------------- Aufsteller: beliebiges Produkt als Freisteller, dreht sich mit der Kamera mit
+const ORTE = { kueche: [1.45, 0.912, -2.1, 5.4], tisch: [-1.35, 0.362, 0.62, 5.2], schreibtisch: [1.06, 3.777, -1.95, 5.0], kommode: [-1.05, 0.702, -2.2, 5.4] };   // x, Stellfläche, z, Abstand für die Zimmeransicht
+let AP = null;
+if (AUF) {
+  rep.visible = puls.visible = routerLed.visible = false;
+  const [x, y, z, zimmer] = ORTE[AUF.ort], h = AUF.hoehe, b = AUF.breite;
+  const g = new THREE.Group(); g.position.set(x, y, z); scene.add(g);
+  const tafel = new THREE.Mesh(new THREE.PlaneGeometry(b, h), new THREE.MeshStandardMaterial({ map: foto, color: '#7A7A7A', alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.7, emissive: '#ffffff', emissiveMap: foto, emissiveIntensity: 0.72 }));
+  tafel.material.alphaToCoverage = true;
+  tafel.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: foto, alphaTest: 0.4 });
+  tafel.position.y = h / 2; tafel.castShadow = true; g.add(tafel);
+  const fc = document.createElement('canvas'); fc.width = fc.height = 128; const fx = fc.getContext('2d'), v = fx.createRadialGradient(64, 64, 4, 64, 64, 64);
+  v.addColorStop(0, 'rgba(50,34,12,.62)'); v.addColorStop(.55, 'rgba(50,34,12,.28)'); v.addColorStop(1, 'rgba(50,34,12,0)'); fx.fillStyle = v; fx.fillRect(0, 0, 128, 128);
+  const fuss = new THREE.Mesh(new THREE.PlaneGeometry(b * 1.25, Math.max(b * .42, .06)), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(fc), transparent: true, depthWrite: false }));
+  fuss.rotation.x = -Math.PI / 2; fuss.position.set(x, y + 0.002, z); fuss.renderOrder = 3; scene.add(fuss);
+  const ringe = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.RingGeometry(0.92, 1, 96), new THREE.MeshBasicMaterial({ color: '#D8A33F', transparent: true, opacity: 0, depthWrite: false, depthTest: false, side: THREE.DoubleSide })); m.renderOrder = 8; scene.add(m); return m; });
+  const zeichen = (farbe, malen) => { const cv = document.createElement('canvas'); cv.width = cv.height = 256; const k = cv.getContext('2d');
+    k.fillStyle = 'rgba(60,40,10,.18)'; k.beginPath(); k.arc(128, 134, 112, 0, 7); k.fill(); k.fillStyle = '#fff'; k.beginPath(); k.arc(128, 126, 112, 0, 7); k.fill();
+    k.strokeStyle = k.fillStyle = farbe; k.lineWidth = 26; k.lineCap = k.lineJoin = 'round'; malen(k); const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthWrite: false, depthTest: false })); s.renderOrder = 12; scene.add(s); return s; };
+  const frage = zeichen('#C96A4E', (k) => { k.font = '800 170px Manrope, sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText('?', 128, 134); });
+  const haken = zeichen('#7F9D78', (k) => { k.beginPath(); k.moveTo(76, 130); k.lineTo(114, 168); k.lineTo(184, 92); k.stroke(); });
+  AP = { g, tafel, fuss, ringe, frage, haken, x, y, z, b, h, zimmer, mitte: new THREE.Vector3(x, y + h / 2, z), nah: Math.max(b / (0.60 * 0.3015), h / (0.36 * 0.536)) };
+  Object.values(PL).forEach((s) => scene.remove(s));
+  nah.position.set(x + .55, y + 1.25, z + 1.5); nah.target.position.set(x, y + h * .4, z); nah.distance = 7; nah.angle = .85; nah.penumbra = 1; nah.color.set('#fff0d8'); fuell.intensity = 1.0;
+}
+const T_FALL = SH[2].t0 + 0.30;
+function aufsteller(t, s) {
+  const u = seg(t, T_FALL, T_FALL + 0.34), da = s.id === 'hook' || t >= T_FALL, R = Math.max(AP.b, AP.h);
+  const nach = t > T_FALL + 0.34 && s.id !== 'hook' ? Math.exp(-(t - T_FALL - 0.34) * 9) * Math.abs(Math.sin((t - T_FALL - 0.34) * 16)) : 0;   // zwei kleine Hüpfer nach dem Aufsetzen
+  AP.g.visible = AP.fuss.visible = da; AP.g.position.y = AP.y + (s.id === 'hook' ? 0 : (1 - u * u) * R * 2.2 + nach * R * 0.10);
+  AP.fuss.material.opacity = s.id === 'hook' ? 1 : u * (1 - nach * .5);
+  AP.g.rotation.y = Math.atan2(camera.position.x - AP.x, camera.position.z - AP.z);
+  const druck = s.id === 'hook' ? 0 : Math.exp(-Math.max(0, t - T_FALL - 0.34) * 12) * (t >= T_FALL + 0.34 ? 1 : 0); AP.g.scale.set(1 + druck * .06, 1 - druck * .08, 1);
+  // Ringe auf der Stellfläche: Aufsetzen, danach als Markierung in der Totalen
+  const gross = s.id === 'wirkung' || s.id === 'ende' || (s.id === 'hook' && t > 1.4);
+  AP.ringe.forEach((m, i) => { const p = s.id === 'daten' || (s.id !== 'hook' && t < T_FALL + .3) || (s.id === 'hook' && !gross) ? -1 : ((t - T_FALL - .3) / 1.1 + i / 2 + 9) % 1;
+    m.visible = p >= 0; if (p < 0) return; m.position.copy(gross ? AP.mitte : new THREE.Vector3(AP.x, AP.y + .004, AP.z));
+    if (gross) m.quaternion.copy(camera.quaternion); else m.rotation.set(-Math.PI / 2, 0, 0); m.scale.setScalar(gross ? .25 + eout(p) * .55 : R * (.5 + eout(p) * .9)); m.material.opacity = .85 * (1 - p); });
+  const dZ = camera.position.distanceTo(AP.mitte);
+  AP.frage.visible = s.id === 'buero' || (s.id === 'stecken' && t < T_FALL); AP.frage.position.set(AP.x, AP.y + R * .75 + Math.sin(t * 3) * dZ * .004, AP.z); AP.frage.scale.setScalar(dZ * .075 * eback(seg(t, SH[1].t0 + .1, SH[1].t0 + .4)));
+  AP.haken.visible = s.id === 'wirkung' || s.id === 'ende'; AP.haken.position.set(AP.x, AP.y + AP.h + dZ * .034 + Math.sin(t * 2.4) * dZ * .002, AP.z); AP.haken.scale.setScalar(dZ * .042 * (s.id === 'ende' ? 1 : eback(seg(t, SH[3].t0 + .45, SH[3].t0 + .75))));
 }
 
 // ---------------------------------------------------------------- Laptop-Bildschirm
@@ -331,10 +380,23 @@ function kameraUm(ziel, az, el, d, rollen = 0) {
   camera.up.set(Math.sin(rad(rollen)), Math.cos(rad(rollen)), 0); camera.lookAt(ziel);
 }
 const HAUS = new THREE.Vector3(0, 2.75, 0.05);
+function kameraAufsteller(s, u, t) {
+  const d0 = AP.nah, m = AP.mitte;
+  nah.intensity = 8;
+  if (s.id === 'hook') {   // Großaufnahme, dann Rückfahrt durchs Zimmer aufs ganze Haus
+    const p = eioq(seg(t, 0.35, Math.min(s.t1 - .25, 2.6))), d = Math.exp(lerp(Math.log(d0), Math.log(25), p)), q = eio(seg(d, 4.5, 25));
+    ZIEL.lerpVectors(m, HAUS, q); kameraUm(ZIEL, lerp(6, 40, q) + (1 - p) * 4 * Math.sin(t * 1.2), lerp(9, 28, q), d);
+  } else if (s.id === 'buero') { ZIEL.set(AP.x, AP.y + AP.h * .7, AP.z); const seite = AUF.ort === 'schreibtisch' ? -1.3 : 1;   // am Schreibtisch von links, sonst steht der Stuhl im Weg
+    kameraUm(ZIEL, seite * lerp(26, 14, eio(u)), lerp(17, 12, u), lerp(Math.max(d0 * 2.4, 2.4), Math.max(d0 * 1.8, 1.8), eio(u)));
+  } else if (s.id === 'stecken') { ZIEL.copy(m); kameraUm(ZIEL, lerp(-10, 6, eio(u)), lerp(13, 9, u), lerp(d0 * 1.7, d0 * 1.32, eio(u)));
+  } else if (s.id === 'wirkung') { ZIEL.set(AP.x * .72, AP.y + .55, AP.z + .5); kameraUm(ZIEL, lerp(4, 16, eio(u)), lerp(15, 19, u), lerp(AP.zimmer * 1.7, AP.zimmer * 1.9, eio(u)));
+  } else { ZIEL.copy(m); kameraUm(ZIEL, lerp(-24, 22, eio(u)), lerp(7, 11, u), d0 * 1.08); }
+}
 function kamera(t) {
   const s = SH.find(x => t < x.t1) || SH[SH.length - 1];
   const u = seg(t, s.t0, s.t1);
   nah.intensity = 0;
+  if (AUF && s.id !== 'ende') { kameraAufsteller(s, u, t); camera.updateMatrixWorld(); return; }
   if (s.id === 'hook') {
     // Großaufnahme des Repeaters, dann Rückfahrt durch die offene Vorderseite und hoch aufs ganze Haus
     const p = eioq(seg(t, 0.32, 2.38));
@@ -398,22 +460,27 @@ function zeile(text, t0, t1) {
   box.innerHTML = woerter.map((w, i) => `<span class="w">${w}${i < woerter.length - 1 ? ' ' : ''}</span>`).join('');
   ober.appendChild(box);
   const z = { box, ws: [...box.querySelectorAll('.w')], t0, t1 };
-  z.ws.forEach((_, i) => ev(t0 + i * 0.09, 'tipp', 0.55));
+  if (t0 >= 0) z.ws.forEach((_, i) => ev(t0 + i * 0.09, 'tipp', 0.55));
   ZEILEN.push(z);
 }
-zeile(TX.hook, 0.04, SH[0].t1);
+zeile(TX.hook, CFG.schlaege ? -1 : 0.04, SH[0].t1);   // mit eigenen Schlägen: Hook steht ab Bild 0 ganz da
 zeile(TX.buero, SH[1].t0 + 0.30, SH[1].t1);
 zeile(TX.stecken, SH[2].t0 + 0.30, SH[2].t1);
 zeile(TX.wirkung, SH[3].t0 + 0.30, SH[3].t1);
 zeile(TX.daten, SH[4].t0 + 0.30, SH[4].t1);
-for (const z of ZEILEN) { z.box.style.position = 'absolute'; z.box.style.left = '50%'; }
+await document.fonts.load('800 48px Manrope');
+for (const z of ZEILEN) { z.box.style.position = 'absolute'; z.box.style.left = '50%'; for (let px = 48; z.box.offsetWidth > 830 && px > 34; px--) z.box.style.fontSize = px + 'px'; }
 const karte = document.getElementById('karte');
 document.getElementById('kname').textContent = CFG.ende.name;
 document.getElementById('kpreis').textContent = CFG.ende.preis;
 document.getElementById('kvers').textContent = CFG.ende.versand;
 document.getElementById('kcta').textContent = CFG.ende.cta;
 const T_KARTE = SH[5].t0 + 0.30;
-{ // echtes Shopfoto auf der Endkarte (Ausschnitt ohne Maßlinien)
+if (AUF) {   // Freisteller auf weißem Feld
+  karte.style.top = '960px'; karte.style.height = '560px'; Object.assign(document.getElementById('kname').style, { maxWidth: '590px', textAlign: 'center', textWrap: 'balance', lineHeight: 1.16 }); document.getElementById('kpreis').style.whiteSpace = 'nowrap'; document.getElementById('kpreis').style.fontSize = '112px';
+  const el = document.getElementById('kfoto'); el.style.width = Math.round(clamp(220 * AUF.breite / AUF.hoehe, 140, 200)) + 'px'; el.style.height = '200px'; el.style.backgroundImage = `url("${encodeURI(AUF.bild)}")`; el.style.backgroundSize = '88% 88%'; el.style.backgroundPosition = 'center';
+  el.style.backgroundSize = AUF.breite / AUF.hoehe > parseFloat(el.style.width) / 200 ? '88% auto' : 'auto 88%';
+} else { // echtes Shopfoto auf der Endkarte (Ausschnitt ohne Maßlinien)
   const [k0, k1, k2, k3] = CFG.kartenFoto, el = document.getElementById('kfoto'), s = 240 / (k3 - k1);
   const im = new Image(); im.src = encodeURI(CFG.foto); await im.decode();
   el.style.width = Math.round((k2 - k0) * s) + 'px';
@@ -423,8 +490,9 @@ const T_KARTE = SH[5].t0 + 0.30;
 }
 // Klang-Ereignisse
 for (let i = 1; i < SH.length; i++) ev(SH[i].t0, 'whoosh', 0.5);
+if (AUF) { ev(SH[1].t0 + .14, 'pop', .6); ev(T_FALL + .33, 'schlag', 1); ev(SH[3].t0 + .48, 'ting', .8); } else {
 ev(T_HOCH1 - 0.02, 'klick', 1); ev(T_LED, 'pop', 0.7);
-ev(T_B2, 'pop', 0.6); ev(T_B3, 'pop', 0.8); ev(T_OK + 0.02, 'ting', 0.8);
+ev(T_B2, 'pop', 0.6); ev(T_B3, 'pop', 0.8); ev(T_OK + 0.02, 'ting', 0.8); }
 ev(T_KARTE, 'pop', 0.8); ev(T_KARTE + 0.15, 'klick', 0.9); ev(T_KARTE + 0.9, 'ting', 0.9);
 
 function textEbene(t) {
@@ -450,10 +518,10 @@ function textEbene(t) {
 // ---------------------------------------------------------------- Bild für Sekunde t
 function frame(t) {
   t = clamp(t, 0, DAUER - 1e-4);
-  repZustand(t);
-  wRouter.set(t, 1);
+  if (!AUF) repZustand(t);
+  wRouter.set(t, AUF ? 0 : 1);
   { const id = (SH.find(x => t < x.t1) || SH[SH.length - 1]).id;   // in den Nahaufnahmen läge der Ring als Linie quer über dem Produkt
-    wRep.set(t, (id === 'stecken' || id === 'daten') ? 0 : 1); }
+    wRep.set(t, (AUF || id === 'stecken' || id === 'daten') ? 0 : 1); }
   plaketten(t);
   bildschirm(t);
   kamera(t);
@@ -465,6 +533,7 @@ function frame(t) {
   }
   // Plaketten nur in den weiten Einstellungen
   const s = SH.find(x => t < x.t1) || SH[SH.length - 1];
+  if (AUF) aufsteller(t, s);
   const weit = s.id === 'hook' ? seg(t, 1.7, 2.2) : (s.id === 'wirkung' || s.id === 'ende') ? 1 : 0;
   for (const p of Object.values(PL)) { p.visible = weit > 0; if (p !== PL.or || t >= T_B2) p.material.opacity = weit; else p.material.opacity *= weit; }
   textEbene(t);

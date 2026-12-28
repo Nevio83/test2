@@ -6,12 +6,32 @@ tags: [maios, entscheidungen]
 Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in der es umgesetzt ist.
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
+## 2026-12-28
+- **Maios Studio 2.4.0: jedes Produkt in jedem Stil, nie zweimal dasselbe Video, mehr selbst bestimmen** (Nevio: „mach noch einen knop rein wo man jedes einzelne produkte
+  auswählen kann für jedes einzelne stil“, „das man mehr für das video sagen kann wie ein prompter“, „das man immer wieder ein neues resultat bekommt“). Unter jedem Stil steht
+  „Produkt wählen“, das Fenster „Anpassen“ zeigt das Video sofort als Vorschau, und jede Fassung hat andere Texte, Farben, Musik und Szenen. [[maios-studio/README]].
+- **Texthelfer: ein Sprachmodell auf dem Laptop schreibt die Texte nach Wunsch** (Nevio per Karte: „Ja, mit Texthelfer“, dann „ich will texthelfer das man es immer dynamisch
+  ändern kann“). Gemma 4 E4B von Google, Apache 2.0, einmal 4,2 GB, danach offline. Die kleinere Schwester (2,8 GB) schrieb deutlich schlechteres Deutsch. Was nicht im Shop
+  steht, fällt durch die Prüfung: [[maios-studio/app/stile/schreibauftrag.js]].
+- **Texthelfer ohne fremde Marken (2.4.1):** In einem fertigen Powerbank-Video stand „wir schauen Netflix“. Marken bleiben jetzt nur stehen, wenn der Shop sie beim
+  Produkt nennt: `MARKE` in [[maios-studio/app/stile/schreibauftrag.js]].
+- **Gemeinsame Vorlagen geprüft:** Alle 31 vorhandenen Video-Konfigurationen in `Marketing/cgi/spot/` sehen mit den Zusätzen für die App aus wie vorher (Bild für Bild
+  verglichen, für gelöschte Produktfotos mit Ersatzfoto). Neue Zusätze an diesen Vorlagen nur so einbauen, dass sie ohne Schalter in der Konfiguration nichts ändern.
+
 ## 2026-12-27
+- **Maios Studio läuft auch bei vergrößerter Windows-Anzeige** (Fassung 2.3.1). Auf Nevios Laptop brach das erste Video ab („Kein neues Bild vom Grafiksystem (1080x1928)“):
+  Bei 150 % Anzeigegröße macht Windows das unsichtbare Rechenfenster 8 Punkte zu hoch. Unsichtbare Fenster gehen jetzt nur noch über [[maios-studio/app/kern/fenster.js]],
+  Test: [[maios-studio/test/fenster.test.js]]. Jeder Push an der App läuft seitdem auf einem echten Windows mit 150 %: [[maios-studio/README]].
+  Der Hochdruckreiniger (93) trägt in den Videos den Aufdruck „48VF MAX“ nicht mehr, passend zum Shop.
 - **Hochdruckreiniger: Foto und Text passen zusammen** (Nevio per Karte: „Nur den Hochdruckreiniger“, PR 42 auf `main`, **live**, und im neuen Look). Auf dem Akku steht „48VF MAX“,
   der Akku hat 21 V. Das neue Hauptfoto zeigt den Aufdruck nicht, ein Satz in der Produktbeschreibung erklärt ihn. Das alte Hauptfoto liegt weiter im Ordner.
   [[products.json]], [[produkte/akku-hochdruckreiniger-6in1.html]].
 
 ## 2026-12-25
+- **Eigene Windows-App „Maios Studio“ = das Stil-Menü ohne Claude.** Auslöser war die Frage nach einem Gratis-Higgsfield, danach hat Nevio die Richtung festgelegt: „das es so
+  aussieht wie beim Artefakt nur ohne claude und als app für Nutzung sparen“ und „es sollen auch nur die aus den artefakten drin sein … das man es andrückt und dan erstellt“.
+  Drin sind genau die 62 Stile aus dem Stil-Menü (21 fertige, 41 neue), gerechnet wird auf dem Laptop, mit echten Produktfotos, Texten nur aus `products.json` und auf Wunsch
+  einer Stimme, die ohne Internet läuft. KI-Clips, Konto und Kontingent sind wieder raus. [[maios-studio/README]].
 - **Vier Produkte vorerst nicht lieferbar** (Nevio per Karte): LED-Flaschenlampe (87), Elektrorasierer (98), Fensterputzroboter (100) und Akku-Poliermaschine (111),
   im heutigen Shop und im neuen Look. Freigeben nur mit seinem Ja. [[products.json]], lieferbare Reserve für die Startseite in [[home.js]].
 - **Immer wieder neue Video-Stile** (Nevio: „merk dir das werkzeug … und das er immer wieder aus dem werkzeug neue stile nimmt für keine eintönigkeit“). Nennt er keinen Stil,

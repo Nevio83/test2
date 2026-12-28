@@ -17,6 +17,7 @@ Die Quelle der Wahrheit bleiben die Dateien im Repo, nicht diese Notiz.
 ## Marketing und Videos
 - [[Marketing/VIDEO-HANDBUCH|Video-Handbuch]]
 - Stil-Menü zum Aussuchen: `Marketing/cgi/stilmenue/index.html` im Browser öffnen
+- [[maios-studio/README|Maios Studio]]: das Stil-Menü als Windows-App, macht Videos auf dem Laptop, ohne Claude
 - [[Marketing/trends/vorrat|Vorrat je Slot]] · [[Marketing/trends/tageslog|Tageslog]]
 - [[Marketing/cgi/vorbilder|Vorbilder]]
 - [[Marketing/cgi/motionforge/README|MotionForge-Fassung]]: Stilkatalog, Hooks, Handwerk, Kritiker

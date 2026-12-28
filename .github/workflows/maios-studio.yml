@@ -1,0 +1,89 @@
+# Baut die App „Maios Studio“ auf einem echten Windows und macht damit Videos, bei 150 % Anzeigegröße wie auf Nevios Laptop.
+#
+# WARUM: Unter Linux und Wine war alles grün, auf dem Laptop brach am 27.12.2026 jedes Video ab. Windows hatte das unsichtbare
+# Rechenfenster wegen der vergrößerten Anzeige 8 Punkte zu hoch gemacht, das sieht man nur dort.
+#
+# Kostenlos, das Repo ist öffentlich. Hat mit dem Shop nichts zu tun und rollt nichts aus.
+# Bilder und Filme des Laufs liegen drei Tage als „Artifacts“ unter dem Lauf.
+
+name: Maios Studio
+
+on:
+  push:
+    paths: ['maios-studio/**', '.github/workflows/maios-studio.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: maios-studio-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: ${{ matrix.teil }}
+    runs-on: windows-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - teil: Tests und Bedienung
+            befehl: MAIOS_FFMPEG="$(pwd -W)/bau/Maios Studio-win32-x64/resources/ffmpeg/ffmpeg.exe" npm test && node werkzeug/windows/probelauf.mjs app cel-anime-80s:61
+          - teil: Ganze Filme
+            befehl: node werkzeug/windows/probelauf.mjs filme cel-anime-80s:61:frau:2 liste:0:mann:3 knopf:92:ohne:2 route:58 cutaway:58 edel:71:ohne:4 pixelspiel:113
+          - teil: Alle Stile
+            befehl: node werkzeug/windows/probelauf.mjs bogen
+          - teil: Texthelfer
+            befehl: node werkzeug/windows/probelauf.mjs texthelfer silent-film:92 "Oma kommt unangemeldet zu Besuch und will Tee"
+    env:
+      ANZEIGE: 150
+      ELECTRON_SKIP_BINARY_DOWNLOAD: 1
+    defaults:
+      run:
+        shell: bash
+        working-directory: maios-studio
+
+    steps:
+      - name: Zeilenenden lassen, wie sie sind
+        run: git config --global core.autocrlf false && git config --global core.longpaths true
+        working-directory: .
+
+      - name: Quellcode holen
+        uses: actions/checkout@v7
+
+      - name: Node einrichten
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: maios-studio/package-lock.json
+
+      - name: Abhängigkeiten installieren
+        run: npm ci
+
+      - name: App bauen
+        run: npm run bauen -- --ohne-installer
+
+      - name: Anzeige auf 1920 × 1080 und 150 % stellen
+        shell: pwsh
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          $a = Add-Type -PassThru -Namespace Maios -Name Anzeige -MemberDefinition '[DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint was, uint wert, System.IntPtr zeiger, uint art);'
+          # SPI_SETLOGICALDPIOVERRIDE: so viele Stufen über der empfohlenen Größe, 2 heißt 150 %
+          $a::SystemParametersInfo(0x009F, 2, [IntPtr]::Zero, 1)
+          Start-Sleep 3
+
+      - name: ${{ matrix.teil }}
+        run: ${{ matrix.befehl }}
+
+      - name: Bilder und Filme aufheben
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.teil }}
+          path: |
+            maios-studio/bau/probe/*.jpg
+            maios-studio/bau/probe/*.mp4
+          retention-days: 3

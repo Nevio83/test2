@@ -141,6 +141,8 @@ receipts/notfall/
 *-320.webp
 *-480.webp
 *-640.webp
+# Die Freisteller der App Maios Studio sind Originale, keine Varianten
+!maios-studio/app/oberflaeche/produkte/**/*.webp
 *-160.jpg
 *-320.jpg
 *-480.jpg

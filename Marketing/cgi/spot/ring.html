@@ -49,7 +49,7 @@ const EV=[];const ev=(t,typ,st=1)=>{if(t>=0)EV.push({t:+t.toFixed(3),typ,staerke
 let CFG,B,DAUER,P;const S={};                        // S = Startzeiten der Szenen
 const cv=document.getElementById('c'),c=cv.getContext('2d'),txt=document.getElementById('txt');
 const IMG=new Map();
-function bild(src){if(!IMG.has(src)){const i=new Image();i.src='/'+encodeURI(src).replace(/#/g,'%23');IMG.set(src,i)}return IMG.get(src)}
+function bild(src){if(!IMG.has(src)){const i=new Image();i.src=src.startsWith('data:')?src:'/'+encodeURI(src).replace(/#/g,'%23');IMG.set(src,i)}return IMG.get(src)}
 function el(cls,parent,html){const e=document.createElement('div');e.className=cls;if(html!=null)e.textContent=html;parent.appendChild(e);return e}
 
 /* ---------- Text ---------- */
@@ -57,14 +57,13 @@ const mess=document.createElement('canvas').getContext('2d');
 const HK=.7;                                          // Versalhöhe von Chivo, wird unten nachgemessen
 let cap=HK;
 const GL=[];                                          // einzelne Buchstaben {e,t0,t1,vx,vy}
-// Zeile aus Versalien; jedes O bleibt frei, seine Lage kommt zurück (dort sitzt der Ring)
-function zeile(wort,size,cy,t0,t1,takt,bis0){
-  mess.font=`700 ${size}px Chivo`;const h=cap*size,rO=h*.53,luft=size*.035;
-  const w=[...wort].map(ch=>ch==='O'?2*rO+size*.05:mess.measureText(ch).width);
+// Zeile aus Versalien; das erste O bleibt frei, seine Lage kommt zurück (dort sitzt der Ring). Ohne ring ist auch das ein Buchstabe.
+function zeile(wort,size,cy,t0,t1,takt,bis0,ring=true){
+  mess.font=`700 ${size}px Chivo`;const h=cap*size,rO=h*.53,luft=size*.035,frei=ring?[...wort].indexOf('O'):-1;
+  const w=[...wort].map((ch,i)=>i===frei?2*rO+size*.05:mess.measureText(ch).width);
   let x=CX-(w.reduce((a,b)=>a+b,0)+luft*(w.length-1))/2,O=null;
   [...wort].forEach((ch,i)=>{
-    if(ch==='O'&&!O)O={x:x+w[i]/2,y:cy,r:rO,w:size*.1};
-    else if(ch==='O')throw new Error('nur ein O je Zeile: '+wort);
+    if(i===frei)O={x:x+w[i]/2,y:cy,r:rO,w:size*.1};
     else if(ch!==' '){const e=el('g',txt,ch);e.style.fontSize=size+'px';e.style.left=x+'px';e.style.top=(cy-size*.5)+'px';
       // Grundlinie genau setzen: Versalien mittig um cy
       const m=mess.measureText('H');e._dy=cy+h/2;e._size=size;
@@ -292,6 +291,7 @@ async function start(){
   for(const x of alle){const p=P.get(x.produkt);if(!p)throw new Error('Produkt fehlt: '+x.produkt);
     if(p.inStock===false)throw new Error('nicht lieferbar: '+p.id+' '+p.name);if(p.lager!=='DE')throw new Error('nicht aus Lager DE: '+p.id);
     if(!x.src)x.src=p.image}
+  if(alle.some(x=>x.frei)){const {studio}=await import('./lib/studio.js');for(const x of alle)if(x.frei)x.src=await studio(x.src)}  // Freisteller statt Foto
   for(const p of liste){if(p.inStock===false)continue;const m=/(\d+)\s*[-–]\s*(\d+)/.exec(p.shippingTime||'');if(!m||+m[1]<CFG.zeit.von||+m[2]>CFG.zeit.bis)throw new Error('Lieferzeit passt nicht: '+p.id+' '+p.shippingTime)}
   alle.forEach(x=>bild(x.src));
   await Promise.all([...IMG.values()].map(i=>i.decode().catch(()=>{throw new Error('Bild fehlt: '+decodeURI(i.src))})));
@@ -307,8 +307,10 @@ async function start(){
   document.getElementById('pwort').style.left=(50+document.querySelector('.pw').offsetWidth+14)+'px';
 
   /* Hook */
-  const gr=236,ab=226;let O;
-  CFG.hook.forEach((w,i)=>{O=zeile(w,gr,CY+(i-1)*ab,0,S.wand-.26+i*.03,0,true)||O});
+  // So groß, wie das längste Wort zwischen die Ränder passt
+  const breite=w=>{mess.font='700 236px Chivo';return [...w].reduce((a,ch)=>a+(ch==='O'?cap*236*1.06+12:mess.measureText(ch).width)+8.3,0)},gr=Math.min(236,236*850/Math.max(...CFG.hook.map(breite))),ab=226*(.35+.65*gr/236);let O;
+  const mitRing=CFG.hook.map(w=>w.includes('O')).lastIndexOf(true),mitte=Math.max(1,(CFG.hook.length-1)/2);
+  CFG.hook.forEach((w,i)=>{O=zeile(w,gr,CY+(i-mitte)*ab,0,S.wand-.26+i*.03,0,true,i===mitRing)||O});
   let h0=0;CFG.hook_fotos.forEach(h=>{HF.push({...h,s:h0*B});h0+=h.schlaege});
   /* Ring-Fahrplan */
   const lup={r:225,w:26,ey:1};

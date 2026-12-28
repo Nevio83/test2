@@ -88,12 +88,13 @@ const TX = CFG.texte, A = CFG.assets;
 
 // ---------------------------------------------------------------- Zeitplan (Schnitte auf den Schlag)
 const B = CFG.schlag;
+const N = CFG.schlaege || [4, 3, 3, 3], AB = N.reduce((l, n) => [...l, l[l.length - 1] + n], [0]);   // Schläge je Einstellung
 const SH = [
-  { id: 'hook', t0: 0, t1: 4 * B },             // Gerät ganz, Titel, Lichtkante
-  { id: 'aufsaetze', t0: 4 * B, t1: 7 * B },    // Teil springt ab, Zubehör in einer Reihe
-  { id: 'geraet', t0: 7 * B, t1: 10 * B },      // Nah aufs Gerät: Etiketten "nah"
-  { id: 'klein', t0: 10 * B, t1: 13 * B },      // Teil zurück, Maße, Etiketten "klein"
-  { id: 'ende', t0: 13 * B, t1: 13 * B + 3.0 }  // Endkarte
+  { id: 'hook', t0: 0, t1: AB[1] * B },             // Gerät ganz, Titel, Lichtkante
+  { id: 'aufsaetze', t0: AB[1] * B, t1: AB[2] * B },    // Teil springt ab, Zubehör in einer Reihe
+  { id: 'geraet', t0: AB[2] * B, t1: AB[3] * B },      // Nah aufs Gerät: Etiketten "nah"
+  { id: 'klein', t0: AB[3] * B, t1: AB[4] * B },     // Teil zurück, Maße, Etiketten "klein"
+  { id: 'ende', t0: AB[4] * B, t1: AB[4] * B + (CFG.ende.dauer || 3.0) }  // Endkarte
 ];
 const [T1, T2, T3, T4, T5] = SH.map(s => s.t0);
 const DAUER = SH[4].t1;
@@ -143,7 +144,9 @@ const AUF = [];
 for (let i = HAT_TEIL ? 1 : 0; i < CFG.aufsaetze.length; i++) {
   const im = await lade(A + CFG.aufsaetze[i].bild);
   const el = document.createElement('img'); el.src = im.src;
-  AUF.push({ i, j: AUF.length, el, n: knoten(el), w: im.naturalWidth, h: im.naturalHeight });
+  const k = CFG.aufsaetze[i].skal || 1;                          // Zubehörbilder in höherer Auflösung: im Bild so viel kleiner
+  el.style.width = im.naturalWidth * k + 'px';
+  AUF.push({ i, j: AUF.length, el, n: knoten(el), w: im.naturalWidth * k, h: im.naturalHeight * k });
 }
 const AUF_MITTE = HAT_TEIL ? 2 : (CFG.aufsaetze.length - 1) / 2;
 for (const a of AUF) a.el.style.filter = 'drop-shadow(0 18px 20px rgba(0,0,0,.55))';

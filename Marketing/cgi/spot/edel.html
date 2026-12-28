@@ -96,7 +96,7 @@ const UEB = 0.28;                                             // Überblendung z
 
 // ---------------------------------------------------------------- Bilder
 const lade = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Bild fehlt: ' + src)); i.src = src; });
-const GANZ = await lade(A + 'ganz.png');
+const GANZ = await lade(CFG.foto || A + 'ganz.png');
 const GW = GANZ.naturalWidth, GH = GANZ.naturalHeight;
 const welt = $('welt');
 
@@ -129,14 +129,22 @@ function lichtkante(gl, t, t0, dauer = 1.8, spitze = 0.6) {
 const RUND = [];
 for (const s of SH.filter(s => s.art === 'makro')) {
   const r = document.createElement('div'); r.className = 'rund ebene';
-  const im = await lade(A + s.bild); const i2 = new Image(); i2.src = im.src; r.appendChild(i2);
+  const i2 = new Image();
+  if (s.fokus) {                                               // Nahaufnahme direkt aus dem Freisteller: "fokus": [x %, y %], "zoom"
+    const k = 720 * (s.zoom || 2.4) / Math.max(GW, GH);
+    i2.src = GANZ.src;
+    Object.assign(i2.style, { width: GW * k + 'px', height: GH * k + 'px', maxWidth: 'none', objectFit: 'fill', position: 'absolute', left: 360 - s.fokus[0] / 100 * GW * k + 'px', top: 360 - s.fokus[1] / 100 * GH * k + 'px', transformOrigin: `${s.fokus[0]}% ${s.fokus[1]}%` });
+    r.style.background = 'radial-gradient(75% 75% at 42% 34%, #5C4728 0%, #2E2415 55%, #15110B 100%)';
+  } else i2.src = (await lade(A + s.bild)).src;
+  r.appendChild(i2);
   const gl = document.createElement('div'); gl.className = 'glanz'; gl.style.width = '100%'; gl.style.height = '100%'; r.appendChild(gl);
   welt.appendChild(r); RUND.push({ s, r, img: i2, gl });
 }
 
 // ---------------------------------------------------------------- Texte
 $('pp').textContent = CFG.produktwort;
-const HOOKW = TX.hook.split(' ').map((w, i, arr) => { const s = document.createElement('span'); s.className = 'w'; s.textContent = w + (i < arr.length - 1 ? ' ' : ''); $('hook').appendChild(s); return s; });
+const HOOKW = TX.hook.split('|').flatMap((zeile, z) => { if (z) $('hook').appendChild(document.createElement('br'));
+  return zeile.trim().split(' ').map((w, i, arr) => { const s = document.createElement('span'); s.className = 'w'; s.textContent = w + (i < arr.length - 1 ? ' ' : ''); $('hook').appendChild(s); return s; }); });
 $('zeile').textContent = TX.zeile || '';
 const SCHILD = [];
 for (const s of SH.filter(s => s.art === 'makro' || s.art === 'platte')) {
@@ -274,6 +282,8 @@ function frame(t) {
 
 await document.fonts.ready;
 await Promise.all(['800 68px Inter', '600 42px Inter', '400 100px Marcellus'].map(f => document.fonts.load(f)));
+for (const n of document.querySelectorAll('.schild .name')) for (let g = parseFloat(getComputedStyle(n).fontSize); g > 48; g -= 4) {   // lange Namen kleiner statt breiter
+  const z = document.createRange(); z.selectNodeContents(n); n.style.fontSize = g + 'px'; n.style.whiteSpace = 'nowrap'; if (z.getBoundingClientRect().width <= 790) break; }
 frame(0); frame(DAUER * 0.5); frame(0);
 window.__dauer = DAUER;
 window.__events = EV.sort((a, b) => a.t - b.t);

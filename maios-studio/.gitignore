@@ -1,0 +1,5 @@
+node_modules/
+bau/
+__pycache__/
+# Das Repo ignoriert *.webp, weil der Shop sie selbst erzeugt. Die Freisteller hier sind Handarbeit.
+!app/oberflaeche/produkte/*.webp

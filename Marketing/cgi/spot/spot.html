@@ -113,6 +113,17 @@ html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:var(--b
 .zlbl small{display:block;margin-top:14px;font-size:44px;font-weight:700;color:var(--grau)}
 .rchip .ic{position:relative;width:56px;height:56px;flex:0 0 auto}
 .rchip .ic svg{position:absolute;left:0;top:0;width:56px;height:56px}
+/* Freisteller statt Foto ("frei": true): ganz im Rahmen auf weichem Studiogrund, nichts wird abgeschnitten */
+.studio{background:radial-gradient(90% 64% at 50% 40%,#FFF 0%,#FBF8F3 46%,var(--bg2) 100%)}
+.studio>img{object-fit:contain!important}
+.ak-foto.studio,.glas.studio{background:radial-gradient(80% 70% at 50% 45%,#FBF9F5 0%,#F1EDE4 60%,#DCD5C7 100%)}.glas.studio{background:#F4F0E8!important}
+.pk .foto.studio>img{position:absolute;left:52px;top:44px;width:616px;height:616px;filter:drop-shadow(0 30px 26px rgba(40,26,12,.20))}
+.ak-foto.studio>img{position:absolute;left:7%;top:7%;width:86%;height:86%}
+.ak-preis .bild.studio>img{padding:14px}
+.held{position:absolute;transform-origin:50% 100%;filter:drop-shadow(0 34px 30px rgba(40,26,12,.22))}
+.ak-karte .gt{position:absolute;left:0;right:0;top:44px;height:90px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:58px;letter-spacing:-.03em;color:#2A2A2A;white-space:nowrap}
+.ak-karte .gi{position:absolute;left:0;right:0;top:34px;text-align:center;font-family:'bootstrap-icons';font-size:104px;line-height:1;color:#2A2A2A}
+.oben br+span{margin-top:8px}
 </style>
 </head>
 <body>
@@ -127,7 +138,7 @@ const E={out:x=>1-Math.pow(1-x,3),outQ:x=>1-Math.pow(1-x,5),inOut:x=>x<.5?4*x*x*
   back:x=>{const c=1.6;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)},in:x=>x*x*x};
 function rng(s){let a=s>>>0;return()=>{a|=0;a=(a+0x6D2B79F5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296}}
 const el=(tag,cls,par,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;(par||document.body).appendChild(e);return e};
-const bild=p=>'/'+p.split('/').map(encodeURIComponent).join('/');
+const bild=p=>'/'+p.replace(/^\/+/,'').split('/').map(encodeURIComponent).join('/');
 const css=(e,o)=>{for(const k in o)e.style[k]=o[k]};
 const LUPE='<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>';
 const HERZ=(f,s)=>`<svg width="52" height="52" viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 7.9 3.6 4.5 7 4.5c2 0 3.3 1.1 5 3 1.7-1.9 3-3 5-3 3.4 0 5.6 3.4 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z" fill="${f}" stroke="${s}" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
@@ -207,7 +218,7 @@ B.galerie={bau(r,s){
 
 // Produktkarte: Foto, Name, Nutzen; Herz wird angetippt -> "Gespeichert".
 B.karte={bau(r,s){
-  s.c=el('div','abs pk',r);s.c.innerHTML=`<img class="foto" src="${bild(s.foto)}"><div class="nm">${s.name}</div><div class="nz">${s.nutzen||''}</div><div class="herz">${HERZ('none','#141414')}</div>`;
+  s.c=el('div','abs pk',r);s.c.innerHTML=(s.frei?`<div class="foto studio"><img src="${bild(s.foto)}"></div>`:`<img class="foto" src="${bild(s.foto)}">`)+`<div class="nm">${s.name}</div><div class="nz">${s.nutzen||''}</div><div class="herz">${HERZ('none','#141414')}</div>`;
   s.h=s.c.querySelector('.herz');s.toast=el('div','abs toast',r,HERZ('#fff','#fff')+(s.toast||'Gespeichert'));
   s.tap=s.tap??1.6;ev(s.t0+0.02,'whoosh',0.5);ev(s.t0+s.tap,'klick',1);ev(s.t0+s.tap+0.12,'pop',0.8);
 },set(lt,s){
@@ -221,13 +232,21 @@ B.karte={bau(r,s){
   css(s.toast,{opacity:clamp(to),transform:`translateY(${(1-clamp(to))*40}px) scale(${lerp(.85,1,clamp(to))})`});
 }};
 
+// Freisteller als Begleiter in Nutzen, Zahl und Ende ("held": Pfad, "held_pos": [Mitte x, Unterkante y, Breite, Höhe höchstens]).
+function held(r,s){if(!s.held||s.typ==='galerie')return;s.hd=el('img','held');s.hd.src=bild(s.held);r.insertBefore(s.hd,r.firstChild);}
+function heldSetzen(lt,s){if(!s.hd||!s.hd.naturalWidth)return;const [mx,uy,B0,H0]=s.held_pos,k=Math.min(B0/s.hd.naturalWidth,H0/s.hd.naturalHeight),w=s.hd.naturalWidth*k,h=s.hd.naturalHeight*k;
+  const p=E.outQ(seg(lt,-0.1,0.6));
+  css(s.hd,{width:w+'px',height:h+'px',left:(mx-w/2)+'px',top:(uy-h)+'px',opacity:clamp(p*1.5),transform:`translateY(${(1-p)*120+Math.sin(lt*1.7)*5}px) rotate(${Math.sin(lt*1.1)*.7}deg) scale(${lerp(.92,1+.02*seg(lt,.6,s.dauer),p)})`});}
+
 // Nutzen: 2–3 Zeilen mit gezeichnetem Haken (nur Angaben aus products.json!).
 B.nutzen={bau(r,s){
-  s.z=s.zeilen.map((tx,i)=>{const e=el('div','abs nl',r,HAKEN('var(--akz)')+`<span>${tx}</span>`);e.style.top=(640+i*190)+'px';
+  s.z=s.zeilen.map((tx,i)=>{const e=el('div','abs nl',r,HAKEN('var(--akz)')+`<span>${tx}</span>`);e.style.top=((s.oben_y??640)+i*(s.abstand??190))+'px';
     if(tx.length>24)e.style.fontSize='44px';  // lange Zeile (z. B. „LED-Licht mit SOS-Funktion“) bleibt einzeilig
     return e});
   s.takt=s.takt||0.55;s.zeilen.forEach((_,i)=>ev(s.t0+0.15+i*s.takt,'ting',0.6));
+  held(r,s);
 },set(lt,s){
+  heldSetzen(lt,s);
   s.z.forEach((e,i)=>{const a=0.1+i*s.takt,p=E.outQ(seg(lt,a,a+0.5));
     css(e,{opacity:p,transform:`translateX(${(1-p)*-60}px)`,filter:`blur(${(1-p)*8}px)`});
     e.querySelector('.kr').style.strokeDashoffset=220*(1-E.out(seg(lt,a,a+0.45)));
@@ -238,10 +257,11 @@ B.nutzen={bau(r,s){
 B.zahl={bau(r,s){
   s.ring=el('div','abs ring',r,`<svg width="520" height="520" viewBox="0 0 400 400" style="opacity:.0"><circle cx="200" cy="200" r="180" fill="none" stroke="#E2DBD0" stroke-width="14"/><circle cx="200" cy="200" r="180" fill="none" stroke="var(--akz)" stroke-width="14" stroke-linecap="round" stroke-dasharray="1131" transform="rotate(-90 200 200)" class="rr"/></svg>`);
   s.zz=el('div','abs zahl',r);if(String(s.wert).length>=3)s.zz.style.fontSize=(String(s.wert).length>=5?118:String(s.wert).length>=4?140:180)+'px';
-  const lb=(s.label||'').split('|');s.lb=el('div','abs zlbl',r,lb[0]+(lb[1]?`<small>${lb[1]}</small>`:''));  // "Modi|Auto · Rad" = zweite Zeile klein
-  s.dz=s.zaehl||1.0;const nz=Math.min(s.wert,12);for(let k=1;k<=nz;k++)ev(s.t0+0.1+s.dz*(1-Math.cbrt(1-(k-0.5)/nz)),'tipp',0.45);  // Klick genau beim Zahlenwechsel (Umkehrung von E.out + Runden)ev(s.t0+0.1+s.dz,'ting',0.9);
+  const lb=(s.label||'').split('|');held(r,s);if(s.versatz)for(const e of [s.ring,s.zz])e.style.marginTop=s.versatz+'px';s.lb=el('div','abs zlbl',r,lb[0]+(lb[1]?`<small>${lb[1]}</small>`:''));  // "Modi|Auto · Rad" = zweite Zeile klein
+  if(s.versatz)s.lb.style.marginTop=s.versatz+'px';s.dz=s.zaehl||1.0;const nz=Math.min(s.wert,12);for(let k=1;k<=nz;k++)ev(s.t0+0.1+s.dz*(1-Math.cbrt(1-(k-0.5)/nz)),'tipp',0.45);  // Klick genau beim Zahlenwechsel (Umkehrung von E.out + Runden)ev(s.t0+0.1+s.dz,'ting',0.9);
 },set(lt,s){
-  const p=E.out(seg(lt,0.1,0.1+s.dz));s.zz.textContent=Math.round(s.wert*p).toLocaleString('de-DE');  // 10000 -> 10.000
+  heldSetzen(lt,s);
+  const p=E.out(seg(lt,0.1,0.1+s.dz)),st=s.stellen||0;s.zz.textContent=s.text??(Math.round(s.wert*p*10**st)/10**st).toLocaleString('de-DE',{minimumFractionDigits:st,useGrouping:s.gruppen!==false});  // 10000 -> 10.000
   const sv=s.ring.querySelector('svg');sv.style.opacity=E.out(seg(lt,0,0.3))*(s.ring_an===false?0:1);
   s.ring.querySelector('.rr').style.strokeDashoffset=1131*(1-p);
   const lp=E.outQ(seg(lt,0.2,0.7));css(s.zz,{opacity:E.out(seg(lt,0,0.25)),transform:`scale(${lerp(.8,1,E.back(seg(lt,0,0.5)))})`});
@@ -283,12 +303,13 @@ B.bild={bau(r,s){
 
 // Foto in einem Rahmen W×H zeigen: wie object-fit:cover, dazu Zoom z um den Punkt fokus [x%,y%].
 // mitte 0..1 = wie weit der Fokuspunkt in die Rahmenmitte rückt (1 = genau mittig). Nie ein leerer Rand.
-function platziere(img,W,H,fokus,z,mitte){
+// frei = Freisteller: bei z = 1 ganz im Rahmen mit Luft ringsum, nahe dran darf der Studiogrund zu sehen sein.
+function platziere(img,W,H,fokus,z,mitte,frei){
   const nw=img.naturalWidth,nh=img.naturalHeight;if(!nw)return;
-  const s0=Math.max(W/nw,H/nh),dw=nw*s0,dh=nh*s0,ox=(W-dw)/2,oy=(H-dh)/2;
+  const s0=frei?Math.min(W*.86/nw,H*.86/nh):Math.max(W/nw,H/nh),dw=nw*s0,dh=nh*s0,ox=(W-dw)/2,oy=(H-dh)/2;
   const ux=fokus[0]/100*dw,uy=fokus[1]/100*dh;
   const px=lerp(ox+ux,W/2,mitte),py=lerp(oy+uy,H/2,mitte);
-  const tx=clamp(px-z*ux,W-z*dw,0),ty=clamp(py-z*uy,H-z*dh,0);
+  const tx=frei?px-z*ux:clamp(px-z*ux,W-z*dw,0),ty=frei?py-z*uy:clamp(py-z*uy,H-z*dh,0);
   css(img,{width:dw+'px',height:dh+'px',transform:`translate(${tx}px,${ty}px) scale(${z})`});
 }
 const KREUZ='<div class="ic"><svg class="fq" viewBox="0 0 56 56"><circle cx="28" cy="28" r="26" fill="#C9CED6"/><text x="28" y="39" text-anchor="middle" font-family="Manrope" font-weight="800" font-size="32" fill="#fff">?</text></svg>'
@@ -298,7 +319,7 @@ const KREUZ='<div class="ic"><svg class="fq" viewBox="0 0 56 56"><circle cx="28"
 // weggekreuzt; ab "aufloesung" (>= 3 s, keine Auflösung vorher!) zoomt das Bild ganz auf und die Antwort erscheint.
 // Felder: foto, fokus [x%,y%], zoom [start, vor der Auflösung], aufloesung (s), tipps [[Text, ein, kreuz]…], antwort (*wort* = Akzent).
 B.raetsel={bau(r,s){
-  s.k=el('div','abs rk',r,`<img src="${bild(s.foto)}">`);s.i=s.k.querySelector('img');
+  s.k=el('div','abs rk'+(s.frei?' studio':''),r,`<img src="${bild(s.foto)}">`);s.i=s.k.querySelector('img');
   s.au=s.aufloesung??3.0;s.z=s.zoom||[3.4,2.2];
   s.tw=el('div','abs rtipps',r);
   s.ch=(s.tipps||[]).map(([tx,a,x])=>{const c=el('div','rchip',s.tw,KREUZ+`<span>${tx}</span><div class="strich"></div>`);
@@ -309,7 +330,7 @@ B.raetsel={bau(r,s){
   // Zoom: bis zur Auflösung gleichmäßig (exponentiell) von z0 auf z1, dann zügig auf 1
   const pa=seg(lt,0,s.au),pb=E.inOut(seg(lt,s.au,s.au+0.75));
   const z=lerp(s.z[0]*Math.pow(s.z[1]/s.z[0],pa),1,pb);
-  platziere(s.i,780,860,s.fokus||[50,50],z,1-pb);
+  platziere(s.i,780,860,s.fokus||[50,50],z,1-pb,s.frei);
   const pin=E.outQ(seg(lt,0,0.35));css(s.k,{transform:`translateY(${(1-pin)*30}px)`});
   const weg=1-E.in(seg(lt,s.au-0.1,s.au+0.25));
   for(const c of s.ch){const p=E.back(seg(lt,c.a,c.a+0.35)),kx=E.back(seg(lt,c.x,c.x+0.3)),ks=E.out(seg(lt,c.x,c.x+0.22));
@@ -330,7 +351,7 @@ B.mischen={bau(r,s){
   const X=[45,330,615];s.X=X;s.Y=660;s.W=260;s.H=440;
   // harte Schnitte: [[ab Sekunde, Zoom, dx, dy]…] auf einen inneren Rahmen (Mitte der Kartenreihe) – jede Einstellung ≤ 4 s / ≤ 2 s
   s.wr=el('div','sz',r);s.wr.style.transformOrigin='465px 880px';r=s.wr;s.schnitte=s.schnitte||[[0,1,0,0]];
-  s.c=s.karten.map(([nm,ft,fk,zm],i)=>{const e=el('div','abs mk',r,`<div class="vorn"><img src="${bild(ft)}"></div><div class="hinten"><div class="fz">?</div><div class="mm">MAIOS</div></div>`);
+  s.c=s.karten.map(([nm,ft,fk,zm],i)=>{const e=el('div','abs mk',r,`<div class="vorn${s.frei?' studio':''}"><img src="${bild(ft)}"></div><div class="hinten"><div class="fz">?</div><div class="mm">MAIOS</div></div>`);
     return {e,nm,fk:fk||[50,50],zm:zm||1,i,v:e.querySelector('.vorn'),h:e.querySelector('.hinten'),img:e.querySelector('img'),
       n:el('div','abs mn',r,nm)}});
   s.zu=s.zu??1.3;s.ta=s.tausch_ab??s.zu+0.45;s.td=s.tausch_dauer??0.44;s.gap=0.04;
@@ -371,7 +392,7 @@ B.mischen={bau(r,s){
     css(c.e,{left:x+'px',top:y+'px',opacity:0.85+0.15*flug,zIndex:zi+(mark>0.05?2:0),
       transform:`rotate(${rot}deg) scale(${sc*(1+0.05*mark)}) scaleX(${Math.max(sx,0.02)})`});
     c.v.style.boxShadow=`0 26px 60px rgba(0,0,0,.16), 0 0 0 ${10*mark}px var(--akz)`;
-    platziere(c.img,s.W,s.H,c.fk,c.zm,1);
+    platziere(c.img,s.W,s.H,c.fk,c.zm,1,s.frei);
     // Namen: offen am Anfang und nach dem Aufdecken (am neuen Platz)
     const n1=1-E.in(seg(lt,s.zu-0.1,s.zu+0.15)),n2=E.out(seg(lt,auf0+0.2,auf0+0.5));
     const np=lt<s.zu+0.2?Math.min(flug,n1):n2;
@@ -394,7 +415,11 @@ const PIKTO={
   fahrrad:'<circle cx="26" cy="74" r="22"/><circle cx="94" cy="74" r="22"/><path d="M26 74 L50 42 L82 42 L94 74 M50 42 L62 74 L26 74 M82 42 L78 28 L90 28 M50 42 L46 32 L58 32"/>',
   ball:'<circle cx="60" cy="58" r="40"/><path d="M60 44 L73.3 53.7 L68.2 69.3 L51.8 69.3 L46.7 53.7 Z" fill="#2A2A2A"/><path d="M60 44 L60 18 M73.3 53.7 L98 45.6 M68.2 69.3 L83.5 90.4 M51.8 69.3 L36.5 90.4 M46.7 53.7 L22 45.6"/>'
 };
-const pikto=n=>`<svg width="120" height="108" viewBox="0 0 120 108" fill="none" stroke="#2A2A2A" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">${PIKTO[n]||''}</svg>`;
+// Weitere Zeichen bringt die Konfiguration mit ("zeichen": {name: {linien:[…]} im Feld 100 × 100 | {bi:'Schriftzeichen'} | {text:'2 mm'}}).
+const pikto=n=>{const z=CFG.zeichen&&CFG.zeichen[n];if(!z)return PIKTO[n]===undefined&&n?`<div class="gt">${n}</div>`:pikto0(n);
+  if(z.text)return `<div class="gt" style="font-size:${Math.min(58,Math.floor(250/z.text.length))}px">${z.text}</div>`;if(z.bi)return `<div class="gi">${z.bi}</div>`;
+  return `<svg width="112" height="112" viewBox="0 0 100 100" fill="none" stroke="#2A2A2A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" style="top:26px;left:39px">${z.linien.map(d=>`<path d="${d}"/>`).join('')}</svg>`};
+const pikto0=n=>`<svg width="120" height="108" viewBox="0 0 120 108" fill="none" stroke="#2A2A2A" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">${PIKTO[n]||''}</svg>`;
 
 // Fallakte ("Ermittlungswand", neu 16.11., angeregt von einem mit Claude gebauten TikTok): Korkwand, echtes Produktfoto
 // als angepinntes Polaroid „Beweisstück A“ mit Lupe, rote Fäden zu den Einsatzorten (Karten mit Piktogramm),
@@ -411,10 +436,10 @@ B.akte={bau(r,s){
   // Polaroid mit echtem Foto
   const P=s.polaroid||{x:235,y:440,w:460,h:560,rot:-2.5,text:'Beweisstück A'};s.P=P;const fw=P.w-40;
   s.p=el('div','abs ak-pol',W);css(s.p,{left:P.x+'px',top:P.y+'px',width:P.w+'px',height:P.h+'px',transform:`rotate(${P.rot}deg)`});
-  s.p.innerHTML=`<div class="ak-foto" style="width:${fw}px;height:${fw}px"><img src="${bild(s.foto)}"></div><div class="ak-hand" style="top:${fw+40}px;font-size:46px">${P.text}</div>`;
+  s.p.innerHTML=`<div class="ak-foto${s.frei?' studio':''}" style="width:${fw}px;height:${fw}px"><img src="${bild(s.foto)}"></div><div class="ak-hand" style="top:${fw+40}px;font-size:46px">${P.text}</div>`;
   s.pinP=pin(P.x+P.w/2,P.y+16);s.pinU=pin(P.x+P.w/2,P.y+P.h-14);
   // Lupe (vergrößert das Foto darunter), liegt im Polaroid und dreht mit
-  s.lu=el('div','ak-lupe',s.p);s.lu.innerHTML=`<div class="griff"></div><div class="glas"><img src="${bild(s.foto)}"></div>`;s.lui=s.lu.querySelector('img');s.fw=fw;
+  s.lu=el('div','ak-lupe',s.p);s.lu.innerHTML=`<div class="griff"></div><div class="glas${s.frei?' studio':''}"><img src="${bild(s.foto)}"></div>`;s.lui=s.lu.querySelector('img');s.fw=fw;
   // Fall-Schild
   const T=s.schild||{x:500,y:372,w:250,h:66,rot:4};s.tg=el('div','abs ak-tag',W,s.fall||'FALL');
   css(s.tg,{left:T.x+'px',top:T.y+'px',width:T.w+'px',height:T.h+'px',transform:`rotate(${T.rot}deg)`});s.pinT=pin(T.x+22,T.y+T.h/2);
@@ -433,7 +458,7 @@ B.akte={bau(r,s){
     const a=fa+i*ft;ev(s.t0+a,'whoosh',0.35);ev(s.t0+a+fd,'pop',0.75);
     return {k,pn,pa,a,rot,L:0}});
   // Hinweiszettel (getippt)
-  s.zt=(s.hinweise||[]).map(([lb,tx,x,y,rot,ab],i)=>{const z=el('div','abs ak-zettel',W,`<div class="lb">${lb}</div><div class="tx"></div>`);
+  s.zt=(s.hinweise||[]).map(([lb,tx,x,y,rot,ab],i)=>{const z=el('div','abs ak-zettel',W,`<div class="lb">${lb}</div><div class="tx"${tx.length>22?` style="font-size:${Math.floor(40*22.3/tx.length)}px"`:''}></div>`);
     css(z,{left:x+'px',top:y+'px',transform:`rotate(${rot}deg)`});const pn=pin(x+300,y+12);
     const cps=s.cps||30;ev(s.t0+ab,'pop',0.6);for(let c=0;c<tx.length;c+=2)ev(s.t0+ab+0.25+c/cps,'tipp',0.45);
     return {z,pn,tx,ab,cps,t:z.querySelector('.tx')}});
@@ -442,7 +467,7 @@ B.akte={bau(r,s){
     ev(s.t0+s.stT,'klick',1);ev(s.t0+s.stT+0.05,'pop',0.9);}
   // Aktenkarte mit Preis
   if(s.preis){const A=s.akte_pos||{x:1300,y:560};s.ak=el('div','abs ak-preis',W,
-    `<div class="kopf">${s.akte_kopf||''}</div><div class="bild"><img src="${bild(s.foto)}"></div><div class="nm">${s.name}</div>`+
+    `<div class="kopf">${s.akte_kopf||''}</div><div class="bild${s.frei?' studio':''}"><img src="${bild(s.foto)}"></div><div class="nm">${s.name}</div>`+
     `<div class="pr">${s.preis}</div><div class="ak-li">Link im Profil</div><div class="ak-vs">${s.hinweis||'Versandkostenfrei in Deutschland'}</div>`);
     css(s.ak,{left:A.x+'px',top:A.y+'px',width:'760px',height:'730px'});s.pinA=pin(A.x+380,A.y+14);s.akT=s.t_akte??8.1;
     ev(s.t0+s.akT,'pop',0.8);ev(s.t0+s.akT+0.45,'ting',0.9);}
@@ -456,7 +481,7 @@ B.akte={bau(r,s){
   const lf=s.lupe||[54,30],lp=E.inOut(seg(lt,0.1,1.4)),fw=s.fw;
   const lx=lerp(fw*0.78,fw*lf[0]/100,lp)+Math.sin(lt*2.2)*6,ly=lerp(fw*0.80,fw*lf[1]/100,lp)+Math.cos(lt*1.8)*5,M=1.9;
   const lv=1-E.in(seg(lt,2.3,2.6));css(s.lu,{left:(20+lx)+'px',top:(20+ly)+'px',opacity:lt<2.6?lv:0});
-  css(s.lui,{width:fw*M+'px',height:fw*M+'px',left:(95-lx*M)+'px',top:(95-ly*M)+'px'});
+  const lr=s.frei?.07*fw:0;css(s.lui,{width:(fw-2*lr)*M+'px',height:(fw-2*lr)*M+'px',left:(95-(lx-lr)*M)+'px',top:(95-(ly-lr)*M)+'px'});
   // Schild
   const tp=E.back(seg(lt,s.tT,s.tT+0.35));css(s.tg,{opacity:clamp(tp*1.5),transform:`rotate(${(s.schild||{rot:4}).rot}deg) scale(${lerp(1.3,1,clamp(tp,0,1.1))})`});s.pinT.style.opacity=clamp(tp*1.5);
   // Fäden und Orte
@@ -510,9 +535,11 @@ B.ende={bau(r,s){
   // Pflicht bei Preisnennung (compliance_rules.json -> preisangaben): Versandhinweis. Ohne Preis (Format W) entfällt er.
   s.w=el('div','abs ende-w',r,s.wort);s.p=el('div','abs ende-p',r,s.preis||'');s.l=el('div','abs ende-l',r,s.link||'Link im Profil');
   s.hw=el('div','abs hinw',r,s.preis?(s.hinweis||'Versandkostenfrei in Deutschland'):'');s.m=el('div','abs marke',r,'MAIOS');
+  held(r,s);if(s.versatz)for(const e of [s.w,s.p,s.l,s.hw,s.m])e.style.marginTop=s.versatz+'px';if(s.versatz)css(s.w,{bottom:(1072-s.versatz)+'px',marginTop:'0'});
   ev(s.t0+0.25,'whoosh',0.5);ev(s.t0+0.5,'ting',0.8);
 },set(lt,s){
   const a=E.outQ(seg(lt,0.05,0.5)),b=E.outQ(seg(lt,0.25,0.75)),c=E.back(seg(lt,0.5,0.95)),d=E.out(seg(lt,0.8,1.3));
+  heldSetzen(lt,s);
   css(s.w,{opacity:a,transform:`translateY(${(1-a)*30}px)`});
   css(s.p,{opacity:b,filter:`blur(${(1-b)*14}px)`,transform:`scale(${lerp(1.12,1,b)})`});
   css(s.l,{opacity:clamp(c),transform:`scale(${lerp(.7,1,clamp(c))})`});
@@ -527,7 +554,11 @@ async function start(){
   if(CFG.hintergrund){R.setProperty('--bg1',CFG.hintergrund[0]);R.setProperty('--bg2',CFG.hintergrund[1]);}
   document.getElementById('pwort').textContent=CFG.wort;
   const pw=document.getElementById('pwort');pw.style.left='250px';
-  const ob=document.getElementById('oben');if(CFG.oben)ob.firstChild.textContent=CFG.oben;else ob.style.display='none';
+  const ob=document.getElementById('oben');if(CFG.oben)ob.innerHTML=CFG.oben.split('|').map(z=>`<span>${z}</span>`).join('<br>');else ob.style.display='none';
+  if(CFG.schriften)for(const [name,url] of CFG.schriften){const f=new FontFace(name,`url(${url})`);await f.load();document.fonts.add(f);}   // [["Name", "/pfad.woff2"]…]
+  if(Object.values(CFG.zeichen||{}).some(z=>z.bi)){const f=new FontFace('bootstrap-icons','url(/schriften/bootstrap-icons/fonts/bootstrap-icons.woff2)');await f.load();document.fonts.add(f);}
+  if(CFG.handschrift)document.head.appendChild(el('style','',null,`.ak-hand{font-family:'${CFG.handschrift}'!important}`));
+  if(CFG.schreibmaschine)document.head.appendChild(el('style','',null,`.ak-tag,.ak-zettel .lb,.ak-zettel .tx,.ak-preis .kopf{font-family:'${CFG.schreibmaschine}'!important}`));
   let t=0;const root=document.getElementById('szenen');
   for(const s of CFG.szenen){
     s.t0=t;s.r=el('div','sz',root);B[s.typ].bau(s.r,s);SZ.push(s);t+=s.dauer;
@@ -537,6 +568,11 @@ async function start(){
   await document.fonts.ready;
   if(!document.fonts.check('800 40px Manrope'))throw new Error('Schrift Manrope fehlt (../fonts/manrope-*.woff2)');
   utBauen();
+  // Zu breite Beschriftungen kleiner setzen, bis sie passen ("passe": [[Auswahl, Breite, alle gleich groß?]…])
+  for(const [wahl,breite,gleich] of CFG.passe||[]){const es=[...document.querySelectorAll(wahl)],gr=es.map(e=>{let g=parseFloat(getComputedStyle(e).fontSize);const zelle=document.createRange();zelle.selectNodeContents(e);
+      if(gleich)e.style.whiteSpace='nowrap';
+      while(g>20&&zelle.getBoundingClientRect().width/(e.getBoundingClientRect().width/e.offsetWidth||1)>breite)e.style.fontSize=(g-=2)+'px';return g});
+    if(gleich)es.forEach(e=>e.style.fontSize=Math.min(...gr)+'px');}
   window.__ready=true;
   if(Q.has('t'))frame(+Q.get('t'));
 }
@@ -555,6 +591,8 @@ function frame(t){
     B[s.typ].set(lt,s);
   }
   utSetzen(t);
+  if(CFG.wort_ab!=null)document.getElementById('pwort').style.opacity=E.out(seg(t,CFG.wort_ab,CFG.wort_ab+.3));   // verrät das Wort die Lösung, kommt es erst danach
+  if(CFG.oben_bis!=null)document.getElementById('oben').style.opacity=1-E.in(seg(t,CFG.oben_bis-.1,CFG.oben_bis+.25));   // Hook geht, wenn das Bild darunter den Platz braucht
   // obere Textzeile + Werbung immer sichtbar (ab Bild 0)
 }
 window.__frame=t=>new Promise(res=>{frame(t);requestAnimationFrame(()=>requestAnimationFrame(()=>res(true)))});

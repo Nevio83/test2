@@ -76,14 +76,15 @@ let P;
   if (CFG.ende.name !== P.name) throw new Error(`Name ${CFG.ende.name} passt nicht zu products.json (${P.name})`);
   // Jeder Aufkleber muss als Wortlaut in products.json (features/description) vorkommen – Groß/klein und Satzzeichen egal
   const quelle = [...(P.features || []), P.description || ''].join(' | ').toLowerCase().replace(/[.,:;]/g, '');
-  for (const k of CFG.kleber) if (!quelle.includes(k.text.toLowerCase().replace(/[.,:;]/g, ''))) throw new Error(`Aufkleber „${k.text}“ steht so nicht in products.json`);
+  for (const k of CFG.eigen ? [] : CFG.kleber) if (!quelle.includes(k.text.toLowerCase().replace(/[.,:;]/g, ''))) throw new Error(`Aufkleber „${k.text}“ steht so nicht in products.json`);
 }
 
 // ---------------------------------------------------------------- Zeitplan
 const T = { snap: CFG.zeiten?.snap ?? 2.9 };
 T.raus = T.snap + 0.18;                                   // Ausbruch direkt nach dem Ruck-Zoom
 T.kl = T.raus + 1.2;                                      // erster Aufkleber
-T.ende = T.kl + CFG.kleber.length * 0.6 + 1.3;
+const TAKT = CFG.zeiten?.abstand ?? 0.6;                  // Abstand der Aufkleber
+T.ende = T.kl + CFG.kleber.length * TAKT + 1.3;
 const DAUER = T.ende + (CFG.ende.dauer || 3.1);
 
 // ---------------------------------------------------------------- Rahmen + Produkt
@@ -116,7 +117,7 @@ $('pp').textContent = CFG.produktwort;
 const HOOKW = [];
 CFG.texte.hook.split('|').forEach(z => { const d = document.createElement('span'); d.className = 'z'; $('hook').appendChild(d);
   z.trim().split(' ').forEach((w, i, arr) => { const s = document.createElement('span'); s.className = 'w'; s.textContent = w + (i < arr.length - 1 ? ' ' : ''); d.appendChild(s); HOOKW.push(s); }); });
-const KL = CFG.kleber.map((k, i) => { const d = document.createElement('div'); d.className = 'kleber'; d.textContent = k.text; $('kleber').appendChild(d); return { d, ...k, t0: T.kl + i * 0.6 }; });
+const KL = CFG.kleber.map((k, i) => { const d = document.createElement('div'); d.className = 'kleber'; d.textContent = k.text; $('kleber').appendChild(d); return { d, ...k, t0: T.kl + i * TAKT }; });
 $('ename').textContent = CFG.ende.name; $('epreis').textContent = CFG.ende.preis; $('evers').textContent = CFG.ende.versand; $('ecta').textContent = CFG.ende.cta;
 
 // ---------------------------------------------------------------- Hintergrund + Korn
@@ -179,10 +180,14 @@ function frame(t) {
 
 await document.fonts.ready;
 await Promise.all(['800 72px Inter', '800 42px Inter', '400 140px Marcellus'].map(f => document.fonts.load(f)));
-for (let fs = 72; fs >= 58 && $('hook').getBoundingClientRect().right > 924; fs -= 2) $('hook').style.fontSize = fs + 'px';
+for (let fs = 72; fs >= (CFG.eigen ? 30 : 58) && $('hook').getBoundingClientRect().right > 924; fs -= 2) $('hook').style.fontSize = fs + 'px';
 if ($('hook').getBoundingClientRect().right > 924) throw new Error('Hook zu breit (rechte Sperrzone) – mit | umbrechen oder kürzen');
 frame(T.ende - 0.5);
-for (const k of KL) if (k.d.getBoundingClientRect().right > 930) throw new Error(`Aufkleber „${k.text}“ ragt in die rechte Sperrzone – x kleiner`);
+// Breite Aufkleber rücken nach links, sehr lange werden dazu kleiner
+for (const k of KL) for (let px = 42, r = k.d.getBoundingClientRect(); r.right > 926; r = k.d.getBoundingClientRect()) {
+  if (r.width > 880) { px -= 2; if (px < 28) throw new Error(`Aufkleber „${k.text}“ ist zu lang – kürzen`); k.d.style.fontSize = px + 'px'; } else k.x -= Math.ceil(r.right - 924);
+  frame(T.ende - 0.5);
+}
 frame(0); frame(DAUER * 0.5); frame(0);
 window.__dauer = DAUER;
 window.__events = EV.sort((a, b) => a.t - b.t);
