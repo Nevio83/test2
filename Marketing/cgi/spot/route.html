@@ -210,7 +210,7 @@ const auf = v => { const p = v.clone().project(camera); return [(p.x + 1) / 2 * 
 // ---------------------------------------------------------------- Texte
 $('pp').textContent = CFG.produktwort;
 const OBEN = CFG.fenster ? document.createElement('div') : null;       // helle Stadt: oben abdunkeln, damit der Hook lesbar bleibt
-if (OBEN) { OBEN.style.cssText = 'position:absolute;left:0;top:0;width:1080px;height:820px;background:linear-gradient(180deg,rgba(13,12,11,.94) 0%,rgba(13,12,11,.82) 52%,rgba(13,12,11,0) 100%)'; $('gl').after(OBEN); }
+if (OBEN) { OBEN.style.cssText = 'position:absolute;left:0;top:0;width:1080px;height:820px;background:linear-gradient(180deg,rgba(13,12,11,.94) 0%,rgba(13,12,11,.82) 52%,rgba(13,12,11,0) 100%)'; $('gl').after(OBEN); $('pp').style.background = 'rgba(20,18,16,.88)'; }
 const HOOKW = [];
 CFG.texte.hook.split('|').forEach(z => { const d = document.createElement('span'); d.className = 'z'; $('hook').appendChild(d);
   z.trim().split(' ').forEach((w, i, arr) => { const s = document.createElement('span'); s.className = 'w'; s.textContent = w + (i < arr.length - 1 ? ' ' : ''); d.appendChild(s); HOOKW.push(s); }); });
@@ -270,7 +270,7 @@ function frame(t) {
   // Lieferzeit + versandkostenfrei bei Ankunft
   { const c = $('chips'); const a = seg(t, T.an + 0.3, T.an + 0.6) * (1 - seg(t, T.ende - 0.1, T.ende + 0.2));
     zeige(c, a); c.style.top = '1330px'; c.style.transform = `translateY(${(1 - eout(seg(t, T.an + 0.3, T.an + 0.6))) * 20}px)`; }
-  if (OBEN) OBEN.style.opacity = lerp(0.55, 1, hookAus);
+  if (OBEN) OBEN.style.opacity = hookAus;                      // danach steht dort das Produkt, das soll nicht grau werden
   zeige($('schatten'), eio(seg(t, T.ende, T.ende + 0.6)));   // Stadt unter der Endkarte abdunkeln (Lesbarkeit)
   // Endkarte
   { const k = seg(t, T.ende + 0.15, T.ende + 0.5), e = $('ende'); zeige(e, Math.min(1, k * 2.5)); e.style.transform = `translateY(${(1 - eout(k)) * 36}px)`;

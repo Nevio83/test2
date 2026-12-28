@@ -347,7 +347,7 @@ module.exports = {
     zahlen: [['20.000', 'mAh', 'Kapazität'], ['45', 'W', 'Schnellladen, bis zu'], ['3', 'Geräte', 'gleichzeitig, bis zu']],
     vier: ['Alle hängen dran.', ['Handy', 'bi-phone'], ['Tablet', 'bi-tablet'], ['Kopfhörer', 'bi-earbuds'], ['Kamera', 'bi-camera']],
     detail: [47, 85, 2.6, 'Was steht hier drauf?', 'Ein Preis?', 'Das Datum?', 'Der Akkustand *in Prozent.*'],
-    teile: [[47, 85, 'Anzeige 0–100 %'], [78, 87, 'Drei Anschlüsse'], [40, 35, '20.000 mAh']],
+    teile: [[47, 85, 'Anzeige 0–100 %'], [78, 87, 'Bis zu 3 Geräte'], [43, 12, 'Schnellladen bis 45 W']],
     sagt: ['Zwanzigtausend Milliamperestunden, und bis zu drei Geräte laden gleichzeitig.', 'Die Anzeige sagt dir den Akkustand auf das Prozent.']
   },
   97: {

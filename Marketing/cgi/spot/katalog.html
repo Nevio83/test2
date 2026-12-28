@@ -102,6 +102,7 @@ for (const [i, p] of PR.entries()) {
   img.style.left = (K / 2 - ((x0 + x1) / 2) * s) + 'px'; img.style.top = (K / 2 - ((y0 + y1) / 2) * s) + 'px';
   // alles außerhalb des Ausschnitts abdecken (Herstellertexte, Fremdlogos)
   img.style.clipPath = `inset(${y0 * s}px ${(im.naturalWidth - x1) * s}px ${(im.naturalHeight - y1) * s}px ${x0 * s}px)`;
+  if (p.frei) img.style.mixBlendMode = 'normal';           // Freisteller haben keinen weißen Grund, sie sollen die Farbe der Kachel nicht annehmen
   d.appendChild(img);
   wand.appendChild(d); p.el = d;
 }

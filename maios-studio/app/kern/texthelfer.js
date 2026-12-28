@@ -75,7 +75,8 @@ class Texthelfer {
         try {
           const a = await this.netz(url, { headers: n ? { Range: `bytes=${n}-` } : {}, signal: zu.signal });
           if (!a.ok || !a.body) throw new Error(`HTTP ${a.status}`);
-          if (n && a.status !== 206) { await datei.truncate(0); summe = crypto.createHash('sha256'); n = 0; tempo.length = 0; }
+          // Kürzen über den Pfad: Eine zum Anhängen geöffnete Datei darf Windows nicht kürzen
+          if (n && a.status !== 206) { await fsp.truncate(this.teil, 0); summe = crypto.createHash('sha256'); n = 0; tempo.length = 0; }
           for await (const s of a.body) {
             clearTimeout(uhr);
             if (n + s.length > groesse) throw Object.assign(new Error('zu groß'), { klartext: 'Die Datei im Internet passt nicht mehr zur App.' });

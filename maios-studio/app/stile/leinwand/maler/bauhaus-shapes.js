@@ -41,7 +41,10 @@ export async function baue(F) {
   const reihe = [...teile].sort((a, c) => a.farbe.localeCompare(c.farbe) || a.form.localeCompare(c.form));
   let nr = 0;
   for (let ring = 0; nr < reihe.length; ring++) { const rad = 70 + ring * 92, n = Math.max(1, Math.floor(TAU * rad / 98)); for (let k = 0; k < n && nr < reihe.length; k++) { const q = reihe[nr++]; q.ring = ring; q.rad = rad; q.w = k / n * TAU + ring * .4; q.richt = ring % 2 ? 1 : -1; } }
-  const ringe = Math.max(...teile.map((q) => q.ring)) + 1, weit = Math.min(1, 470 / (70 + ringe * 92));
+  // Die Ringe fangen dort an, wo der Haken aufhört
+  const D = { s: 'Dick', f: FARBE.schwarz, lauf: -.02 }, namen = cfg.hook.replace('|', ' ') === 'Kreis. Dreieck. Rechteck.', haken = namen ? null : F.satz(cfg.hook, 100, 726, 280, D);
+  const oben = namen ? 400 : 356 + haken.px * (.64 + (haken.zl.length - 1) * 1.08) + 24, radius = Math.min(470, (1500 - oben) / 2);
+  const ringe = Math.max(...teile.map((q) => q.ring)) + 1, weit = Math.min(1, radius / (70 + ringe * 92));
   teile.forEach((q) => { q.ab = z.bau + (q.j / ze * .55 + r() * .25) * (z.eins - z.bau) * .8; q.foto = auf + ((q.i + q.j) / (sp + ze)) * .9; q.dreh = r.aus([-1, 1]) * Math.PI * r.aus([1, 1.5, 2]); });
   F.klang(.02, 'plopp', .7); for (let t = F.schlag * 2; t < z.bau; t += F.schlag * 2) F.klang(t, 'pop', .4); for (let i = 0; i < 9; i++) F.klang(z.bau + .2 + i * (z.eins - z.bau) * .09, i % 2 ? 'klack' : 'tipp', .5);
   F.klang(auf, 'wisch', .5); F.klang(auf + .9, 'ting', .6); F.klang(z.ende, 'whoosh', .5);
@@ -62,17 +65,17 @@ export async function baue(F) {
       const p = E.beide(seg(t, q.ab, q.ab + .75)), foto = seg(t, q.foto, q.foto + .4);
       if (foto >= 1) continue;
       const w = q.w + q.richt * (Math.floor(takt / 2) + E.wucht(clamp((takt % 2) * .8))) * .22, auf = E.wucht(seg(t, -.5 + q.ring * .08, q.ring * .08 + .1)), rad = q.rad * weit * (1 + .05 * Math.sin(takt * Math.PI + q.ring)) * auf;
-      male(q, lerp(cx + Math.cos(w) * rad, q.x, p) + Math.sin(p * Math.PI) * 60 * q.richt, lerp(870 + Math.sin(w) * rad, q.y, p) - Math.sin(p * Math.PI) * 90, lerp(84 * weit, zelle + .8, p) * (foto > 0 ? 1 : 1), lerp(w + q.richt * Math.floor(takt / 2) * Math.PI / 2, 0, p), 1 - foto);
+      male(q, lerp(cx + Math.cos(w) * rad, q.x, p) + Math.sin(p * Math.PI) * 60 * q.richt, lerp(oben + radius + Math.sin(w) * rad, q.y, p) - Math.sin(p * Math.PI) * 90, lerp(84 * weit, zelle + .8, p) * (foto > 0 ? 1 : 1), lerp(w + q.richt * Math.floor(takt / 2) * Math.PI / 2, 0, p), 1 - foto);
     }
     // Foto kachelweise, wo die Form weggeklappt ist
     if (t > auf) { g.save(); g.beginPath(); for (const q of teile) { const f = seg(t, q.foto + .1, q.foto + .4); if (f > 0) { const s = zelle * f + 1; g.rect(q.x - s / 2, q.y - s / 2, s, s); } } if (t < auf + 1.45) g.clip(); P.zeig(cx, cy, b); g.restore(); }
     g.restore();
 
     F.kennung({ s: 'Bau', g: 600, px: 30, hoch: .29, r: 0, voll: [FARBE.schwarz, GRUND], leer: [GRUND, FARBE.schwarz, FARBE.schwarz], wort: t < z.eins ? 'Drei Formen' : cfg.wort });
-    const weg = 1 - seg(t, z.eins - .3, z.eins), raus = 1 - seg(t, z.ende - .25, z.ende), D = { s: 'Dick', f: FARBE.schwarz, lauf: -.02 };
+    const weg = 1 - seg(t, z.eins - .3, z.eins), raus = 1 - seg(t, z.ende - .25, z.ende);
     if (weg > 0) { // Die drei Formen nacheinander: entweder mit ihren Namen oder vor dem Haken
-      const worte = [['Kreis.', 'kreis', 'blau'], ['Dreieck.', 'dreieck0', 'rot'], ['Rechteck.', 'voll', 'gelb']], namen = cfg.hook.replace('|', ' ') === 'Kreis. Dreieck. Rechteck.', n = clamp(Math.floor(t / (z.bau / 3)), 0, 2), px = 108;
-      if (t < z.bau) { const [w, f, c] = worte[n], ab = n * z.bau / 3, p = E.feder(seg(t, ab - (n ? 0 : .5), ab + .45)); male({ form: f, farbe: c }, 112, 356, 92 * p, (1 - p) * 3); if (namen) F.text(w, 184, 356 + px * .34, px, D); else { const q = F.satz(cfg.hook, 100, 726, 280, D); q.zl.forEach((s, i) => F.text(s, 184, 356 + q.px * (.34 + i * 1.08), q.px, D)); } } else F.text(cfg.frage, 58, 392, F.passend(cfg.frage, 104, 850, D), { ...D, a: weg * seg(t, z.bau, z.bau + .2) });
+      const worte = [['Kreis.', 'kreis', 'blau'], ['Dreieck.', 'dreieck0', 'rot'], ['Rechteck.', 'voll', 'gelb']], n = clamp(Math.floor(t / (z.bau / 3)), 0, 2), px = 108;
+      if (t < z.bau) { const [w, f, c] = worte[n], ab = n * z.bau / 3, p = E.feder(seg(t, ab - (n ? 0 : .5), ab + .45)); male({ form: f, farbe: c }, 112, 356, 92 * p, (1 - p) * 3); if (namen) F.text(w, 184, 356 + px * .34, px, D); else haken.zl.forEach((s, i) => F.text(s, 184, 356 + haken.px * (.34 + i * 1.08), haken.px, D)); } else F.text(cfg.frage, 58, 392, F.passend(cfg.frage, 104, 850, D), { ...D, a: weg * seg(t, z.bau, z.bau + .2) });
     }
     if (t >= z.eins && raus > 0) {
       const name = `${cfg.der} ${cfg.wort}.`; F.absatz(name, 58, 392, F.passend(name, 104, 850, D), 900, { ...D, p: seg(t, z.eins + .2, z.eins + .6), a: raus });

@@ -6,6 +6,14 @@ tags: [maios, entscheidungen]
 Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in der es umgesetzt ist.
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
+## 2026-12-28
+- **Maios Studio 2.4.0: jedes Produkt in jedem Stil, nie zweimal dasselbe Video, mehr selbst bestimmen** (Nevio: „mach noch einen knop rein wo man jedes einzelne produkte
+  auswählen kann für jedes einzelne stil“, „das man mehr für das video sagen kann wie ein prompter“, „das man immer wieder ein neues resultat bekommt“). Unter jedem Stil steht
+  „Produkt wählen“, das Fenster „Anpassen“ zeigt das Video sofort als Vorschau, und jede Fassung hat andere Texte, Farben, Musik und Szenen. [[maios-studio/README]].
+- **Texthelfer: ein Sprachmodell auf dem Laptop schreibt die Texte nach Wunsch** (Nevio per Karte: „Ja, mit Texthelfer“, dann „ich will texthelfer das man es immer dynamisch
+  ändern kann“). Gemma 4 E4B von Google, Apache 2.0, einmal 4,2 GB, danach offline. Die kleinere Schwester (2,8 GB) schrieb deutlich schlechteres Deutsch. Was nicht im Shop
+  steht, fällt durch die Prüfung: [[maios-studio/app/stile/schreibauftrag.js]].
+
 ## 2026-12-27
 - **Maios Studio läuft auch bei vergrößerter Windows-Anzeige** (Fassung 2.3.1). Auf Nevios Laptop brach das erste Video ab („Kein neues Bild vom Grafiksystem (1080x1928)“):
   Bei 150 % Anzeigegröße macht Windows das unsichtbare Rechenfenster 8 Punkte zu hoch. Unsichtbare Fenster gehen jetzt nur noch über [[maios-studio/app/kern/fenster.js]],

@@ -39,7 +39,8 @@ export async function baue(F) {
     for (const l of kanten) { g.strokeStyle = `rgba(${C},${.85 * deck * flimmer})`; g.lineWidth = l.dick; g.beginPath(); let an = false; for (const q of l.p) { if (q[1] < grenze) { an = false; continue; } const [x, y] = pro(q); if (an) g.lineTo(x, y); else g.moveTo(x, y); an = true; } g.stroke(); }
     if (bau < 1) { const y = my + grenze * k, p = g.createRadialGradient(cx, y, 0, cx, y, b * .7 + 60); p.addColorStop(0, 'rgba(220,252,255,.35)'); p.addColorStop(1, `rgba(${C},0)`); g.save(); g.translate(0, y); g.scale(1, .16); g.translate(0, -y); g.fillStyle = p; g.beginPath(); g.arc(cx, y, b * .7 + 60, 0, TAU); g.fill(); g.strokeStyle = HELL; g.lineWidth = 7; g.stroke(); g.restore(); }
     g.restore();
-    if (wird > 0) { g.save(); g.globalAlpha = wird; g.shadowColor = `rgba(${C},.55)`; g.shadowBlur = 46; P.zeig(cx, my, b * k); g.restore(); }
+    const foto = (schein) => { if (wird <= 0) return; g.save(); g.globalAlpha = wird; g.shadowColor = `rgba(${C},.55)`; g.shadowBlur = schein; P.zeig(cx, my, b * k); g.restore(); };
+    foto(46);
 
     // Zeiger auf die Teile folgen der Drehung
     const raus = 1 - seg(t, z.ende - .3, z.ende);
@@ -50,6 +51,7 @@ export async function baue(F) {
       F.text(q.name, q.tx, q.ty + 34, 34, { ...M, f: HELL, a: a * seg(p, .5, 1) });
     });
     leuchte(.55);
+    foto(0);                                                       // noch einmal darüber, sonst überstrahlt die Glut die echte Farbe
 
     F.kennung({ s: 'Mono', g: 700, px: 28, r: 0, voll: [HELL, '#04202B'], leer: ['rgba(4,24,34,.7)', HELL, HELL], linie: 3 });
     haken.forEach((s, i) => F.text(s, 60, 376 + i * hp * 1.16, hp, { s: 'Tech', g: 800, f: '#fff', a: raus * (1 - seg(t, z.zwei - .3, z.zwei)) }));

@@ -20,19 +20,22 @@ const PLATZ = {
 };
 
 async function haus3d(x) {
-  const { p, i, sage } = x, stueck = x.stueck('neugier', 'pop', 'lofi', 'house'), B = schlagVon(stueck), repeater = p.id === 69 && x.wahl('art', [true, false], 'produkt');
-  const hook = flach(repeater ? x.text('haken', 'Warum lädt das Büro nicht?') : x.hook);
-  const s = [await sage(hook), await sage(i.akte[1]), await sage(i.sagt[0]), await sage(i.sagt[1]), await sage(PROFIL)], N = [5, 3, 3, 3, 3], schlaege = (sek) => Math.ceil((sek + .35) / B);
+  const { p, i, sage } = x, stueck = x.stueck('neugier', 'pop', 'lofi', 'house'), B = schlagVon(stueck), repeater = p.id === 69;
+  // Der Repeater hat sein eigenes Modell an der Wand und dazu eine Geschichte, die es nur im Puppenhaus gibt
+  const [roh, buero, stecken, wirkung] = repeater && x.wahl('art', [true, false, false, false], 'produkt')
+    ? [['haken', 'Warum lädt das Büro nicht?'], ['akte2', 'Nur ein Balken WLAN.'], ['akte4', 'Einstecken. WPS-Taste drücken.'], ['akte5', 'Verstärkt schwaches WLAN.']].map(([n, t]) => x.text(n, t)) : [x.hook, i.akte[1], i.akte[3], i.akte[4]];
+  const hook = flach(roh);
+  const s = [await sage(hook), await sage(buero), await sage(i.sagt[0]), await sage(i.sagt[1]), await sage(PROFIL)], N = [5, 3, 3, 3, 3], schlaege = (sek) => Math.ceil((sek + .35) / B);
   if (s[0]) {
     N[0] = Math.max(5, schlaege(s[0].dauer)); N[1] = Math.max(3, schlaege(s[1].dauer)); N[4] = Math.max(3, schlaege(s[3].dauer));
     const beide = Math.max(6, schlaege(s[2].dauer)); N[2] = Math.floor(beide / 2); N[3] = beide - N[2];
   }
   const ab = N.reduce((l, n) => [...l, l[l.length - 1] + n * B], [0]), kurz = i.fakten.roh.map((f, n) => n).filter((n) => i.fakten.roh[n].length <= 24);
   const eigen = repeater
-    ? { foto: '/produkt bilder/WLAN-Repeater Dual-Band.jpg', fotoAusschnitt: [448, 600, 765, 1042], kartenFoto: [350, 50, 900, 1065], texte: { hook, buero: 'Nur ein Balken WLAN.', stecken: 'Einstecken. WPS-Taste drücken.', wirkung: 'Verstärkt schwaches WLAN.', daten: '2,4 + 5 GHz · vier Antennen' } }
+    ? { foto: '/produkt bilder/WLAN-Repeater Dual-Band.jpg', fotoAusschnitt: [448, 600, 765, 1042], kartenFoto: [350, 50, 900, 1065], texte: { hook, buero, stecken, wirkung, daten: '2,4 + 5 GHz · vier Antennen' } }
     : (() => {
       const [w, h] = masse(freistellerDatei(p.id)), ort = x.wahl('ort', PLATZ[p.id][0].split(' '), 'produkt'), hoehe = Math.min(PLATZ[p.id][1], .46 * h / w);
-      return { aufsteller: { bild: freisteller(p.id), hoehe, breite: hoehe * w / h, ort }, texte: { hook, buero: i.akte[1], stecken: i.akte[3], wirkung: i.akte[4], daten: kurz.length > 1 && (i.fakten.roh[kurz[0]] + i.fakten.roh[kurz[1]]).length < 34 ? `${i.fakten[kurz[0]]} · ${i.fakten[kurz[1]]}` : i.fakten[0] } };
+      return { aufsteller: { bild: freisteller(p.id), hoehe, breite: hoehe * w / h, ort }, texte: { hook, buero, stecken, wirkung, daten: kurz.length > 1 && (i.fakten.roh[kurz[0]] + i.fakten.roh[kurz[1]]).length < 34 ? `${i.fakten[kurz[0]]} · ${i.fakten[kurz[1]]}` : i.fakten[0] } };
     })();
   return {
     vorlage: spot('haus3d'), musik: { stueck }, titelbild: 2.2, klangDb: 4, hook,

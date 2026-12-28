@@ -290,7 +290,7 @@ async function katalog(x) {
     vorlage: spot('katalog'), musik: { stueck }, titelbild: 1.4, hook: flach(hook), produkte: set.ps, titel: `Katalog ${set.wort}`,
     cfg: {
       produktwort: set.wort, schlag: B, hook_schlaege: h, schlaege_je_produkt: je, texte: { hook, zeile }, wand: { spalten: 2, kachel: 460, abstand: 40 },
-      produkte: set.ps.map((p) => ({ id: p.id, foto: freisteller(p.id) })), ende: { titel: 'Alle 4 im Shop', versand: 'Versandkostenfrei in Deutschland', cta: 'Link im Profil', dauer: Math.max(3, lang(s1, 0) + .9) }
+      produkte: set.ps.map((p) => ({ id: p.id, foto: freisteller(p.id), frei: true })), ende: { titel: 'Alle 4 im Shop', versand: 'Versandkostenfrei in Deutschland', cta: 'Link im Profil', dauer: Math.max(3, lang(s1, 0) + .9) }
     },
     sprache: spur([.12, s0], ...namen.map((s, n) => [(h + n * je) * B + .3, s]), [T + .4, s1])
   };

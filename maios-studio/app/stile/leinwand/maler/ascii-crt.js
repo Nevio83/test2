@@ -35,8 +35,9 @@ export async function baue(F) {
       if (t < z.eins + .9) { g.font = '19px Rohr'; for (const q of zellen) { const p = seg(t, q.ab, q.ab + .32); if (p <= 0) continue; g.fillStyle = p < 1 ? `rgba(255,255,255,${.4 + .6 * p})` : `rgba(${C},${.45 + .55 * q.l})`; g.fillText(p < 1 ? RAUSCH[(q.z + bildNr) % RAUSCH.length] : q.c, q.x, q.y); } }
       else { const welle = (t * 260) % (h + 500) - 200; g.save(); g.globalAlpha = 1 - wird * .9; g.drawImage(bild, cx - b / 2 - 10, cy - h / 2 - 14, b + 20, h + 20); g.beginPath(); g.rect(cx - b / 2 - 20, cy - h / 2 + welle, b + 40, 60); g.clip(); g.globalCompositeOperation = 'lighter'; g.drawImage(bild, cx - b / 2 - 10, cy - h / 2 - 14, b + 20, h + 20); g.restore(); }
     }
-    if (wird > 0) { g.save(); g.beginPath(); for (let j = 0; j < 46; j++) if ((j * 17 % 46) / 46 < wird) g.rect(cx - b / 2 - 10, cy - h / 2 + j * h / 46, b + 20, h / 46 + 1); g.clip(); P.zeig(cx, cy, b); g.restore(); }
     g.restore();
+    const foto = (dx) => { if (wird <= 0) return; g.save(); g.translate(cx + dx, my); g.scale(k, k); g.translate(-cx, -cy); g.beginPath(); for (let j = 0; j < 46; j++) if ((j * 17 % 46) / 46 < wird) g.rect(cx - b / 2 - 10, cy - h / 2 + j * h / 46, b + 20, h / 46 + 1); g.clip(); P.zeig(cx, cy, b); g.restore(); };
+    foto(0);
     const raus = 1 - seg(t, z.ende - .2, z.ende);
     // Eingabezeilen
     const zl = F.zeilen(haken, 112, 850, tipp); let vor = 0; const ges = zl.join('').length, ph = seg(t, -.55, .85) * ges;
@@ -48,6 +49,7 @@ export async function baue(F) {
     if (t >= z.ende) F.tafel(t, { ab: z.ende + .1, x: 66, y: 1096, u: 1500, b: 840, name: { ...tipp, px: 66 }, preis: { ...tipp, px: 236 }, preisAb: .78, knopf: { s: 'Rohr', g: 400, px: 74, bg: HELL, f: DUNKEL, r: 0, h: 96 }, versand: { ...tipp, px: 52 }, auftritt: (p) => ({ a: p > .1 ? 1 : 0, dx: p < .4 ? 14 : 0 }) });
     g.restore();
     leuchte(.55);
+    foto(zittern);                                                 // noch einmal darüber, sonst überstrahlt die Glut die echte Farbe
     g.drawImage(raster, 0, 0); g.fillStyle = `rgba(${C},.05)`; g.fillRect(0, (t * 330) % 2300 - 300, W, 260); g.drawImage(gehaeuse, 0, 0);
     F.kennung({ s: 'Rohr', g: 400, px: 44, h: 56, r: 0, luft: 18, hoch: .26, voll: [HELL, DUNKEL], leer: [DUNKEL, HELL, HELL], linie: 3, x: 62 });
   };
