@@ -78,10 +78,11 @@ test('Fehler: aus Kürzeln des Systems werden Sätze ohne Kürzel', () => {
 
 test('Shop: Preis und Bestand kommen frisch, unbekannte Produkte sind gekennzeichnet, Ausverkauftes fehlt', async () => {
   const liste = path.join(ordner, 'products.json'), a = frisch('Videos');
-  fs.writeFileSync(liste, JSON.stringify([1, 2, 3, 4].map((id) => ({ id, name: `P${id}`, price: 10, inStock: true, shippingTime: '3-8 Werktage' }))));
+  fs.writeFileSync(liste, JSON.stringify([1, 2, 3, 4].map((id) => ({ id, name: `P${id}`, price: 10, inStock: true, shippingTime: '3-8 Werktage', tags: ['pfeffer', 'mühle'] }))));
   const live = [{ id: 1, price: 12.5, inStock: true }, { id: 2, price: 10, inStock: false }, { id: 3, price: 10, inStock: true }, { id: 7, price: 1 }, { id: 8, price: 1 }];
   const s = new Shop({ ablage: a, liste, inhalte: { 1: {}, 2: {}, 3: {}, 4: {} }, hole: async () => ({ ok: true, json: async () => live }) });
   assert.equal(s.menue().length, 4, 'ohne Abgleich gilt die mitgelieferte Liste');
+  assert.equal(s.menue()[0].suche, 'pfeffer mühle', 'die Schlagwörter des Shops gehören zur Suche');
   const m = await s.frische();
   assert.deepEqual(m.map((p) => [p.id, p.fehlt]), [[1, false], [3, false], [4, true]]);
   assert.equal(s.liste().find((p) => p.id === 1).price, 12.5);

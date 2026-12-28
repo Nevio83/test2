@@ -16,7 +16,7 @@ const fuerApp = (s, neu) => ({ ...s, neu, hoechstens: kannApp.mehrere[s.id] || 1
 const STILE = window.STILE.map((s) => fuerApp(s, false)), NEU = window.NEUE.map((s) => fuerApp(s, true));
 const stil = (id) => STILE.find((s) => s.id === id) || NEU.find((s) => s.id === id);
 let art = '', neu = false, stimme = einst.stimme || '', sprecher = einst.sprecher || 'frau', fuerAlle = null;
-/** Die gewählten Stile: { stil, produkte: [ids], wunsch, folge }. Ohne eigenes Produkt gilt das für alle, sonst sucht die App eins aus. */
+/** Die gewählten Stile: { stil, produkte: [ids], wunsch, folge }. Ohne eigenes Produkt gilt das für alle, sonst sucht die App eins aus. Was zuletzt gewählt wurde, gilt. */
 let wahl = [];
 const gewaehlt = (id) => wahl.find((a) => a.stil === id), produkt = (id) => produkte.find((p) => p.id === id);
 const produkteVon = (a) => (a && a.produkte.length ? a.produkte : fuerAlle ? [fuerAlle] : []);
@@ -88,8 +88,9 @@ $('produkt').onclick = versuche(async () => {
   const ids = await waehleProdukt({ fuer: 'alle Stile', produkte, gewaehlt: fuerAlle ? [fuerAlle] : [] });
   clips();
   if (!ids) return;
+  for (const a of wahl) if (String(produkteVon(a)) !== String(ids)) Object.assign(a, { wunsch: fuerNeues(a.wunsch), folge: null });
   fuerAlle = ids[0] || null;
-  for (const a of wahl) if (!a.produkte.length) Object.assign(a, { wunsch: fuerNeues(a.wunsch), folge: null });
+  for (const a of wahl) a.produkte = [];
   zeige();
 });
 

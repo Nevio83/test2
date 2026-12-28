@@ -13,17 +13,17 @@ export function waehleProdukt({ fuer, produkte, gewaehlt = [], hoechstens = 1 })
   return new Promise((antwort) => {
     let wahl = [...gewaehlt], ergebnis = null;
     const mehrere = hoechstens > 1, fertig = (ids) => { ergebnis = ids; d.close(); };
-    const stand = h('p', { role: 'status' }), suche = h('input', { type: 'search', placeholder: 'Suchen, zum Beispiel Wasserkocher', 'aria-label': 'Produkt suchen', autofocus: true, oninput: filtere, onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); const k = kacheln.find((x) => !x.k.disabled && !x.k.hidden); if (k) k.k.click(); } } });
+    const stand = h('p', { role: 'status' }), suche = h('input', { type: 'search', placeholder: 'Suchen, zum Beispiel Wasserkocher', 'aria-label': 'Produkt suchen', autofocus: true, oninput: filtere, onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); const k = suche.value.trim() && [...treffer.children].find((x) => !x.disabled); if (k) k.click(); } } });
 
     const kacheln = produkte.map((p) => {
       const nummer = h('span.plus', { 'aria-hidden': 'true' });
       const k = h('button.kachel', { 'data-id': p.id, disabled: p.fehlt, title: p.fehlt ? 'Kommt erst mit dem neuen Look in den Shop' : null, onclick: () => tippe(p.id) }, h('span.bild', {}, produktbild(p.id), nummer),
         h('span', {}, p.name), p.fehlt ? h('span.info', {}, 'noch nicht im Shop') : p.farben.length > 1 && h('span.info', {}, `${p.farben.length} Farben`));
-      return { p, k, nummer, wort: klein(`${p.name} ${p.wort} ${p.art}`) };
+      return { p, k, nummer, wort: klein(p.wort), worte: klein(`${p.name} ${p.wort} ${p.suche}`).split(/[^a-z0-9]+/), alles: klein(`${p.name} ${p.wort} ${p.art} ${p.suche}`) };
     });
     const selbst = h('button.kachel.selbst', { onclick: () => fertig([]) }, h('span.bild', {}, symbol('mischen', 40)), h('span', {}, 'Die App sucht aus'), h('span.info', {}, 'was lange nicht dran war'));
     const gruppen = Object.entries(GRUPPEN).map(([art, name], i) => h('section', {}, h('h3', {}, name), h('div.kacheln', {}, i === 0 && selbst, kacheln.filter((x) => x.p.art === art).map((x) => x.k))));
-    const nichts = h('p', { hidden: true }, 'Kein Produkt heißt so. Versuch es mit einem kürzeren Wort.');
+    const treffer = h('div.kacheln', { hidden: true }), nichts = h('p', { hidden: true }, 'Kein Produkt heißt so. Versuch es mit einem kürzeren Wort.');
 
     function tippe(id) {
       if (!mehrere) { fertig([id]); return; }
@@ -32,12 +32,13 @@ export function waehleProdukt({ fuer, produkte, gewaehlt = [], hoechstens = 1 })
       else { stand.textContent = `Höchstens ${hoechstens}. Tippe zuerst eins wieder ab.`; return; }
       male();
     }
+    /** Beim Suchen steht vorn, was so heißt, dann was so ähnlich heißt oder damit zu tun hat. Enter nimmt den ersten Treffer. */
     function filtere() {
-      const worte = klein(suche.value).split(/\s+/).filter(Boolean);
-      for (const x of kacheln) x.k.hidden = !worte.every((w) => x.wort.includes(w));
-      selbst.hidden = worte.length > 0;
-      for (const g of gruppen) g.hidden = [...g.lastChild.children].every((k) => k.hidden);
-      nichts.hidden = gruppen.some((g) => !g.hidden);
+      const worte = klein(suche.value).split(/\s+/).filter(Boolean), rang = (x) => worte.reduce((n, w) => n + (x.wort.startsWith(w) ? 0 : x.worte.some((q) => q.startsWith(w)) ? 1 : 3), 0);
+      for (const [i, art] of Object.keys(GRUPPEN).entries()) { gruppen[i].hidden = worte.length > 0; gruppen[i].lastChild.append(...kacheln.filter((x) => x.p.art === art).map((x) => x.k)); }
+      if (worte.length) treffer.replaceChildren(...kacheln.filter((x) => worte.every((w) => x.alles.includes(w))).sort((a, b) => rang(a) - rang(b)).map((x) => x.k));
+      treffer.hidden = !worte.length;
+      nichts.hidden = !worte.length || treffer.children.length > 0;
     }
     function male() {
       for (const { p, k, nummer } of kacheln) {
@@ -48,7 +49,7 @@ export function waehleProdukt({ fuer, produkte, gewaehlt = [], hoechstens = 1 })
       }
       stand.textContent = !mehrere ? '' : !wahl.length ? `Bis zu ${hoechstens} Produkte, in der Reihenfolge, in der du sie antippst.` : `${wahl.length} von ${hoechstens} gewählt${wahl.length < hoechstens ? ', den Rest sucht die App dazu' : ''}.`;
     }
-    const d = fensterVon('auswahl', `Produkt für ${fuer}`, suche, h('div.liste', {}, gruppen, nichts),
+    const d = fensterVon('auswahl', `Produkt${mehrere ? 'e' : ''} für ${fuer}`, suche, h('div.liste', {}, gruppen, treffer, nichts),
       mehrere && h('div.fuss', {}, stand, h('div.gruppe', {}, h('button', { onclick: () => { wahl = []; male(); } }, 'Leeren'), h('button.haupt', { onclick: () => fertig(wahl) }, 'Fertig'))));
     d.addEventListener('close', () => antwort(ergebnis));
     male();
