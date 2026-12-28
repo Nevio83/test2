@@ -9,6 +9,7 @@ const { Produkte, KARTE, systemtext } = require('../kern/wissen');
 const { hinweise } = require('../kern/hinweise');
 const { Git, zweigName } = require('../kern/git');
 const { tokenVon } = require('../kern/wechsler');
+const { fuehreAus } = require('../kern/werkzeuge');
 const { kleinerShop, ordner, REPO } = require('./hilfe');
 
 test('kein Weg führt aus dem Projektordner heraus', () => {
@@ -29,6 +30,12 @@ test('findet Produkte trotz Tippfehler und Umlaut', () => {
 test('der Hinweis führt vom Knopftext zur richtigen CSS-Zeile', async () => {
   const p = new Projekt(kleinerShop()), h = await hinweise({ text: 'Der Knopf „In den Warenkorb“ auf den Karten soll höher sein.', projekt: p, produkte: new Produkte(p), umfang: 'klein' });
   assert.ok(h.some((z) => /marke\.css:4 {2}\.m-karte-knoepfe > \*/.test(z)), h.join('\n'));
+});
+
+test('ein Befehl läuft wie im Terminal: Umlaute, Anführungszeichen, Verkettung, Fehlernummer', async () => {
+  const o = kleinerShop(), r = await fuehreAus(`echo Größe && node -e "console.log('a>b & c! für 100 %')" && node -e "process.exit(3)" && echo nie`, o);
+  assert.equal(r.code, 3, r.ausgabe); assert.match(r.ausgabe, /^Größe/); assert.match(r.ausgabe, /a>b & c! für 100 %/); assert.ok(!/nie/.test(r.ausgabe) && !fs.existsSync(pfad.join(o, 'b')));
+  assert.equal((await fuehreAus('gibtesnicht-xyz', o)).code === 0, false);
 });
 
 const daRepo = fs.existsSync(pfad.join(REPO, 'products.json')) && fs.existsSync(pfad.join(REPO, 'marke.css'));

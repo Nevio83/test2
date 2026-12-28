@@ -138,9 +138,10 @@ async function teilProgramm() {
     await s.click('.git-speichern > .knopf-tinte'); await s.waitForSelector('.meldung:has-text("Gespeichert")'); const drin = git('show', '--name-only', '--format=%s').split(/\n+/); stimmt('Commit nur mit den Dateien des Auftrags', drin.join() === 'Preise auf den Karten sind größer,infos/agb.html,marke.css', drin.join(', '));
 
     await s.click('.schluss button:has-text("Zurücknehmen")'); await s.click('button:has-text("Wirklich zurücknehmen?")');
-    await bis('Zurücknehmen', () => fs.readFileSync(path.join(PROJEKT, 'marke.css')).equals(vorher), 8000); stimmt('Zurückgenommen, Byte für Byte', fs.readFileSync(path.join(PROJEKT, 'infos', 'agb.html')).equals(agb));
+    await bis('Zurücknehmen', () => fs.readFileSync(path.join(PROJEKT, 'marke.css')).equals(vorher), 8000); stimmt('Zurückgenommen, Byte für Byte', fs.readFileSync(path.join(PROJEKT, 'infos', 'agb.html')).equals(agb)); await s.waitForSelector('.datei-zeile.ist-weg'); await app.foto('9-zurueckgenommen');
+    await s.click('.schluss button:has-text("Wiederherstellen")'); await bis('Wiederherstellen', () => !fs.readFileSync(path.join(PROJEKT, 'marke.css')).equals(vorher), 8000); await s.waitForSelector('.datei-zeile.ist-weg', { state: 'detached' }); stimmt('Wiederhergestellt', !git('status', '--porcelain').includes('marke.css'));
 
-    await app.rufe('einstellung', { name: 'farben', wert: 'dunkel' }); await warte(900); bildschirm('9-dunkel'); await app.foto('9-dunkel-fenster');
+    await app.rufe('einstellung', { name: 'farben', wert: 'dunkel' }); await warte(900); bildschirm('10-dunkel');
     stimmt('Keine Fehler in der Oberfläche', !app.fehler.length, app.fehler.slice(0, 4).join(' | ')); await app.schliesse();
   } catch (e) { await app.foto('abbruch').catch(() => {}); bildschirm('abbruch-bildschirm'); throw e; } finally { app.brich(); await m.zu(); }
 
@@ -192,8 +193,12 @@ async function teilVscode() {
     await s.waitForSelector('.monaco-workbench .activitybar');
     // Ein frisches VS Code begrüßt einen erst und fragt dann, ob man dem Ordner vertraut.
     await s.click('.onboarding-a-close-btn', { timeout: 20000 }).then(() => s.waitForSelector('.onboarding-a-overlay', { state: 'detached' })).catch(() => sag('Keine Begrüßung'));
-    await s.click('.monaco-dialog-box .monaco-button:has-text("trust")', { timeout: 15000 }).catch(() => sag('Keine Frage nach dem Vertrauen')); await warte(4000); bildschirm('2-vscode');
-    ab = Date.now(); await s.click('.activitybar [aria-label*="Maios Werkstatt"]'); const f = await rahmen(); await f.waitForSelector('.karten', { timeout: 60000 }); stimmt('Modelle kommen aus der App im Hintergrund', laeuft() > 0 && !fenster().length, sek(ab)); await warte(1200); bildschirm('3-leiste');
+    await s.click('.monaco-dialog-box .monaco-button:has-text("trust")', { timeout: 6000 }).catch(() => sag('Keine Frage nach dem Vertrauen')); await warte(4000); bildschirm('2-vscode');
+    ab = Date.now(); await s.click('.activitybar [aria-label*="Maios Werkstatt"]');
+    // Ohne diese Frage gilt der Ordner als fremd. Dann sagt die Werkstatt, was zu tun ist.
+    const frei = s.locator('.sidebar >> text=Ordner freigeben');
+    if (await frei.waitFor({ timeout: 8000 }).then(() => true).catch(() => false)) { bildschirm('2-fremder-ordner'); await frei.click(); await s.click('.workspace-trust-editor .monaco-button:has-text("Trust") >> nth=0'); await warte(1500); await s.keyboard.press('Escape'); ab = Date.now(); stimmt('Ordner über den Hinweis freigegeben', await frei.count() === 0); }
+    const f = await rahmen(); await f.waitForSelector('.karten', { timeout: 60000 }); stimmt('Modelle kommen aus der App im Hintergrund', laeuft() > 0 && !fenster().length, sek(ab)); await warte(1200); bildschirm('3-leiste');
     ab = Date.now(); await f.fill('.zettel textarea', AUFTRAG); await f.press('.zettel textarea', 'Enter'); await erlaube(f, 'node -v'); await f.waitForSelector('.rueckfrage:has-text("agb.html")'); await warte(500); bildschirm('4-rueckfrage'); await erlaube(f, 'agb.html'); await f.waitForSelector('.schluss-zeile', { timeout: 60000 }); await warte(600);
     stimmt('Auftrag in VS Code', git('diff', '--stat').includes('marke.css') && m.bilder.length === 2, `${sek(ab)}, ${m.bilder.map(breite).join(', ')}`); await f.click('.datei-zeile:has-text("marke.css")'); await warte(2500); bildschirm('5-unterschied');
     await f.click('[aria-label="Vorschau des Shops"]'); const v = await rahmen('vorschau'); await v.waitForSelector('iframe', { timeout: 60000 }); const shop = await bis('Shop', () => s.frames().find((x) => /^http:\/\/127\.0\.0\.1:417/.test(x.url())), 30000); await shop.waitForSelector('.m-karte'); await warte(2500); bildschirm('6-vorschau');

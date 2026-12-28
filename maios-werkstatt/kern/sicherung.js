@@ -17,7 +17,9 @@ class Sicherung {
   constructor(ordner, projekt) {
     this.ordner = ordner; this.projekt = projekt;
     this.verzeichnis = pfad.join(ordner, 'verzeichnis.json');
-    try { this.runden = JSON.parse(fs.readFileSync(this.verzeichnis, 'utf8')).runden; } catch { this.runden = []; }
+    // weg: zurückgenommene Dateien, je mit dem Stand davor (war) und danach (ist)
+    let v = {}; try { v = JSON.parse(fs.readFileSync(this.verzeichnis, 'utf8')); } catch { /* noch keins da */ }
+    this.runden = v.runden || []; this.weg = v.weg || {};
   }
 
   neueRunde(id) { this.runden.push({ id, um: Date.now(), dateien: {} }); return id; }
@@ -33,15 +35,15 @@ class Sicherung {
   _holen(k) { return k === null ? null : fs.readFileSync(pfad.join(this.ordner, `${k}.txt`), 'utf8'); }
   _sichern() {
     fs.mkdirSync(this.ordner, { recursive: true });
-    fs.writeFileSync(this.verzeichnis, JSON.stringify({ projekt: this.projekt.ordner, runden: this.runden }));
+    fs.writeFileSync(this.verzeichnis, JSON.stringify({ projekt: this.projekt.ordner, runden: this.runden, weg: this.weg }));
   }
 
   // vorher === null heißt: die Datei gab es noch nicht.
   merke(rel, vorher) {
-    const r = this.jetzt;
-    if (rel in r.dateien) return;
-    r.dateien[rel] = this._ablegen(vorher);
-    this._sichern();
+    const r = this.jetzt, neu = !(rel in r.dateien);
+    if (!neu && !this.weg[rel]) return;
+    if (neu) r.dateien[rel] = this._ablegen(vorher);
+    delete this.weg[rel]; this._sichern();
   }
 
   // Stand einer Datei vor dem Auftrag (oder vor einer bestimmten Runde).
@@ -71,7 +73,7 @@ class Sicherung {
   }
 
   // Der Stand vor dem Zurücknehmen kommt selbst wieder in die Sicherung,
-  // so ist auch das Zurücknehmen nicht endgültig.
+  // so ist auch das Zurücknehmen nicht endgültig (stelleHer).
   zurueck({ datei = null, runde = null, block = null } = {}) {
     const ziel = datei ? [datei] : this.aenderungen(runde, false).map((a) => a.datei);
     const fertig = [];
@@ -85,12 +87,26 @@ class Sicherung {
         if (t === null) continue;
         neu = t.replace(/\n/g, zeilenEnde(jetzt || v.text || ''));
       }
-      if (neu === null) this.projekt.loesche(rel);
-      else if (neu !== jetzt) this.projekt.schreibe(rel, neu);
-      this._ablegen(jetzt);
+      const war = this._ablegen(jetzt), alt = this.weg[rel];
+      this._setze(rel, neu, jetzt);
+      // Stelle für Stelle zurückgenommen: Es gilt der Stand vor der ersten.
+      this.weg[rel] = { war: alt && alt.ist === war ? alt.war : war, ist: this._ablegen(neu) };
       fertig.push(rel);
     }
+    if (fertig.length) this._sichern();
     return fertig;
+  }
+  _setze(rel, neu, jetzt) { if (neu === null) this.projekt.loesche(rel); else if (neu !== jetzt) this.projekt.schreibe(rel, neu); }
+
+  // Welche Dateien stehen seit einer Runde wieder auf ihrem alten Stand und ließen sich wiederherstellen?
+  zurueckgenommen(abRunde, dateien) {
+    const noch = new Set(this.aenderungen(abRunde, false).map((a) => a.datei));
+    return dateien.filter((rel) => this.weg[rel] && !noch.has(rel));
+  }
+  stelleHer(dateien) {
+    for (const rel of dateien) { this._setze(rel, this._holen(this.weg[rel].war), this._jetzt(rel)); delete this.weg[rel]; }
+    if (dateien.length) this._sichern();
+    return dateien;
   }
 }
 

@@ -305,6 +305,8 @@ button.schritt-zeile:hover .schritt-ziel { text-decoration: underline; text-unde
 .datei-zeile:hover { background: var(--flaeche2); }
 .datei-zeile .s { color: var(--text3); }
 .datei-zeile > .mono:not(.zahl) { flex: 1; min-width: 0; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.datei-zeile.ist-weg > .mono { color: var(--text3); text-decoration: line-through; }
+.datei-zeile small { color: var(--text3); font-size: 12px; }
 .geaendert .reihe { padding: 10px 12px; border-top: 1px dashed var(--rand2); }
 .schluss-zeile { margin-top: 10px; color: var(--text3); font-size: 12px; }
 

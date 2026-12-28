@@ -13,12 +13,18 @@
   "main": "./vscode/erweiterung.js",
   "activationEvents": ["onStartupFinished"],
   "capabilities": {
-    "untrustedWorkspaces": { "supported": false, "description": "Die Werkstatt ändert Dateien und führt Befehle des Projekts aus. Dafür muss der Ordner als vertrauenswürdig gelten." },
+    "untrustedWorkspaces": { "supported": "limited", "description": "Die Werkstatt ändert Dateien und führt Befehle des Projekts aus. Sie fängt erst an, wenn der Ordner als vertrauenswürdig gilt." },
     "virtualWorkspaces": { "supported": false, "description": "Die Werkstatt braucht einen Ordner auf diesem Rechner." }
   },
   "contributes": {
     "viewsContainers": { "activitybar": [{ "id": "maiosWerkstatt", "title": "Maios Werkstatt", "icon": "symbol.svg" }] },
-    "views": { "maiosWerkstatt": [{ "type": "webview", "id": "maiosWerkstatt.seite", "name": "Werkstatt" }] },
+    "views": {
+      "maiosWerkstatt": [
+        { "type": "webview", "id": "maiosWerkstatt.seite", "name": "Werkstatt", "when": "isWorkspaceTrusted" },
+        { "id": "maiosWerkstatt.vertrauen", "name": "Werkstatt", "when": "!isWorkspaceTrusted" }
+      ]
+    },
+    "viewsWelcome": [{ "view": "maiosWerkstatt.vertrauen", "contents": "VS Code hält diesen Ordner noch für fremd. Die Werkstatt ändert hier Dateien und führt Befehle aus. Damit sie anfangen kann, gib den Ordner frei: Klick im nächsten Fenster auf „Trust“ (auf Deutsch „Vertrauen“) und schließ es wieder.\n[Ordner freigeben](command:workbench.trust.manage)" }],
     "commands": [
       { "command": "maiosWerkstatt.oeffnen", "title": "Werkstatt öffnen", "category": "Maios" },
       { "command": "maiosWerkstatt.neu", "title": "Neuer Auftrag", "category": "Maios", "icon": "$(add)" },
@@ -41,14 +47,14 @@
         { "command": "maiosWerkstatt.einstellungen", "when": "view == maiosWerkstatt.seite", "group": "1" },
         { "command": "maiosWerkstatt.app", "when": "view == maiosWerkstatt.seite && maiosWerkstatt.mitApp", "group": "1" }
       ],
-      "editor/context": [{ "submenu": "maiosWerkstatt.stelle", "when": "resourceScheme == file", "group": "1_maios" }],
+      "editor/context": [{ "submenu": "maiosWerkstatt.stelle", "when": "resourceScheme == file && isWorkspaceTrusted", "group": "1_maios" }],
       "maiosWerkstatt.stelle": [
         { "command": "maiosWerkstatt.aendern", "group": "1@1" },
         { "command": "maiosWerkstatt.erklaeren", "group": "1@2" },
         { "command": "maiosWerkstatt.fehlerSuchen", "group": "1@3" }
       ],
-      "explorer/context": [{ "command": "maiosWerkstatt.beilegen", "when": "resourceScheme == file && !explorerResourceIsFolder", "group": "7_modification@9" }],
-      "scm/title": [{ "command": "maiosWerkstatt.beschreibung", "when": "scmProvider == git", "group": "navigation@1" }],
+      "explorer/context": [{ "command": "maiosWerkstatt.beilegen", "when": "resourceScheme == file && !explorerResourceIsFolder && isWorkspaceTrusted", "group": "7_modification@9" }],
+      "scm/title": [{ "command": "maiosWerkstatt.beschreibung", "when": "scmProvider == git && isWorkspaceTrusted", "group": "navigation@1" }],
       "commandPalette": [
         { "command": "maiosWerkstatt.beheben", "when": "false" },
         { "command": "maiosWerkstatt.app", "when": "maiosWerkstatt.mitApp" },

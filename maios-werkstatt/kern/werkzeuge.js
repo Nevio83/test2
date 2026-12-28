@@ -314,8 +314,12 @@ function fuehreAus(befehl, ordner, { signal, melde = () => {}, grenzeMs = 300000
     const hook = require.resolve('./ohne-zugang.js').replace(/\\/g, '/').replace('app.asar/', 'app.asar.unpacked/');
     const umgebung = { ...schutz.saubereUmgebung(), NODE_OPTIONS: `--require "${hook}"`, FORCE_COLOR: '0', NO_COLOR: '1', CI: '1' };
     delete umgebung.ELECTRON_RUN_AS_NODE;
+    // cmd merkt sich beim Start, in welcher Zeichentabelle es schreibt. Darum stellt ein erstes cmd auf UTF-8 um
+    // und startet ein zweites, sonst kommt „Größe“ aus echo zerschossen an. Der Befehl reist in einer Variable
+    // mit (!…!), damit das erste seine Anführungszeichen, & und > nicht schon selbst auslegt.
+    const cmd = process.env.ComSpec || 'cmd.exe'; if (win) umgebung.WERKSTATT_BEFEHL = `"${befehl}"`;
     const kind = win
-      ? spawn('cmd.exe', ['/d', '/s', '/c', `"chcp 65001>nul & ${befehl}"`], { cwd: ordner, env: umgebung, windowsHide: true, windowsVerbatimArguments: true })
+      ? spawn(cmd, ['/d', '/v:on', '/s', '/c', `"%SystemRoot%\\System32\\chcp.com 65001>nul & "${cmd}" /d /v:off /s /c !WERKSTATT_BEFEHL!"`], { cwd: ordner, env: umgebung, windowsHide: true, windowsVerbatimArguments: true })
       : spawn('/bin/sh', ['-c', befehl], { cwd: ordner, env: umgebung, detached: true });
     let ausgabe = '', zeitlimit = false, zu = false;
     const dazu = (d) => { const t = d.replace(FARBE, ''); if (ausgabe.length < 2e6) ausgabe += t; melde(t); };

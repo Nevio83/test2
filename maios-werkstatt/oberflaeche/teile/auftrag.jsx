@@ -1,7 +1,7 @@
 // Ein Auftrag: was gesagt wurde, der Laufzettel mit den Schritten und das Ergebnis.
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { memo } from 'preact/compat';
-import { offen, takt, auftraege, projekt, einst, tu, geheZu, nimmZurueck, oeffneDatei, zeigeAenderung, zeigeBank, starteVorschau, schicke, setze } from '../zustand.js';
+import { offen, takt, auftraege, projekt, einst, tu, geheZu, nimmZurueck, stelleHer, oeffneDatei, zeigeAenderung, zeigeBank, starteVorschau, schicke, setze } from '../zustand.js';
 import { rufe, ort } from '../bruecke.js';
 import { Symbol } from '../symbole.jsx';
 import { Text, kopiere } from '../text.jsx';
@@ -72,18 +72,26 @@ function Fehler({ n, letzte }) {
     {letzte && <div class="reihe"><button class="knopf-rand klein" onClick={nochmal}><Symbol n="neu" g={14} />Noch einmal versuchen</button>{f.art !== 'programm' && <button class="knopf-text klein" onClick={() => geheZu('modelle')}>Modelle ansehen</button>}{einst.value.quelle === 'cloud' && <button class="knopf-text klein" onClick={() => { setze('quelle', 'auto'); nochmal(); }}>Auf Auto stellen</button>}</div>}</div>;
 }
 
-function Schluss({ n, a, letzte }) {
+// weg kommt als eigene Eigenschaft: An a allein sähe der Baustein nicht, dass sich etwas geändert hat.
+function Schluss({ n, weg, letzte }) {
   if (n.status === 'laeuft') return null;
   const m = n.modelle[n.modelle.length - 1], g = n.geaendert || [], web = g.find((x) => /\.(html?|css|js)$/.test(x.datei) && !/^(test|bot|Marketing)\//.test(x.datei));
+  const alle = weg.length === g.length;
   return <div class="schluss">
-    {g.length > 0 && <div class="geaendert">{g.map((x) => <button key={x.datei} class="datei-zeile" onClick={() => zeigeAenderung(x.datei)}><Symbol n={x.art === 'neu' ? 'plus' : x.art === 'weg' ? 'muell' : 'stift'} g={13} /><span class="mono">{x.datei}</span><Zahl plus={x.plus} minus={x.minus} /></button>)}
-      {letzte && <div class="reihe">{web && projekt.value && projekt.value.istMaios && <button class="knopf-rand klein" onClick={() => starteVorschau(/^(produkte|infos)\/.*\.html$|^[\w-]+\.html$/.test(web.datei) ? `/${web.datei}` : null)}><Symbol n="auge" g={14} />Ansehen</button>}<Sicher class="knopf-rand klein" frage="Wirklich zurücknehmen?" tun={() => nimmZurueck({ runde: n.runde })}><Symbol n="zurueck" g={14} />Zurücknehmen</Sicher>{ort !== 'vscode' && <button class="knopf-text klein" onClick={() => zeigeBank('aenderungen', { wo: 'git', nur: g.map((x) => x.datei), um: Date.now() })}><Symbol n="git" g={14} />In Git speichern</button>}</div>}</div>}
+    {g.length > 0 && <div class="geaendert">{g.map((x) => { const z = weg.includes(x.datei); return <button key={x.datei} class={`datei-zeile${z ? ' ist-weg' : ''}`} onClick={() => zeigeAenderung(x.datei)}><Symbol n={x.art === 'neu' ? 'plus' : x.art === 'weg' ? 'muell' : 'stift'} g={13} /><span class="mono">{x.datei}</span>{z ? <small>zurückgenommen</small> : <Zahl plus={x.plus} minus={x.minus} />}</button>; })}
+      {letzte && <div class="reihe">
+        {web && !alle && projekt.value && projekt.value.istMaios && <button class="knopf-rand klein" onClick={() => starteVorschau(/^(produkte|infos)\/.*\.html$|^[\w-]+\.html$/.test(web.datei) ? `/${web.datei}` : null)}><Symbol n="auge" g={14} />Ansehen</button>}
+        {!alle && <Sicher class="knopf-rand klein" frage="Wirklich zurücknehmen?" tun={() => nimmZurueck({ runde: n.runde })}><Symbol n="zurueck" g={14} />Zurücknehmen</Sicher>}
+        {weg.length > 0 && <button class="knopf-rand klein" onClick={stelleHer}><Symbol n="neu" g={14} />Wiederherstellen</button>}
+        {ort !== 'vscode' && !alle && <button class="knopf-text klein" onClick={() => zeigeBank('aenderungen', { wo: 'git', nur: g.map((x) => x.datei), um: Date.now() })}><Symbol n="git" g={14} />In Git speichern</button>}
+      </div>}</div>}
     <p class="schluss-zeile mono">{n.status === 'gestoppt' ? 'Angehalten, ' : ''}{dauer(n.dauer || 0)}{m ? `, ${m.name}${m.ort === 'laptop' ? ' auf dem Laptop' : ''}` : ''}{n.anfragen > 1 ? `, ${n.anfragen} Anfragen` : ''}</p>
   </div>;
 }
 
 const Nutzer = memo(({ n, erste, nr }) => <article class="gesagt"><header class="mono"><span>{erste ? `Auftrag Nr. ${nr || '–'}` : 'Nachtrag'}</span><span>{uhrzeit(n.zeit)}</span></header><div class="gesagt-text">{n.text}</div>{(n.stelle || (n.anhang || []).length || (n.bilder || []).length) ? <div class="beigelegt">{n.stelle && <span class="beilage"><Symbol n="ziel" g={13} /><span>{n.stelle.text ? `„${n.stelle.text.slice(0, 40)}“` : n.stelle.kurz}</span></span>}{(n.anhang || []).map((x, i) => <span key={i} class="beilage" title={x.datei}><Symbol n="blatt" g={13} /><span>{x.datei.split('/').pop()}{x.von ? <small> Zeile {x.von}–{x.bis}</small> : null}</span></span>)}{(n.bilder || []).map((b, i) => <span key={i} class="beilage-bild"><img src={`data:${b.mime};base64,${b.daten}`} alt="Beigelegtes Bild" /></span>)}</div> : null}</article>, (x, y) => x.n === y.n && x.nr === y.nr);
 
+const KEINE = [];
 export function AuftragSeite() {
   const t = takt.value, a = offen.value, ref = useRef(null), unten = useRef(true), stand = useRef(0), [menue, setMenue] = useState(false), [titel, setTitel] = useState(null);
   // Unten bleiben, solange niemand hochgerollt hat. Der Beobachter fängt ab, was erst nach dem Zeichnen wächst (Farben im Code, Bilder, Unterschiede).
@@ -98,7 +106,7 @@ export function AuftragSeite() {
     <header class="auftrag-kopf"><div>{titel != null ? <input value={titel} aria-label="Titel" ref={(x) => { if (x && document.activeElement !== x) { x.focus(); x.select(); } }} onInput={(e) => setTitel(e.currentTarget.value)} onBlur={benenne} onKeyDown={(e) => { if (e.key === 'Enter') benenne(); if (e.key === 'Escape') { e.stopPropagation(); setTitel(null); } }} /> : <h1 title={a.titel}>{a.titel}</h1>}</div>
       <div class="klapp-ort"><button class="knopf-rund" aria-label="Mehr" aria-expanded={menue} onClick={() => setMenue(!menue)}><Symbol n="mehr" /></button><Klappe auf={menue} zu={() => setMenue(false)} rechts breit={220} name="Mehr"><button class="wahl" onClick={() => { setMenue(false); setTitel(a.titel); }}><Symbol n="stift" g={14} /><span>Umbenennen</span></button><Sicher class="wahl" frage="Wirklich löschen?" tun={() => { setMenue(false); tu('loesche', { id: a.id }); geheZu('start'); }}><Symbol n="muell" g={14} /><span>Auftrag löschen</span></Sicher></Klappe></div></header>
     <div class="verlauf" ref={ref} onScroll={gerollt}><div class="verlauf-innen">
-      {a.ansicht.map((n, i) => (n.typ === 'nutzer' ? <Nutzer key={n.id} n={n} erste={i === 0} nr={nr} /> : <article key={n.id} class="antwort"><Teile n={n} laeuft={n.status === 'laeuft'} form={Boolean(a.karte)} />{n.status === 'laeuft' && i === a.ansicht.length - 1 && <>{(a.fragen || []).map((f) => <Rueckfrage key={f.id} f={f} />)}<Jetzt j={a.jetzt} /></>}<Fehler n={n} letzte={i === a.ansicht.length - 1} /><Schluss n={n} a={a} letzte={i === a.ansicht.length - 1} /></article>))}
+      {a.ansicht.map((n, i) => (n.typ === 'nutzer' ? <Nutzer key={n.id} n={n} erste={i === 0} nr={nr} /> : <article key={n.id} class="antwort"><Teile n={n} laeuft={n.status === 'laeuft'} form={Boolean(a.karte)} />{n.status === 'laeuft' && i === a.ansicht.length - 1 && <>{(a.fragen || []).map((f) => <Rueckfrage key={f.id} f={f} />)}<Jetzt j={a.jetzt} /></>}<Fehler n={n} letzte={i === a.ansicht.length - 1} /><Schluss n={n} weg={(i === a.ansicht.length - 1 && a.zurueck) || KEINE} letzte={i === a.ansicht.length - 1} /></article>))}
     </div></div>
     <div class="auftrag-fuss">{fremd ? <p class="hinweis">Dieser Auftrag gehört zum Ordner {a.ordner}. <button class="knopf-text klein" onClick={() => tu('projekt', { ordner: a.ordner })}>Dorthin wechseln</button></p> : null}<Zettel /></div>
   </div>;

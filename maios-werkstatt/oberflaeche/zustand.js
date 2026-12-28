@@ -48,7 +48,7 @@ export const antwortVon = (a, id) => { for (let i = a.ansicht.length - 1; i >= 0
 function vomAuftrag(e) {
   const a = offen.value; if (!a || a.id !== e.auftrag) return;
   if (e.art === 'runde') {
-    a.titel = e.titel; a.laeuft = true; a.ansicht.push(e.nutzer, e.antwort); a.jetzt = { seit: Date.now(), art: 'fragt' }; neuZeichnen(); return;
+    a.titel = e.titel; a.laeuft = true; a.zurueck = []; a.ansicht.push(e.nutzer, e.antwort); a.jetzt = { seit: Date.now(), art: 'fragt' }; neuZeichnen(); return;
   }
   if (e.art === 'absturz') { a.laeuft = false; sag(e.text, 'fehler'); neuZeichnen(); return; }
   const n = antwortVon(a, e.antwort); if (!n) return;
@@ -152,8 +152,10 @@ export function waehleStelle(stelle) { batch(() => { if (!['start', 'auftrag'].i
 export function haltAn() { if (offen.value && offen.value.laeuft) tu('stopp', { id: offen.value.id }); }
 export async function nimmZurueck(o) {
   const a = offen.value; if (!a) return; const f = await tu('zurueck', { id: a.id, ...o }); if (!f) return;
-  sag(f.length ? `Zurückgenommen: ${f.join(', ')}` : 'Da war nichts mehr zurückzunehmen.'); await ladeAenderungen(); neuZeichnen();
+  if (!f.length) sag('Da war nichts mehr zurückzunehmen.'); await dateienNeu(a);
 }
+export async function stelleHer() { const a = offen.value; if (a && await tu('stelleHer', { id: a.id })) await dateienNeu(a); }
+async function dateienNeu(a) { const x = await tu('auftrag', { id: a.id }); if (x) a.zurueck = x.zurueck; await ladeAenderungen(); neuZeichnen(); }
 
 export function zeigeBank(reiter, mehr = {}) { bank.value = { ...bank.value, offen: true, reiter, ...mehr }; }
 // „marke.css:217“ in einer Antwort oder einem Schritt

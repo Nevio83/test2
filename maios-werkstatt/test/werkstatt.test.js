@@ -23,6 +23,15 @@ test('ein Auftrag steht in der Liste, ist nach dem Neustart noch da und lässt s
   const d = await n.rufe('aenderungen', { id: r.id }); assert.equal(d[0].bloecke.length, 1); assert.deepEqual(await n.rufe('zurueck', { id: r.id, datei: 'marke.css', block: 0 }), ['marke.css']); assert.match(x.lies('marke.css'), /44px/); assert.deepEqual((await n.rufe('auftrag', { id: r.id })).aenderungen, []);
   await n.rufe('loesche', { id: r.id }); await assert.rejects(n.rufe('auftrag', { id: r.id }), /gibt es nicht mehr/); await assert.rejects(n.rufe('auftrag', { id: '../../x' }), /Unbekannter/);
 });
+test('Zurückgenommenes lässt sich wiederherstellen, solange niemand sonst die Datei anfasst', async () => {
+  const x = await werkstattMit([{ aufrufe: [{ name: 'edit_file', args: { path: 'marke.css', old_text: 'min-height: 44px', new_text: 'min-height: 48px' } }, { name: 'write_file', args: { path: 'infos/neu.html', content: '<p>Neu</p>\n' } }] }, { text: 'Fertig.' }]), vorher = x.lies('marke.css'), r = await x.mach('Knöpfe höher, neue Seite'), nachher = x.lies('marke.css'), stand = async () => (await x.w.rufe('auftrag', { id: r.id })).zurueck;
+  assert.notEqual(nachher, vorher); assert.deepEqual(await stand(), []);
+  assert.deepEqual((await x.w.rufe('zurueck', { id: r.id })).sort(), ['infos/neu.html', 'marke.css']); assert.equal(x.lies('marke.css'), vorher); assert.ok(!fs.existsSync(pfad.join(x.shop, 'infos', 'neu.html'))); assert.deepEqual((await stand()).sort(), ['infos/neu.html', 'marke.css']);
+  await x.w.rufe('stelleHer', { id: r.id }); assert.equal(x.lies('marke.css'), nachher); assert.equal(x.lies('infos/neu.html'), '<p>Neu</p>\n'); assert.deepEqual(await stand(), []);
+  // Nur eine Datei, und danach ändert jemand sie von Hand: Das darf Wiederherstellen nicht überschreiben.
+  await x.w.rufe('zurueck', { id: r.id, datei: 'marke.css' }); assert.deepEqual(await stand(), ['marke.css']); fs.writeFileSync(pfad.join(x.shop, 'marke.css'), `${vorher}/* von Hand */\n`); assert.deepEqual(await stand(), []);
+  assert.deepEqual(await x.w.rufe('stelleHer', { id: r.id }), []); assert.match(x.lies('marke.css'), /von Hand/);
+});
 test('ein falscher Schlüssel wird nicht behalten, ein richtiger schon', async () => {
   const m = await falschesModell([{ text: 'x' }], { schluessel: 'gut' }), t = {}, w = new Werkstatt({ daten: ordner('daten'), tresor: tresorAus(t), projektVorschlaege: [kleinerShop()] }); danach(() => w.beende());
   await assert.rejects(w.rufe('schluessel', { anbieter: 'eigen', schluessel: 'falsch', basis: m.basis }), /nimmt diesen Schlüssel nicht an/); assert.deepEqual(t, {});

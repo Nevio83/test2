@@ -213,6 +213,13 @@ async function waehleQuelle(z) {
 
 let zentrale = null;
 function activate(ctx) {
+  if (vscode.workspace.isTrusted) return starte(ctx);
+  // Gilt der Ordner in VS Code noch als fremd, passiert hier nichts. Jeder Befehl führt zu der Stelle, an der man ihn freigibt.
+  const nur = ctx.extension.packageJSON.contributes.commands.map((b) => vscode.commands.registerCommand(b.command, () => vscode.commands.executeCommand('workbench.view.extension.maiosWerkstatt')));
+  nur.push(vscode.window.registerTreeDataProvider('maiosWerkstatt.vertrauen', { getChildren: () => [], getTreeItem: (x) => x }));
+  ctx.subscriptions.push({ dispose: () => { for (const x of nur.splice(0)) x.dispose(); } }, vscode.workspace.onDidGrantWorkspaceTrust(() => { for (const x of nur.splice(0)) x.dispose(); starte(ctx); }));
+}
+function starte(ctx) {
   const z = zentrale = new Zentrale(ctx);
   const befehl = (name, f) => ctx.subscriptions.push(vscode.commands.registerCommand(`maiosWerkstatt.${name}`, async (...a) => { try { await f(...a); } catch (e) { vscode.window.showWarningMessage(e.message); } }));
   ctx.subscriptions.push(

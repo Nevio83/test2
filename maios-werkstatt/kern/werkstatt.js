@@ -149,6 +149,16 @@ class Werkstatt extends EventEmitter {
   }
   _raeume(i) { this.offen.delete(i); try { fs.rmSync(this._datei(i), { force: true }); fs.rmSync(pfad.join(this.daten, 'sicherungen', i), { recursive: true, force: true }); } catch { /* beim nächsten Mal */ } }
 
+  // Dateien der letzten Antwort, deren Änderung wieder zurückgenommen ist
+  _zurueckgenommen(a) { const n = [...a.d.ansicht].reverse().find((x) => x.typ === 'antwort'), l = (n && n.geaendert) || []; return l.length && a.sicherung ? a.sicherung.zurueckgenommen(n.runde, l.map((x) => x.datei)) : []; }
+  // Dateien haben sich durch einen Klick geändert: Das Modell, die Liste, Git und die Vorschau sollen es wissen.
+  _nachher(a, dateien, notiz) {
+    if (!dateien.length) return dateien;
+    a.d.verlauf.push({ rolle: 'notiz', text: `${notiz}: ${dateien.join(', ')}` });
+    this._speichere(a); this.melde({ art: 'auftraege' }); this._bald('git'); if (a.projekt === this.projekt) this.vorschau.geaendert(dateien).catch(() => {});
+    return dateien;
+  }
+
   // ── Befehle für die Oberfläche ───────────────────────────────────────
   async rufe(name, args = {}) {
     const f = Object.prototype.hasOwnProperty.call(BEFEHLE, name) ? BEFEHLE[name] : null;
@@ -207,7 +217,7 @@ const BEFEHLE = {
 
   // Aufträge
   auftraege() { return this.verzeichnis.wert.liste; },
-  auftrag({ id: i }) { const a = this._hole(i), d = a.d; return { id: d.id, nr: d.nr || null, erstellt: d.erstellt, titel: d.titel, modus: d.modus, quelle: d.quelle, ansicht: d.ansicht, laeuft: a.laeuft, karte: d.schreiben ? d.schreiben.karte : null, ordner: d.ordner, fragen: [...this.fragen.values()].map((f) => f.frage).filter((f) => f.auftrag === i), aenderungen: a.sicherung && !d.schreiben ? a.sicherung.aenderungen(null, false) : [] }; },
+  auftrag({ id: i }) { const a = this._hole(i), d = a.d; return { id: d.id, nr: d.nr || null, erstellt: d.erstellt, titel: d.titel, modus: d.modus, quelle: d.quelle, ansicht: d.ansicht, laeuft: a.laeuft, karte: d.schreiben ? d.schreiben.karte : null, ordner: d.ordner, fragen: [...this.fragen.values()].map((f) => f.frage).filter((f) => f.auftrag === i), aenderungen: a.sicherung && !d.schreiben ? a.sicherung.aenderungen(null, false) : [], zurueck: this._zurueckgenommen(a) }; },
   // Startet eine Runde und kommt sofort zurück; der Rest läuft über Ereignisse.
   sende(o) {
     if (o.vorlage) { const v = vorlage(o.vorlage), f = v ? fehlt(v, o.werte || {}) : 'Diese Karte gibt es nicht.'; if (f) throw new Error(f); if ((v.art === 'agent' || v.braucht) && !this.projekt) throw new Error('Öffne zuerst den Projektordner.'); } else if (!String(o.text || '').trim() && !(o.bilder || []).length) throw new Error('Schreib zuerst, was gemacht werden soll.');
@@ -232,13 +242,10 @@ const BEFEHLE = {
   vorher({ id: i, datei, runde = null }) { const a = this._hole(i), v = a.sicherung ? a.sicherung.vorher(datei, runde) : null; return { da: Boolean(v && v.da && v.text !== null), text: v && v.text ? schutz.schwaerze(v.text).text : '' }; },
   zurueck({ id: i, datei = null, runde = null, block = null }) {
     const a = this._hole(i); if (a.laeuft) throw new Error('Halte den Auftrag zuerst an.');
-    const f = a.sicherung.zurueck({ datei, runde, block });
-    if (f.length) {
-      a.d.verlauf.push({ rolle: 'notiz', text: `The user took back changes in: ${f.join(', ')}` });
-      this._speichere(a); this.melde({ art: 'auftraege' }); this._bald('git'); if (a.projekt === this.projekt) this.vorschau.geaendert(f).catch(() => {});
-    }
-    return f;
+    return this._nachher(a, a.sicherung.zurueck({ datei, runde, block }), 'The user took back changes in');
   },
+  // Zurückgenommenes der letzten Antwort wiederherstellen
+  stelleHer({ id: i }) { const a = this._hole(i); if (a.laeuft) throw new Error('Halte den Auftrag zuerst an.'); return this._nachher(a, a.sicherung.stelleHer(this._zurueckgenommen(a)), 'The user restored the changes in'); },
 
   // Speichern in Git
   async git() { return this.git ? this.git.stand() : { da: false }; },
