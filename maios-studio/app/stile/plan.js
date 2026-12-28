@@ -51,7 +51,9 @@ async function plane({ stil, produkte = [], saat: nr = 1, folge = { stil: nr, pr
   const alle = new Map(liste.map((p) => [Number(p.id), p])), saat = 97 * (folge.stil - 1) + folge.produkt, z = wuerfel(saat);
   const ps = produkte.map((id) => alle.get(Number(id))).filter(Boolean);
   const r = regie({ stil, p: ps[0], i: ps[0] && inhalte[ps[0].id], folge, wunsch });
-  const x = { ps, p: ps[0], i: r.inhalt, z, saat, stimme, sage, alle, inhalte, seite, wunsch, mal: MAL[wunsch.tempo] || 1, wahl: r.wahl, text: r.text, stueck: r.stueck };
+  // Zwei Stile haben ein Original, das von Hand gebaut ist und an dem sich nichts einstellen lässt. Es kommt, solange niemand etwas daran ändern will.
+  const original = !['aenderbar', 'texte', 'freitext', 'tempo'].some((n) => wunsch[n]) && (wunsch.farbe || 'original') === 'original';
+  const x = { ps, p: ps[0], i: r.inhalt, z, saat, stimme, sage, alle, inhalte, seite, wunsch, original, mal: MAL[wunsch.tempo] || 1, wahl: r.wahl, text: r.text, stueck: r.stueck };
   // Erst beim Lesen gezogen: Stile mit eigenem Einstieg lassen den des Produkts liegen
   Object.defineProperty(x, 'hook', { get: r.haken });
   const plan = await macher(x), ton = plan.vorlage.endsWith('/leinwand.html') ? null : farbton(stil, x);

@@ -139,6 +139,7 @@ export function passeAn(a, { kann, produkte, waehle, frei = (f) => f, knopf = 'D
     /** Neue Texte: alle, die der Texthelfer in diesem Stil schreiben darf, oder nur einen. fest: Texte, die der Wunsch wörtlich vorgibt. */
     async function schreibe({ wunsch: w = letzter || '', nur, fest = [] }) {
       if (!entwurf || schreibt) return;
+      if (!entwurf.schreibbar.length) { sag('In diesem Stil ist jeder Satz eine geprüfte Angabe, deshalb schreibt der Texthelfer hier nichts um. Unten kannst du jeden Text selbst ändern.'); return; }
       if (!helfer.bereit()) { wartet = { wunsch: w, nur, fest }; sag('Für neue Texte braucht die App den Texthelfer. Ist er geladen, schreibt er sofort los.'); laden.scrollIntoView({ block: 'nearest' }); return; }
       const ich = schreibt = { nur, namen: nur ? [nur] : entwurf.schreibbar.filter((n) => !fest.includes(n)), da: {} };
       if (!nur) { nochmal = w === letzter ? nochmal + 1 : 0; letzter = w; }
@@ -174,6 +175,7 @@ export function passeAn(a, { kann, produkte, waehle, frei = (f) => f, knopf = 'D
     const fassung = h('span', { role: 'status' }), zurueck = h('button.symbol', { 'aria-label': 'Vorige Fassung', onclick: () => blaettere(-1) }, symbol('links'));
     const blaettere = (n) => { if (!a.folge) return; const { stil, produkt } = a.folge; if (stil + n < erste.stil || produkt + n < 1) return; a.folge = { stil: stil + n, produkt: produkt + n }; zeichne(0); };
 
+    const original = h('div.helfer', { hidden: true }, h('p', {}, 'Das ist das Original aus dem Stil-Menü, seine Texte stehen fest. Willst du sie ändern, baut die App die Geschichte nach.'), h('button', { onclick: () => { setze('aenderbar', true); zeichne(0); } }, 'Texte ändern'));
     const vergiss = () => { vorige.length = 0; einstiege = []; idee = ''; gezeigt.clear(); letzter = null; wartet = null; };
     const was = h('button.waehle', { onclick: async () => {
       const vorher = String(a.produkte);
@@ -203,6 +205,7 @@ export function passeAn(a, { kann, produkte, waehle, frei = (f) => f, knopf = 'D
       fassung.textContent = `Fassung ${a.folge ? a.folge.stil - erste.stil + 1 : ''}`;
       zurueck.disabled = !a.folge || a.folge.stil <= erste.stil;
       maleTexte();
+      original.hidden = entwurf.texte.length > 0; neuSchreiben.hidden = !entwurf.schreibbar.length;
       for (const [name, f] of felder) {
         const eigen = (w.texte || {})[name], dran = !!schreibt && schreibt.namen.includes(name), neu = dran && schreibt.da[name];
         if (neu) f.feld.value = neu;
@@ -223,7 +226,7 @@ export function passeAn(a, { kann, produkte, waehle, frei = (f) => f, knopf = 'D
       h('div.buehne', {}, film.huelle, film.leiste, h('div.blaettern', {}, zurueck, fassung, h('button', { onclick: () => blaettere(1) }, 'Andere Fassung', symbol('rechts', 16)))),
       h('div.regler', {},
         h('section.prompt', {}, h('h3', {}, 'Was soll anders werden?'), h('div.zeile', {}, wunsch, umsetzen), beispiele, laden, antwortZeile, ideeZeile),
-        h('section.spalte', {}, h('div.titelzeile', {}, h('h3', {}, 'Texte im Video'), zurueckTexte, neuSchreiben), texte, h('p.klein', {}, 'Was du über das Produkt schreibst, muss stimmen.')),
+        h('section.spalte', {}, h('div.titelzeile', {}, h('h3', {}, 'Texte im Video'), zurueckTexte, neuSchreiben), texte, original, h('p.klein', {}, 'Was du über das Produkt schreibst, muss stimmen.')),
         h('div.spalte', {},
           h('section', {}, h('h3', {}, 'Farben im Video'), farben), produktfarben,
           h('section', {}, h('h3', {}, 'Tempo'), tempo), h('section', {}, h('h3', {}, 'Musik'), musik), h('section', {}, h('h3', {}, 'Stimme'), stimme), h('section', {}, h('h3', {}, 'Geräusche'), klaenge),

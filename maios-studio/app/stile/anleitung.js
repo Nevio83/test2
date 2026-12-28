@@ -34,7 +34,7 @@ function bereit({ stueck, tut = [], ...s }, stuecke) {
 
 async function anleitung(x) {
   const { p, i, sage, saat } = x;
-  if (p.id === 86 && x.wahl('art', ['handarbeit', 'blatt', 'blatt'], 'produkt') === 'handarbeit') return kaffeepresse(x);
+  if (p.id === 86 && x.wahl('art', ['handarbeit', 'blatt', 'blatt'], 'produkt') === 'handarbeit' && x.original) return kaffeepresse(x);
   const stueck = x.stueck('neugier', 'lofi', 'pop', 'ruhig'), schlag = schlagVon(stueck), hook = x.hook, [z1, z2 = ''] = zweizeiler(hook), ganz = `${i.der[0].toUpperCase()}${i.der.slice(1)} ${i.wort}`;
   const saetze = i.schritte.map((s, n) => x.text(`schritt${n + 1}`, s)), stempel = x.wahl('stempel', ['Fertig.', 'Läuft.', 'Das war’s.', 'Kann jeder.', 'So einfach.']);
   const s0 = await sage(flach(hook)), s1 = await sage(`Im Karton: ${i.der} ${i.wort}.`), S = []; for (const [n, s] of saetze.entries()) S.push(await sage(`${['Eins', 'Zwei', 'Drei'][n]}: ${s.replace(/[.!]$/, '')}.`));

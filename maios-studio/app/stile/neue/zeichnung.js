@@ -54,7 +54,7 @@ const MANGA = { 56: ['tropf', 'FSSSCH!', 'dampf'], 93: ['tropf', 'WUSCH!', 'plat
 const KAMPF = [['fleck', 'WUMMS!', 'bumm'], ['tropf', 'ZACK!', 'schnapp'], ['karton', 'KRACH!', 'bumm'], ['fleck', 'BÄM!', 'bumm']];
 const manga = erzaehlt('manga-panels', ['druck', 'konsole', 'house'], 5.6, { haken: 2.8, lage: 2.4, eins: 3, zwei: 3.9 }, (g, x) => {
   const [gegner, wort, klang] = MANGA[x.p.id] || x.wahl('gegner', KAMPF);
-  return { vorher: x.i.geschichte[0], gegner, geraeusch: [wort, klang] };
+  return { vorher: x.i.geschichte[0], gegner, passend: !!MANGA[x.p.id], geraeusch: [wort, klang] };
 });
 
 const paketweg = (x) => {

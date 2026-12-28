@@ -37,5 +37,5 @@ test('Gespeicherte und eingegebene Wünsche: Nur Bekanntes kommt durch', () => {
   assert.equal(saeubere({ texte: { haken: 'a'.repeat(999) } }).texte.haken.length, LANG);
   assert.equal(saeubere({ texte: { haken: 'Oben\nunten' } }).texte.haken, 'Oben\nunten');
   for (const leer of [null, undefined, 'x', 7, [], { texte: 'x', produktfarbe: [] }]) assert.deepEqual(saeubere(leer), {});
-  assert.deepEqual(saeubere({ farbe: 'constructor', musik: '__proto__' }), {});
+  assert.deepEqual(saeubere({ farbe: 'constructor', musik: '__proto__', aenderbar: 1 }), {});
 });

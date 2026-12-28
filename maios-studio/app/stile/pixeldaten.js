@@ -173,7 +173,7 @@ module.exports = {
     ['sofaKatze!*', 'DREI UHR!', 'KATZE JAGT!', 'katze', 'Eine hellwache Katze', ['Kissen aufs Ohr', 'Mmmpf!', 'zu zu', 'kissen']],
     ['buero', 'KATZE TIPPT!', 'KATZE RENNT!', 'katze', 'Eine Katze im Büro', ['Runterheben', 'Zum 8. Mal!', 'genervt auf']]],
   113: ['licht', [['Blind tasten', 'Rums!', 'weit auf', 'dunkel'], ['Karotten essen', 'Dauert.', 'genervt zu']],
-    null,
+    ['sofaDunkel*', 'STROM WEG!', 'LICHT DA!', 'katze', 'Ein Kellermonster', ['Handy in den Mund', 'Mmpf!', 'weit zu', 'handy']],
     ['garten*', 'WEG WEG!', 'WEG DA!', 'schatten', 'Die Dunkelheit', ['Handy in die Hand', 'Fällt gleich!', 'weit auf', 'handy']],
     ['garage*', 'KELLER DUNKEL!', 'KELLER HELL!', 'schatten', 'Ein Kellerschatten', ['Feuerzeug', 'Autsch!', 'weit auf']]],
   114: ['wellen', [['Polonaise', 'Nur ich?', 'weit zu'], ['Witze erzählen', 'Stille.', 'genervt zu']],

@@ -1,6 +1,7 @@
 // Was der Nutzer sich für ein Video wünscht. Alles ist freiwillig; was fehlt, bestimmt die App:
 //   texte { haken: '…', sagt1: '…' }   eigene Texte, die Namen kommen aus dem Drehbuch (plan.texte)
 //   farbe 'blau' | 'original'   tempo 'ruhig' | 'flott'   musik 'lofi' | 'ohne'   geraeusche false   produktfarbe { 96: 2 }
+//   aenderbar true              nicht das von Hand gebaute Original (plan.js), sondern dieselbe Geschichte mit änderbaren Texten
 //   freitext                    der Satz aus dem Wunschfeld, für den Texthelfer und zum Nachlesen
 
 const { WUNSCH } = require('./farben.js');
@@ -18,6 +19,7 @@ function saeubere(roh) {
   if (w.musik === 'ohne' || Object.hasOwn(TEMPO, w.musik)) gut.musik = w.musik;
   if (w.tempo === 'ruhig' || w.tempo === 'flott') gut.tempo = w.tempo;
   if (w.geraeusche === false) gut.geraeusche = false;
+  if (w.aenderbar === true) gut.aenderbar = true;
   const farben = eintraege(w.produktfarbe).map(([id, nr]) => [Number(id), Number(nr)]).filter((p) => p.every((n) => Number.isInteger(n) && n >= 0 && n < 1000)).slice(0, 8);
   if (farben.length) gut.produktfarbe = Object.fromEntries(farben);
   const frei = String(w.freitext ?? '').trim().slice(0, 500);

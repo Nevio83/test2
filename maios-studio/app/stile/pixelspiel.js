@@ -1,6 +1,6 @@
 // Plan für das Pixel-Spiel: Problem → „Was nimmst du?“ → „Du erhältst:“ → Gegner → geschafft → die echte Karte.
 // Je Produkt gibt es drei Level (pixeldaten.js), passend zur kleinen Geschichte, die dieses Video erzählt.
-// Die Stirnlampe hat dazu ihr eigenes Spiel „Strom weg!“ (Marketing/cgi/spot/pixelspiel.html).
+// Die Stirnlampe hat dazu ihr eigenes, von Hand gebautes Spiel „Strom weg!“ (Marketing/cgi/spot/pixelspiel.html).
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -53,7 +53,7 @@ const MEHRZAHL = /^(Zwei|Drei|Zehn|Zwölf|Null|Einunddreißig)\b/;
 
 async function pixelspiel(x) {
   const { p, i, sage, saat } = x, [wurf, auswege, ...level] = LEVEL[p.id], L = x.wahl('akte', level, 'produkt');
-  if (!L) return stirnlampe(x);
+  if (p.id === 113 && L === level[0] && x.original) return stirnlampe(x);
   const [wo, vorher, nachher, wer, wen, weg, schild] = L, ort = wo.replace(/[!*]/g, ''), [bild, wie] = zerlege(wer), [wurfname, ...wurfwie] = wurf.split(/[:,]/);
   const stueck = x.stueck(...MUSIK), schlag = schlagVon(stueck), hook = x.text('haken', zweizeilig(vorher)), jubel = x.text('jubel', zweizeilig(nachher)), gegner = x.text('gegner', wen), da = `${gegner} ${MEHRZAHL.test(gegner) ? 'erscheinen' : 'erscheint'}!`;
   // Zwei Auswege, die nicht helfen: einer gehört zur Geschichte, der andere wechselt

@@ -117,6 +117,15 @@ test('Wünsche gelten: Farbe, Musik, Tempo und Farbe des Produkts', async () => 
   }
 });
 
+test('Das von Hand gebaute Original kommt nur, solange niemand etwas daran ändern will. Danach ist jeder Text änderbar', async () => {
+  const originale = [['anleitung', 86], ['pixelspiel', 113]], texte = async (stil, id, wunsch) => (await mache(stil, [id], 1, { wunsch })).texte.map((t) => t.name);
+  for (const [stil, id] of originale) {
+    for (const wunsch of [{}, { musik: 'ohne' }, { farbe: 'original' }]) assert.deepStrictEqual(await texte(stil, id, wunsch), [], `${stil}: ${JSON.stringify(wunsch)}`);
+    for (const wunsch of [{ aenderbar: true }, { freitext: 'mit Opa' }, { tempo: 'ruhig' }, { farbe: 'blau' }, { texte: { haken: 'Na so was' } }]) assert.ok((await texte(stil, id, wunsch)).includes('haken'), `${stil}: ${JSON.stringify(wunsch)}`);
+  }
+  for (const stil of stile) for (const id of da) if (!originale.some(([s, n]) => s === stil && n === id)) assert.ok((await texte(stil, id, {})).length, `${stil} ${id}: nichts zu ändern`);
+});
+
 test('Sperrt der Shop Produkte, läuft jeder Stil mit mehreren Produkten weiter und zeigt nur, was man kaufen kann', async () => {
   const z = wuerfel(5), nochNicht = [118, 119, 120], ausfaelle = [[], ...da.map((id) => [id]), ...Array.from({ length: 8 }, (_, n) => da.filter(() => z() < .1 + .02 * n))];
   let nr = 0;

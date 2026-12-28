@@ -34,7 +34,7 @@ const BILDER = {
   'halftone-dossier': (c) => (c.fall === 'tasse' ? 'Eine Katze hat eine Tasse vom Tisch geschubst und steht vor Gericht.' : 'Kommissar Katze ermittelt mit der Lupe. Verdächtig ist, wer da auf dem Tisch steht.'),
   'stick-explainer': (c) => `Zwei Strichmännchen. ${MAENNCHEN[c.szene]}`, 'spy-titles': 'Ein alter Agentenfilm. Verfolgung über die Dächer bei Mondlicht, dann ein geheimer Auftrag.', 'silhouette-rhythm': (c) => `Schwarze Figuren am See vor der Abendsonne. ${LEUTE[c.gruppe]}`,
   'midcentury-toon': 'Ein Lehrfilm von 1955. Ein höflicher Herr mit Fliege zeigt, wie es richtig geht.', risograph: (c) => (c.szene === 'panne' ? 'Ein Radausflug, dann ist der Reifen platt.' : `Ein Radausflug ${c.szene === 'meer' ? 'am Meer' : 'durch die Stadt'}. Am Horizont geht statt der Sonne das Produkt auf.`),
-  'manga-panels': (c) => `Ein Manga. Ein Held kämpft gegen ${GEGNER[c.gegner]} mit bösem Gesicht.`, 'isometric-picture-book': 'Ein Wimmelbild. In einem Haus voller Leute ist das Produkt versteckt.', watercolor: 'Ein Abend auf dem Balkon, in Wasserfarben gemalt. Am Ende geht ein Licht an.',
+  'manga-panels': (c) => `Ein Manga. Ein Held kämpft gegen ${c.passend ? `${GEGNER[c.gegner]} mit bösem Gesicht` : 'einen Bösewicht'}.`, 'isometric-picture-book': 'Ein Wimmelbild. In einem Haus voller Leute ist das Produkt versteckt.', watercolor: 'Ein Abend auf dem Balkon, in Wasserfarben gemalt. Am Ende geht ein Licht an.',
   'vintage-collage': 'Eine alte Zeitung. Das Produkt wird ausgeschnitten und auf buntes Papier geklebt.', chalkboard: 'Eine Schulstunde. An der Tafel entsteht das Produkt aus Kreide.', 'ascii-crt': 'Ein alter Computer meldet einen Fehler, dann baut sich das Produkt aus Buchstaben auf.'
 };
 

@@ -106,10 +106,10 @@ test('Pixel-Spiel: Jedes Produkt hat drei Level, und jeden Gegner, Ort und Gegen
   const alle = [...gegner.match(/export const GEGNER = \{([^}]+)/)[1].split(','), ...wesen.match(/export const WESEN = \{([^}]+)/)[1].split(',')].map((n) => n.trim());
   for (const id of Object.keys(inhalte)) {
     const [wurf, auswege, ...l] = level[id];
-    assert.ok(wurf && auswege.length === 2 && l.length === 3 && l.every((x) => x || id === '113'), id); // das erste Level der Stirnlampe ist von Hand gebaut
+    assert.ok(wurf && auswege.length === 2 && l.length === 3, id);
     const weg = ([wahl, ruf, gesicht, ding]) => { assert.ok(wahl.length <= 20 && ruf.length <= 16, `${id}: ${wahl} / ${ruf}`); assert.match(gesicht, /^\S+ \S+$/); if (ding) hand(ding.split(':')[0]); };
     auswege.forEach(weg);
-    for (const [ort, vorher, nachher, wer, wen, w] of l.filter(Boolean)) {
+    for (const [ort, vorher, nachher, wer, wen, w] of l) {
       assert.ok(hat(welt, ort.replace(/[!*]/g, '')), `${id}: Ort ${ort}`);
       for (const t of [vorher, nachher]) assert.ok(t.length <= 24 && worte(t) <= 4 && t === t.toUpperCase(), `${id}: ${t}`);
       assert.ok(alle.includes(wer.split(':')[0]), `${id}: Gegner ${wer}`);

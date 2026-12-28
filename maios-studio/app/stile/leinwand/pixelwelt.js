@@ -258,6 +258,11 @@ export const ORTE = {
     licht: (L) => { L.alles(.7); L.feld(0, 0, B, DECKE - 3, 1.6); L.feld(0, DECKE - 3, B, 83, 2.7); lampenlicht(L, 13, 154, 74, 3.8); lampenlicht(L, 141, 178, 44, 3.4); },
     leben: (w, ui, t) => { stehlampe(w, 13, BODEN, true); sofa(w, 24, BODEN); fernseher(w, 125, BODEN, true, t); }
   },
+  sofaDunkel: {                                                     // Stromausfall: Lampe und Fernseher gehen erst am Ende wieder an
+    bild: sofaraum, figur: [98, BODEN], platz: [51, 196],
+    licht: (L, gut) => { L.alles(gut ? .7 : .5); L.feld(0, 0, B, DECKE - 3, 1.6); L.feld(0, DECKE - 3, B, 83, gut ? 2.7 : 1.6); if (gut) { lampenlicht(L, 13, 154, 74, 3.8); lampenlicht(L, 141, 178, 44, 3.4); } },
+    leben: (w, ui, t, gut) => { stehlampe(w, 13, BODEN, gut); sofa(w, 24, BODEN); fernseher(w, 125, BODEN, gut, t); }
+  },
   sofaFleck: {
     bild: sofaraum, figur: [92, BODEN], platz: [51, 196],
     licht: (L) => { L.alles(.7); L.feld(0, 0, B, DECKE - 3, 1.6); L.feld(0, DECKE - 3, B, 83, 2.6); lampenlicht(L, 13, 154, 74, 3.8); lampenlicht(L, 134, 178, 44, 3.4); },

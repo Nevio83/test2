@@ -5,7 +5,7 @@ import { $, h, m, symbol, melde, versuche, frage, komma } from './bau.js';
 const SCHRITTE = [['plan', 'Geschichte und Texte'], ['stimme', 'Stimme sprechen'], ['bilder', 'Bilder zeichnen'], ['ton', 'Musik und Geräusche'], ['pruefung', 'Prüfung für TikTok']];
 /** Alle Aufträge dieser Sitzung, neueste zuletzt, und die fertigen Videos. */
 export const auftraege = new Map();
-let filme = [], gruppe = [], gezeigt = null, beiAenderung = () => {}, aendere = () => {};
+let filme = [], gruppe = [], gezeigt = null, beiAenderung = () => {}, aendere = () => {}, bildVon = () => '';
 
 const blatt = h('dialog', { id: 'blatt', 'aria-label': 'Video', onclose: () => { document.body.append($('meldung')); blatt.replaceChildren(); gezeigt = null; beiAenderung(); }, onclick: (e) => { if (e.target === blatt) blatt.close(); } });
 document.body.append(blatt);
@@ -40,7 +40,7 @@ function stapel() {
   if (gruppe.length < 2) return null;
   return h('div.stapel', { role: 'group', 'aria-label': 'Deine Videos' }, gruppe.map((id) => {
     const a = auftraege.get(id), e = a.ergebnis && filme.find((f) => f.id === a.ergebnis), bild = h('span.mini');
-    bild.style.backgroundImage = `url("${e ? `/plakat/${e.plakat}` : `${a.bild}.jpg`}")`;
+    bild.style.backgroundImage = `url("${e ? `/plakat/${e.plakat}` : `${bildVon(a.stil)}.jpg`}")`;
     return h('button', { 'aria-pressed': String(id === gezeigt), 'data-id': id, onclick: () => oeffne(id) }, bild, h('span', {}, h('b', {}, a.stilName), h('span.mono', {}, kurz(a))));
   }));
 }
@@ -56,15 +56,15 @@ function male() {
 function maleLauf(a) {
   const ende = !laeuft(a), titel = a.stand === 'fehler' ? 'Das hat nicht geklappt' : a.stand === 'abgebrochen' ? 'Abgebrochen' : a.stilName;
   blatt.replaceChildren(...[
-    h('div.film', {}, h('img.matt', { src: `${a.bild}.jpg`, alt: '' }), h('img', { id: 'live', alt: '', hidden: true })),
-    h('div.daneben', {},
+    h('div.film', {}, h('img.matt', { src: `${bildVon(a.stil)}.jpg`, alt: '' }), h('img', { id: 'live', alt: '', hidden: true })),
+    h('div.daneben', {}, h('div.inhalt', {},
       h('div.kopfteil', {}, h('h2', {}, titel), h('p', {}, [a.name !== a.stilName && a.name, a.stimme ? 'mit Stimme' : 'ohne Stimme'].filter(Boolean).join(', '))),
       !ende && h('div.lauf', {}, h('span.balken', {}, h('i')), h('div.zahl', {}, h('span', { id: 'rest' }), h('span', { id: 'prozent' }))),
       !ende && h('ul.schritte', {}, SCHRITTE.filter(([k]) => k !== 'stimme' || a.stimme).map(([k, name]) => h('li', { 'data-schritt': k }, h('span'), name))),
       a.stand === 'fehler' && h('div.kasten.schlecht', { role: 'alert' }, a.fehler),
-      !ende && h('p', { style: 'color:var(--text2)' }, 'Du kannst weiter stöbern oder etwas anderes machen. Den Stand siehst du oben in der Leiste.'),
-      h('div.gruppe.unten', {}, ende ? h('button.haupt', { onclick: () => nochmal(a, a.wunsch, a.folge) }, 'Noch einmal versuchen') : h('button', { onclick: () => blatt.close() }, 'Weiter stöbern'),
-        !ende && h('button', { onclick: versuche(() => m.brich(a.id)) }, 'Abbrechen'))),
+      !ende && h('p', { style: 'color:var(--text2)' }, 'Du kannst weiter stöbern oder etwas anderes machen. Den Stand siehst du oben in der Leiste.')),
+    h('div.fuss', {}, !ende && h('button.leise', { onclick: versuche(() => m.brich(a.id)) }, 'Abbrechen'),
+      h('div.gruppe', {}, ende ? h('button.haupt', { onclick: () => nochmal(a, a.wunsch, a.folge) }, 'Noch einmal versuchen') : h('button', { onclick: () => blatt.close() }, 'Weiter stöbern')))),
     stapel(), zu()].filter(Boolean));
   if (!ende) stand(a);
 }
@@ -92,7 +92,7 @@ function maleFilm(e, a) {
   const film = h('video', { src: `/datei/${e.id}`, poster: `/plakat/${e.plakat}`, controls: true, controlslist: 'nodownload noplaybackrate nofullscreen noremoteplayback', disablepictureinpicture: true, loop: true, playsinline: true });
   blatt.replaceChildren(...[
     h('div.film', {}, film),
-    h('div.daneben', {},
+    h('div.daneben', {}, h('div.inhalt', {},
       h('div.kopfteil', {}, h('h2', {}, e.name), h('p', {}, [e.stilName !== e.name && e.stilName, `${komma(e.dauer)} s`, e.stimme ? 'mit Stimme' : 'ohne Stimme'].filter(Boolean).join(', '))),
       schlecht.length > 0 && h('div.kasten.schlecht', {}, `Die Prüfung meldet: ${schlecht.map((p) => p.text).join('; ')}. Mach das Video am besten noch einmal.`),
       h('ol.weg', {},
@@ -103,8 +103,8 @@ function maleFilm(e, a) {
           h('button', { onclick: versuche(() => m.sammlung.zeige(e.id)) }, 'Datei zeigen')))),
         e.beitrag && h('li', {}, h('div', {}, h('h3', {}, 'Als ersten Kommentar anpinnen'), h('p', { style: 'margin-bottom:8px;color:var(--text2)' }, e.beitrag.frage), h('button', { onclick: kopiere(() => e.beitrag.frage) }, 'Kommentar kopieren')))),
       e.stimme && h('div.kasten', {}, 'Es spricht eine Computerstimme. Schalte beim Hochladen unter „Mehr anzeigen“ den Punkt „KI-generierter Inhalt“ ein.'),
-      e.ohneMusik && h('p', { style: 'font-size:14px;color:var(--text2)' }, 'Im Ordner „Ohne Musik“ liegt dieselbe Fassung ohne Musik, falls du bei TikTok einen Sound dazulegst.'),
-      h('div.gruppe.unten', {}, h('button', { onclick: versuche(() => aendere(e)) }, 'Ändern'), h('button', { onclick: () => nochmal(e, ohneTexte(e.wunsch)) }, 'Noch einmal anders'), h('button', { onclick: versuche(() => loesche(e)) }, 'Löschen'))),
+      e.ohneMusik && h('p', { style: 'font-size:14px;color:var(--text2)' }, 'Im Ordner „Ohne Musik“ liegt dieselbe Fassung ohne Musik, falls du bei TikTok einen Sound dazulegst.')),
+    h('div.fuss', {}, h('button.leise', { onclick: versuche(() => loesche(e)) }, 'Löschen'), h('div.gruppe', {}, h('button', { onclick: versuche(() => aendere(e)) }, 'Ändern'), h('button', { onclick: () => nochmal(e, ohneTexte(e.wunsch)) }, 'Noch einmal anders')))),
     a && stapel(), zu()].filter(Boolean));
   film.play().catch(() => {});
 }
@@ -120,15 +120,13 @@ async function loesche(e) {
 const ohneTexte = ({ texte: _t, ...rest } = {}) => rest;
 /** Derselbe Stil mit demselben Produkt. Ohne folge nimmt die Werkstatt die nächste Fassung, die es noch nicht gab. */
 const nochmal = versuche(async (x, wunsch, folge) => {
-  zeigeArbeit(await neu([{ stil: x.stil, stilName: x.stilName, bild: x.bild, produkte: x.wahl || x.produkte, name: x.name, stimme: x.stimme, wunsch, folge }]));
+  zeigeArbeit(await neu([{ stil: x.stil, stilName: x.stilName, produkte: x.wahl || x.produkte, name: x.name, stimme: x.stimme, wunsch, folge }]));
 });
 
-const bilder = new Map();
-/** Aufträge anlegen. bild = Vorschaubild des Stils, bis das erste eigene Bild da ist. */
+/** Aufträge anlegen. */
 export async function neu(liste) {
-  for (const a of liste) if (a.bild) bilder.set(a.stil, a.bild);
-  const da = await m.mache(liste.map(({ bild: _b, ...a }) => a));
-  for (const a of da) if (!auftraege.has(a.id)) auftraege.set(a.id, { ...a, bild: bilder.get(a.stil) || a.stil });
+  const da = await m.mache(liste);
+  for (const a of da) if (!auftraege.has(a.id)) auftraege.set(a.id, a);
   return da.map((a) => a.id);
 }
 
@@ -138,13 +136,14 @@ export async function frische() {
   return filme;
 }
 
-/** tu(filme) läuft bei jeder Änderung, tuAendere(film) öffnet „Anpassen“ für ein fertiges Video. */
-export async function richteEin(tu, tuAendere) {
+/** tu(filme) läuft bei jeder Änderung, tuAendere(film) öffnet „Anpassen“ für ein fertiges Video, bild(stil) ist das Vorschaubild, bis das erste eigene Bild da ist. */
+export async function richteEin(tu, tuAendere, bild) {
   beiAenderung = tu;
   aendere = tuAendere;
+  bildVon = bild;
   const nimm = async (a) => {
     const vorher = auftraege.get(a.id);
-    auftraege.set(a.id, { ...a, bild: bilder.get(a.stil) || a.stil });
+    auftraege.set(a.id, a);
     if (a.stand === 'fertig') await frische(); else beiAenderung();
     if (!blatt.open) { if (a.stand === 'fertig') melde(`Fertig: ${a.stilName}, ${a.name}. Du findest es unter „Meine Videos“.`); if (a.stand === 'fehler') melde(`${a.stilName}: ${a.fehler}`); return; }
     const k = blatt.querySelector(`.stapel [data-id="${a.id}"] .mono`);

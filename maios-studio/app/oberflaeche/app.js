@@ -149,7 +149,7 @@ function freieFassung(folge, a) {
 /** Was die Werkstatt braucht, aus einem Eintrag { stil, produkte, wunsch, folge }. */
 const auftrag = (a, spricht) => {
   const s = stil(a.stil);
-  return { stil: s.id, stilName: s.name, bild: s.bild, produkte: a.produkte, name: a.produkte.length === 1 && s.hoechstens === 1 ? produkt(a.produkte[0]).name : s.name, wunsch: a.wunsch, folge: a.folge, stimme: spricht || (s.stimme ? sprecher : null) };
+  return { stil: s.id, stilName: s.name, produkte: a.produkte, name: a.produkte.length === 1 && s.hoechstens === 1 ? produkt(a.produkte[0]).name : s.name, wunsch: a.wunsch, folge: a.folge, stimme: spricht || (s.stimme ? sprecher : null) };
 };
 /** Spätestens jetzt steht das Produkt fest. */
 const legeFest = (a) => { a.produkte = produkteVon(a); if (!a.produkte.length) a.produkte = sucheProdukt(stil(a.stil), wahl.flatMap(produkteVon)); return a; };
@@ -294,5 +294,5 @@ await werkstatt.richteEin((neueFilme) => {
   if (neueFilme) { filme = neueFilme; maleSammlung(); if (gemacht(tipp)) dieseWoche(); zeige(); }
   maleArbeit();
   if (hielt !== haelt()) { hielt = haelt(); clips(); }
-}, aendere);
+}, aendere, (id) => stil(id).bild);
 document.body.dataset.bereit = '1';
