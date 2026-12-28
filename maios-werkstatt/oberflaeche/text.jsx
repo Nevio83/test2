@@ -41,16 +41,16 @@ export function Code({ code, art }) {
 }
 
 // ── Zeichen in einer Zeile ───────────────────────────────────────────────
-const DATEI = /^(?:[\w@.-]+\/)*[\w@.-]+\.(?:js|mjs|cjs|jsx|ts|tsx|css|html?|json|md|py|ya?ml|txt|csv|svg)(?::(\d+))?(?:-\d+)?$/i;
+const DATEI = /^\/?((?:[\w@.-]+\/)*[\w@.-]+\.(?:js|mjs|cjs|jsx|ts|tsx|css|html?|json|md|py|ya?ml|txt|csv|svg))(?::(\d+))?(?:-\d+)?$/i;
 function CodeKurz({ t }) {
   const m = DATEI.exec(t.trim());
-  if (m && /[a-z]/i.test(t)) return <button class="ort" onClick={() => oeffneDatei(t.trim().replace(/:\d+(-\d+)?$/, ''), m[1] ? Number(m[1]) : null)} title="Datei öffnen">{t}</button>;
+  if (m && /[a-z]/i.test(t)) return <button class="ort" onClick={() => oeffneDatei(m[1], m[2] ? Number(m[2]) : null)} title="Datei öffnen">{t.trim().replace(/^\//, '')}</button>;
   return <code>{t}</code>;
 }
 const WEB = /^https:\/\/[^\s"'<>]+$/;
 export function inline(text) {
   const aus = []; let rest = String(text), i = 0;
-  const muster = /(`+)([\s\S]*?[^`])\1(?!`)|\*\*([^\n]+?)\*\*(?!\*)|(?<![\w*])\*(?!\s)([^*\n]+?)(?<!\s)\*(?!\w)|(?<!\w)_(?!\s)([^_\n]+?)(?<!\s)_(?!\w)|\[([^\]\n]+)\]\(([^)\s]+)\)|(https:\/\/[^\s<>"'`)\]]+[^\s<>"'`)\].,;:!?])/;
+  const muster = /(`+)([\s\S]*?[^`])\1(?!`)|\*\*([^\n]+?)\*\*(?!\*)|(?<![\w*])\*(?!\s)([^*\n]+?)(?<!\s)\*(?!\w)|(?<!\w)_(?!\s)([^_\n]+?)(?<!\s)_(?!\w)|\[([^\]\n]+)\]\(([^)\s]+)\)|(https:\/\/[^\s<>"'`)\]]+[^\s<>"'`)\].,;:!?])|(?<![\w/.@:-])(\/?(?:[\w@-][\w@.-]*\/)+[\w@.-]+\.(?:js|mjs|jsx|css|html?|json|md|py)\b(?::\d+)?)/;
   while (rest) {
     const m = muster.exec(rest); if (!m) { aus.push(rest); break; }
     if (m.index) aus.push(rest.slice(0, m.index));
@@ -59,6 +59,7 @@ export function inline(text) {
     else if (m[4] || m[5]) aus.push(<em key={i++}>{inline(m[4] || m[5])}</em>);
     else if (m[6]) aus.push(WEB.test(m[7]) ? <Verweis key={i++} a={m[7]}>{m[6]}</Verweis> : DATEI.test(m[7].replace(/^\.?\//, '').replace(/#L(\d+)$/, ':$1')) ? <CodeKurz key={i++} t={m[7].replace(/^\.?\//, '').replace(/#L(\d+)$/, ':$1')} /> : m[6]);
     else if (m[8]) aus.push(<Verweis key={i++} a={m[8]}>{m[8].replace(/^https:\/\//, '')}</Verweis>);
+    else if (m[9]) aus.push(/^[\w-]+\.(com|de|org|net|io)\//.test(m[9]) ? m[9] : <CodeKurz key={i++} t={m[9]} />);
     rest = rest.slice(m.index + m[0].length);
   }
   return aus;

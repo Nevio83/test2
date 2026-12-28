@@ -249,6 +249,25 @@ class Wechsler extends EventEmitter {
     return v;
   }
 
+  // Beim Tippen gerufen: Ist als Nächstes das Modell auf dem Laptop dran, wird es
+  // schon geladen und liest die feste Anweisung. Das spart beim ersten Auftrag auf
+  // einem normalen Laptop rund eine halbe Minute. Ist die Cloud dran, passiert nichts.
+  // Ohne inhalt wird nur geladen.
+  async waerme(inhalt, bedarf = {}) {
+    if (this._waermt) return;
+    const ab = new AbortController(); this._waermt = ab;
+    try {
+      const i = { system: '', werkzeuge: [], ...inhalt, nachrichten: [{ rolle: 'nutzer', text: '' }] }, n = tokenVon(i.system, i.nachrichten, i.werkzeuge);
+      const b = { art: 'code', ...bedarf, tokens: { gross: n, klein: n }, werkzeuge: i.werkzeuge.length > 0 }, { drin } = await this.kandidaten(b);
+      if (!drin.length || drin[0].m.anbieter !== 'laptop' || ab.signal.aborted) return;
+      if (!inhalt) { await this.lokal.starte(drin[0].m.id, { signal: ab.signal }); return; }
+      const v = this._versuch(drin[0], { ...i, maxTokens: 1, signal: ab.signal }, b);
+      try { await v.erstes; while (!(await v.strom.next()).done); } finally { v.ab.abort(); v.frei(); }
+    } catch { /* dann liest es beim Auftrag */ } finally { if (this._waermt === ab) this._waermt = null; }
+  }
+  // Der echte Auftrag geht vor. Was bis dahin gelesen ist, behält llama-server.
+  _genugGewaermt() { if (this._waermt) { this._waermt.abort(); this._waermt = null; } }
+
   // Eine Anfrage mit automatischem Wechsel. Liefert dieselben Stücke wie die
   // Anbieter, dazu { art:'angefragt' } und { art:'modell' } und, wenn ein Modell
   // mitten in der Antwort abbricht, { art:'verwerfen' }.
@@ -259,7 +278,7 @@ class Wechsler extends EventEmitter {
   async *frage(anfrage, bedarf = {}) {
     const { signal } = anfrage;
     const mass = (u) => { const i = anfrage.fuer ? anfrage.fuer(u) : anfrage; return { n: tokenVon(i.system, i.nachrichten, i.werkzeuge), w: Boolean(i.werkzeuge && i.werkzeuge.length) }; };
-    const g = mass('gross'), kl = anfrage.fuer ? mass('klein') : g;
+    const g = mass('gross'), kl = anfrage.fuer ? mass('klein') : g; this._genugGewaermt();
     bedarf = { art: 'code', ...bedarf, tokens: { gross: g.n, klein: kl.n }, werkzeuge: g.w };
     const probiert = new Set(), fehler = []; let gewartet = 0;
     const laeuft = new Set();

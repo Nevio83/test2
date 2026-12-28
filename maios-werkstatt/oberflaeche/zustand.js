@@ -131,6 +131,14 @@ export async function oeffneAuftrag(id) {
 }
 
 // Schickt den Entwurf ab: als neuen Auftrag oder als Nachtrag zum offenen.
+// Sobald jemand schreibt, darf sich das Modell auf dem Laptop schon bereit machen.
+// Karten und Nachträge haben einen anderen Anfang, da hilft nur das Laden.
+let vorbereitet = '', vorbereitetUm = 0;
+export function bereiteVor(nurLaden) {
+  const o = { modus: einst.value.modus, quelle: einst.value.quelle, modell: entwurf.value.modell, nurLaden }, k = JSON.stringify(o);
+  if (o.quelle === 'cloud' || (k === vorbereitet && Date.now() - vorbereitetUm < 120000)) return;
+  vorbereitet = k; vorbereitetUm = Date.now(); rufe('vorbereiten', o).catch(() => {});
+}
 export async function schicke({ text, ...mehr }) {
   const e = entwurf.value, a = seite.value.name === 'auftrag' ? offen.value : null;
   const o = { text, bilder: e.bilder, anhang: e.anhang, modell: e.modell, stelle: gewaehlt.value, quelle: einst.value.quelle, modus: einst.value.modus, ...(a ? { auftrag: a.id } : {}), ...mehr };

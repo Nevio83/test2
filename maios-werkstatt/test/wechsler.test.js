@@ -59,6 +59,17 @@ test('Auto nimmt die Cloud zuerst, ohne Cloud den Laptop; „Laptop“ fragt nie
   const w = await bau({ eigen: c, lmstudio: l }); assert.equal(text(await sammle(w.frage(frage, { quelle: 'auto' }))), 'vom Laptop'); assert.equal(c.gesehen.length, 1);
   await sammle(w.frage(frage, { quelle: 'laptop' })); assert.equal(c.gesehen.length, 1);
 });
+test('beim Tippen liest das Modell auf dem Laptop schon die Anweisung, der echte Auftrag geht vor', async () => {
+  const m = await falschesModell((r) => ({ text: 'Da.', verzug: r.max_tokens === 1 ? 4000 : 0 }));
+  const lokal = { starte: async () => ({ basis: m.basis, schluessel: 'x', eigen: {} }), modelle: () => [{ anbieter: 'laptop', id: 'gemma', name: 'Gemma', code: 36, text: 60, tempo: 28, kontext: 16384, ausgabe: 1800, werkzeuge: true, bild: false }] };
+  const w = new Wechsler({ zugang: async (i) => (i === 'laptop' ? {} : null), lokal }), t = Date.now(), warm = w.waerme({ system: 'feste Anweisung', werkzeuge: [] }, { quelle: 'laptop' });
+  while (!m.gesehen.length) await new Promise((r) => { setTimeout(r, 10); });
+  assert.equal(m.gesehen[0].messages[0].content, 'feste Anweisung'); assert.equal(m.gesehen[0].max_tokens, 1);
+  assert.equal(text(await sammle(w.frage(frage, { quelle: 'laptop' }))), 'Da.'); await warm; assert.ok(Date.now() - t < 2000, 'wartet nicht auf das Vorbereiten');
+  // Ist die Cloud dran, bleibt der Laptop in Ruhe.
+  let gestartet = false; const c = await falschesModell([]), beide = new Wechsler({ zugang: async (i) => (i === 'laptop' ? {} : i === 'eigen' ? { schluessel: 'x', basis: c.basis } : null), lokal: { ...lokal, starte: async () => { gestartet = true; } } });
+  await beide.waerme({ system: 's', werkzeuge: [] }, { quelle: 'auto' }); assert.equal(gestartet, false); assert.equal(c.gesehen.length, 0);
+});
 test('ein eigenes Bild braucht ein Modell mit Augen, ein Bildschirmfoto der Werkstatt nur zur Not', async () => {
   // 28.12.2026: Nach einem Bildschirmfoto stand da „alle Modelle belegt“, dabei konnte das einzige nur keine Bilder ansehen.
   const m = await falschesModell([{ text: 'weiter' }], { modelle: ['gpt-oss-120b'] }), w = await bau({ eigen: m }), b = { mime: 'image/png', daten: 'eA==' };

@@ -19,6 +19,9 @@ const id = (v = '') => v + crypto.randomBytes(6).toString('hex');
 const GRENZE = { gross: 90000, klein: 11000 };
 const SCHRITTE = { gross: 45, klein: 18 };
 
+// Was bei jedem Auftrag gleich am Anfang steht: Anweisung und Werkzeuge.
+const anweisung = (o) => ({ system: systemtext(o), werkzeuge: o.projekt ? werkzeugListe({ modus: o.modus, istMaios: o.projekt.istMaios, ansehen: o.ansehen }) : [] });
+
 class Auftrag {
   // daten: gespeicherter Stand oder leer. abhaengig: { projekt, wechsler, produkte, sicherung, umgebung }
   constructor(daten, abhaengig, melde = () => {}) {
@@ -35,10 +38,7 @@ class Auftrag {
     const nachrichten = verdichte(this.d.verlauf, GRENZE[umfang], umfang);
     if (this.d.schreiben) return { system: this.d.schreiben.system, nachrichten, werkzeuge: [] };
     const ansehen = Boolean(this.umgebung && this.umgebung.ansicht && (!m || m.bild));
-    return {
-      system: systemtext({ projekt: this.projekt, modus: this.modus, umfang, ansehen, dateien: this._dateien || [] }),
-      nachrichten, werkzeuge: this.projekt ? werkzeugListe({ modus: this.modus, istMaios: this.projekt.istMaios, ansehen }) : []
-    };
+    return { ...anweisung({ projekt: this.projekt, modus: this.modus, umfang, ansehen, dateien: this._dateien || [] }), nachrichten };
   }
 
   // Eine Runde: eine Nachricht des Nutzers bis zur fertigen Antwort.
@@ -370,4 +370,4 @@ function titelAus(text) {
   return k ? k[0].toUpperCase() + k.slice(1) : 'Ohne Titel';
 }
 
-module.exports = { Auftrag, verdichte, titelAus, istEnglisch, behauptet, gibtZu, istFrage, id };
+module.exports = { anweisung, Auftrag, verdichte, titelAus, istEnglisch, behauptet, gibtZu, istFrage, id };

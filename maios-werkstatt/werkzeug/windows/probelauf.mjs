@@ -51,9 +51,9 @@ const fenster = () => ps(`Get-Process '${NAME}' -ErrorAction SilentlyContinue | 
 const laeuft = (n = NAME) => Number(ps(`@(Get-Process '${n}' -ErrorAction SilentlyContinue).Count`));
 
 async function richteEin(still = true) {
-  if (!win) return; const ab = Date.now(), k = spawn(SETUP, still ? ['/S'] : [], { stdio: 'ignore' });
-  if (!still) { await warte(5000); bildschirm('1-setup'); }
-  const code = await zuende(k, 300000);
+  if (!win) return; const ab = Date.now(), ende = zuende(spawn(SETUP, still ? ['/S'] : [], { stdio: 'ignore' }), 300000);
+  if (!still) { await warte(1200); bildschirm('1-setup'); }
+  const code = await ende;
   if (!stimmt(`Setup ${still ? 'still' : 'mit Doppelklick'}`, code === 0 && fs.existsSync(programm), `Ende mit ${code} nach ${sek(ab)}`)) throw new Error('Ohne Programm geht es nicht weiter.');
 }
 
@@ -161,7 +161,8 @@ async function teilLaptop() {
     await m.locator('.laptop-da').waitFor({ timeout: 20 * 60000 }); sag(`Gemma geladen nach ${sek(ab)}`); await app.foto('2-geladen');
     const waehle = (n) => s.getByRole('radio', { name: n }).click();
     await s.click('.neu-knopf'); await waehle('Laptop'); await waehle('Fragen'); await app.gib('Was kostet das kabellose Ladepad, und wie schnell ist es beim Kunden?'); await warte(9000); await app.foto('3-denkt');
-    const eins = await antwort('Frage', 10 * 60000); await app.foto('4-frage'); stimmt('Antwort stimmt', /18,99|\d+,\d\d\s*(€|Euro)/.test(eins) && /3\D{1,8}8/.test(eins));
+    const eins = await antwort('Frage', 10 * 60000); await app.foto('4-frage'); const pad = JSON.parse(fs.readFileSync(path.join(PROJEKT, 'products.json'), 'utf8')).find((p) => p.id === 65);
+    stimmt('Antwort stimmt', eins.includes(pad.price.toFixed(2).replace('.', ',')) && new RegExp(pad.shippingTime.match(/\d+/g).join('\\D{1,8}')).test(eins), `${pad.price} €, ${pad.shippingTime}`);
     if (win) { const da = ps("(Get-Process 'llama-server').Modules.FileName").split(/\r?\n/).filter((d) => /(llama|ggml|msvcp140|vcruntime140)/i.test(path.basename(d))), fremd = da.filter((d) => !d.toLowerCase().startsWith(ORT.toLowerCase())); stimmt('Alle Bausteine kommen aus dem Setup', da.some((d) => /msvcp140/i.test(d)) && !fremd.length, da.map((d) => path.basename(d)).join(', ') + (fremd.length ? ` FREMD: ${fremd.join(', ')}` : '')); }
     await s.click('.neu-knopf'); await waehle('Machen'); await app.gib('Ändere auf der Versandseite (infos/versand.html) die große Überschrift zu „Versand und Lieferzeit“.');
     await antwort('Änderung', 15 * 60000); await app.foto('5-geaendert'); stimmt('Änderung stimmt', /<h1[^>]*>\s*Versand und Lieferzeit\s*<\/h1>/.test(fs.readFileSync(path.join(PROJEKT, 'infos', 'versand.html'), 'utf8')), git('diff', '--stat').replace(/\s+/g, ' '));
@@ -188,20 +189,27 @@ async function teilVscode() {
   const rahmen = (ansicht = '') => bis(`Webansicht ${ansicht}`, async () => { for (const f of s.frames()) { if (await f.evaluate((a) => Boolean(document.getElementById('werkstatt')) && (document.body.dataset.ansicht || '') === a, ansicht).catch(() => false)) return f; } return null; }, 30000);
   const befehl = async (t) => { await s.keyboard.press('F1'); await s.waitForSelector('.quick-input-widget input'); await s.keyboard.type(t, { delay: 8 }); await warte(900); await s.keyboard.press('Enter'); await warte(600); };
   try {
-    await s.waitForSelector('.monaco-workbench .activitybar'); await s.click('.monaco-dialog-box .monaco-button:has-text("trust")', { timeout: 15000 }).catch(() => sag('Keine Frage nach dem Vertrauen')); await warte(4000); bildschirm('2-vscode');
+    await s.waitForSelector('.monaco-workbench .activitybar');
+    // Ein frisches VS Code begrüßt einen erst und fragt dann, ob man dem Ordner vertraut.
+    await s.click('.onboarding-a-close-btn', { timeout: 20000 }).then(() => s.waitForSelector('.onboarding-a-overlay', { state: 'detached' })).catch(() => sag('Keine Begrüßung'));
+    await s.click('.monaco-dialog-box .monaco-button:has-text("trust")', { timeout: 15000 }).catch(() => sag('Keine Frage nach dem Vertrauen')); await warte(4000); bildschirm('2-vscode');
     ab = Date.now(); await s.click('.activitybar [aria-label*="Maios Werkstatt"]'); const f = await rahmen(); await f.waitForSelector('.karten', { timeout: 60000 }); stimmt('Modelle kommen aus der App im Hintergrund', laeuft() > 0 && !fenster().length, sek(ab)); await warte(1200); bildschirm('3-leiste');
     ab = Date.now(); await f.fill('.zettel textarea', AUFTRAG); await f.press('.zettel textarea', 'Enter'); await erlaube(f, 'node -v'); await f.waitForSelector('.rueckfrage:has-text("agb.html")'); await warte(500); bildschirm('4-rueckfrage'); await erlaube(f, 'agb.html'); await f.waitForSelector('.schluss-zeile', { timeout: 60000 }); await warte(600);
     stimmt('Auftrag in VS Code', git('diff', '--stat').includes('marke.css') && m.bilder.length === 2, `${sek(ab)}, ${m.bilder.map(breite).join(', ')}`); await f.click('.datei-zeile:has-text("marke.css")'); await warte(2500); bildschirm('5-unterschied');
     await f.click('[aria-label="Vorschau des Shops"]'); const v = await rahmen('vorschau'); await v.waitForSelector('iframe', { timeout: 60000 }); const shop = await bis('Shop', () => s.frames().find((x) => /^http:\/\/127\.0\.0\.1:417/.test(x.url())), 30000); await shop.waitForSelector('.m-karte'); await warte(2500); bildschirm('6-vorschau');
-    await chat(s, befehl);
+    await chat(s, befehl).catch((e) => { stimmt('Chat von VS Code', false, e.message.split('\n')[0]); bildschirm('7-chat-abbruch'); });
   } catch (e) { bildschirm('abbruch'); throw e; } finally { await befehl('workbench.action.quit').catch(() => {}); await zuende(k, 15000).catch(() => {}); await m.zu(); }
   // Die App läuft jetzt noch ohne Fenster weiter. Ein Update muss trotzdem gehen.
   sag(`App im Hintergrund: ${laeuft()} Prozesse`); await richteEin(); stimmt('Update schließt auch die App im Hintergrund', !laeuft());
 }
 
-// Der Chat, den VS Code selbst mitbringt, mit unseren Modellen und ohne Konto bei GitHub
+// Der Chat, den VS Code selbst mitbringt, mit unseren Modellen und ohne Konto bei GitHub: unten „Local“ statt „Copilot“ wählen.
 async function chat(s, befehl) {
-  await befehl('Chat: Open Chat'); await warte(3000); bildschirm('7-chat'); sag(`Chat: ${(await s.innerText('.auxiliarybar').catch(() => 'keine Leiste')).replace(/\n+/g, ' | ').slice(0, 700)}`);
+  const steht = async () => (await s.innerText('.auxiliarybar')).replace(/\n+/g, ' | ');
+  await befehl('Chat: Open Chat'); await s.waitForSelector('.auxiliarybar .interactive-input-editor'); await warte(2500); sag(`Chat: ${(await steht()).slice(0, 700)}`);
+  await s.click('.auxiliarybar >> text=Copilot >> nth=-1'); await s.click('.action-widget >> text=/^Local/ >> nth=0'); await s.waitForSelector('.auxiliarybar >> text=Maios Auto'); await warte(600); bildschirm('7-chat');
+  await s.click('.auxiliarybar .interactive-input-editor'); await s.keyboard.type('Sag hallo'); await s.keyboard.press('Enter');
+  await bis('Antwort im Chat', async () => (await steht()).includes('die Werkstatt ist da'), 60000); await warte(800); bildschirm('8-chat-antwort'); stimmt('Chat von VS Code antwortet mit Maios Auto, ohne Anmeldung', true);
 }
 
 const [was, ...arg] = process.argv.slice(2);

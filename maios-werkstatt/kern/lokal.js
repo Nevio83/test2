@@ -177,7 +177,7 @@ class Lokal {
       const grafik = await this._grafik();
       // Rechnen, nicht warten: echte Kerne zählen, Hyperthreading bremst hier nur.
       const kerne = Math.max(2, Math.min(16, Math.ceil(os.cpus().length / (os.cpus().length > 2 ? 2 : 1))));
-      const args = ['-m', datei, '--host', '127.0.0.1', '--port', String(s.port), '-c', String(m.kontext || this.kontext), '-np', '1', '-t', String(kerne), '--jinja', '--no-ui',
+      const args = ['-m', datei, '--host', '127.0.0.1', '--port', String(s.port), '-c', String(m.kontext || this.kontext), '-np', '1', '-t', String(kerne), '--jinja', '--no-ui', '--cache-ram', '400', // gelesene Gespräche, sonst bis 8 GB
         '--api-key', s.schluessel, ...(grafik ? [] : ['--device', 'none', '-ngl', '0']), ...(m.schalter || [])];
       s.p = spawn(this.exe, args, { cwd: this.programm, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, LD_LIBRARY_PATH: this.programm } });
       const merke = (d) => { s.letztes = (s.letztes + d).slice(-4000); };

@@ -18,7 +18,7 @@ const { Projekt } = require('./projekt');
 const { Produkte, euro } = require('./wissen');
 const { Sicherung } = require('./sicherung');
 const { Wechsler } = require('./wechsler');
-const { Auftrag, id } = require('./agent');
+const { Auftrag, anweisung, id } = require('./agent');
 const { Vorschau } = require('./vorschau');
 const { Git } = require('./git');
 const { Heft, lese, schreibe } = require('./ablage');
@@ -218,6 +218,10 @@ const BEFEHLE = {
     return { id: a.d.id };
   },
   stopp({ id: i }) { const a = this.offen.get(i); if (a) a.stopp(); },
+  // Beim Tippen: Das Modell auf dem Laptop macht sich bereit, siehe Wechsler.
+  vorbereiten({ modus = this.e.modus, quelle = this.e.quelle, modell = null, nurLaden = false } = {}) {
+    if (this.projekt) Promise.resolve(this.wechsler.waerme(nurLaden ? null : anweisung({ projekt: this.projekt, modus, umfang: 'klein', ansehen: false }), { quelle, modell })).catch(() => {});
+  },
   antworte({ frage, ja, immer = false, hinweis = '' }) { const f = this.fragen.get(frage); if (!f) return false; this.fragen.delete(frage); f.ja({ ja: Boolean(ja), immer: Boolean(immer), hinweis: String(hinweis).slice(0, 400) }); return true; },
   umbenennen({ id: i, titel }) { const a = this._hole(i); a.d.titel = String(titel).trim().slice(0, 80) || a.d.titel; this._speichere(a); this.melde({ art: 'auftraege' }); },
   loesche({ id: i }) { const a = this.offen.get(i); if (a && a.laeuft) a.stopp(); this.verzeichnis.wert.liste = this.verzeichnis.wert.liste.filter((x) => x.id !== i); this.verzeichnis.geaendert(); this._raeume(i); this.melde({ art: 'auftraege' }); },
