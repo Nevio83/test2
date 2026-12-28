@@ -1,5 +1,5 @@
 // Der Texthelfer: ein Sprachmodell, das auf dem Rechner läuft und die Texte eines Films nach Wunsch neu schreibt. Kostenlos und ohne
-// Internet, nur das Modell selbst (2,8 GB) muss einmal geladen werden. Diese Datei holt es, startet kern/schreiber.js und prüft, was kommt.
+// Internet, nur das Modell selbst (4,2 GB) muss einmal geladen werden. Diese Datei holt es, startet kern/schreiber.js und prüft, was kommt.
 
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');
@@ -9,10 +9,13 @@ const { fork } = require('node:child_process');
 const { verschiebe, weg } = require('./ablage.js');
 const A = require('../stile/schreibauftrag.js');
 
-/** Gemma 4 E2B von Google, Lizenz Apache 2.0, verkleinert von den Machern von llama.cpp. Feste Fassung mit Prüfsumme. */
+/**
+ * Gemma 4 E4B von Google, Lizenz Apache 2.0, in der Fassung, die Google eigens für vier Bit nachtrainiert hat, verpackt von Unsloth.
+ * Feste Fassung mit Prüfsumme. Die kleinere Schwester E2B (2,8 GB) wäre doppelt so schnell, schreibt aber deutlich schlechteres Deutsch.
+ */
 const MODELL = {
-  datei: 'gemma-4-E2B-it-Q4_0.gguf', groesse: 2841481184, sha: '8e30dff3ac4c8434c49a7036fa15564bdbb6044e42bf04550bf1a096ad7e6a52',
-  url: 'https://huggingface.co/ggml-org/gemma-4-E2B-it-GGUF/resolve/2a8538c2e2d4687953a86c422c7c623cfd022880/gemma-4-E2B-it-Q4_0.gguf'
+  datei: 'gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf', groesse: 4215695776, sha: 'df0fd4ee07072c607c29a0a1cb4f98918426cca12f45a2776bdd6ee6d09a4de3',
+  url: 'https://huggingface.co/unsloth/gemma-4-E4B-it-qat-GGUF/resolve/8c5a9e4fd5482e2be20fe0bf013b4c262a8f4265/gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf'
 };
 const RUHE = 4 * 60e3, STILLSTAND = 30e3, LUFT = 5e8;               // so lange bleibt das Modell im Speicher; ab wann ein Download hängt; so viel Platz muss danach noch frei sein
 /** Passt das Wissen des Modells nicht mehr zu den Vorbildern, gibt es einen neuen Zwischenstand. */
@@ -45,6 +48,7 @@ class Texthelfer {
     if (this.laden || this.da()) return;
     const halt = this.laden = new AbortController();
     this.fehler = ''; this.sekunden = undefined;
+    try { this.geladen = fs.statSync(this.teil).size; } catch { this.geladen = 0; }
     try {
       await this.lade(halt.signal);
     } catch (f) {
@@ -179,24 +183,23 @@ class Texthelfer {
 
   /**
    * Schreibt Texte eines Films neu.
-   * um = { stil, produkte: [aus dem Shop], wunsch: 'frech, für Studenten', namen: ['haken', 'lage', …], jetzt: { haken: '…' }, nur: 'lage' für einen einzigen Text, nochmal: das wievielte Mal, nicht: [schon Gezeigtes] }
-   * bei({ texte, einstiege }) meldet Zwischenstände. Liefert dasselbe am Ende oder null, wenn etwas dazwischenkam.
+   * um = { stil, produkte: [aus dem Shop], wunsch: 'frech, für Studenten', namen: ['haken', 'lage', …], jetzt: { haken: '…' }, idee: die Geschichte dahinter, wenn sie schon von hier stammt,
+   *        nur: 'lage' für einen einzigen Text, nochmal: das wievielte Mal, nicht: [schon Gezeigtes] }
+   * bei({ idee, texte, einstiege }) meldet Zwischenstände. Liefert dasselbe am Ende oder null, wenn etwas dazwischenkam.
    */
-  async schreib({ stil, produkte, wunsch, namen, jetzt = {}, nur, nochmal = 0, nicht = [] }, bei = () => {}) {
+  async schreib({ stil, produkte, wunsch, namen, jetzt = {}, idee = '', nur, nochmal = 0, nicht = [] }, bei = () => {}) {
     const darf = A.schreibbar(stil, nur ? [nur] : namen), ids = produkte.map((p) => p.id), z = Math.floor(Math.random() * 1e6);
-    if (!darf.length) return { texte: {}, einstiege: [] };
-    // Derselbe Wunsch ein zweites Mal: eine Zutat dazu, sonst kämen fast dieselben Sätze
-    const zutat = nochmal || !wunsch ? A.ZUTATEN[z % A.ZUTATEN.length] : '', ganz = [wunsch, zutat].filter(Boolean).join(', '), saetze = A.geschichte(ids, z, nur ? jetzt : {}), um = { ids, stil, wunsch: ganz, saetze, jetzt };
-    const frage = A.frage({ ...um, einstieg: jetzt.haken }), pruefe = { produkte, wunsch: ganz };
-    const einmal = async (ab, bis, texte, waerme, gib) => {
-      const antwort = await this.frag({ frage, anfang: A.anfang(ab, { ...um, jetzt: { ...jetzt, ...texte } }), form: A.form(ab, bis), waerme, saat: Math.floor(Math.random() * 2 ** 31) }, gib);
-      return antwort === null ? null : A.lies(antwort);
-    };
+    if (!darf.length) return { idee, texte: {}, einstiege: [] };
+    // Derselbe Wunsch ein zweites Mal: eine Zutat dazu, sonst kämen fast dieselben Sätze. Ein einzelner Satz soll zum Rest passen und bekommt keine.
+    const zutat = !nur && (nochmal || !wunsch) ? A.ZUTATEN[z % A.ZUTATEN.length] : '', ganz = [wunsch, zutat].filter(Boolean).join(', ') || 'anders gesagt';
+    const um = { ids, stil, wunsch: ganz, saetze: A.geschichte(ids, z, nur ? jetzt : {}) }, frage = A.frage({ ...um, einstieg: jetzt.haken }), pruefe = { produkte, wunsch: ganz };
+    const e = { idee: nur ? idee : '', texte: {}, einstiege: [] };
+    const auftrag = (zeilen) => ({ frage, anfang: A.anfang(zeilen[0], { ...um, idee: e.idee, jetzt: { ...(nur ? jetzt : {}), ...e.texte } }), form: A.form(zeilen), saat: Math.floor(Math.random() * 2 ** 31) });
+    const einmal = async (zeilen, waerme, gib) => { const antwort = await this.frag({ ...auftrag(zeilen), waerme }, gib); return antwort === null ? null : A.lies(antwort); };
     /** Eine einzelne Zeile, bis etwas Neues dabei herauskommt. */
-    const zeile = async (name, texte, alt) => {
-      const feld = A.WIRD[name];
+    const zeile = async (name, alt) => {
       for (let i = 0; i < 4; i++) {
-        const r = await einmal(feld, feld, texte, .8 + i * .15);
+        const r = await einmal([A.WIRD[name]], .7 + i * .15);
         if (!r) return null;
         const t = A.ordne(r, [name], pruefe).texte[name];
         if (t && !alt.includes(t)) return t;
@@ -205,19 +208,28 @@ class Texthelfer {
     };
 
     if (nur && nur !== 'haken') {
-      const t = await zeile(nur, jetzt, [jetzt[nur], ...nicht]);
-      return t === null ? null : { texte: t ? { [nur]: t } : {}, einstiege: [] };
+      const t = await zeile(nur, [jetzt[nur], ...nicht]);
+      return t === null ? null : { ...e, texte: t ? { [nur]: t } : {} };
+    }
+    if (!nur) {
+      // Zuerst denkt es sich die Geschichte aus, mit mehr Fantasie als später beim Schreiben
+      for (let i = 0; i < 3 && !e.idee; i++) {
+        const antwort = await this.frag({ ...auftrag(['Idee']), waerme: .8 }, (a) => bei({ ...e, idee: A.pruefeIdee(a) }));
+        if (antwort === null) return null;
+        e.idee = A.pruefeIdee(antwort);
+      }
+      bei({ ...e });
     }
     let zuletzt = '';
-    const gib = (antwort) => { const e = A.ordne(A.lies(antwort), darf, pruefe), s = JSON.stringify(e); if (s !== zuletzt) { zuletzt = s; bei(e); } };
-    const r = await einmal(...A.strecke(darf), {}, nur ? .9 : .55, gib);
+    const gib = (antwort) => { const o = A.ordne(A.lies(antwort), darf, pruefe), s = JSON.stringify(o); if (s !== zuletzt) { zuletzt = s; bei({ ...e, ...o }); } };
+    const r = await einmal(A.noetig(darf), nur ? .9 : .35, gib);
     if (!r) return null;
-    const e = A.ordne(r, darf, pruefe);
+    Object.assign(e, A.ordne(r, darf, pruefe));
     // Was die Prüfung nicht bestanden hat, bekommt noch eine Gelegenheit
     if (!nur) for (const n of darf) if (n !== 'haken' && !e.texte[n]) {
-      const t = await zeile(n, e.texte, []);
+      const t = await zeile(n, []);
       if (t === null) return null;
-      if (t) { e.texte[n] = t; bei(e); }
+      if (t) { e.texte[n] = t; bei({ ...e }); }
     }
     return e;
   }

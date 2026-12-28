@@ -22,6 +22,7 @@ button:disabled { color: var(--text3); border-color: var(--rand); cursor: defaul
 button:disabled:hover { background: var(--weiss); }
 .haupt { min-height: 48px; padding: 0 20px; background: var(--akzent); border-color: var(--akzent); color: #FFF; font-weight: 500; }
 .haupt:hover { background: var(--akzent2); }
+.haupt:disabled, .haupt:disabled:hover { background: var(--band); border-color: var(--rand); color: var(--text3); }
 :focus-visible { outline: 2px solid var(--tinte); outline-offset: 3px; }
 .mono, .info { font: 13px/1.4 var(--mono); color: var(--text3); }
 ::selection { background: var(--tinte); color: var(--grund); }
@@ -228,6 +229,8 @@ dialog.anpassen > .fuss, .regler { grid-column: 2 / -1; }
 .prompt .gruppe { gap: 6px; margin-top: 8px; }
 .prompt .gruppe button, .vorschlaege button { min-height: 36px; padding: 6px 12px; font-size: 14px; }
 .antwort:not(:empty) { margin-top: 8px; font-size: 15px; }
+.idee { display: grid; grid-template-columns: auto 1fr; gap: 12px; margin-top: 8px; padding: 10px 14px; background: var(--band); border-radius: 4px; font-size: 15px; line-height: 1.4; user-select: text; }
+.idee b { font: 13px/1.6 var(--mono); color: var(--text2); }
 .helfer { display: grid; grid-template-columns: 1fr auto; gap: 10px 16px; align-items: center; margin-top: 8px; padding: 12px 14px; background: var(--weiss); border: 1px solid var(--text3); border-radius: 4px; font-size: 15px; line-height: 1.4; }
 .helfer .balken { grid-column: 1 / -1; width: auto; }
 .titelzeile { display: flex; align-items: center; gap: 6px; min-height: 40px; margin-bottom: 8px; }

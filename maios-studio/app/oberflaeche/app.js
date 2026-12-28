@@ -253,7 +253,7 @@ for (const b of document.querySelectorAll('[data-seite]')) b.onclick = versuche(
 $('einstellen').onclick = versuche(async () => {
   const i = await m.info(), pfad = h('p.pfad', {}, i.ordner);
   const texthelfer = h('div', { hidden: !helfer.bereit() }, h('p', {}, 'Er schreibt neue Texte nach deinem Wunsch, auf deinem Computer und ohne Internet. Dahinter steckt Gemma 4 von Google. Lies jeden Satz, bevor du das Video machst: Er kann sich irren.'),
-    h('div.gruppe', {}, h('button', { onclick: versuche(() => m.texthelfer.loesche()) }, 'Entfernen und 2,8 GB frei machen')));
+    h('div.gruppe', {}, h('button', { onclick: versuche(() => m.texthelfer.loesche()) }, `Entfernen und ${helfer.groesse()} frei machen`)));
   fenster('Einstellungen',
     h('section', {}, h('h3', {}, 'Ordner für deine Videos'), pfad, h('div.gruppe', {}, h('button', { onclick: versuche(() => m.ordner.oeffne()) }, 'Ordner öffnen'), h('button', { onclick: versuche(async () => { pfad.textContent = await m.ordner.waehle(); }) }, 'Anderen wählen'))),
     h('section', {}, h('h3', {}, 'Stimme'), h('p', {}, 'Die Stimmen rechnet dein Computer selbst, ohne Internet und ohne Grenze. Sie kommen aus Supertonic 3 von Supertone. Du darfst sie für deine Videos nehmen, aber niemanden damit täuschen oder nachahmen. Beim Hochladen gehört „KI-generierter Inhalt“ eingeschaltet.')),

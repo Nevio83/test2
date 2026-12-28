@@ -25,8 +25,9 @@ export function passeAn(a, { kann, produkte, waehle, frei = (f) => f, knopf = 'D
   return new Promise((antwort) => {
     const anfang = JSON.stringify([a.wunsch, a.folge, a.stimme, a.produkte]), felder = new Map(), film = vorschau({ bild: a.bild });
     let entwurf = null, nr = 0, erste = null, machen = false;
-    // Texthelfer: was er gerade schreibt, sein letzter Wunsch, die Einstiege zur Auswahl und die Texte davor
-    let schreibt = null, wartet = null, letzter = null, nochmal = 0, einstiege = [];
+    // Texthelfer: was er gerade schreibt, sein letzter Wunsch, die Einstiege zur Auswahl, seine Idee dahinter und die Texte davor
+    let schreibt = null, wartet = null, letzter = null, nochmal = 0, einstiege = [], idee = '';
+    let erklaert = false;
     const vorige = [], gezeigt = new Map();
     a.wunsch = structuredClone(a.wunsch || {});
     const setze = (name, wert) => { if (wert === undefined || wert === null) delete a.wunsch[name]; else a.wunsch[name] = wert; };
@@ -53,9 +54,9 @@ export function passeAn(a, { kann, produkte, waehle, frei = (f) => f, knopf = 'D
     // Texte: ein Feld je Satz, der im Film vorkommt. Leer heißt wieder der Vorschlag der App.
     const texte = h('ul.texte'), vorschlaege = h('div.vorschlaege', { role: 'group', 'aria-label': 'Andere Einstiege' });
     const maleVorschlaege = () => {
-      const jetzt = wert('haken');
-      vorschlaege.replaceChildren(...einstiege.map((t) => h('button', { 'aria-pressed': eineZeile(t) === jetzt, onclick: () => { merke('haken', t); zeichne(0); } }, t)));
-      vorschlaege.hidden = einstiege.length < 2;
+      const andere = einstiege.filter((t) => eineZeile(t) !== wert('haken'));
+      vorschlaege.replaceChildren(...andere.map((t) => h('button', { disabled: !!schreibt, onclick: () => { merke('haken', t); zeichne(0); } }, t)));
+      vorschlaege.hidden = !andere.length;
     };
     function maleTexte() {
       const da = [...entwurf.texte].sort((x, y) => platz(x.name) - platz(y.name)), art = (x) => teile(x.name)[0];
@@ -107,7 +108,7 @@ export function passeAn(a, { kann, produkte, waehle, frei = (f) => f, knopf = 'D
       onfocus: () => { if (helfer.bereit()) m.texthelfer.bereite(); },
       onkeydown: (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!schreibt) setzeUm(); } }
     }, a.wunsch.freitext || '');
-    const umsetzen = h('button', { onclick: () => (schreibt ? haltAn() : setzeUm()) }), antwortZeile = h('p.antwort', { role: 'status' });
+    const umsetzen = h('button', { onclick: () => (schreibt ? haltAn() : setzeUm()) }), antwortZeile = h('p.antwort', { role: 'status' }), ideeText = h('span'), ideeZeile = h('p.idee', {}, h('b', {}, 'Idee'), ideeText);
     const beispiele = h('div.gruppe', { role: 'group', 'aria-label': 'Ideen für deinen Wunsch' }, BEISPIELE.map((t) => [Math.random(), t]).sort((x, y) => x[0] - y[0]).slice(0, 5).map(([, t]) => h('button', { onclick: () => {
       const da = wunsch.value.trim();
       wunsch.value = !da || BEISPIELE.includes(da) ? t : `${da.replace(/[,.]$/, '')}, ${t[0].toLowerCase()}${t.slice(1)}`;
@@ -147,31 +148,33 @@ export function passeAn(a, { kann, produkte, waehle, frei = (f) => f, knopf = 'D
       male();
       let e = null;
       try {
-        e = await helfer.schreib({ stil: a.stil, produkte: entwurf.produkte, wunsch: w, namen: entwurf.schreibbar, jetzt: Object.fromEntries(entwurf.texte.map(({ name }) => [name, wert(name)])), nur, nochmal, nicht: nur ? [...gezeigt.get(nur)] : [] },
-          (teil) => { if (schreibt === ich) { ich.da = teil.texte; male(); } });
+        e = await helfer.schreib({ stil: a.stil, produkte: entwurf.produkte, wunsch: w, namen: entwurf.schreibbar, jetzt: Object.fromEntries(entwurf.texte.map(({ name }) => [name, wert(name)])), idee, nur, nochmal, nicht: nur ? [...gezeigt.get(nur)] : [] },
+          (teil) => { if (schreibt === ich) { ich.da = teil.texte; ich.idee = teil.idee; male(); } });
       } catch (f) { if (schreibt === ich) sag(f.message); ich.fehler = true; }
       if (schreibt !== ich) return;                                 // angehalten oder Fenster zu
       schreibt = null;
       const neue = Object.entries(e ? e.texte : {}).filter(([n]) => ich.namen.includes(n));
       if (neue.length) {
-        vorige.push({ texte: a.wunsch.texte, einstiege });
+        vorige.push({ texte: a.wunsch.texte, einstiege, idee });
         if (e.einstiege.length) einstiege = e.einstiege;
+        idee = e.idee;
         setze('texte', { ...a.wunsch.texte, ...Object.fromEntries(neue) });
         for (const [n, t] of neue) gezeigt.get(n).add(eineZeile(t));
-        sag(nur ? '' : 'Neue Texte stehen da. Mit dem Zeichen neben einem Satz holst du dir einen anderen.');
+        sag(nur || erklaert ? '' : 'Neue Texte stehen da. Mit dem Zeichen neben einem Satz holst du dir einen anderen.');
+        erklaert ||= !nur;
       } else if (!ich.fehler) sag('Dazu ist dem Texthelfer nichts Brauchbares eingefallen. Versuch es noch einmal oder sag es anders.');
       await zeichne(!nur || nur === 'haken' ? 0 : undefined);
     }
     function haltAn() { schreibt = null; m.texthelfer.still(); sag('Angehalten.'); zeichne(); }
 
     const laden = helfer.kasten(() => { male(); if (wartet && helfer.bereit()) { const w = wartet; wartet = null; schreibe(w); } });
-    const neuSchreiben = h('button', { onclick: () => setzeUm(true) }, symbol('mischen', 16), 'Neu schreiben'), zurueckTexte = h('button.leise', { onclick: () => { const v = vorige.pop(); einstiege = v.einstiege; setze('texte', v.texte); sag(); zeichne(0); } }, 'Vorige Texte');
+    const neuSchreiben = h('button', { onclick: () => setzeUm(true) }, symbol('mischen', 16), 'Neu schreiben'), zurueckTexte = h('button.leise', { onclick: () => { const v = vorige.pop(); ({ einstiege, idee } = v); setze('texte', v.texte); sag(); zeichne(0); } }, 'Vorige Texte');
 
     // Fassungen: jede hat andere Texte, Farben und Szenen
     const fassung = h('span', { role: 'status' }), zurueck = h('button.symbol', { 'aria-label': 'Vorige Fassung', onclick: () => blaettere(-1) }, symbol('links'));
     const blaettere = (n) => { if (!a.folge) return; const { stil, produkt } = a.folge; if (stil + n < erste.stil || produkt + n < 1) return; a.folge = { stil: stil + n, produkt: produkt + n }; zeichne(0); };
 
-    const vergiss = () => { vorige.length = 0; einstiege = []; gezeigt.clear(); letzter = null; wartet = null; };
+    const vergiss = () => { vorige.length = 0; einstiege = []; idee = ''; gezeigt.clear(); letzter = null; wartet = null; };
     const was = h('button.waehle', { onclick: async () => {
       const vorher = String(a.produkte);
       await waehle();
@@ -194,6 +197,8 @@ export function passeAn(a, { kann, produkte, waehle, frei = (f) => f, knopf = 'D
       for (const b of [neuSchreiben, zurueckTexte, leeren, los, was]) b.disabled = !!schreibt;
       zurueckTexte.hidden = !vorige.length;
       beispiele.hidden = !helfer.bereit();
+      ideeText.textContent = schreibt && !schreibt.nur ? schreibt.idee || '' : idee;
+      ideeZeile.hidden = !ideeText.textContent;
       if (!entwurf) return;
       fassung.textContent = `Fassung ${a.folge ? a.folge.stil - erste.stil + 1 : ''}`;
       zurueck.disabled = !a.folge || a.folge.stil <= erste.stil;
@@ -217,7 +222,7 @@ export function passeAn(a, { kann, produkte, waehle, frei = (f) => f, knopf = 'D
     const d = fensterVon('anpassen', a.stilName, was,
       h('div.buehne', {}, film.huelle, film.leiste, h('div.blaettern', {}, zurueck, fassung, h('button', { onclick: () => blaettere(1) }, 'Andere Fassung', symbol('rechts', 16)))),
       h('div.regler', {},
-        h('section.prompt', {}, h('h3', {}, 'Was soll anders werden?'), h('div.zeile', {}, wunsch, umsetzen), beispiele, laden, antwortZeile),
+        h('section.prompt', {}, h('h3', {}, 'Was soll anders werden?'), h('div.zeile', {}, wunsch, umsetzen), beispiele, laden, antwortZeile, ideeZeile),
         h('section.spalte', {}, h('div.titelzeile', {}, h('h3', {}, 'Texte im Video'), zurueckTexte, neuSchreiben), texte, h('p.klein', {}, 'Was du über das Produkt schreibst, muss stimmen.')),
         h('div.spalte', {},
           h('section', {}, h('h3', {}, 'Farben im Video'), farben), produktfarben,

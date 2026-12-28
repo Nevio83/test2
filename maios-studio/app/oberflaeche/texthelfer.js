@@ -15,12 +15,15 @@ m.bei('texthelfer', (d) => {
 /** Das Modell ist da; ob es sich noch einrichten muss, merkt nur, wer auf den ersten Satz wartet. */
 export const bereit = () => stand.art === 'bereit' || stand.art === 'richtet';
 
-/** Lässt Texte schreiben, auftrag wie in kern/texthelfer.js. bei(teil) nach jedem fertigen Satz; liefert { texte, einstiege } oder null, wenn etwas dazwischenkam. */
+/** Lässt Texte schreiben, auftrag wie in kern/texthelfer.js. bei(teil) nach jedem fertigen Satz; liefert { idee, texte, einstiege } oder null, wenn etwas dazwischenkam. */
 export async function schreib(auftrag, bei) {
   const ich = ++nr;
   dran.set(ich, bei);
   try { return await m.texthelfer.schreib({ ...auftrag, nr: ich }); } finally { dran.delete(ich); }
 }
+
+/** So viel Platz wird frei, wenn man ihn entfernt. */
+export const groesse = () => `${gb(stand.gesamt)} GB`;
 
 function restzeit(s) {
   if (s === undefined) return '';

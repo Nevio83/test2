@@ -16,8 +16,8 @@ async function richteEin() {
   const { getLlama, LlamaChatSession, Gemma4ChatWrapper, LlamaGrammar, TokenBias } = await import('node-llama-cpp');
   const llama = await getLlama({ gpu: false, build: 'never', skipDownload: true, progressLogs: false, logLevel: 'error' });
   const modell = await llama.loadModel({ modelPath: MODELL });
-  // Ein Kern bleibt für die Oberfläche
-  const folge = (await modell.createContext({ contextSize: 4096, batchSize: 256, threads: Math.max(1, llama.cpuMathCores - 1) })).getSequence(), gesperrt = new TokenBias(modell.tokenizer);
+  // Alle Kerne: Die Vorschau steht so lange still, und die Oberfläche geht vor (siehe oben)
+  const folge = (await modell.createContext({ contextSize: 4096, batchSize: 256, threads: llama.cpuMathCores })).getSequence(), gesperrt = new TokenBias(modell.tokenizer);
   for (const w of UEBERDRUSS) { const t = modell.tokenize(w); if (t.length === 1) gesperrt.set(t, 'never'); }
 
   /** Neues Gespräch, das mit den ersten n Vorbildern anfängt. Was davon schon gerechnet ist, wird weiterbenutzt. */
@@ -39,7 +39,7 @@ async function richteEin() {
     const g = gespraech();
     try {
       await g.prompt(frage, {
-        responsePrefix: anfang, grammar: new LlamaGrammar(llama, { grammar: form }), tokenBias: gesperrt, temperature: waerme, topP: .95, topK: 64, minP: 0, repeatPenalty: false, seed: saat, maxTokens: 420,
+        responsePrefix: anfang, grammar: new LlamaGrammar(llama, { grammar: form }), tokenBias: gesperrt, temperature: waerme, topP: .95, topK: 64, minP: .05, repeatPenalty: false, seed: saat, maxTokens: 420,
         signal, stopOnAbortSignal: true, onTextChunk: (stueck) => { if (!signal.aborted) sag({ nr, stueck }); }
       });
       sag({ nr, fertig: true });
