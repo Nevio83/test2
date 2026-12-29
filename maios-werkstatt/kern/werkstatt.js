@@ -40,7 +40,7 @@ const LAEUFT = 'Es läuft noch etwas. Warte, bis es fertig ist, oder halte es an
 const gleich = (o) => (process.platform === 'win32' ? o.toLowerCase() : o); // VS Code schreibt „c:“, die App „C:“
 
 class Werkstatt extends EventEmitter {
-  constructor({ daten, tresor, lokal = null, wechsler = null, ansicht = null, oeffne = () => {}, version = '', projektVorschlaege = [], holer = undefined, projekt = undefined, gemeinsam = daten, projekte = ort.PROJEKTE }) {
+  constructor({ daten, tresor, lokal = null, wechsler = null, ansicht = null, oeffne = () => {}, version = '', projektVorschlaege = () => [], holer = undefined, projekt = undefined, gemeinsam = daten, projekte = ort.PROJEKTE }) {
     super(); this.setMaxListeners(50);
     Object.assign(this, { daten, tresor, lokal, ansicht, oeffne, version, projektVorschlaege, projekte }); this.umzuege = pfad.join(gemeinsam, 'umzuege.json');
     this.heft = new Heft(pfad.join(daten, 'einstellungen.json'), { ...VORGABE });
@@ -54,9 +54,9 @@ class Werkstatt extends EventEmitter {
     this.offen = new Map(); // id -> Auftrag
     this.fragen = new Map(); // id -> { ja }
     this.projekt = null; this.produkte = null; this.git = null; this.vorschau = null;
-    let p = projekt !== undefined ? projekt : this.e.projekt || projektVorschlaege.find((x) => new Projekt(x).istMaios) || null;
+    let p = projekt !== undefined ? projekt : this.e.projekt || projektVorschlaege().find((x) => new Projekt(x).istMaios) || null;
     if (p && projekt === undefined) p = this._neuerOrt(p) || p;
-    if (p && fs.existsSync(p)) this._oeffneProjekt(p);
+    this.verloren = null; if (p && !fs.existsSync(p)) this.verloren = p; else if (p) this._oeffneProjekt(p);
   }
 
   melde(e) { this.emit('ereignis', e); }
@@ -79,9 +79,22 @@ class Werkstatt extends EventEmitter {
   }
 
   // ── Projekt ──────────────────────────────────────────────────────────
-  _oeffneProjekt(ordner) {
+  _schliesseProjekt() {
     if (this.vorschau) { this.vorschau.beende().catch(() => {}); this.vorschau.removeAllListeners(); }
     if (this._waechter) { try { this._waechter.close(); } catch { /* schon zu */ } this._waechter = null; }
+    this.projekt = this.produkte = this.git = this.vorschau = null; this.gesperrt = false;
+  }
+  // Verschoben, umbenannt oder gelöscht: Dann ist kein Ordner offen, und die Oberfläche fragt, wo er jetzt liegt.
+  _istNochDa() {
+    const p = this.projekt; if (!p || this._arbeitet() || fs.existsSync(p.ordner)) return;
+    this._schliesseProjekt(); this.verloren = p.ordner; this._meldeProjekt();
+  }
+  _zuletzt(dazu = []) { return [...new Set([...dazu, ...this.e.zuletzt])].filter((o) => fs.existsSync(o)); }
+  // Ist keiner offen: der verlorene und was sich zum Öffnen anbietet, zuerst gefundene Kopien des Shops
+  _wahl() { return this.projekt ? { verloren: null, vorschlaege: [] } : { verloren: this.verloren, vorschlaege: this._zuletzt(this.projektVorschlaege()) }; }
+  _meldeProjekt() { this.melde({ art: 'projekt', projekt: this._projektInfo(), zuletzt: this._zuletzt(), ...this._wahl() }); }
+  _oeffneProjekt(ordner) {
+    this._schliesseProjekt();
     this.projekt = new Projekt(ordner); this.produkte = new Produkte(this.projekt); this.git = new Git(this.projekt.ordner);
     this.vorschau = new Vorschau({ projekt: this.projekt });
     this.vorschau.on('stand', (s) => this.melde({ art: 'vorschau', stand: s }));
@@ -94,14 +107,14 @@ class Werkstatt extends EventEmitter {
 
   // Änderungen von außen (VS Code, Claude Code) in der Vorschau zeigen.
   _beobachte() {
-    const neu = new Set(); let uhr = null;
+    const p = this.projekt, neu = new Set(); let uhr = null;
     try {
-      this._waechter = fs.watch(this.projekt.ordner, { recursive: process.platform === 'win32' || process.platform === 'darwin' }, (art, name) => {
+      this._waechter = fs.watch(p.ordner, { recursive: process.platform === 'win32' || process.platform === 'darwin' }, (art, name) => {
         if (!name || this._holt || Date.now() < (this._ruheBis || 0)) return; // Was von GitHub kommt, meldet gitHole selbst
         const rel = schutz.norm(name);
         if (/(^|\/)(node_modules|\.git)(\/|$)|\.werkstatt-neu$|~$|\.tmp$/.test(rel) || !/\.(html?|css|js|mjs|json|svg|png|jpe?g|webp)$/i.test(rel)) return;
         neu.add(rel); clearTimeout(uhr);
-        uhr = setTimeout(() => { const l = [...neu]; neu.clear(); this.projekt._listeUm = 0; this._bald('git'); if (this.vorschau) this.vorschau.geaendert(l).catch(() => {}); this.melde({ art: 'dateien', dateien: l }); }, 250);
+        uhr = setTimeout(() => { if (this.projekt !== p) return; const l = [...neu]; neu.clear(); p._listeUm = 0; this._bald('git'); if (this.vorschau) this.vorschau.geaendert(l).catch(() => {}); this.melde({ art: 'dateien', dateien: l }); }, 250);
       });
       this._waechter.on('error', () => {});
     } catch { /* Netzlaufwerk: dann eben ohne */ }
@@ -227,6 +240,7 @@ class Werkstatt extends EventEmitter {
     const f = Object.prototype.hasOwnProperty.call(BEFEHLE, name) ? BEFEHLE[name] : null;
     if (!f) throw new Error(`Gibt es nicht: ${name}`);
     if (this._holt && RUHT.includes(name)) throw new Error('Gerade kommt der neueste Stand in den Ordner. Gleich geht es weiter.');
+    if (!this._holt) this._istNochDa();
     try { return await f.call(this, args || {}); } catch (e) { if (e.art === 'gesperrt') this._pruefeOrt(true); throw e; }
   }
 
@@ -242,7 +256,7 @@ const BEFEHLE = {
   // Alles, was die Oberfläche beim Start braucht.
   async stand() {
     return {
-      version: this.version, einstellungen: { ...this.e }, projekt: this._projektInfo(), vorschlaege: this.projektVorschlaege.filter((p) => fs.existsSync(p)), vorschau: this.vorschau ? this.vorschau.stand() : null,
+      version: this.version, einstellungen: { ...this.e, zuletzt: this._zuletzt() }, projekt: this._projektInfo(), ...this._wahl(), vorschau: this.vorschau ? this.vorschau.stand() : null,
       karten: karten(), gruppen: GRUPPEN, projekte: this.projekte, auftraege: this.verzeichnis.wert.liste, kannAnsehen: Boolean(this.ansicht), kannLokal: Boolean(this.lokal && this.lokal.verfuegbar()), git: await this._gitStand().catch(() => ({ da: false }))
     };
   },
@@ -259,7 +273,8 @@ const BEFEHLE = {
     if ([...this.offen.values()].some((a) => a.laeuft)) throw new Error('Es läuft noch ein Auftrag. Halte ihn zuerst an.');
     const voll = pfad.resolve(ordner);
     if (voll === pfad.parse(voll).root || voll === os.homedir()) throw new Error('Nimm den Ordner des Projekts, nicht das ganze Laufwerk.');
-    this._oeffneProjekt(voll); this.melde({ art: 'projekt', projekt: this._projektInfo() });
+    if (this.verloren && pfad.basename(this.verloren) === pfad.basename(voll)) this._ziehtMit(this.verloren, voll); this.verloren = null; // derselbe Ordner an einem anderen Platz, seine Aufträge gehören mit dorthin
+    this._oeffneProjekt(voll); this._meldeProjekt();
     return this._projektInfo();
   },
   // Einen leeren Ordner für etwas ganz Neues anlegen. Öffnen muss ihn danach, wer fragt: In VS Code macht das VS Code.
@@ -308,7 +323,7 @@ const BEFEHLE = {
     if (a.laeuft) throw new Error('Dieser Auftrag läuft noch.');
     const modus = o.vorlage ? vorlage(o.vorlage).modus : o.modus || (o.auftrag ? a.d.modus : this.e.modus);
     // Lieber gleich sagen, dass hier nichts geändert werden kann, als erst nach Minuten. Fragen gehen überall.
-    if (modus === 'machen' && a.projekt && !istFrage(o.text) && !ort.darfSchreiben(a.projekt.ordner)) throw ort.gesperrt();
+    if (modus === 'machen' && a.projekt && !istFrage(o.text) && !ort.darfSchreiben(a.projekt.ordner)) throw ort.gesperrt(a.projekt.ordner);
     const p = a.runde({ titel: o.titel ? String(o.titel) : '', text: String(o.text || ''), bilder: o.bilder || [], stelle: o.stelle || null, modus, quelle: o.quelle || this.e.quelle, modell: o.modell || null, anhang: o.anhang || [], vorlage: o.vorlage || null, werte: o.werte || null });
     p.catch((e) => { this.melde({ auftrag: a.d.id, art: 'absturz', text: e.message }); });
     return { id: a.d.id };

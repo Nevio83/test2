@@ -6,6 +6,7 @@ const pfad = require('path');
 const { execFileSync } = require('child_process');
 const { werkstattMit, falschesModell, kleinerShop, mitGithub, sperre, tresorAus, ordner, danach } = require('./hilfe');
 const { Werkstatt, BEFEHLE } = require('../kern/werkstatt');
+const { Projekt } = require('../kern/projekt');
 
 const AENDERE = [{ aufrufe: [{ name: 'read_file', args: { path: 'marke.css' } }] }, { aufrufe: [{ name: 'edit_file', args: { path: 'marke.css', old_text: 'min-height: 44px', new_text: 'min-height: 48px' } }] }, { text: 'Die Knöpfe sind jetzt 48 Pixel hoch.' }];
 
@@ -18,7 +19,7 @@ test('findet den Shop-Ordner von selbst und beschreibt alles, was die Oberfläch
 test('ein Auftrag steht in der Liste, ist nach dem Neustart noch da und lässt sich zurücknehmen', async () => {
   const x = await werkstattMit(AENDERE), r = await x.mach('Mach die Knöpfe höher'); assert.match(x.lies('marke.css'), /48px/);
   const [z] = await x.w.rufe('auftraege'); assert.deepEqual([z.id, z.status, z.plus, z.minus, z.dateien], [r.id, 'fertig', 1, 1, 1]); await x.w.beende();
-  const n = new Werkstatt({ daten: x.daten, tresor: tresorAus({}), projektVorschlaege: [x.shop] }); danach(() => n.beende());
+  const n = new Werkstatt({ daten: x.daten, tresor: tresorAus({}), projektVorschlaege: () => [x.shop] }); danach(() => n.beende());
   const a = await n.rufe('auftrag', { id: r.id }); assert.equal(a.ansicht.length, 2); assert.equal(a.aenderungen[0].datei, 'marke.css'); assert.match((await n.rufe('vorher', { id: r.id, datei: 'marke.css' })).text, /44px/);
   const d = await n.rufe('aenderungen', { id: r.id }); assert.equal(d[0].bloecke.length, 1); assert.deepEqual(await n.rufe('zurueck', { id: r.id, datei: 'marke.css', block: 0 }), ['marke.css']); assert.match(x.lies('marke.css'), /44px/); assert.deepEqual((await n.rufe('auftrag', { id: r.id })).aenderungen, []);
   await n.rufe('loesche', { id: r.id }); await assert.rejects(n.rufe('auftrag', { id: r.id }), /gibt es nicht mehr/); await assert.rejects(n.rufe('auftrag', { id: '../../x' }), /Unbekannter/);
@@ -33,7 +34,7 @@ test('Zurückgenommenes lässt sich wiederherstellen, solange niemand sonst die 
   assert.deepEqual(await x.w.rufe('stelleHer', { id: r.id }), []); assert.match(x.lies('marke.css'), /von Hand/);
 });
 test('ein falscher Schlüssel wird nicht behalten, ein richtiger schon', async () => {
-  const m = await falschesModell([{ text: 'x' }], { schluessel: 'gut' }), t = {}, w = new Werkstatt({ daten: ordner('daten'), tresor: tresorAus(t), projektVorschlaege: [kleinerShop()] }); danach(() => w.beende());
+  const m = await falschesModell([{ text: 'x' }], { schluessel: 'gut' }), t = {}, w = new Werkstatt({ daten: ordner('daten'), tresor: tresorAus(t), projektVorschlaege: () => [kleinerShop()] }); danach(() => w.beende());
   await assert.rejects(w.rufe('schluessel', { anbieter: 'eigen', schluessel: 'falsch', basis: m.basis }), /nimmt diesen Schlüssel nicht an/); assert.deepEqual(t, {});
   assert.equal((await w.rufe('schluessel', { anbieter: 'eigen', schluessel: ' gut ', basis: m.basis })).modelle, 1); assert.equal(JSON.parse(t.eigen).schluessel, 'gut'); await assert.rejects(w.rufe('schluessel', { anbieter: 'eigen', schluessel: 'falsch', basis: m.basis })); assert.equal(JSON.parse(t.eigen).schluessel, 'gut');
   const u = await w.rufe('modelle'); assert.ok(!JSON.stringify(u).includes('"gut"'), 'Schlüssel gehen nie an die Oberfläche'); assert.equal(u.anbieter.find((a) => a.id === 'eigen').verbunden, true);
@@ -65,7 +66,7 @@ test('zum Speichern steht nur bereit, was in der Werkstatt geändert wurde, auch
   const r = await x.mach('Mach die Knöpfe höher'); assert.deepEqual(await eigen(), ['marke.css']); const v = await x.w.rufe('datei', { pfad: 'index.html' }); await x.w.rufe('speichereDatei', { pfad: 'index.html', text: v.text.replace('Willkommen', 'Hallo') });
   await x.w.rufe('befehl', { text: `node -e "require('fs').writeFileSync('gebaut.txt','x')"`, lauf: 'a' }); assert.deepEqual(await eigen(), ['gebaut.txt', 'index.html', 'marke.css']);
   await x.w.rufe('gitSpeichere', { dateien: ['index.html'], text: 'Neue Begrüßung' }); assert.deepEqual(await eigen(), ['gebaut.txt', 'marke.css']); await x.w.rufe('zurueck', { id: r.id }); assert.deepEqual(await eigen(), ['gebaut.txt']); await x.w.rufe('stelleHer', { id: r.id }); assert.deepEqual(await eigen(), ['gebaut.txt', 'marke.css']);
-  await x.w.beende(); const n = new Werkstatt({ daten: x.daten, tresor: tresorAus({}), projektVorschlaege: [h.shop] }); danach(() => n.beende()); assert.deepEqual(await eigen(n), ['gebaut.txt', 'marke.css']);
+  await x.w.beende(); const n = new Werkstatt({ daten: x.daten, tresor: tresorAus({}), projektVorschlaege: () => [h.shop] }); danach(() => n.beende()); assert.deepEqual(await eigen(n), ['gebaut.txt', 'marke.css']);
   // Aus der Zeit, bevor das mitgeschrieben wurde: Es ergibt sich aus den Aufträgen.
   delete n.verzeichnis.wert.eigen; assert.deepEqual(await eigen(n), ['marke.css']);
 });
@@ -107,6 +108,16 @@ test('darf nur Git in diesem Ordner nichts, zeigt sich das an seinem Fehler', { 
 test('sperrt Windows den Ordner mitten im Auftrag, endet er mit dem Grund statt mit weiteren Versuchen', async (t) => {
   let auf = () => {}; t.after(() => auf()); const k = await werkstattMit((_r, nr) => { if (nr === 0) auf = sperre(k.shop); return nr === 0 ? AENDERE[1] : { text: 'Alles erledigt.' }; }), r = await k.mach('Mach die Knöpfe höher');
   assert.equal(r.status, 'fehler'); assert.equal(r.fehler.art, 'gesperrt'); assert.equal(k.m.gesehen.length, 1); assert.ok(k.ereignisse.some((e) => e.art === 'ort' && e.projekt.gesperrt));
+});
+test('liegt der Ordner nicht mehr da, ist nicht von einem Schutz die Rede, und wo er wieder auftaucht, geht es weiter', async () => {
+  // Nevio, 29.12.2026: Er schob „vscode“ mit dem Shop darin aus „Dokumente“ nach „Projekte“, während die Werkstatt offen war.
+  const x = await werkstattMit(AENDERE), r = await x.mach('Mach die Knöpfe höher'), alt = x.shop, neu = pfad.join(ordner('projekte'), pfad.basename(alt)); fs.renameSync(alt, neu);
+  await assert.rejects(x.w.rufe('sende', { auftrag: r.id, text: 'Noch höher' }), (e) => e.art === 'weg' && /gibt es hier nicht mehr.*verschoben/.test(e.message));
+  const s = await x.w.rufe('stand'), e = x.ereignisse.findLast((y) => y.art === 'projekt'); assert.deepEqual([s.projekt, s.verloren, s.vorschlaege, s.einstellungen.zuletzt], [null, alt, [], []]); assert.deepEqual([e.projekt, e.verloren], [null, alt]);
+  assert.throws(() => new Projekt(alt).schreibe('marke.css', 'x'), { art: 'weg' }); assert.equal(fs.existsSync(alt), false, 'und niemand legt ihn halb neu an');
+  await x.w.beende(); const n = new Werkstatt({ daten: x.daten, tresor: tresorAus({}), projektVorschlaege: () => [neu] }); danach(() => n.beende()); { const w = await n.rufe('stand'); assert.deepEqual([w.projekt, w.verloren, w.vorschlaege], [null, alt, [neu]], 'auch beim nächsten Start'); }
+  assert.equal((await n.rufe('projekt', { ordner: neu })).ordner, neu); assert.equal((await n.rufe('stand')).verloren, null); assert.equal((await n.rufe('auftrag', { id: r.id })).ordner, neu);
+  await n.rufe('zurueck', { id: r.id }); assert.match(fs.readFileSync(pfad.join(neu, 'marke.css'), 'utf8'), /min-height: 44px/);
 });
 test('ein neues Projekt: leerer Ordner, das Modell legt die Seite an, die Vorschau zeigt sie', async () => {
   const k = await werkstattMit([{ aufrufe: [{ name: 'list_files', args: { path: '.' } }] }, { aufrufe: [{ name: 'write_file', args: { path: 'index.html', content: '<!DOCTYPE html><html lang="de"><head><title>Snake</title></head><body><h1>Snake</h1></body></html>\n' } }] }, { text: 'Das Spiel steht in index.html.' }]);

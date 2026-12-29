@@ -198,7 +198,7 @@ async function starte() {
   const holer = (adresse, o = {}) => (/^http:\/\/(127\.0\.0\.1|localhost)(:|\/)/.test(adresse) ? fetch(adresse, o) : net.fetch(adresse, { ...o, credentials: 'omit' }));
   const lokal = new Lokal({ programm: process.env.WERKSTATT_LAUFZEIT || pfad.join(BEILAGE, 'laufzeit'), daten: pfad.join(DATEN, 'modelle'), fremdOrdner: app.getPath('appData'), holer });
   ansicht = new Ansicht({ BrowserWindow });
-  werkstatt = new Werkstatt({ daten: DATEN, tresor: new Tresor(pfad.join(DATEN, 'schluessel.json'), safeStorage), lokal, holer, ansicht: (a) => ansicht.mache(a), oeffne: (a) => shell.openExternal(a), version: app.getVersion(), projektVorschlaege: TEST && process.env.WERKSTATT_PROJEKT ? [process.env.WERKSTATT_PROJEKT] : projektOrte({ extra: [app.getPath('documents'), app.getPath('desktop')] }) });
+  werkstatt = new Werkstatt({ daten: DATEN, tresor: new Tresor(pfad.join(DATEN, 'schluessel.json'), safeStorage), lokal, holer, ansicht: (a) => ansicht.mache(a), oeffne: (a) => shell.openExternal(a), version: app.getVersion(), projektVorschlaege: () => (TEST && process.env.WERKSTATT_PROJEKT ? [process.env.WERKSTATT_PROJEKT] : projektOrte({ extra: [app.getPath('documents'), app.getPath('desktop')] })) });
   werkstatt.on('ereignis', vomKern);
   faerbe(); nativeTheme.on('updated', () => { if (werkstatt.e.farben === 'windows') faerbe(); });
 

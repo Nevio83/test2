@@ -22,7 +22,10 @@ function darfSchreiben(ordner) {
   try { fs.rmSync(probe, { force: true }); } catch { /* gerade vom Virenschutz geöffnet */ }
   return true;
 }
-const gesperrt = () => Object.assign(new Error(`In diesem Ordner ${process.platform === 'win32' ? 'lässt Windows die Werkstatt nichts ändern' : 'darf die Werkstatt nichts ändern'}.`), { art: 'gesperrt' });
+// Warum sie es nicht darf. Ist der Ordner weg, meldet Windows denselben Fehler wie bei einem geschützten.
+const gesperrt = (ordner) => (fs.existsSync(ordner)
+  ? Object.assign(new Error(`In diesem Ordner ${process.platform === 'win32' ? 'lässt Windows die Werkstatt nichts ändern' : 'darf die Werkstatt nichts ändern'}.`), { art: 'gesperrt' })
+  : Object.assign(new Error(`Den Ordner „${pfad.basename(ordner)}“ gibt es hier nicht mehr. Wurde er verschoben? Dann öffne ihn dort, wo er jetzt liegt.`), { art: 'weg' }));
 
 // Ein Name, den auch Windows als Ordner nimmt
 function ordnerName(text) {

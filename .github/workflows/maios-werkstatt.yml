@@ -138,7 +138,8 @@ jobs:
         if: matrix.schutz
         shell: pwsh
         run: |
-          Set-MpPreference -DisableRealtimeMonitoring $false
+          # Der Dienst dahinter ist manchmal noch nicht wach (0x800106ba)
+          for ($i = 1; ; $i++) { try { Set-MpPreference -DisableRealtimeMonitoring $false -ErrorAction Stop; break } catch { if ($i -ge 20) { throw }; Start-Service WinDefend -ErrorAction SilentlyContinue; Start-Sleep 5 } }
           foreach ($o in (Get-MpPreference).ExclusionPath) { Remove-MpPreference -ExclusionPath $o }
           Set-MpPreference -EnableControlledFolderAccess Enabled
           Start-Sleep 5

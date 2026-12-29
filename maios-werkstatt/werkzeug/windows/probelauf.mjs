@@ -139,7 +139,7 @@ async function teilProgramm() {
     await richteEin(); stimmt('Setup hat die offene App vorher geschlossen', !laeuft());
   } else fs.rmSync(DATEN, { recursive: true, force: true });
 
-  const neuester = neueresAufGithub(), m = await pappe(), app = await oeffne(), { s } = app;
+  const neuester = neueresAufGithub(), m = await pappe(); let app = await oeffne(); const { s } = app;
   try {
     const [anzeige, b, h] = await s.evaluate(() => [Math.round(devicePixelRatio * 100), innerWidth, innerHeight]); stimmt('Anzeigegröße', !process.env.ANZEIGE || anzeige === Number(process.env.ANZEIGE), `${anzeige} %, Fenster ${b}x${h}`);
     await app.trage(m.basis); await app.foto('3-start');
@@ -181,6 +181,11 @@ async function teilProgramm() {
 
     await app.rufe('einstellung', { name: 'farben', wert: 'dunkel' }); await warte(900); bildschirm('11-dunkel');
     stimmt('Keine Fehler in der Oberfläche', !app.fehler.length, app.fehler.slice(0, 4).join(' | ')); await app.schliesse();
+
+    // Nevio schob am 29.12. „vscode“ mit dem Shop darin aus „Dokumente“ nach „Projekte“. Liegt der Ordner beim nächsten Start nicht mehr da, fragt die App.
+    fs.rmSync(`${zettel} 2`, { recursive: true, force: true }); fs.renameSync(zettel, `${zettel} 2`); app = await oeffne(); const frage = (await app.s.innerText('.hinweis-kasten p')).trim(); await app.foto('12-verschoben');
+    await app.s.$$eval('.hinweis-kasten button', (l, o) => l.find((k) => k.title === o).click(), PROJEKT); await bis('Gewählter Ordner', async () => ((await app.rufe('stand')).projekt || {}).ordner === PROJEKT, 8000);
+    stimmt('Verschobener Ordner: Die App fragt, wo er liegt, und öffnet den gewählten', frage.startsWith('„Probe Zettel“ liegt nicht mehr da') && !(await app.s.$('.hinweis-kasten')), frage); await app.schliesse();
   } catch (e) { await app.foto('abbruch').catch(() => {}); bildschirm('abbruch-bildschirm'); throw e; } finally { app.brich(); await m.zu(); }
 
   if (win) {

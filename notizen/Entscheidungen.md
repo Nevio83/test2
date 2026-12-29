@@ -13,6 +13,8 @@ Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAU
   unter der Antwort: [[maios-werkstatt/kern/nachsehen.js]].
 - **Die Lösung probiert die Werkstatt selbst aus, das Modell trägt sie nur ein.** Gemma riet beim zu breiten Knopf jedes Mal etwas anderes. Darum stellt das unsichtbare Fenster nacheinander
   die üblichen Lösungen ein, misst nach und nennt die, die wirklich hilft, samt Regel und Datei: `probiere` in [[maios-werkstatt/app/ansicht.js]].
+- **Findet die Werkstatt einen Ordner nicht mehr, fragt sie, wo er jetzt liegt.** Nevio hat `vscode` auf dem Laptop von „Dokumente“ nach „Projekte“ verschoben. Windows meldet für einen
+  fehlenden Ordner denselben Fehler wie für einen geschützten, und die Werkstatt hätte von einem Schutz geredet. Seine Aufträge kommen mit: `_istNochDa` in [[maios-werkstatt/kern/werkstatt.js]].
 
 ## 2026-12-28
 - **Eigene App „Maios Werkstatt“ und dasselbe in VS Code** (Nevio: „eine App zum programmieren oder weitere Dinge für maios wo das entweder lokal oder auch cloud geht sowas wie

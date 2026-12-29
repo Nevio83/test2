@@ -120,7 +120,8 @@ class Projekt {
     if (istGeheim(rel)) throw new Error(`${rel} contains credentials and is locked.`);
     if (IMMER_AUS.test(rel)) throw new Error(`${rel} is generated and must not be edited.`);
     const neben = `${voll}.werkstatt-neu`;
-    try { fs.mkdirSync(pfad.dirname(voll), { recursive: true }); fs.writeFileSync(neben, text); } catch (e) { throw darfSchreiben(this.ordner) ? e : gesperrt(); }
+    if (!fs.existsSync(this.ordner)) throw gesperrt(this.ordner); // sonst entstünde er neu, mit nur dieser einen Datei
+    try { fs.mkdirSync(pfad.dirname(voll), { recursive: true }); fs.writeFileSync(neben, text); } catch (e) { throw darfSchreiben(this.ordner) ? e : gesperrt(this.ordner); }
     try { fs.renameSync(neben, voll); } catch {
       // Windows: Datei gerade in einem anderen Programm offen. Dann direkt schreiben.
       fs.writeFileSync(voll, text); fs.rmSync(neben, { force: true });

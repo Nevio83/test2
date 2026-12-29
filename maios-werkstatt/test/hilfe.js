@@ -94,7 +94,7 @@ const tresorAus = (t) => ({ lies: async (i) => t[i] || null, setze: async (i, w)
 // Eine ganze Werkstatt mit falschem Modell. ja: Antwort auf Rückfragen.
 async function werkstattMit(antworten, { shop = kleinerShop(), ja = true, mehr = {}, modell = {} } = {}) {
   const m = await falschesModell(antworten, modell), daten = ordner('daten');
-  const w = new Werkstatt({ daten, tresor: tresorAus({ eigen: JSON.stringify({ schluessel: 'x', basis: m.basis }) }), projektVorschlaege: [shop], projekte: ordner('projekte'), version: 'test', ...mehr });
+  const w = new Werkstatt({ daten, tresor: tresorAus({ eigen: JSON.stringify({ schluessel: 'x', basis: m.basis }) }), projektVorschlaege: () => [shop], projekte: ordner('projekte'), version: 'test', ...mehr });
   const ereignisse = [];
   offene.add(() => w.beende());
   w.on('ereignis', (e) => { ereignisse.push(e); if (e.art === 'frage') setImmediate(() => w.rufe('antworte', { frage: e.frage.id, ...(typeof ja === 'function' ? ja(e.frage) : { ja }) })); });

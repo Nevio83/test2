@@ -92,7 +92,7 @@ beiEreignis((e) => batch(() => {
     case 'ort': projekt.value = e.projekt; break;
     case 'git_hole': if (holt.value && holt.value.teil) holt.value = { teil: e.teil, prozent: e.prozent }; break;
     case 'dateien': ladeAenderungenBald(); break;
-    case 'projekt': projekt.value = e.projekt; git.value = { da: false }; einst.value = { ...einst.value, projekt: e.projekt && e.projekt.ordner }; vorschau.value = null; dateiAuf.value = null; seitenPfad.value = '/'; holt.value = null; geschaut = 0; schauNach(); break;
+    case 'projekt': projekt.value = e.projekt; stand.value = { ...stand.value, verloren: e.verloren, vorschlaege: e.vorschlaege }; git.value = { da: false }; einst.value = { ...einst.value, projekt: e.projekt && e.projekt.ordner, zuletzt: e.zuletzt }; vorschau.value = null; dateiAuf.value = null; seitenPfad.value = '/'; holt.value = null; geschaut = 0; schauNach(); break;
     case 'einstellung': einst.value = { ...einst.value, [e.name]: e.wert }; break;
     case 'vorschau': vorschau.value = e.stand; break;
     case 'lokal': if (offen.value && offen.value.laeuft && e.was === 'startet') { offen.value.jetzt = { ...offen.value.jetzt, art: 'laedt', name: e.name }; neuZeichnen(); } break;

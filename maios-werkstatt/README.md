@@ -19,6 +19,7 @@ Nur für den eigenen Gebrauch bei Maios. Lizenzen der mitgelieferten Teile: in d
   soll, die Werkstatt findet die passende Datei und Zeile dazu.
 - **Auch für anderes als den Shop:** „Neues Projekt“ (oben links beim Ordnernamen) legt einen leeren Ordner an, dann reicht ein Satz
   wie „Bau ein Snake-Spiel“. Jeder andere Ordner geht genauso, auch in VS Code. Karten und Regeln, die nur zum Shop passen, fehlen dort.
+  Wird ein Ordner verschoben, fragt die Werkstatt, wo er jetzt liegt, und nimmt seine Aufträge mit.
 - **Karten für Alltägliches:** TikTok-Paket, Produkttext, Kunden antworten, Newsletter, Text verbessern, Übersetzen, Produkte
   durchsuchen, Fehler finden, Änderungen prüfen. Preise, Lieferzeiten und Eigenschaften kommen aus `products.json`; was dort
   nicht steht, wird angestrichen.
