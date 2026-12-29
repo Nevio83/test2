@@ -1,17 +1,18 @@
 // Startseite: der leere Auftragszettel und darunter die Auftragskarten. Ist
 // noch kein Modell da, steht stattdessen, wie man in einer Minute zu einem kommt.
 import { useState } from 'preact/hooks';
-import { stand, projekt, entwurf, modelle, einst, bereit, cloudDa, laptopDa, setze, tu, geheZu, neuerAuftrag, auftraege, oeffneAuftrag, bauInVscode } from '../zustand.js';
+import { stand, projekt, karten, imShop, entwurf, modelle, einst, bereit, cloudDa, laptopDa, setze, tu, geheZu, neuerAuftrag, auftraege, oeffneAuftrag, bauInVscode } from '../zustand.js';
 import { ort } from '../bruecke.js';
 import { Symbol } from '../symbole.jsx';
 import { Zettel } from './zettel.jsx';
 import { Schluesselfeld, LaptopModell } from './modelle.jsx';
 import { NeuerStand } from './neuer-stand.jsx';
+import { Ordnerwahl } from './ordner.jsx';
 
 export function Start() {
-  const s = stand.value, k = entwurf.value.karte, m = modelle.value, nurLaptop = m && einst.value.quelle === 'auto' && laptopDa.value && !cloudDa.value;
+  const k = entwurf.value.karte, m = modelle.value, nurLaptop = m && einst.value.quelle === 'auto' && laptopDa.value && !cloudDa.value;
   return <div class="seite start">
-    <h1>{k ? s.karten.find((x) => x.id === k).kurz : 'Was soll gemacht werden?'}</h1>
+    <h1>{k ? (karten.value.find((x) => x.id === k) || {}).kurz : 'Was soll gemacht werden?'}</h1>
     {!projekt.value && !k && <Ordnerwahl />}
     <NeuerStand />
     <Zettel />
@@ -34,14 +35,9 @@ function InVscode() {
   return <div class="angebot"><Symbol n="code" g={16} /><span>Die Werkstatt gibt es auch als Seitenleiste in VS Code.</span><button class="knopf-rand klein" disabled={laeuft} onClick={async () => { setLaeuft(true); await bauInVscode(); setLaeuft(false); }}>{laeuft ? 'Baut ein …' : 'Dort einbauen'}</button><button class="knopf-rund" aria-label="Nicht mehr anbieten" onClick={() => setze('vscodeAus', true)}><Symbol n="kreuz" g={12} /></button></div>;
 }
 
-export function Ordnerwahl() {
-  const s = stand.value, da = (s.vorschlaege || []).concat((einst.value.zuletzt || []).filter((x) => !(s.vorschlaege || []).includes(x)));
-  return <div class="hinweis-kasten"><p><b>Welcher Ordner?</b> Nimm den Ordner, in dem der Shop liegt. Die Werkstatt liest und ändert nur dort.</p><div class="reihe">{da.slice(0, 3).map((o) => <button key={o} class="knopf-rand klein" title={o} onClick={() => tu('projekt', { ordner: o })}><Symbol n="ordner" g={14} />{o.split(/[\\/]/).slice(-2).join('/')}</button>)}<button class="knopf-rand klein" onClick={() => tu('waehleOrdner')}><Symbol n="plus" g={13} />Ordner wählen</button></div></div>;
-}
-
 function Karten() {
-  const s = stand.value, letzte = auftraege.value.slice(0, 3);
-  return <div class="karten">{s.gruppen.map(([g, name]) => <section key={g} class={`kartengruppe g-${g}`}><h2>{name}</h2><div>{s.karten.filter((k) => k.gruppe === g).map((k) => { const zu = k.braucht && !projekt.value; return <button key={k.id} class="karte" disabled={zu} title={zu ? 'Öffne zuerst den Projektordner' : k.kurz} onClick={() => neuerAuftrag(k.id)}><Symbol n={k.symbol} karte g={17} /><span><b>{k.titel}</b><small>{k.kurz}</small></span></button>; })}</div></section>)}
+  const letzte = auftraege.value.slice(0, 3);
+  return <div class="karten">{stand.value.gruppen.map(([g, name, sonst]) => <section key={g} class={`kartengruppe g-${g}`}><h2>{(!imShop.value && sonst) || name}</h2><div>{karten.value.filter((k) => k.gruppe === g).map((k) => { const zu = k.braucht && !projekt.value; return <button key={k.id} class="karte" disabled={zu} title={zu ? 'Öffne zuerst den Projektordner' : k.kurz} onClick={() => neuerAuftrag(k.id)}><Symbol n={k.symbol} karte g={17} /><span><b>{k.titel}</b><small>{k.kurz}</small></span></button>; })}</div></section>)}
     {ort === 'vscode' && letzte.length > 0 && <section class="kartengruppe"><h2>Zuletzt</h2><div>{letzte.map((a) => <button key={a.id} class="karte" onClick={() => oeffneAuftrag(a.id)}><Symbol n="verlauf" g={16} /><span><b>{a.titel}</b></span></button>)}</div></section>}</div>;
 }
 

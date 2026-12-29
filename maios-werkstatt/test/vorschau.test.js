@@ -6,7 +6,7 @@ const pfad = require('path');
 const http = require('http');
 const { Vorschau, mitHilfe, grundAus } = require('../kern/vorschau');
 const { Projekt } = require('../kern/projekt');
-const { kleinerShop, danach } = require('./hilfe');
+const { kleinerShop, sperre, danach } = require('./hilfe');
 
 const hole = (u, o) => fetch(u, o).then(async (a) => ({ status: a.status, text: await a.text(), kopf: a.headers }));
 function starte(shop) { const v = new Vorschau({ projekt: new Projekt(shop) }); danach(() => v.beende()); return v.starte().then((s) => ({ v, s })); }
@@ -37,6 +37,12 @@ test('startet den Server des Shops ohne .env und lässt ihn ins Fenster', async 
   fs.writeFileSync(pfad.join(shop, 'server.js'), "'use strict';\nconst a = ;\n"); await v.geaendert(['server.js']);
   assert.equal(v.stand().art, 'kaputt'); assert.match(v.stand().meldung, /server\.js:2/); assert.match(v.stand().meldung, /SyntaxError/); assert.equal((await hole(`${s.adresse}/`, { headers: { accept: 'text/html' } })).status, 503);
   fs.writeFileSync(pfad.join(shop, 'server.js'), SERVER); await v.geaendert(['server.js']); assert.equal(v.stand().art, 'server');
+});
+test('startet der Shop in einem geschützten Ordner nicht, sagt die Vorschau, woran es liegt', async () => {
+  // So scheitert er dort wirklich: Beim Start legt er einen Ordner für die Belege an.
+  const shop = kleinerShop({ 'server.js': "throw Object.assign(new Error(\"ENOENT: no such file or directory, mkdir 'receipts'\"), { code: 'ENOENT' });\n", 'node_modules/express/index.js': '' }), auf = sperre(shop);
+  try { const { s } = await starte(shop); assert.equal(s.art, 'kaputt'); assert.match(s.meldung, /nichts ändern\. Darum startet auch die Vorschau nicht\.$/); } finally { auf(); }
+  assert.match((await starte(shop)).s.meldung, /receipts/);
 });
 test('Hilfsskript und Fehlergrund', () => {
   assert.equal(mitHilfe('<html><head lang="x"><title>a</title>'), '<html><head lang="x"><script src="/__werkstatt/hilfe.js"></script><title>a</title>'); assert.ok(mitHilfe('<p>x').startsWith('<script'));

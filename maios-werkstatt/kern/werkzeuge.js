@@ -107,7 +107,8 @@ class Werkzeuge {
         default: return { fehler: true, text: `Error: there is no tool "${name}".`, kurz: 'gibt es nicht' };
       }
     } catch (e) {
-      if (e && e.name === 'AbortError') throw e;
+      // In einem gesperrten Ordner hilft auch kein zweiter Versuch: Der Auftrag endet, und der Nutzer erfährt, warum.
+      if (e && (e.name === 'AbortError' || e.art === 'gesperrt')) throw e;
       return { fehler: true, text: `Error: ${e.message}`, kurz: deutsch(e.message) };
     }
   }
@@ -156,6 +157,7 @@ class Werkzeuge {
   async auflisten({ path }) {
     const wo = path && !/^[./\\]*$/.test(path) ? this.projekt.aufloesen(path).rel : '';
     const alle = (await this.projekt.liste()).filter((p) => !wo || p.startsWith(`${wo}/`));
+    if (!alle.length && !wo) return { text: 'The project folder is empty. Create the files you need with write_file.', kurz: 'noch leer' };
     if (!alle.length) {
       const n = await this.projekt.aehnlich(path);
       return { fehler: true, text: `Error: no folder "${path}".${n.length ? ` Similar: ${n.join(', ')}` : ''}`, kurz: 'gibt es nicht' };

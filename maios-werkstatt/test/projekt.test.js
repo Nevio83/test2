@@ -49,6 +49,11 @@ test('die Anweisung bleibt klein: groß unter 2.600 Token, klein unter 500', { s
   const p = new Projekt(REPO);
   assert.ok(tokenVon(systemtext({ projekt: p, modus: 'machen', umfang: 'gross' }), []) < 2600); assert.ok(tokenVon(systemtext({ projekt: p, modus: 'machen', umfang: 'klein' }), []) < 500);
 });
+test('in einem leeren Ordner sagt die Anweisung, womit es losgeht, und nennt nichts vom Shop', () => {
+  const p = new Projekt(ordner('leer')), t = (umfang, modus) => systemtext({ projekt: p, modus, umfang, dateien: [] });
+  for (const u of ['gross', 'klein']) { assert.match(t(u, 'machen'), /still empty[\s\S]*write_file[\s\S]*index\.html/); assert.doesNotMatch(t(u, 'fragen'), /write_file/); assert.doesNotMatch(t(u, 'machen'), /marke\.css|products\.json/); }
+  assert.ok(tokenVon(t('klein', 'machen'), []) < 500);
+});
 
 const g = (o, ...a) => execFileSync('git', a, { cwd: o, encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' } });
 test('speichert auf main nie direkt, sondern auf einem neuen Zweig, und nur Ausgewähltes', async () => {

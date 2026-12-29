@@ -72,11 +72,12 @@ test('Auto nimmt die Cloud zuerst, ohne Cloud den Laptop; „Laptop“ fragt nie
 });
 test('beim Tippen liest das Modell auf dem Laptop schon die Anweisung, der echte Auftrag geht vor', async () => {
   const m = await falschesModell((r) => ({ text: 'Da.', verzug: r.max_tokens === 1 ? 4000 : 0 }));
-  const lokal = { starte: async () => ({ basis: m.basis, schluessel: 'x', eigen: {} }), modelle: () => [{ anbieter: 'laptop', id: 'gemma', name: 'Gemma', code: 36, text: 60, tempo: 28, kontext: 16384, ausgabe: 1800, werkzeuge: true, bild: false }] };
+  let wach = 0; const lokal = { beruehrt: () => { wach++; }, starte: async () => ({ basis: m.basis, schluessel: 'x', eigen: {} }), modelle: () => [{ anbieter: 'laptop', id: 'gemma', name: 'Gemma', code: 36, text: 60, tempo: 28, kontext: 16384, ausgabe: 1800, ausgabeLang: 6000, werkzeuge: true, bild: false }] };
   const w = new Wechsler({ zugang: async (i) => (i === 'laptop' ? {} : null), lokal }), t = Date.now(), warm = w.waerme({ system: 'feste Anweisung', werkzeuge: [] }, { quelle: 'laptop' });
   while (!m.gesehen.length) await new Promise((r) => { setTimeout(r, 10); });
   assert.equal(m.gesehen[0].messages[0].content, 'feste Anweisung'); assert.equal(m.gesehen[0].max_tokens, 1);
   assert.equal(text(await sammle(w.frage(frage, { quelle: 'laptop' }))), 'Da.'); await warm; assert.ok(Date.now() - t < 2000, 'wartet nicht auf das Vorbereiten');
+  await sammle(w.frage(frage, { quelle: 'laptop', lang: true })); assert.deepEqual(m.gesehen.slice(-2).map((g) => g.max_tokens), [1800, 6000]); assert.ok(wach > 1, 'hält das Modell wach, solange die Antwort kommt');
   // Ist die Cloud dran, bleibt der Laptop in Ruhe.
   let gestartet = false; const c = await falschesModell([]), beide = new Wechsler({ zugang: async (i) => (i === 'laptop' ? {} : i === 'eigen' ? { schluessel: 'x', basis: c.basis } : null), lokal: { ...lokal, starte: async () => { gestartet = true; } } });
   await beide.waerme({ system: 's', werkzeuge: [] }, { quelle: 'auto' }); assert.equal(gestartet, false); assert.equal(c.gesehen.length, 0);

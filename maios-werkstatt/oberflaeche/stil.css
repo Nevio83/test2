@@ -207,7 +207,11 @@ input[type='checkbox'] { width: 16px; height: 16px; flex: none; accent-color: va
 /* ── Startseite ─────────────────────────────────────────── */
 .start { padding-top: 40px; }
 .hinweis-kasten { margin-bottom: 16px; padding: 14px 16px; border: 1px solid var(--rand2); border-radius: var(--r2); background: var(--flaeche); }
-.hinweis-kasten .reihe { margin-top: 10px; }
+.hinweis-kasten .reihe, .hinweis-kasten .neues-projekt { margin-top: 10px; }
+.neues-projekt label { display: block; margin-bottom: 6px; font-weight: 500; }
+.neues-projekt small { display: block; margin-top: 6px; color: var(--text3); font-size: 12.5px; line-height: 1.4; }
+.neues-projekt .mono { overflow-wrap: anywhere; }
+.klappe .neues-projekt { padding: 10px 10px 8px; }
 .angebot { display: flex; align-items: center; gap: 10px; margin-top: 16px; padding: 8px 8px 8px 16px; border: 1px dashed var(--rand2); border-radius: var(--r2); }
 .angebot > span { flex: 1; min-width: 0; }
 .neuer-stand { min-height: 48px; margin: 0 0 16px; border: 1px solid var(--rand2); background: var(--flaeche); }
@@ -219,7 +223,14 @@ input[type='checkbox'] { width: 16px; height: 16px; flex: none; accent-color: va
 .neuer-stand.klemmt > .s { margin-top: 3px; }
 .neuer-stand.klemmt .knopf-rund { margin: -6px 0; }
 .neuer-stand.klemmt .knopf-rand { grid-column: 2; justify-self: start; }
+.neuer-stand > span { overflow-wrap: anywhere; }
+.umzug { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding: 14px 16px; border-radius: var(--r2); }
+.umzug > .s { margin-top: 4px; }
+.umzug h2 { margin-bottom: 4px; font-size: 16px; }
+.umzug .mono { margin: 6px 0 12px; overflow-wrap: anywhere; }
+.umzug small { display: block; margin-top: 8px; color: var(--text3); font-size: 13px; line-height: 1.4; }
 .git .neuer-stand { margin: 0 12px 12px; padding-left: 12px; }
+.auftrag-fuss .neuer-stand { margin-bottom: 8px; }
 .karten { margin-top: 32px; }
 .kartengruppe + .kartengruppe { margin-top: 24px; }
 .kartengruppe h2 { margin-bottom: 8px; color: var(--text2); font-size: 14px; }

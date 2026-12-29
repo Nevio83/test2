@@ -8,6 +8,9 @@
 //
 // Neue Karte: hier einen Eintrag ergänzen, die Oberfläche baut Formular und
 // Karte daraus. test/vorlagen.test.js prüft, dass jede Karte vollständig ist.
+//
+// Ist ein anderer Ordner offen als der Shop, fehlen die Karten mit nurMaios, und
+// was in anders steht, ersetzt Titel, Kurztext und Platzhalter.
 
 const { euro } = require('./wissen');
 const { shopWissen, verberge } = require('./fakten');
@@ -37,11 +40,13 @@ const VORLAGEN = [
   // ── Am Shop arbeiten ───────────────────────────────────────────────────
   {
     id: 'aendern', gruppe: 'shop', symbol: 'stift', titel: 'Etwas am Shop ändern', kurz: 'Text, Farbe, Abstand, Knopf, Verhalten', art: 'agent', modus: 'machen',
+    anders: { titel: 'Etwas bauen oder ändern', kurz: 'Eine Seite, ein Spiel, ein Skript oder nur eine Kleinigkeit', was: 'z. B. Bau eine Seite, die mir jeden Morgen eine Aufgabe zieht' },
     felder: [{ id: 'was', name: 'Was soll anders werden?', art: 'lang', pflicht: true, platzhalter: 'z. B. Auf der Wunschliste soll der Text bei leerer Liste freundlicher sein' }],
     baue: (w) => ({ text: w.was })
   },
   {
     id: 'fehler', gruppe: 'shop', symbol: 'kaefer', titel: 'Fehler finden und beheben', kurz: 'Sag, was du siehst, die Werkstatt sucht die Ursache', art: 'agent', modus: 'machen',
+    anders: { wo: 'z. B. auf der Startseite am Handy' },
     felder: [
       { id: 'wo', name: 'Wo passiert es?', art: 'text', platzhalter: 'z. B. Warenkorb am Handy' },
       { id: 'was', name: 'Was passiert, und was sollte passieren?', art: 'lang', pflicht: true, platzhalter: 'z. B. Der Knopf reagiert erst beim zweiten Antippen' },
@@ -51,6 +56,7 @@ const VORLAGEN = [
   },
   {
     id: 'erklaeren', gruppe: 'shop', symbol: 'frage', titel: 'Erklären lassen', kurz: 'Wie etwas im Shop funktioniert und wo es steht', art: 'agent', modus: 'fragen',
+    anders: { kurz: 'Wie etwas funktioniert und wo es steht', was: 'z. B. Was macht dieses Projekt, und wo fängt es an?' },
     felder: [{ id: 'was', name: 'Was willst du wissen?', art: 'lang', pflicht: true, platzhalter: 'z. B. Woher weiß der Warenkorb, was der Versand kostet?' }],
     baue: (w) => ({ text: w.was })
   },
@@ -63,7 +69,7 @@ const VORLAGEN = [
   },
   // ── Texte ──────────────────────────────────────────────────────────────
   {
-    id: 'tiktok', braucht: 'projekt', gruppe: 'texte', symbol: 'film', titel: 'TikTok-Paket', kurz: 'Fünf Hooks, Caption, Hashtags, Frage für den Kommentar', art: 'text', pruefung: 'werbung',
+    id: 'tiktok', braucht: 'projekt', nurMaios: true, gruppe: 'texte', symbol: 'film', titel: 'TikTok-Paket', kurz: 'Fünf Hooks, Caption, Hashtags, Frage für den Kommentar', art: 'text', pruefung: 'werbung',
     felder: [
       { id: 'produkt', name: 'Produkt', art: 'produkt', pflicht: true },
       { id: 'idee', name: 'Worum geht es im Video? (freiwillig)', art: 'text', platzhalter: 'z. B. Aufladen auf dem Schreibtisch, ohne Kabelsalat' }
@@ -111,7 +117,7 @@ TAGS: drei Suchbegriffe, klein geschrieben, ohne Leerzeichen und ohne #`
     }
   },
   {
-    id: 'produkttext', braucht: 'projekt', gruppe: 'texte', symbol: 'schild', titel: 'Produkttext', kurz: 'Kurzer Satz, Beschreibung und Merkmale für eine Produktseite', art: 'text', pruefung: 'werbung',
+    id: 'produkttext', braucht: 'projekt', nurMaios: true, gruppe: 'texte', symbol: 'schild', titel: 'Produkttext', kurz: 'Kurzer Satz, Beschreibung und Merkmale für eine Produktseite', art: 'text', pruefung: 'werbung',
     felder: [
       { id: 'produkt', name: 'Produkt (leer lassen für ein neues)', art: 'produkt' },
       { id: 'daten', name: 'Angaben vom Lieferanten oder Stichpunkte', art: 'lang', platzhalter: 'z. B. den englischen Text von CJ hineinkopieren' },
@@ -141,7 +147,7 @@ SUCHWÖRTER: sechs bis acht einzelne Wörter, mit denen jemand danach sucht, mit
     }
   },
   {
-    id: 'kunde', braucht: 'projekt', gruppe: 'texte', symbol: 'brief', titel: 'Kunden antworten', kurz: 'Nachricht einfügen, Antwort bekommen. Namen und Nummern bleiben verborgen', art: 'text', pruefung: 'kunde', vertraulich: true,
+    id: 'kunde', braucht: 'projekt', nurMaios: true, gruppe: 'texte', symbol: 'brief', titel: 'Kunden antworten', kurz: 'Nachricht einfügen, Antwort bekommen. Namen und Nummern bleiben verborgen', art: 'text', pruefung: 'kunde', vertraulich: true,
     felder: [
       { id: 'nachricht', name: 'Nachricht vom Kunden', art: 'lang', pflicht: true, gross: true, platzhalter: 'hier hineinkopieren' },
       { id: 'inhalt', name: 'Was soll in der Antwort stehen? (freiwillig)', art: 'lang', platzhalter: 'z. B. Paket ist unterwegs, kommt voraussichtlich Donnerstag' }
@@ -166,7 +172,7 @@ Angaben in eckigen Klammern wie [NAME] sind verborgene Daten. Übernimm sie gena
     }
   },
   {
-    id: 'newsletter', braucht: 'projekt', gruppe: 'texte', symbol: 'zeitung', titel: 'Newsletter', kurz: 'Betreff, Vorschauzeile und Text für bis zu vier Produkte', art: 'text', pruefung: 'werbung',
+    id: 'newsletter', braucht: 'projekt', nurMaios: true, gruppe: 'texte', symbol: 'zeitung', titel: 'Newsletter', kurz: 'Betreff, Vorschauzeile und Text für bis zu vier Produkte', art: 'text', pruefung: 'werbung',
     felder: [
       { id: 'thema', name: 'Thema', art: 'text', pflicht: true, platzhalter: 'z. B. Küchenhelfer für den Januar' },
       { id: 'produkte', name: 'Produkte, bis zu vier', art: 'produkte', pflicht: true, max: 4 }
@@ -219,7 +225,7 @@ Anrede „Hallo,“ und ein bis zwei Sätze zum Thema. Dann zu jedem Produkt ein
   },
   // ── Fragen ─────────────────────────────────────────────────────────────
   {
-    id: 'produktfrage', gruppe: 'fragen', symbol: 'lupe', titel: 'Produkte durchsuchen', kurz: 'z. B. Geschenke unter 30 Euro, die lieferbar sind', art: 'agent', modus: 'fragen',
+    id: 'produktfrage', nurMaios: true, gruppe: 'fragen', symbol: 'lupe', titel: 'Produkte durchsuchen', kurz: 'z. B. Geschenke unter 30 Euro, die lieferbar sind', art: 'agent', modus: 'fragen',
     felder: [{ id: 'was', name: 'Was suchst du?', art: 'text', pflicht: true, platzhalter: 'z. B. Welche Lampen sind lieferbar und kosten unter 30 €?' }],
     baue: (w) => ({ text: w.was })
   },
@@ -232,10 +238,10 @@ Anrede „Hallo,“ und ein bis zwei Sätze zum Thema. Dann zu jedem Produkt ein
 ];
 
 const vorlage = (id) => VORLAGEN.find((v) => v.id === id) || null;
-const GRUPPEN = [['shop', 'Am Shop arbeiten'], ['texte', 'Texte schreiben'], ['fragen', 'Fragen']];
+const GRUPPEN = [['shop', 'Am Shop arbeiten', 'Programmieren'], ['texte', 'Texte schreiben'], ['fragen', 'Fragen']];
 
 // Für die Oberfläche: ohne Funktionen.
-const karten = () => VORLAGEN.map(({ id, gruppe, symbol, titel, kurz, art, modus, felder, vertraulich, braucht }) => ({ id, gruppe, symbol, titel, kurz, art, modus: modus || null, felder, vertraulich: Boolean(vertraulich), braucht: braucht || null }));
+const karten = () => VORLAGEN.map(({ id, gruppe, symbol, titel, kurz, art, modus, felder, vertraulich, braucht, nurMaios, anders }) => ({ id, gruppe, symbol, titel, kurz, art, modus: modus || null, felder, vertraulich: Boolean(vertraulich), braucht: braucht || null, nurMaios: Boolean(nurMaios), anders: anders || null }));
 
 function fehlt(v, werte) {
   for (const f of v.felder) { const w = werte[f.id]; if (f.pflicht && (Array.isArray(w) ? !w.length : !String(w == null ? '' : w).trim())) return `„${f.name}“ fehlt noch.`; }

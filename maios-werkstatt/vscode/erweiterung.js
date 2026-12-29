@@ -9,12 +9,13 @@ const vscode = require('vscode');
 const crypto = require('crypto');
 const fs = require('fs');
 const pfad = require('path');
-const { FernWechsler } = require('../kern/fern');
+const { FernWechsler, datenOrdner } = require('../kern/fern');
 const { istGeheim, schwaerze } = require('../kern/schutz');
 const { lese } = require('../kern/ablage');
+const { PROJEKTE, neuesProjekt } = require('../kern/ort');
 const { meldeModelleAn, imChat } = require('./sprachmodelle');
 
-const SEITE = 'maiosWerkstatt.seite', VORHER = 'maios-vorher';
+const SEITE = 'maiosWerkstatt.seite', VORHER = 'maios-vorher', GEOEFFNET = 'geoeffnet';
 const QUELLEN = { auto: ['Auto', 'arrow-swap', 'Cloud zuerst, ohne Internet oder ohne Kontingent der Laptop'], cloud: ['Cloud', 'cloud', 'Schnell, braucht Internet'], laptop: ['Laptop', 'device-desktop', 'Nichts verlässt diesen Rechner'] };
 // Diese Befehle beantwortet die App, wenn sie da ist: Dort liegen die Schlüssel und das Laptop-Modell.
 const FERN = ['modelle', 'schluessel', 'schluesselWeg', 'freeKeyUebernehmen', 'lokalLade', 'lokalHalt', 'lokalWeg', 'lokalEnde'], FERN_EINST = ['aus', 'reihenfolge', 'lokalAn'];
@@ -53,7 +54,7 @@ class Zentrale {
     const { Werkstatt } = require('../kern/werkstatt');
     const g = this.ctx.secrets; fs.mkdirSync(this.daten, { recursive: true });
     this._w = new Werkstatt({
-      daten: this.daten, version: this.ctx.extension.packageJSON.version, projekt: this.ordner,
+      daten: this.daten, gemeinsam: datenOrdner(), version: this.ctx.extension.packageJSON.version, projekt: this.ordner,
       tresor: { lies: async (i) => (await g.get(`schluessel.${i}`)) || null, setze: (i, v) => g.store(`schluessel.${i}`, v), weg: (i) => g.delete(`schluessel.${i}`) },
       wechsler: this.mitApp ? this.fern : null, ansicht: this.mitApp ? (a) => this.fern.ruf('ansicht', a) : null, oeffne: (a) => { vscode.env.openExternal(vscode.Uri.parse(a)); }
     });
@@ -131,7 +132,7 @@ class Zentrale {
       return r;
     }
     // Der Auftrag liest von der Platte: Ungespeichertes käme sonst nicht vor.
-    if (name === 'sende' || name === 'gitHole') await vscode.workspace.saveAll(false);
+    if (['sende', 'gitHole', 'umziehen'].includes(name)) await vscode.workspace.saveAll(false);
     return this.w.rufe(name, args);
   }
 
@@ -148,7 +149,8 @@ class Zentrale {
 // Was VS Code selbst übernimmt
 const GAST = {
   waehleOrdner() { return vscode.commands.executeCommand('workbench.action.files.openFolder'); },
-  projekt({ ordner }) { return vscode.commands.executeCommand('vscode.openFolder', vscode.Uri.file(ordner)); },
+  // Mit dem anderen Ordner lädt VS Code das Fenster neu, siehe weiter().
+  async projekt({ ordner }) { const u = vscode.Uri.file(ordner); await this.ctx.globalState.update(GEOEFFNET, { ordner: u.fsPath, um: Date.now() }); return vscode.commands.executeCommand('vscode.openFolder', u); },
   async kopiere({ text }) { await vscode.env.clipboard.writeText(String(text)); return true; },
   async zeigeDatei({ datei, zeile }) {
     const d = await vscode.workspace.openTextDocument(vscode.Uri.file(this.w.projekt.aufloesen(datei).voll)), e = await vscode.window.showTextDocument(d, { preview: true, viewColumn: vscode.ViewColumn.One });
@@ -217,7 +219,7 @@ function activate(ctx) {
   if (vscode.workspace.isTrusted) return starte(ctx);
   // Gilt der Ordner in VS Code noch als fremd, passiert hier nichts. Jeder Befehl führt zu der Stelle, an der man ihn freigibt.
   const nur = ctx.extension.packageJSON.contributes.commands.map((b) => vscode.commands.registerCommand(b.command, () => vscode.commands.executeCommand('workbench.view.extension.maiosWerkstatt')));
-  nur.push(vscode.window.registerTreeDataProvider('maiosWerkstatt.vertrauen', { getChildren: () => [], getTreeItem: (x) => x }));
+  const hinweis = vscode.window.createTreeView('maiosWerkstatt.vertrauen', { treeDataProvider: { getChildren: () => [], getTreeItem: (x) => x } }); nur.push(hinweis); weiter(ctx, () => hinweis.visible);
   ctx.subscriptions.push({ dispose: () => { for (const x of nur.splice(0)) x.dispose(); } }, vscode.workspace.onDidGrantWorkspaceTrust(() => { for (const x of nur.splice(0)) x.dispose(); starte(ctx); }));
 }
 function starte(ctx) {
@@ -235,6 +237,7 @@ function starte(ctx) {
   befehl('einstellungen', () => z.zeige({ seite: 'einstellungen' }));
   befehl('quelle', () => waehleQuelle(z));
   befehl('vorschau', () => GAST.zeigeVorschau.call(z, {}));
+  befehl('neuesProjekt', async () => { const n = await vscode.window.showInputBox({ title: 'Neues Projekt', prompt: `Kommt in den Ordner ${PROJEKTE}`, placeHolder: 'Wie soll es heißen? z. B. Snake' }); if (n) await GAST.projekt.call(z, { ordner: neuesProjekt(n) }); });
   const name = (s) => pfad.basename(s.datei);
   befehl('erklaeren', () => { const s = stelle(z); return gleich(z, { titel: `${name(s)} ab Zeile ${s.von} erklären`, text: 'Erklär mir diese Stelle in einfachen Worten: Was macht sie, und worauf muss ich achten, wenn ich sie ändere?', anhang: [s], modus: 'fragen' }); });
   befehl('fehlerSuchen', () => { const s = stelle(z); return gleich(z, { titel: `Fehler suchen in ${name(s)} ab Zeile ${s.von}`, text: 'Such in dieser Stelle nach Fehlern. Nenn nur echte, mit Zeile und Grund. Findest du keinen, sag das.', anhang: [s], modus: 'fragen' }); });
@@ -246,8 +249,15 @@ function starte(ctx) {
   befehl('app', async () => { if (!z.mitApp) throw new Error('Die App „Maios Werkstatt“ ist auf diesem Rechner nicht eingerichtet.'); await z.fern.ruf('zeige', {}); });
   vscode.commands.executeCommand('setContext', 'maiosWerkstatt.mitApp', z.mitApp);
   meldeModelleAn(ctx, z);
-  z.zeigeStand();
+  z.zeigeStand(); weiter(ctx, () => z.seite && z.seite.sicht.visible);
   return { zentrale: z }; // für die Prüfungen
+}
+// Hat die Werkstatt diesen Ordner eben selbst geöffnet (umgezogen oder neu angelegt), geht es gleich in ihr weiter,
+// nicht erst nach einem Klick auf ihr Symbol. Kurz nach dem Start stellt VS Code noch seine eigene Leiste hin, darum mehrmals.
+async function weiter(ctx, daSchon) {
+  const g = ctx.globalState.get(GEOEFFNET); if (!g || !(vscode.workspace.workspaceFolders || []).some((f) => f.uri.fsPath === g.ordner)) return;
+  ctx.globalState.update(GEOEFFNET, undefined); if (Date.now() - g.um > 120000) return;
+  for (let i = 0; i < 20 && !daSchon(); i++) { vscode.commands.executeCommand('workbench.view.extension.maiosWerkstatt'); await new Promise((r) => { setTimeout(r, 500); }); }
 }
 async function deactivate() { if (zentrale) await zentrale.beende(); }
 

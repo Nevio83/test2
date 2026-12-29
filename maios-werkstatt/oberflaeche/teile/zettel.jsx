@@ -1,7 +1,7 @@
 // Der Auftragszettel: hier schreibt man hinein, was gemacht werden soll. Als
 // neuer Auftrag auf der Startseite und als Nachtrag unter einem Gespräch.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { stand, einst, projekt, auftraege, entwurf, gewaehlt, modelle, offen, seite, bereit, setze, schicke, bereiteVor, haltAn, sag, geheZu, takt } from '../zustand.js';
+import { karten, imShop, einst, projekt, auftraege, entwurf, gewaehlt, modelle, offen, seite, bereit, setze, schicke, bereiteVor, haltAn, sag, geheZu, takt } from '../zustand.js';
 import { rufe, bildPfad } from '../bruecke.js';
 import { Symbol } from '../symbole.jsx';
 import { Umschalter, Klappe, datum } from './bausteine.jsx';
@@ -86,9 +86,15 @@ function ModellWahl() {
 
 const MODUS = [{ id: 'machen', name: 'Machen', titel: 'Darf Dateien im Projekt ändern. Alles lässt sich zurücknehmen.' }, { id: 'fragen', name: 'Fragen', titel: 'Liest nur und antwortet, ändert nichts.' }];
 
+// im Shop, in einem anderen Ordner
+const BEISPIEL = {
+  machen: ['z. B. Auf den Produktkarten sollen die Knöpfe am Handy 48 Pixel hoch sein', 'z. B. Bau ein Snake-Spiel, das ich im Browser und am Handy spielen kann'],
+  fragen: ['z. B. Woher weiß der Warenkorb, was der Versand kostet?', 'z. B. Was macht dieses Projekt, und wo fängt es an?']
+};
+
 export function Zettel() {
   takt.value;
-  const e = entwurf.value, a = seite.value.name === 'auftrag' ? offen.value : null, laeuft = Boolean(a && a.laeuft), k = !a && e.karte ? stand.value.karten.find((x) => x.id === e.karte) : null, text = !a && !k, datei = useRef(null);
+  const e = entwurf.value, a = seite.value.name === 'auftrag' ? offen.value : null, laeuft = Boolean(a && a.laeuft), k = !a && e.karte ? karten.value.find((x) => x.id === e.karte) || null : null, datei = useRef(null);
   const [zieht, setZieht] = useState(false), nr = a ? null : (auftraege.value.reduce((n, x) => Math.max(n, x.nr || 0), 0) + 1);
   useEffect(() => { if (k || e.text) bereiteVor(Boolean(a || k)); }, [k && k.id, Boolean(e.text), e.modell, einst.value.modus, einst.value.quelle]);
   const los = async () => { if (laeuft) return; if (k) { await schicke({ text: '', vorlage: k.id, werte: e.werte }); return; } if (!e.text.trim() && !e.bilder.length) return; await schicke({ text: e.text.trim() }); };
@@ -96,7 +102,7 @@ export function Zettel() {
   const ohne = Boolean(modelle.value) && !bereit.value, leer = k ? false : !e.text.trim() && !e.bilder.length, schreibt = k ? k.art === 'text' : Boolean(a && a.karte);
   return <section class={`zettel ${a ? 'nachtrag' : ''} ${zieht ? 'zieht' : ''}`} aria-label={a ? 'Nachtrag' : 'Neuer Auftrag'} onDragOver={(ev) => { ev.preventDefault(); setZieht(true); }} onDragLeave={() => setZieht(false)} onDrop={(ev) => { ev.preventDefault(); setZieht(false); nimmDateien([...ev.dataTransfer.files]); }}>
     {!a && <header class={`zettel-kopf mono ${k ? '' : 'nummer'}`}>{k ? <><span class="zettel-karte"><Symbol n={k.symbol} karte g={14} />{k.titel}</span><button class="knopf-text klein" onClick={() => { entwurf.value = { ...e, karte: null, werte: {} }; }}><Symbol n="kreuz" g={12} />Karte weglegen</button></> : <><span>Auftrag Nr. {nr}</span><span>{datum(Date.now())}</span></>}</header>}
-    {k ? <Formular k={k} werte={e.werte} setzeWerte={(w) => { entwurf.value = { ...entwurf.value, werte: w }; }} los={los} /> : <Eingabe klein={Boolean(a)} erstes={!a} wert={e.text} setzeWert={(t) => { entwurf.value = { ...entwurf.value, text: t }; }} los={los} platz={a ? (a.karte ? 'Was soll anders sein? z. B. kürzer, mehr zum Reinigen' : 'Nachtrag schreiben') : text && einst.value.modus === 'fragen' ? 'z. B. Woher weiß der Warenkorb, was der Versand kostet?' : 'z. B. Auf den Produktkarten sollen die Knöpfe am Handy 48 Pixel hoch sein'} />}
+    {k ? <Formular k={k} werte={e.werte} setzeWerte={(w) => { entwurf.value = { ...entwurf.value, werte: w }; }} los={los} /> : <Eingabe klein={Boolean(a)} erstes={!a} wert={e.text} setzeWert={(t) => { entwurf.value = { ...entwurf.value, text: t }; }} los={los} platz={a ? (a.karte ? 'Was soll anders sein? z. B. kürzer, mehr zum Reinigen' : 'Nachtrag schreiben') : BEISPIEL[einst.value.modus][imShop.value ? 0 : 1]} />}
     {(gewaehlt.value || e.anhang.length > 0 || e.bilder.length > 0) && <div class="beigelegt">
       {gewaehlt.value && <Beilage symbol="ziel" weg={() => { gewaehlt.value = null; }} titel={gewaehlt.value.pfad}>{gewaehlt.value.text ? `„${gewaehlt.value.text.slice(0, 40)}“` : gewaehlt.value.kurz} <small>auf {gewaehlt.value.seite}</small></Beilage>}
       {e.anhang.map((x, i) => <Beilage key={i} symbol="blatt" titel={x.datei} weg={() => { entwurf.value = { ...e, anhang: e.anhang.filter((y) => y !== x) }; }}>{x.datei.split('/').pop()}{x.von ? <small> Zeile {x.von}–{x.bis}</small> : null}</Beilage>)}

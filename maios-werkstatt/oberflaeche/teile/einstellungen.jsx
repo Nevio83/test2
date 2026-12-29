@@ -4,7 +4,7 @@ import { stand, einst, projekt, git, setze, tu, bauInVscode } from '../zustand.j
 import { rufe, ort } from '../bruecke.js';
 import { Symbol, Marke } from '../symbole.jsx';
 import { Umschalter } from './bausteine.jsx';
-import { Ordnerwahl } from './start.jsx';
+import { Ordnerwahl } from './ordner.jsx';
 
 const FARBEN = [{ id: 'hell', name: 'Hell' }, { id: 'dunkel', name: 'Dunkel' }, { id: 'windows', name: 'Wie Windows' }];
 

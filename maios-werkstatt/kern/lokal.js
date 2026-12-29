@@ -53,7 +53,7 @@ class Lokal {
   constructor({ programm, daten, fremdOrdner = null, holer = fetch, melde = () => {}, ruheMs = 5 * 60000, kontext = 16384, extra = [] }) {
     Object.assign(this, { programm, daten, fremdOrdner, holer, melde, ruheMs, kontext });
     this.liste = [...MODELLE, ...extra];
-    this.server = null; this.laedt = null; this.stand = {}; this.zuletzt = 0; this.gerade = 0;
+    this.server = null; this.laedt = null; this.stand = {}; this.zuletzt = 0;
   }
 
   modell(id) { return this.liste.find((m) => m.id === id) || null; }
@@ -74,7 +74,7 @@ class Lokal {
     if (!this.verfuegbar()) return [];
     return this.liste.filter((m) => this.ort(m)).map((m) => ({
       anbieter: 'laptop', id: m.id, name: m.name, code: m.code || 30, text: m.text || 40, tempo: m.tempo || 25, bekannt: true, kostet: false,
-      kontext: this.kontext, ausgabe: 1800, werkzeuge: true, bild: false
+      kontext: this.kontext, ausgabe: 1800, ausgabeLang: 6000, werkzeuge: true, bild: false
     })).sort((a, b) => b.code - a.code);
   }
 
@@ -166,7 +166,7 @@ class Lokal {
     const s = this.server;
     if (!s.bereit) melde({ art: 'startet', name: m.name });
     await (signal ? Promise.race([s.fertig, new Promise((_, nein) => signal.addEventListener('abort', () => nein(abbruch()), { once: true }))]) : s.fertig);
-    this._ruhe();
+    this.beruehrt(); this._ruhe();
     return { basis: `http://127.0.0.1:${s.port}/v1`, schluessel: s.schluessel, eigen: { rumpf: { ...m.rumpf, cache_prompt: true, return_progress: true } }, temperatur: undefined };
   }
 
@@ -216,10 +216,11 @@ class Lokal {
     return this._karte;
   }
 
+  // Beendet sich, wenn ruheMs lang nichts zu tun war. Jedes Stück einer Antwort zählt als Arbeit: Eine ganze
+  // Datei zu schreiben, dauert auf dem Laptop auch einmal zehn Minuten.
   _ruhe() {
-    clearTimeout(this.uhr);
-    this.uhr = setTimeout(() => { if (Date.now() - this.zuletzt >= this.ruheMs - 1000 && !this.gerade) this.beende(); else this._ruhe(); }, this.ruheMs);
-    if (this.uhr.unref) this.uhr.unref();
+    clearTimeout(this.uhr); const rest = this.zuletzt + this.ruheMs - Date.now(); if (rest <= 0) { this.beende(); return; }
+    this.uhr = setTimeout(() => this._ruhe(), rest); if (this.uhr.unref) this.uhr.unref();
   }
   beruehrt() { this.zuletzt = Date.now(); }
 

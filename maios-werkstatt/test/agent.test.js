@@ -15,6 +15,19 @@ test('liest, ändert, prüft und antwortet; alles lässt sich zurücknehmen', as
   assert.deepEqual(await x.w.rufe('zurueck', { id: r.id }), ['marke.css']); assert.equal(x.lies('marke.css'), vorher);
 });
 
+test('reicht der Platz für eine Datei nicht, wird nichts Halbes gespeichert', async () => {
+  // Gemma, 28.12.2026: Mitten in der Datei war Schluss, der Dateiname kam nicht mehr an, und alles ging von vorn los.
+  const lang = `<h1>Ganz</h1>\n${'<p>Zeile</p>\n'.repeat(40)}`, x = await werkstattMit([{ aufrufe: [{ name: 'write_file', args: { content: '<h1>Halb' } }], grund: 'length' }, ruf('write_file', { path: 'neu.html', content: lang }), { text: 'Die Seite ist da.' }]);
+  const r = await x.mach('Bau eine neue Seite neu.html.'); assert.match(x.m.gesehen[1].messages.at(-1).content, /cut off[\s\S]*nothing was saved/); assert.equal(x.lies('neu.html'), lang); assert.deepEqual(r.schritte.map((s) => s.status), ['fehler', 'ok']);
+  assert.ok(x.ereignisse.some((e) => e.art === 'entsteht' && e.zeilen > 5), 'man sieht, wie viele Zeilen es schon sind');
+});
+
+test('ganze Dateien am Stück nur dort, wo etwas Neues entsteht, nicht im Shop', async () => {
+  const x = await werkstattMit([{ text: 'Gut.' }]), echt = x.w.wechsler.frage.bind(x.w.wechsler), lang = []; x.w.wechsler.frage = (a, b) => { lang.push(b.lang); return echt(a, b); };
+  await x.mach('Mach die Knöpfe größer.'); const { ordner } = await x.w.rufe('neuesProjekt', { name: 'Snake' }); await x.w.rufe('projekt', { ordner }); assert.equal(lang.pop(), false);
+  await x.mach({ text: 'Wie fange ich an?', modus: 'fragen' }); assert.equal(lang.pop(), false); await x.mach('Bau ein Spiel.'); assert.equal(lang.pop(), true);
+});
+
 test('wer eine Änderung nur behauptet, muss sie machen', async () => {
   // Gemma, 28.12.2026: „The button height has been increased“, geändert war nichts.
   const x = await werkstattMit([{ text: 'Ich habe die Überschrift in index.html geändert.' }, ruf('edit_file', { path: 'index.html', old_text: 'Willkommen', new_text: 'Schön, dass du da bist' }), { text: 'Die Überschrift ist geändert.' }]);

@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const pfad = require('path');
 const { execFileSync } = require('child_process');
-const { werkstattMit, falschesModell, kleinerShop, tresorAus, ordner, danach } = require('./hilfe');
+const { werkstattMit, falschesModell, kleinerShop, mitGithub, sperre, tresorAus, ordner, danach } = require('./hilfe');
 const { Werkstatt, BEFEHLE } = require('../kern/werkstatt');
 
 const AENDERE = [{ aufrufe: [{ name: 'read_file', args: { path: 'marke.css' } }] }, { aufrufe: [{ name: 'edit_file', args: { path: 'marke.css', old_text: 'min-height: 44px', new_text: 'min-height: 48px' } }] }, { text: 'Die Knöpfe sind jetzt 48 Pixel hoch.' }];
@@ -52,12 +52,6 @@ test('speichert in Git, schlägt eine Zeile vor und lässt .env draußen', async
   assert.equal((await x.w.rufe('gitDiff', { datei: 'marke.css' })).plus, 1); const t = await x.w.rufe('gitVorschlag', { dateien: ['marke.css'] }); assert.equal(t, 'Knöpfe auf den Karten höher');
   await x.w.rufe('gitSpeichere', { dateien: ['marke.css'], text: t }); assert.match(g('log', '-1', '--pretty=%s'), /Knöpfe auf den Karten höher/); assert.doesNotMatch(g('ls-files'), /\.env/); await assert.rejects(x.w.rufe('gitSpeichere', { dateien: ['.env'], text: 'x' }));
 });
-// Ein Shop-Ordner, der von einem GitHub im Kleinen kommt; neu() ändert dort etwas.
-function mitGithub(mehr = {}) {
-  const g = (o, ...a) => execFileSync('git', a, { cwd: o, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }), dort = kleinerShop({ '.gitignore': '.env\n', ...mehr }), fern = ordner('fern'), shop = ordner('hier'), ich = (o) => { g(o, 'config', 'user.name', 't'); g(o, 'config', 'user.email', 't@t'); };
-  g(fern, 'init', '-q', '--bare', '-b', 'rebrand'); g(dort, 'init', '-q', '-b', 'rebrand'); ich(dort); g(dort, 'add', '-A'); g(dort, 'commit', '-qm', 'Anfang'); g(dort, 'remote', 'add', 'origin', fern); g(dort, 'push', '-qu', 'origin', 'rebrand'); g(shop, 'clone', '-q', fern, '.'); ich(shop);
-  return { shop, neu(datei, f) { const p = pfad.join(dort, datei); fs.writeFileSync(p, f(fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : '')); g(dort, 'add', '-A'); g(dort, 'commit', '-qm', 'Neu'); g(dort, 'push', '-q'); } };
-}
 test('holt den neuesten Stand: Hinweis von selbst, Fortschritt, neue Preise gelten sofort, währenddessen ruht alles andere', async () => {
   const h = mitGithub(), x = await werkstattMit([{ text: 'x' }], { shop: h.shop }), git = async () => (await x.w.rufe('stand')).git; h.neu('products.json', (t) => t.replace('29.99', '27.99'));
   assert.equal((await git()).neues, false); await x.w.rufe('gitNeues'); assert.equal((await git()).neues, true); assert.equal((await x.w.rufe('produkte', { frage: '58' }))[0].preis, '29,99 €');
@@ -90,4 +84,33 @@ test('Einstellungen und Projektordner nehmen nur Sinnvolles an', async () => {
   const x = await werkstattMit([{ text: 'x' }]); await x.w.rufe('einstellung', { name: 'quelle', wert: 'laptop' }); assert.equal((await x.w.rufe('stand')).einstellungen.quelle, 'laptop'); await assert.rejects(x.w.rufe('einstellung', { name: '__proto__', wert: 1 })); await assert.rejects(x.w.rufe('einstellung', { name: 'projekt', wert: '/' }));
   await assert.rejects(x.w.rufe('projekt', { ordner: '/' }), /nicht das ganze Laufwerk/); await assert.rejects(x.w.rufe('projekt', { ordner: '/gibt/es/nicht' })); const leer = ordner('leer'); assert.equal((await x.w.rufe('projekt', { ordner: leer })).istMaios, false);
   for (const n of Object.keys(BEFEHLE)) assert.equal(typeof BEFEHLE[n], 'function');
+});
+test('in einem geschützten Ordner: sagt es gleich, zieht mit den Aufträgen um, holt dort das Neueste und findet von da an hin', async (t) => {
+  const x = mitGithub({ '.gitignore': '.env\n' }), k = await werkstattMit([...AENDERE, { text: 'Sie sind 48 Pixel hoch.' }, { aufrufe: [{ name: 'edit_file', args: { path: 'marke.css', old_text: 'min-height: 48px', new_text: 'min-height: 50px' } }] }, { text: 'Jetzt 50 Pixel.' }], { shop: x.shop });
+  assert.equal((await k.w.rufe('stand')).projekt.gesperrt, null); const r = await k.mach('Mach die Knöpfe höher'); x.neu('home.js', (a) => `${a}// neu\n`);
+  // Ab jetzt lässt Windows hier nichts mehr ändern.
+  t.after(sperre(x.shop)); await assert.rejects(k.w.rufe('sende', { text: 'Mach die Schrift größer' }), (e) => e.art === 'gesperrt'); const ziel = pfad.join(k.w.projekte, pfad.basename(x.shop));
+  assert.equal(k.ereignisse.findLast((e) => e.art === 'ort').projekt.gesperrt, ziel); assert.equal((await k.w.rufe('auftraege')).length, 1, 'kein halber Auftrag in der Liste'); assert.equal((await k.mach('Wie hoch sind die Knöpfe?')).status, 'fertig', 'fragen geht auch hier');
+  await assert.rejects(k.w.rufe('speichereDatei', { pfad: 'marke.css', text: 'x' }), (e) => e.art === 'gesperrt'); const zieht = k.w.rufe('umziehen'); await assert.rejects(k.w.rufe('sende', { text: 'x' }), /Gleich geht es weiter/); assert.deepEqual(await zieht, { ordner: ziel, neu: 1, pakete: false, fehler: null });
+  const p = await k.w.rufe('projekt', { ordner: ziel }); assert.deepEqual([p.gesperrt, p.umgezogen], [null, null]); const lies = (n) => fs.readFileSync(pfad.join(ziel, n), 'utf8'); assert.match(lies('marke.css'), /48px/); assert.match(lies('home.js'), /\/\/ neu/); assert.deepEqual((await k.w.rufe('git')).dateien.filter((d) => d.eigen).map((d) => d.datei), ['marke.css']);
+  // Derselbe Auftrag geht im neuen Ordner weiter und lässt sich dort zurücknehmen.
+  assert.equal((await k.w.rufe('auftrag', { id: r.id })).ordner, ziel); assert.equal((await k.mach({ text: 'Mach sie noch etwas höher', auftrag: r.id })).status, 'fertig'); assert.match(lies('marke.css'), /50px/); assert.match(k.lies('marke.css'), /48px/); await k.w.rufe('zurueck', { id: r.id }); assert.match(lies('marke.css'), /44px/);
+  // Wer den alten Ordner öffnet, erfährt, wo es weitergeht. Beim nächsten Start ist gleich der neue offen.
+  assert.equal((await k.w.rufe('projekt', { ordner: x.shop })).umgezogen, ziel); await k.w.beende(); const n = new Werkstatt({ daten: k.daten, tresor: tresorAus({}) }); danach(() => n.beende()); assert.equal((await n.rufe('stand')).projekt.ordner, ziel);
+  const vs = new Werkstatt({ daten: ordner('vscode'), gemeinsam: k.daten, tresor: tresorAus({}), projekt: x.shop }); danach(() => vs.beende()); assert.equal((await vs.rufe('stand')).projekt.umgezogen, ziel, 'auch in VS Code');
+});
+test('darf nur Git in diesem Ordner nichts, zeigt sich das an seinem Fehler', { skip: process.platform === 'win32' && 'prüft der Probelauf mit dem echten Schutz' }, async () => {
+  const x = mitGithub(), k = await werkstattMit([{ text: 'x' }], { shop: x.shop }); x.neu('home.js', (a) => `${a}// neu\n`); assert.equal((await k.w.rufe('stand')).projekt.gesperrt, null);
+  fs.symlinkSync('/gibt/es/nicht', pfad.join(x.shop, '.git', 'FETCH_HEAD')); await assert.rejects(k.w.rufe('gitHole'), (e) => e.art === 'gesperrt' && /darf Git nichts ändern/.test(e.message)); assert.ok(k.ereignisse.findLast((e) => e.art === 'ort').projekt.gesperrt);
+  assert.equal((await k.w.rufe('umziehen')).neu, 1);
+});
+test('sperrt Windows den Ordner mitten im Auftrag, endet er mit dem Grund statt mit weiteren Versuchen', async (t) => {
+  let auf = () => {}; t.after(() => auf()); const k = await werkstattMit((_r, nr) => { if (nr === 0) auf = sperre(k.shop); return nr === 0 ? AENDERE[1] : { text: 'Alles erledigt.' }; }), r = await k.mach('Mach die Knöpfe höher');
+  assert.equal(r.status, 'fehler'); assert.equal(r.fehler.art, 'gesperrt'); assert.equal(k.m.gesehen.length, 1); assert.ok(k.ereignisse.some((e) => e.art === 'ort' && e.projekt.gesperrt));
+});
+test('ein neues Projekt: leerer Ordner, das Modell legt die Seite an, die Vorschau zeigt sie', async () => {
+  const k = await werkstattMit([{ aufrufe: [{ name: 'list_files', args: { path: '.' } }] }, { aufrufe: [{ name: 'write_file', args: { path: 'index.html', content: '<!DOCTYPE html><html lang="de"><head><title>Snake</title></head><body><h1>Snake</h1></body></html>\n' } }] }, { text: 'Das Spiel steht in index.html.' }]);
+  const { ordner: o } = await k.w.rufe('neuesProjekt', { name: 'Snake' }), p = await k.w.rufe('projekt', { ordner: o }); assert.deepEqual([p.name, p.istMaios, p.gesperrt], ['Snake', false, null]); const r = await k.mach('Bau ein Snake-Spiel'); assert.equal(r.status, 'fertig');
+  const system = k.m.gesehen[0].messages[0].content; assert.match(system, /folder is still empty/); assert.match(system, /index\.html/); assert.doesNotMatch(system, /Maios shop|products\.json/); assert.deepEqual(r.schritte.map((s) => s.kurz)[0], 'noch leer');
+  const v = await k.w.rufe('vorschauStarte'); assert.match(await (await fetch(`${v.adresse}/`)).text(), /<h1>Snake<\/h1>/); await assert.rejects(k.w.rufe('neuesProjekt', { name: 'Snake' }), /gibt es in .* schon/);
 });

@@ -6,7 +6,7 @@ export const stand = signal(null); // Antwort auf „stand“
 export const einst = signal({}); // Einstellungen
 export const projekt = signal(null);
 export const git = signal({ da: false });
-export const holt = signal(null); // der neueste Stand kommt gerade: { teil, prozent }, ging nicht: { fehler }
+export const holt = signal(null); // der neueste Stand kommt gerade oder das Projekt zieht um: { teil, prozent }, ging nicht: { fehler }
 export const auftraege = signal([]);
 export const modelle = signal(null); // { anbieter, lokal, freeKey }
 export const vorschau = signal(null);
@@ -15,6 +15,7 @@ export const offen = signal(null); // der geöffnete Auftrag, wird an Ort und St
 export const takt = signal(0); // zählt hoch, wenn sich im offenen Auftrag etwas geändert hat
 export const meldungen = signal([]);
 export const palette = signal(false);
+export const ordnerwahl = signal(null); // Klappe oben links: 'liste' | 'neu'
 export const leiste = signal(true);
 export const bank = signal({ offen: false, reiter: 'vorschau', breite: 0 }); // rechte Seite
 export const gewaehlt = signal(null); // in der Vorschau angetippte Stelle
@@ -55,11 +56,12 @@ function vomAuftrag(e) {
   const n = antwortVon(a, e.antwort); if (!n) return;
   const teil = (id) => n.teile.find((t) => t.id === id);
   switch (e.art) {
-    case 'angefragt': a.jetzt = { ...a.jetzt, art: 'fragt', name: e.name, ort: e.ort, um: Date.now(), lesen: null }; break;
+    case 'angefragt': a.jetzt = { ...a.jetzt, art: 'fragt', name: e.name, ort: e.ort, um: Date.now(), lesen: null, zeilen: 0 }; break;
     case 'warten': a.jetzt = { ...a.jetzt, art: 'wartet', grund: e.grund, bis: Date.now() + (e.ms || 0) }; break;
     case 'wechsel': a.jetzt = { ...a.jetzt, wechsel: { name: e.name, grund: e.grund } }; break;
     case 'modell': a.jetzt = { ...a.jetzt, art: 'schreibt', name: e.name, ort: e.ort }; if (!n.modelle.some((m) => m.key === e.key)) n.modelle.push({ key: e.key, name: e.name, ort: e.ort, anbieter: e.anbieterName }); break;
     case 'fortschritt': a.jetzt = { ...a.jetzt, art: 'liest', lesen: { gelesen: e.gelesen, gesamt: e.gesamt, schon: e.schon } }; break;
+    case 'entsteht': a.jetzt = { ...a.jetzt, art: 'schreibt', lesen: null, zeilen: e.zeilen }; break;
     case 'denken': a.jetzt = { ...a.jetzt, art: 'denkt', lesen: null }; break;
     case 'text': {
       const t = teil(e.id); if (t) { if (t.neu) t.text += e.stueck; else { t.text = e.stueck; t.neu = true; } } else n.teile.push({ typ: 'text', id: e.id, text: e.stueck, neu: true, ...(e.entwurf ? { entwurf: true } : {}) });
@@ -87,9 +89,10 @@ beiEreignis((e) => batch(() => {
     case 'auftraege': rufe('auftraege').then((l) => { auftraege.value = l; }); break;
     case 'modelle': ladeModelle(); break;
     case 'git': ladeGit(); break;
+    case 'ort': projekt.value = e.projekt; break;
     case 'git_hole': if (holt.value && holt.value.teil) holt.value = { teil: e.teil, prozent: e.prozent }; break;
     case 'dateien': ladeAenderungenBald(); break;
-    case 'projekt': projekt.value = e.projekt; einst.value = { ...einst.value, projekt: e.projekt && e.projekt.ordner }; vorschau.value = null; dateiAuf.value = null; seitenPfad.value = '/'; holt.value = null; geschaut = 0; schauNach(); break;
+    case 'projekt': projekt.value = e.projekt; git.value = { da: false }; einst.value = { ...einst.value, projekt: e.projekt && e.projekt.ordner }; vorschau.value = null; dateiAuf.value = null; seitenPfad.value = '/'; holt.value = null; geschaut = 0; schauNach(); break;
     case 'einstellung': einst.value = { ...einst.value, [e.name]: e.wert }; break;
     case 'vorschau': vorschau.value = e.stand; break;
     case 'lokal': if (offen.value && offen.value.laeuft && e.was === 'startet') { offen.value.jetzt = { ...offen.value.jetzt, art: 'laedt', name: e.name }; neuZeichnen(); } break;
@@ -175,7 +178,23 @@ export async function holeStand() {
     const r = await rufe('gitHole'); await ladeGit(); holt.value = null;
     if (r.pakete) sag('Der neueste Stand ist da. Die Vorschau braucht dafür noch neue Bausteine.', 'ok', { name: 'Laden', tun: ladeBausteine });
     else sag(r.neu ? `Der neueste Stand ist da. ${r.dateien === 1 ? 'Eine Datei ist' : `${r.dateien.toLocaleString('de-DE')} Dateien sind`} neu oder geändert.` : 'Dein Ordner ist schon auf dem neuesten Stand.', 'ok');
-  } catch (e) { await ladeGit(); holt.value = { fehler: e.message }; }
+  } catch (e) { await ladeGit(); holt.value = e.art === 'gesperrt' ? null : { fehler: e.message }; } // gesperrt: Dann steht dort der Umzug
+}
+// Aus einem Ordner, den Windows schützt, in einen freien umziehen. Danach geht es dort weiter, auch mit dem offenen Auftrag.
+export async function zieheUm() {
+  if (holt.value && holt.value.teil) return;
+  const a = offen.value; meldungen.value = []; holt.value = { teil: 'kopieren', prozent: 0 };
+  try {
+    const r = await rufe('umziehen'); await rufe('projekt', { ordner: r.ordner }); if (a && offen.value === a) await oeffneAuftrag(a.id);
+    holt.value = r.fehler ? { fehler: `Der neue Ordner ist fertig. Nur der neueste Stand fehlt noch: ${r.fehler}` } : null;
+    if (r.pakete) sag('Fertig, hier kannst du alles ändern. Die Vorschau braucht noch neue Bausteine.', 'ok', { name: 'Laden', tun: ladeBausteine });
+    else if (!r.fehler) sag(r.neu ? 'Fertig. Hier kannst du alles ändern, und der neueste Stand ist auch da.' : 'Fertig. Hier kannst du alles ändern.', 'ok');
+  } catch (e) { holt.value = { fehler: e.message }; }
+}
+// Ein leerer Ordner für etwas ganz Neues → true, wenn er offen ist
+export async function neuesProjekt(name) {
+  const r = await tu('neuesProjekt', { name }); if (!r || await tu('projekt', { ordner: r.ordner }) === undefined) return false;
+  ordnerwahl.value = null; geheZu('start'); return true;
 }
 async function ladeBausteine() {
   if (ort === 'vscode') sag('Lädt die Bausteine. Das dauert ungefähr eine Minute.'); else zeigeBank('befehle');
@@ -210,6 +229,11 @@ export async function starteVorschau(pfad = null) {
 function zeige(z) { if (!z) return; if (z.auftrag) oeffneAuftrag(z.auftrag); else if (z.karte) neuerAuftrag(z.karte, z.werte || {}); else if (z.seite) geheZu(z.seite); else if (z.anhang || z.text) { batch(() => { geheZu('start'); entwurf.value = { ...entwurf.value, text: z.text || entwurf.value.text, anhang: [...entwurf.value.anhang, ...(z.anhang || [])], karte: null }; }); setTimeout(() => { const f = document.querySelector('.zettel textarea'); if (f) f.focus(); }, 30); } }
 
 // ── Abgeleitet ───────────────────────────────────────────────────────────
+// Ist ein anderer Ordner offen als der Shop, gibt es nur die Karten, die dort etwas nützen.
+export const imShop = computed(() => !projekt.value || projekt.value.istMaios);
+export const karten = computed(() => stand.value.karten.filter((k) => imShop.value || !(k.nurMaios || (k.braucht === 'git' && !git.value.da))).map((k) => {
+  const a = !imShop.value && k.anders; return a ? { ...k, titel: a.titel || k.titel, kurz: a.kurz || k.kurz, felder: k.felder.map((f) => (a[f.id] ? { ...f, platzhalter: a[f.id] } : f)) } : k;
+}));
 export const eigene = computed(() => (git.value.da ? git.value.dateien.filter((d) => d.eigen) : [])); // in der Werkstatt geändert, noch nicht gespeichert
 export const cloudDa = computed(() => Boolean(modelle.value && modelle.value.anbieter.some((a) => a.ort === 'cloud' && a.verbunden && a.modelle.some((m) => !m.aus && !m.kostet))));
 export const laptopDa = computed(() => Boolean(modelle.value && modelle.value.anbieter.some((a) => a.ort === 'laptop' && a.verbunden && a.modelle.some((m) => !m.aus))));

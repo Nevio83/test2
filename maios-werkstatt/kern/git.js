@@ -8,6 +8,7 @@
 
 const fs = require('fs');
 const pfad = require('path');
+const { pathToFileURL } = require('url');
 const { execFile } = require('child_process');
 const { istGeheim, schwaerze } = require('./schutz');
 
@@ -15,6 +16,9 @@ const HAUPT = /^(main|master)$/;
 const UNFERTIG = 'In Git steckt noch eine unfertige Zusammenführung. Die muss zuerst in VS Code gelöst werden.';
 // Was Git auf Englisch meldet, so gesagt, dass man weiß, was zu tun ist. Der erste Treffer gilt.
 const DEUTSCH = [
+  // Ein von Windows geschützter Ordner sieht für Git so aus, als gäbe es ihn nicht, siehe ort.js.
+  [/(?:\.git[\\/][^'"\n]*|\.lock|config file [^\n:]*)['"]?: (?:No such file or directory|Permission denied|Read-only file system)|insufficient permission for adding an object/i, 'In diesem Ordner darf Git nichts ändern.', 'gesperrt'],
+  [/No space left on device|not enough space/i, 'Die Festplatte ist voll. Mach etwas Platz und versuch es noch einmal.'],
   [/could not read Username|Authentication failed|returned error: 40[13]|Permission to \S+ denied|Permission denied \(|terminal prompts disabled/i, 'GitHub kennt diesen Rechner nicht. Lade einmal in VS Code hoch und melde dich dabei an, danach geht es auch hier.'],
   [/couldn't find remote ref/i, 'Diesen Zweig gibt es auf GitHub nicht mehr.'],
   [/resolve host|unable to access|timed out|could not connect/i, 'GitHub ist gerade nicht erreichbar.'],
@@ -22,7 +26,10 @@ const DEUTSCH = [
   [/tell me who you are|user\.email/i, 'Git kennt deinen Namen noch nicht. Trag ihn einmal in VS Code ein.'],
   [/not concluded|unmerged/i, UNFERTIG]
 ];
-const deutsch = (e) => { const d = DEUTSCH.find(([m]) => m.test(e.ganz || e.message)); return d ? d[1] : null; };
+// Derselbe Fehler auf Deutsch. Kennt die Liste ihn nicht, gilt sonst, oder es bleibt bei dem, was Git sagt.
+function deutsch(e, sonst = null) { const d = DEUTSCH.find(([m]) => m.test(e.ganz || e.message)); return Object.assign(new Error(d ? d[1] : sonst || e.message), d && d[2] ? { art: d[2] } : {}); }
+// Die letzten Zeilen von dem, was Git meldet. Wie weit es war, steht dort auch, hilft aber niemandem.
+const knapp = (t) => t.split(/[\r\n]+/).map((z) => z.trim()).filter((z) => z && !/^(remote: *)?(Enumerating|Counting|Compressing|Receiving|Resolving|Writing|Updating|Total|Delta compression)\b|^hint:/i.test(z)).slice(-3).join(' ').slice(0, 300);
 const klein = (d) => (process.platform === 'win32' ? d.toLowerCase() : d); // Windows unterscheidet Groß und Klein nicht
 const zaehle = (l) => (l.length <= 3 ? l.join(', ') : `${l.slice(0, 3).join(', ')} und ${l.length - 3} weitere`);
 // Ohne Fragen, ohne Farben, ohne lange Aufräumpausen, auch mit tiefen Ordnern unter Windows.
@@ -35,7 +42,7 @@ class Git {
   _git(args, { grenze = 20000, eingabe = null, roh = false, still = false, nebenbei = null } = {}) {
     return new Promise((ja, nein) => {
       const k = execFile('git', [...IMMER, ...args], { cwd: this.ordner, maxBuffer: 64e6, windowsHide: true, timeout: grenze, env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_LITERAL_PATHSPECS: '1', GIT_OPTIONAL_LOCKS: args[0] === 'status' || args[0] === 'diff' ? '0' : '1', LC_ALL: 'C.UTF-8', ...(still ? { GCM_INTERACTIVE: 'never' } : {}) } },
-        (e, aus, err) => { if (e) { const f = new Error(e.killed ? 'Git hat zu lange gebraucht und wurde angehalten.' : String(err || e.message).trim().split('\n').slice(-3).join(' ')); f.code = e.code; f.fehlt = e.code === 'ENOENT'; f.ganz = String(err || ''); nein(f); } else ja(roh ? aus : aus.replace(/\s+$/, '')); });
+        (e, aus, err) => { if (e) { const f = new Error(e.killed ? 'Git hat zu lange gebraucht und wurde angehalten.' : knapp(String(err || '')) || knapp(e.message)); f.code = e.code; f.fehlt = e.code === 'ENOENT'; f.ganz = String(err || ''); f.aus = String(aus || ''); nein(f); } else ja(roh ? aus : aus.replace(/\s+$/, '')); });
       if (eingabe != null) { k.stdin.end(eingabe); }
       if (nebenbei) k.stderr.on('data', (t) => nebenbei(String(t)));
     });
@@ -97,33 +104,47 @@ class Git {
     const ziel = `refs/remotes/${o.fern}`, alt = await this._git(['rev-parse', 'HEAD']);
     const prozent = (teil, muster) => (t) => { const m = [...t.matchAll(muster)].pop(); if (m) melde({ teil, prozent: Number(m[1]) }); };
     melde({ teil: 'laden', prozent: 0 });
-    await this._git(['fetch', '--progress', '--no-tags', o.wo, `+${o.ref}:${ziel}`], { grenze: 1800000, nebenbei: prozent('laden', /Receiving objects:\s+(\d+)%/g) }).catch((e) => { throw new Error(deutsch(e) || e.message); });
+    await this._git(['fetch', '--progress', '--no-tags', o.wo, `+${o.ref}:${ziel}`], { grenze: 1800000, nebenbei: prozent('laden', /Receiving objects:\s+(\d+)%/g) }).catch((e) => { throw deutsch(e); });
     this.oben = { fern: o.fern, kennung: await this._git(['rev-parse', ziel]) };
     const neu = Number(await this._git(['rev-list', '--count', `HEAD..${ziel}`])); if (!neu) return { neu, dateien: [] };
     melde({ teil: 'einbauen', prozent: 0 });
     const da = await this._liegtSchon(ziel); if (da.length) throw new Error(`${zaehle(da)} ${da.length === 1 ? 'liegt' : 'liegen'} hier schon, auf GitHub aber mit anderem Inhalt. Benenne ${da.length === 1 ? 'die Datei' : 'die Dateien'} um, dann geht das Holen.`);
-    // Auf main nie etwas Eigenes entstehen lassen, auch keine Zusammenführung.
-    const baueEin = () => this._git(['merge', '-m', 'Neuesten Stand von GitHub geholt', '--progress', s.aufMain ? '--ff-only' : '--ff', ziel], { grenze: 900000, nebenbei: prozent('einbauen', /Updating files:\s+(\d+)%/g) });
+    const dahin = await this._zusammen(s, ziel), baueEin = () => this._git(['merge', '--ff-only', '--progress', dahin], { grenze: 900000, nebenbei: prozent('einbauen', /Updating files:\s+(\d+)%/g) });
     try { await baueEin(); } catch (e) {
-      const w = imWeg(e);
-      // Liegt hier schon genau das, was von GitHub kommt, ist es nicht im Weg.
-      if (w.length && (await this._wieDort(w, ziel)).length === w.length) { await this._verwirf(w); await baueEin().catch(async (f) => { throw await this._nichtGeholt(f, s, ziel); }); } else throw await this._nichtGeholt(e, s, ziel);
+      // Liegt hier schon genau das, was von GitHub kommt, oder sind nur die Zeilenenden anders, ist es nicht im Weg.
+      const w = imWeg(e), leer = new Set(w.length ? [...await this._wieDort(w, dahin), ...await this._nurZeilenenden(w)] : []);
+      if (!w.length || w.some((d) => !leer.has(d))) throw await this._nichtGeholt(e, s, dahin);
+      // Eine Datei mit gemischten Zeilenenden hält Git auch frisch hingelegt für geändert. Fehlt sie, legt es sie neu an.
+      await this._verwirf(w); for (const d of w) fs.rmSync(pfad.join(this.ordner, d), { force: true });
+      await baueEin().catch(async (f) => { const g = await this._nichtGeholt(f, s, dahin); await this._verwirf(w).catch(() => {}); throw g; });
     }
     return { neu, dateien: (await this._git(['diff', '--name-only', '--no-renames', '-z', alt, 'HEAD'], { roh: true })).split('\0').filter(Boolean) };
+  }
+
+  // Der Stand, auf dem der Ordner landen soll. Liegt hier und dort Eigenes, entsteht er aus beidem, und zwar neben dem
+  // Ordner: Scheitert „git merge“ darin, setzt es ihn hart zurück und verliert dabei manchmal, was noch nicht gespeichert
+  // war (so geschehen bei einer Datei mit gemischten Zeilenenden).
+  async _zusammen(s, ziel) {
+    if (await this._git(['merge-base', '--is-ancestor', 'HEAD', ziel]).then(() => true, () => false)) return ziel;
+    // Auf main nie etwas Eigenes entstehen lassen, auch keine Zusammenführung.
+    if (s.aufMain) throw new Error(`Auf „${s.zweig}“ liegen hier eigene Stände, die GitHub nicht kennt. Das muss in VS Code gelöst werden.`);
+    const baum = await this._git(['merge-tree', '--write-tree', '--name-only', '--no-messages', '-z', 'HEAD', ziel], { roh: true, grenze: 300000 }).catch((e) => {
+      if (e.code === 129) throw new Error('Zum Zusammenführen ist das Git auf diesem Rechner zu alt, es braucht 2.38 oder neuer. Die neue Fassung gibt es auf git-scm.com.');
+      if (e.code !== 1) throw deutsch(e);
+      const beide = e.aus.split('\0').slice(1).filter(Boolean); throw new Error(`In ${zaehle(beide)} ist hier und auf GitHub dieselbe Stelle geändert. Das lässt sich nicht von selbst zusammenführen, das geht nur in VS Code. Dein Ordner ist so geblieben, wie er war.`);
+    });
+    return this._git(['commit-tree', baum.split('\0')[0], '-p', 'HEAD', '-p', ziel, '-m', 'Neuesten Stand von GitHub geholt']).catch((e) => { throw deutsch(e); });
   }
 
   // Das Holen ist gescheitert: den Ordner wieder so hinstellen, wie er war (vorher = stand() von davor), und sagen, warum.
   async _nichtGeholt(e, vorher, ziel) {
     const w = imWeg(e);
     if (w.length) return new Error(`${zaehle(w)} ${w.length === 1 ? 'ist' : 'sind'} hier und auf GitHub geändert. Speichere zuerst deinen Stand in Git oder nimm ihn zurück, dann geht das Holen.`);
-    if (/not possible to fast-forward/i.test(e.ganz)) return new Error(`Auf „${vorher.zweig}“ liegen hier eigene Stände, die GitHub nicht kennt. Das muss in VS Code gelöst werden.`);
-    const war = new Set(vorher.dateien.map((x) => x.datei)), danach = await this.offene(), beide = danach.filter((x) => x.art === 'konflikt').map((x) => x.datei);
-    await this._git(['merge', '--abort']).catch(() => {}); // meldet einen Fehler, wenn es nichts abzubrechen gibt
-    if (beide.length) return new Error(`In ${zaehle(beide)} ist hier und auf GitHub dieselbe Stelle geändert. Das lässt sich nicht von selbst zusammenführen, das geht nur in VS Code. Dein Ordner ist so geblieben, wie er war.`);
     // Mittendrin stehen geblieben: Was schon ausgetauscht ist, kommt wieder zurück.
-    const offen = (/unable to (?:unlink old|create file|write file) '?([^\n]+?)'?(?::|\n|$)/i.exec(e.ganz) || [])[1];
+    const war = new Set(vorher.dateien.map((x) => x.datei)), danach = await this.offene(), offen = (/unable to (?:unlink old|create file|write file) '?([^\n]+?)'?(?::|\n|$)/i.exec(e.ganz) || [])[1];
     await this._verwirf(await this._wieDort(danach.map((x) => x.datei).filter((d) => !war.has(d)), ziel));
-    return new Error(offen ? `Git konnte ${offen} nicht austauschen, wahrscheinlich ist die Datei in einem anderen Programm offen. Schließ es und hol den Stand noch einmal. Bis dahin bleibt alles, wie es war.` : deutsch(e) || `Das Holen hat nicht geklappt, dein Ordner ist so geblieben, wie er war. Git meldet: ${e.message}`);
+    if (offen) return new Error(`Git konnte ${offen} nicht austauschen, wahrscheinlich ist die Datei in einem anderen Programm offen. Schließ es und hol den Stand noch einmal. Bis dahin bleibt alles, wie es war.`);
+    return deutsch(e, `Das Holen hat nicht geklappt, dein Ordner ist so geblieben, wie er war. Git meldet: ${e.message}`);
   }
 
   // Neue Dateien von GitHub, die hier schon mit anderem Inhalt liegen, ohne dass Git sie kennt.
@@ -143,12 +164,35 @@ class Git {
     return [...beide.filter((d, i) => hier[i] === dort.get(d)), ...dateien.filter((d) => !dort.has(d) && !da(d))];
   }
 
-  // Diese Dateien wieder auf den letzten eigenen Stand bringen. Nur für solche, deren Inhalt auch auf GitHub liegt.
+  // Welche dieser Dateien unterscheiden sich vom letzten Stand nur in den Zeilenenden? Etwas Eigenes steht da nicht drin.
+  async _nurZeilenenden(dateien) {
+    const eigene = new Set((await this._git(['ls-tree', '-r', '-z', '--name-only', 'HEAD'], { roh: true })).split('\0')), aus = [];
+    for (const d of dateien) if (eigene.has(d) && await this._git(['diff', '--quiet', '--no-ext-diff', '--ignore-cr-at-eol', 'HEAD', '--', d]).then(() => true, () => false)) aus.push(d);
+    return aus;
+  }
+
+  // Diese Dateien wieder auf den letzten eigenen Stand bringen. Nur für solche, in denen nichts Eigenes steht.
   async _verwirf(dateien) {
     if (!dateien.length) return;
     const eigene = new Set((await this._git(['ls-tree', '-r', '-z', '--name-only', 'HEAD'], { roh: true })).split('\0')), alt = dateien.filter((d) => eigene.has(d));
     if (alt.length) await this._git(['checkout', '-q', 'HEAD', '--pathspec-from-file=-', '--pathspec-file-nul'], { eingabe: alt.join('\0'), grenze: 300000 });
     for (const d of dateien) if (!eigene.has(d)) fs.rmSync(pfad.join(this.ordner, d), { force: true });
+  }
+
+  // Den zuletzt gespeicherten Stand des offenen Zweigs, samt allem davor, in einen leeren Ordner bringen und dort
+  // alles so einrichten wie hier. Dieser Ordner wird dabei nur gelesen. → false: Hier gibt es noch keinen Stand.
+  async nimmMit(ziel, melde = () => {}) {
+    const zweig = await this._git(['symbolic-ref', '--short', '-q', 'HEAD']).catch(() => null);
+    if (!zweig || !(await this._git(['rev-parse', '-q', '--verify', 'HEAD']).catch(() => null))) return false;
+    const o = await this._oben(), dort = new Git(ziel), da = o && await this._git(['rev-parse', '-q', '--verify', `refs/remotes/${o.fern}`]).catch(() => null);
+    await dort._git(['init', '-q', '-b', zweig]);
+    // Adresse bei GitHub, Zweig, Name und Zeilenenden. Anderes, etwa Anmeldungen, holt sich Git wieder selbst.
+    const mit = (k) => /^(remote\..+\.(url|pushurl|fetch)|user\.(name|email)|core\.(autocrlf|eol|longpaths))$/.test(k) || k === `branch.${zweig}.remote` || k === `branch.${zweig}.merge`;
+    for (const z of (await this._git(['config', '--local', '--list', '-z'], { roh: true })).split('\0')) { const i = z.indexOf('\n'), k = z.slice(0, i); if (mit(k)) await dort._git(['config', '--add', k, z.slice(i + 1)]); }
+    const anteil = (muster, ab, bis) => (t) => { const m = [...t.matchAll(muster)].pop(); if (m) melde(Math.round(ab + (bis - ab) * Number(m[1]) / 100)); };
+    await dort._git(['fetch', '--progress', '--no-tags', '--update-head-ok', pathToFileURL(this.ordner).href, ...[`refs/heads/${zweig}`, ...(da ? [`refs/remotes/${o.fern}`] : [])].map((r) => `+${r}:${r}`)], { grenze: 1800000, nebenbei: anteil(/Receiving objects:\s+(\d+)%/g, 0, 60) });
+    await dort._git(['checkout', '-f', '--progress'], { grenze: 1800000, nebenbei: anteil(/Updating files:\s+(\d+)%/g, 60, 100) });
+    return true;
   }
 
   // Was sich seit dem letzten Speichern geändert hat, für die Prüfung durch ein Modell.
@@ -181,7 +225,7 @@ class Git {
     // Die Namen gehen über die Eingabe: Windows nimmt nur kurze Befehlszeilen. --only: Was sonst
     // noch vorgemerkt ist, bleibt vorgemerkt und kommt nicht mit hinein.
     const liste = { eingabe: nur.join('\0'), grenze: 120000 }, namen = ['--pathspec-from-file=-', '--pathspec-file-nul'];
-    try { await this._git(['add', ...namen], liste); await this._git(['commit', '--only', '-m', String(text).trim(), ...namen], liste); } catch (e) { throw new Error(deutsch(e) || e.message); }
+    try { await this._git(['add', ...namen], liste); await this._git(['commit', '--only', '-m', String(text).trim(), ...namen], liste); } catch (e) { throw deutsch(e); }
     return { zweig, neu: zweig !== s.zweig, kennung: await this._git(['rev-parse', '--short', 'HEAD']) };
   }
 
@@ -192,7 +236,7 @@ class Git {
     if (!s.hatFern) throw new Error('Das Projekt ist mit keinem GitHub-Speicher verbunden.');
     try { await this._git(['push', '-u', 'origin', `refs/heads/${s.zweig}:refs/heads/${s.zweig}`], { grenze: 120000 }); } catch (e) {
       if (/\[rejected\]|non-fast-forward|fetch first/i.test(e.ganz)) { await this.siehNach(); throw new Error('Auf GitHub liegt schon etwas Neueres. Hol zuerst den neuesten Stand, dann geht das Hochladen.'); }
-      throw new Error(deutsch(e) || e.message);
+      throw deutsch(e);
     }
     return { zweig: s.zweig };
   }

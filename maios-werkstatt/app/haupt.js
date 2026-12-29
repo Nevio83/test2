@@ -18,6 +18,7 @@ const { Schnittstelle, neuerSchluessel, PORT } = require('../kern/schnittstelle'
 const { NAME, datenOrdner } = require('../kern/fern');
 const { lese, schreibe } = require('../kern/ablage');
 const { istGeheim } = require('../kern/schutz');
+const { PROJEKTE } = require('../kern/ort');
 const { Tresor } = require('./tresor');
 const { Ansicht } = require('./ansicht');
 const { projektOrte } = require('./orte');
@@ -86,7 +87,7 @@ const GAST = {
     return { ...s, schnittstelle: { adresse: `http://127.0.0.1:${schnittstelle.port}/v1` }, vscode: vscode.stand(paket()) };
   },
   async waehleOrdner() {
-    const w = await dialog.showOpenDialog(fenster, { title: 'Projektordner wählen', defaultPath: werkstatt.projekt ? werkstatt.projekt.ordner : app.getPath('documents'), buttonLabel: 'Diesen Ordner nehmen', properties: ['openDirectory'] });
+    const w = await dialog.showOpenDialog(fenster, { title: 'Projektordner wählen', defaultPath: werkstatt.projekt ? werkstatt.projekt.ordner : fs.existsSync(PROJEKTE) ? PROJEKTE : app.getPath('home'), buttonLabel: 'Diesen Ordner nehmen', properties: ['openDirectory'] });
     return w.canceled ? null : werkstatt.rufe('projekt', { ordner: w.filePaths[0] });
   },
   kopiere({ text }) { clipboard.writeText(String(text)); return true; },

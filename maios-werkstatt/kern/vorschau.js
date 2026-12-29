@@ -16,6 +16,7 @@ const pfad = require('path');
 const { EventEmitter } = require('events');
 const { spawn } = require('child_process');
 const { saubereUmgebung, istGeheim } = require('./schutz');
+const { darfSchreiben, gesperrt } = require('./ort');
 const { HILFE } = require('./vorschau-hilfe');
 
 const ART = {
@@ -72,7 +73,7 @@ class Vorschau extends EventEmitter {
       if (await erreichbar(port)) { this.meldung = null; return true; }
       await new Promise((r) => setTimeout(r, 200));
     }
-    this.meldung = grundAus(this.ausgabe) || 'Der Shop hat nicht geantwortet.';
+    this.meldung = darfSchreiben(this.projekt.ordner) ? grundAus(this.ausgabe) || 'Der Shop hat nicht geantwortet.' : `${gesperrt().message} Darum startet auch die Vorschau nicht.`;
     if (!aus) kind.kill();
     if (this.kind === kind) this.kind = null;
     return false;

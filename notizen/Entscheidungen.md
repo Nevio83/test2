@@ -16,6 +16,13 @@ Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAU
 - **Werkstatt 1.1: neuesten Stand holen auf Knopfdruck, zum Speichern nur das Eigene angekreuzt.** Der Shop-Ordner auf dem Laptop war beim Einrichten fünf Tage alt, und 230 alte
   Dateien (Fotos, Seiten, Notizen) standen zum Speichern bereit und wären ins öffentliche Repo gekommen. Beim Holen geht nichts verloren, was nur auf dem Laptop liegt:
   [[maios-werkstatt/kern/git.js]].
+- **Werkstatt 1.2: Der Shop zieht auf dem Laptop aus „Dokumente“ aus.** „Holen“ ging dort nicht, weil der Überwachte Ordnerzugriff von Windows in „Dokumente“ keinem Programm etwas
+  zu ändern erlaubt, das er nicht kennt, auch Git nicht. Der Schutz bleibt an. Die Werkstatt merkt ihn und bringt den Shop mit einem Klick nach `C:\Users\nevio\Projekte\Maios`; der
+  alte Ordner bleibt liegen, `.env` kommt nicht mit: [[maios-werkstatt/kern/ort.js]].
+- **Programmieren auch außerhalb des Shops** (Nevio: „geht das bei vscode auch ausserhalb von maios also einfach so coden“): „Neues Projekt“ in App und VS Code. Die strengen Regeln für
+  Kasse, Preise und Recht und die Karten für den Shop gibt es nur dort.
+- **„git merge“ läuft nie im Projektordner, wenn es dort eigene Stände gibt.** Scheitert es, setzt es den Ordner zurück, und wegen der gemischten Zeilenenden in
+  `Marketing/trends/vorrat.md` ging im Test Ungespeichertes verloren. Beides wird jetzt neben dem Ordner zusammengeführt: `_zusammen` in [[maios-werkstatt/kern/git.js]].
 - **Maios Studio 2.4.0: jedes Produkt in jedem Stil, nie zweimal dasselbe Video, mehr selbst bestimmen** (Nevio: „mach noch einen knop rein wo man jedes einzelne produkte
   auswählen kann für jedes einzelne stil“, „das man mehr für das video sagen kann wie ein prompter“, „das man immer wieder ein neues resultat bekommt“). Unter jedem Stil steht
   „Produkt wählen“, das Fenster „Anpassen“ zeigt das Video sofort als Vorschau, und jede Fassung hat andere Texte, Farben, Musik und Szenen. [[maios-studio/README]].

@@ -8,6 +8,7 @@ const fs = require('fs');
 const pfad = require('path');
 const { execFile } = require('child_process');
 const { norm, istGeheim, innerhalb } = require('./schutz');
+const { darfSchreiben, gesperrt } = require('./ort');
 
 const TEXT = /\.(js|mjs|cjs|jsx|ts|tsx|css|scss|html?|json|jsonc|md|txt|py|ya?ml|csv|xml|svg|sh|ps1|bat|toml|ini|cfg|sql|webmanifest|example|gitignore|npmrc|nvmrc)$/i;
 const TEXT_NAMEN = /(^|\/)(\.gitignore|\.nvmrc|\.editorconfig|\.prettierrc|Dockerfile|Makefile|LICENSE|README|robots\.txt)$/i;
@@ -118,9 +119,8 @@ class Projekt {
     if (!rel) throw new Error('No file name given.');
     if (istGeheim(rel)) throw new Error(`${rel} contains credentials and is locked.`);
     if (IMMER_AUS.test(rel)) throw new Error(`${rel} is generated and must not be edited.`);
-    fs.mkdirSync(pfad.dirname(voll), { recursive: true });
     const neben = `${voll}.werkstatt-neu`;
-    fs.writeFileSync(neben, text);
+    try { fs.mkdirSync(pfad.dirname(voll), { recursive: true }); fs.writeFileSync(neben, text); } catch (e) { throw darfSchreiben(this.ordner) ? e : gesperrt(); }
     try { fs.renameSync(neben, voll); } catch {
       // Windows: Datei gerade in einem anderen Programm offen. Dann direkt schreiben.
       fs.writeFileSync(voll, text); fs.rmSync(neben, { force: true });

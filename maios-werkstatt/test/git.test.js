@@ -64,6 +64,28 @@ test('was hier schon genauso liegt wie auf GitHub, ist nicht im Weg', async () =
   // Weicht auch nur eine ab, wird keine angefasst.
   x.neu({ 'a.css': '.a {}\n', 'b.css': '.b {}\n' }); schreib(x.hier, 'a.css', '.a {}\n'); schreib(x.hier, 'b.css', '.meins {}\n'); await assert.rejects(x.git.hole(), /b\.css/); assert.equal(lies(x.hier, 'a.css'), '.a {}\n'); assert.equal(lies(x.hier, 'b.css'), '.meins {}\n');
 });
+// In Marketing/trends/vorrat.md stehen im Shop gemischte Zeilenenden. Git hält so eine Datei für geändert, sobald sie jemand anschaut.
+function mitVorrat() {
+  const x = dreier(); schreib(x.dort, 'vorrat.md', 'eins\r\nzwei\n'); g(x.dort, '-c', 'core.autocrlf=false', 'add', 'vorrat.md'); schreib(x.dort, '.gitattributes', '*.md text eol=lf\n'); g(x.dort, 'add', '.gitattributes'); g(x.dort, 'commit', '-qm', 'Vorrat'); g(x.dort, 'push', '-q');
+  return { ...x, vorrat: () => fs.readFileSync(pfad.join(x.hier, 'vorrat.md'), 'utf8'), schau: () => fs.utimesSync(pfad.join(x.hier, 'vorrat.md'), new Date(), new Date(Date.now() + 5000)) };
+}
+test('sind an einer Datei nur die Zeilenenden anders, hält sie das Holen nicht auf', async () => {
+  const x = mitVorrat(); await x.git.hole(); x.schau(); assert.deepEqual((await x.git.stand()).dateien.map((d) => d.datei), ['vorrat.md']);
+  // Bleibt Git mittendrin hängen, liegt sie danach wieder so da wie vorher.
+  x.neu({ 'vorrat.md': 'eins\nzwei\ndrei\n', 'z.js': '// z\n' }); g(x.hier, 'config', 'filter.klemmt.smudge', 'false'); g(x.hier, 'config', 'filter.klemmt.required', 'true'); schreib(x.hier, '.git/info/attributes', 'z.js filter=klemmt\n');
+  const vorher = alles(x.hier); await assert.rejects(x.git.hole(), /so geblieben, wie er war/); assert.deepEqual(alles(x.hier), vorher); assert.equal(x.vorrat(), 'eins\r\nzwei\n'); schreib(x.hier, '.git/info/attributes', '');
+  assert.equal((await x.git.hole()).neu, 1); assert.equal(x.vorrat(), 'eins\nzwei\ndrei\n'); assert.deepEqual((await x.git.stand()).dateien, []);
+});
+test('mit eigenen Ständen und Ungespeichertem geht beim Holen nichts verloren', async () => {
+  // Scheitert „git merge“ hier, setzt es den Ordner zurück, und wegen vorrat.md bekommt es das Ungespeicherte danach nicht wieder hin.
+  const x = mitVorrat(), nur = (n, t) => { schreib(x.dort, n, t); g(x.dort, 'add', n); g(x.dort, 'commit', '-qm', n); g(x.dort, 'push', '-q'); };
+  await x.git.hole(); ersetze(x.hier, 'marke.css', '32px', '40px'); await x.git.speichere(['marke.css'], 'Titel größer'); schreib(x.hier, 'home.js', '// lange daran gesessen\n'); schreib(x.hier, 'vorrat.md', 'eins\r\nmeins\n');
+  nur('home.js', '// von dort\n'); let vorher = alles(x.hier); await assert.rejects(x.git.hole(), /^Error: home\.js ist hier und auf GitHub geändert/); assert.deepEqual(alles(x.hier), vorher); assert.equal(x.vorrat(), 'eins\r\nmeins\n');
+  nur('vorrat.md', 'eins\ndeins\n'); await assert.rejects(x.git.hole(), /^Error: home\.js, vorrat\.md sind hier und auf GitHub geändert/); assert.deepEqual(alles(x.hier), vorher);
+  // Gespeichert kommt beides zusammen, nur bei derselben Stelle nicht.
+  await x.git.speichere(['vorrat.md'], 'Vorrat'); vorher = alles(x.hier); await assert.rejects(x.git.hole(), /^Error: In vorrat\.md ist hier und auf GitHub dieselbe Stelle geändert/); assert.deepEqual(alles(x.hier), vorher);
+  g(x.hier, 'reset', '-q', '--hard', 'HEAD~1'); x.schau(); assert.equal((await x.git.hole()).neu, 2); assert.equal(x.vorrat(), 'eins\ndeins\n'); assert.match(lies(x.hier, 'marke.css'), /40px/); assert.equal(g(x.hier, 'log', '-1', '--format=%s').trim(), 'Neuesten Stand von GitHub geholt');
+});
 test('überschreibt nichts, was Git hier nicht kennt, auch nicht aus .gitignore', async () => {
   const x = dreier(); schreib(x.dort, '.gitignore', '.env\nnode_modules\n*.webp\n'); g(x.dort, 'commit', '-qam', 'Bilder nicht mehr'); g(x.dort, 'push', '-q'); await x.git.hole();
   schreib(x.hier, 'bild.webp', 'meins'); schreib(x.dort, 'bild.webp', 'deins'); g(x.dort, 'add', '-f', 'bild.webp'); g(x.dort, 'commit', '-qm', 'doch ein Bild'); g(x.dort, 'push', '-q');
@@ -73,6 +95,13 @@ test('überschreibt nichts, was Git hier nicht kennt, auch nicht aus .gitignore'
 test('ohne Netz und ohne Gegenstück auf GitHub: still beim Nachsehen, klar beim Holen', async () => {
   const x = dreier(); g(x.hier, 'remote', 'set-url', 'origin', 'http://127.0.0.1:9/x/y.git'); await x.git.siehNach(); assert.equal((await x.git.stand()).neues, false); await assert.rejects(x.git.hole(), /nicht erreichbar/);
   g(x.hier, 'switch', '-q', '-c', 'nur-hier'); await assert.rejects(x.git.hole(), /liegt nicht auf GitHub/); await x.git.siehNach();
+});
+test('was Git meldet, bleibt kurz und verständlich: kein Fortschritt, höchstens drei Zeilen', async (t) => {
+  const x = dreier(), echt = x.git._git.bind(x.git), was = (rest) => { x.git._git = (a, o) => (a[0] === 'fetch' ? echt(['-c', `alias.klemmt=!printf '%s' "${rest}" >&2; exit 1`, 'klemmt'], o) : echt(a, o)); }; t.after(() => { x.git._git = echt; });
+  const fortschritt = Array.from({ length: 101 }, (_, i) => `remote: Counting objects: ${i}% (${i}/100)`).join('\r'); was(`${fortschritt}\nhint: egal\nfatal: etwas ganz Seltenes`); await assert.rejects(x.git.hole(), (e) => e.message === 'fatal: etwas ganz Seltenes');
+  for (const m of ["error: cannot open '.git/FETCH_HEAD': No such file or directory", "fatal: Unable to create 'C:/x/.git/index.lock': Permission denied", 'error: insufficient permission for adding an object to repository database .git/objects', "error: could not lock config file .git/config: No such file or directory"]) { was(`${fortschritt}\n${m}`); await assert.rejects(x.git.hole(), (e) => e.art === 'gesperrt' && e.message === 'In diesem Ordner darf Git nichts ändern.', m); }
+  // Fehlt nur eine Datei oder kennt GitHub den Rechner nicht, ist das etwas anderes.
+  for (const m of ["fatal: could not read Username for 'https://github.com': terminal prompts disabled", 'git@github.com: Permission denied (publickey).']) { was(m); await assert.rejects(x.git.hole(), (e) => !e.art && /GitHub kennt diesen Rechner nicht/.test(e.message), m); }
 });
 test('speichert auch sehr viele Dateien und nur genau die genannten', async () => {
   const x = dreier(), viele = Array.from({ length: 900 }, (_, i) => `produkt bilder/ein ziemlich langer Name für ein Bild ${i}.txt`); for (const n of viele) schreib(x.hier, n, 'x');

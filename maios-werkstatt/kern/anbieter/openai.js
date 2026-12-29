@@ -80,6 +80,8 @@ async function* sende({ basis, modell, schluessel, system, nachrichten, werkzeug
       if (c.id && !r.id) r.id = c.id;
       if (f.name && r.name !== f.name) r.name += f.name;
       if (f.arguments != null) r.roh = typeof f.arguments === 'string' ? r.roh + f.arguments : f.arguments;
+      // Eine ganze Datei zu schreiben, dauert auf dem Laptop Minuten. So sieht man, dass es vorangeht.
+      if (r.name === 'write_file' && r.roh.length - (r.gesagt || 0) > 200) { r.gesagt = r.roh.length; yield { art: 'entsteht', zeilen: r.roh.split('\\n').length }; }
       // Kleine Modelle schreiben manchmal minutenlang die halbe Datei in den
       // alten Text. Das trifft nie, also früh abbrechen und es ihnen sagen.
       if (aufrufMax && r.name === 'edit_file' && typeof r.roh === 'string' && r.roh.length > aufrufMax && altLaenge(r.roh) > aufrufMax * 0.5) {
@@ -91,10 +93,11 @@ async function* sende({ basis, modell, schluessel, system, nachrichten, werkzeug
     if (w.finish_reason) ende = w.finish_reason;
   }
   for (const [art, stueck] of filter.rest()) { if (art === 'text') text += stueck; yield { art, text: stueck }; }
-  let nr = 0;
+  let nr = 0; const letzter = [...rufe.values()].pop();
   for (const r of rufe.values()) {
     if (!r.name) continue;
-    yield { art: 'aufruf', id: r.id || `ruf_${Date.now().toString(36)}_${nr++}`, name: r.name, args: argumente(r.roh) };
+    // Reicht der Platz nicht, hört ein Modell mitten im Aufruf auf. Was dann ankommt, ist nur ein Stück.
+    yield { art: 'aufruf', id: r.id || `ruf_${Date.now().toString(36)}_${nr++}`, name: r.name, args: { ...argumente(r.roh), ...(ende === 'length' && r === letzter ? { _abgeschnitten: true } : {}) } };
   }
   // Manche Modelle schreiben den Aufruf in den Text, statt ihn aufzurufen.
   if (!rufe.size && werkzeuge && werkzeuge.length && text) {

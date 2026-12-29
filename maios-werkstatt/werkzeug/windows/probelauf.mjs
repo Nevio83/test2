@@ -2,7 +2,8 @@
 //   node werkzeug/windows/probelauf.mjs programm     Doppelklick aufs Setup, Update bei offener App, neuesten Stand holen, ganzer Auftrag, Vorschau, Git, deinstallieren
 //   node werkzeug/windows/probelauf.mjs laptop       Gemma laden (4,2 GB), ohne Internet fragen und ändern lassen
 //   node werkzeug/windows/probelauf.mjs vscode       echtes VS Code holen, Erweiterung über die App einbauen, Auftrag, Vorschau, Chat
-//   node werkzeug/windows/probelauf.mjs schutz       der Shop liegt in „Dokumente“, und Windows lässt dort nichts ändern: umziehen, holen, Auftrag
+//   node werkzeug/windows/probelauf.mjs schutz       der Shop liegt in „Dokumente“, und Windows lässt dort nichts ändern: umziehen, holen, Auftrag.
+//                                                    Vorher einmal mit „vorschutz“ aufrufen, dann den Überwachten Ordnerzugriff einschalten.
 //   node werkzeug/windows/probelauf.mjs bilder <protokoll.txt>   Bilder aus dem Protokoll eines Laufs holen
 // Bei jedem Push macht das .github/workflows/maios-werkstatt.yml auf einem Windows mit 150 % Anzeigegröße. Statt eines echten
 // Cloud-Modells antwortet dort eins aus Pappe (test/hilfe.js), Schlüssel braucht der Lauf also nicht.
@@ -215,13 +216,17 @@ async function teilVscode() {
     await s.click('.monaco-dialog-box .monaco-button:has-text("trust")', { timeout: 6000 }).catch(() => sag('Keine Frage nach dem Vertrauen')); await warte(4000); bildschirm('2-vscode');
     ab = Date.now(); await s.click('.activitybar [aria-label*="Maios Werkstatt"]');
     // Ohne diese Frage gilt der Ordner als fremd. Dann sagt die Werkstatt, was zu tun ist.
-    const frei = s.locator('.sidebar >> text=Ordner freigeben');
-    if (await frei.waitFor({ timeout: 8000 }).then(() => true).catch(() => false)) { bildschirm('2-fremder-ordner'); await frei.click(); await s.click('.workspace-trust-editor .monaco-button:has-text("Trust") >> nth=0'); await warte(1500); await s.keyboard.press('Escape'); ab = Date.now(); stimmt('Ordner über den Hinweis freigegeben', await frei.count() === 0); }
+    const frei = s.locator('.sidebar >> text=Ordner freigeben'), gibFrei = async (n) => { bildschirm(n); await frei.click(); await s.click('.workspace-trust-editor .monaco-button:has-text("Trust") >> nth=0'); await warte(1500); await s.keyboard.press('Escape'); return await frei.count() === 0; };
+    if (await frei.waitFor({ timeout: 8000 }).then(() => true).catch(() => false)) { stimmt('Ordner über den Hinweis freigegeben', await gibFrei('2-fremder-ordner')); ab = Date.now(); }
     const f = await rahmen(); await f.waitForSelector('.karten', { timeout: 60000 }); stimmt('Modelle kommen aus der App im Hintergrund', laeuft() > 0 && !fenster().length, sek(ab)); await warte(1200); bildschirm('3-leiste');
     ab = Date.now(); await f.fill('.zettel textarea', AUFTRAG); await f.press('.zettel textarea', 'Enter'); await erlaube(f, 'node -v'); await f.waitForSelector('.rueckfrage:has-text("agb.html")'); await warte(500); bildschirm('4-rueckfrage'); await erlaube(f, 'agb.html'); await f.waitForSelector('.schluss-zeile', { timeout: 60000 }); await warte(600);
     stimmt('Auftrag in VS Code', git('diff', '--stat').includes('marke.css') && m.bilder.length === 2, `${sek(ab)}, ${m.bilder.map(breite).join(', ')}`); await f.click('.datei-zeile:has-text("marke.css")'); await warte(2500); bildschirm('5-unterschied');
-    await f.click('[aria-label="Vorschau des Shops"]'); const v = await rahmen('vorschau'); await v.waitForSelector('iframe', { timeout: 60000 }); const shop = await bis('Shop', () => s.frames().find((x) => /^http:\/\/127\.0\.0\.1:417/.test(x.url())), 30000); await shop.waitForSelector('.m-karte'); await warte(2500); bildschirm('6-vorschau');
+    await f.click('.kopf-vscode [aria-label="Vorschau"]'); const v = await rahmen('vorschau'); await v.waitForSelector('iframe', { timeout: 60000 }); const shop = await bis('Shop', () => s.frames().find((x) => /^http:\/\/127\.0\.0\.1:417/.test(x.url())), 30000); await shop.waitForSelector('.m-karte'); await warte(2500); bildschirm('6-vorschau');
     await chat(s, f).catch((e) => { stimmt('Chat von VS Code', false, e.message.split('\n')[0]); bildschirm('7-chat-abbruch'); });
+    // Etwas ganz Neues: Mit dem anderen Ordner lädt VS Code das Fenster neu. Die Werkstatt soll danach von selbst wieder aufgehen, ohne Klick auf ihr Symbol.
+    ab = Date.now(); await befehl('Maios: Neues Projekt'); await s.keyboard.type('Probe'); await s.keyboard.press('Enter'); await bis('Fenster mit dem neuen Projekt', async () => /\bProbe\b/.test(await s.title().catch(() => '')), 60000);
+    await s.click('.monaco-dialog-box .monaco-button:has-text("trust")', { timeout: 5000 }).catch(() => {}); if (await frei.waitFor({ timeout: 15000 }).then(() => true).catch(() => false)) await gibFrei('9-neues-projekt');
+    const n = await rahmen(); await n.waitForSelector('.karten', { timeout: 60000 }); await warte(1000); bildschirm('10-neues-projekt'); stimmt('Neues Projekt: Die Werkstatt geht dort von selbst auf', fs.existsSync(path.join(os.homedir(), 'Projekte', 'Probe')) && /Etwas bauen/.test(await n.innerText('.karten >> nth=0')), sek(ab));
   } catch (e) { bildschirm('abbruch'); throw e; } finally { await befehl('workbench.action.quit').catch(() => {}); await zuende(k, 15000).catch(() => {}); await m.zu(); }
   // Die App läuft jetzt noch ohne Fenster weiter. Ein Update muss trotzdem gehen.
   sag(`App im Hintergrund: ${laeuft()} Prozesse`); await richteEin(); stimmt('Update schließt auch die App im Hintergrund', !laeuft());
@@ -238,20 +243,38 @@ async function chat(s, f) {
 }
 
 // ── Teil 4: Windows schützt „Dokumente“ ──────────────────────────────────
+// Läuft, solange noch jeder schreiben darf: Auf GitHub liegt Neueres, und im Ordner liegt etwas, das nicht mitkommen soll.
+function vorSchutz() { neueresAufGithub(); fs.writeFileSync(path.join(PROJEKT, '.env'), 'GEHEIM=1\n'); fs.writeFileSync(path.join(PROJEKT, 'nur hier.txt'), 'x'); }
+
 async function teilSchutz() {
-  const versuch = (name, f) => { try { f(); sag(`${name}: geht`); } catch (e) { sag(`${name}: ${String(e.stderr || e.message).trim().split('\n').slice(-3).join(' | ')}`); } };
-  await richteEin();
-  versuch('Node', () => { fs.writeFileSync(path.join(PROJEKT, 'probe.txt'), 'x'); fs.rmSync(path.join(PROJEKT, 'probe.txt')); });
-  versuch('Git', () => execFileSync('git', ['fetch', 'origin'], { cwd: PROJEKT, stdio: 'pipe' }));
-  versuch('App', () => execFileSync(programm, ['-e', "require('fs').writeFileSync('probe-app.txt','x')"], { cwd: PROJEKT, stdio: 'pipe', env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } }));
-  versuch('App daneben', () => execFileSync(programm, ['-e', "require('fs').writeFileSync('probe-app.txt','x')"], { cwd: os.homedir(), stdio: 'pipe', env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } }));
-  sag(ps("Get-WinEvent -LogName 'Microsoft-Windows-Windows Defender/Operational' -MaxEvents 60 | Where-Object Id -in 1123,1124,1127,5007 | Select-Object -First 12 | ForEach-Object { [string]$_.Id + ' ' + ($_.Message -replace '\\s+',' ').Substring(0,260) }"));
+  const neuester = git('--git-dir', path.join(os.tmpdir(), 'maios-oben.git'), 'rev-parse', 'rebrand'), neu = path.join(os.homedir(), 'Projekte', 'Maios'), hier = (n) => path.join(neu, n), dort = (...a) => execFileSync('git', a, { cwd: neu, encoding: 'utf8' }).trim(), vorher = fs.readFileSync(path.join(PROJEKT, 'marke.css'));
+  // Ohne diese Probe wäre der Rest auch dann grün, wenn der Schutz gar nicht an ist.
+  let zu = false; try { fs.writeFileSync(path.join(PROJEKT, 'probe.txt'), 'x'); } catch { zu = true; } stimmt('Windows schützt den Ordner', zu, PROJEKT);
+  await richteEin(); const m = await pappe(); let app = await oeffne(); const { s } = app;
+  try {
+    await app.trage(m.basis); await s.waitForSelector('.umzug'); await app.foto('1-geschuetzt'); bildschirm('1-bildschirm'); sag((await s.innerText('.umzug')).replace(/\n+/g, ' | '));
+    await s.fill('.zettel textarea', AUFTRAG); await s.press('.zettel textarea', 'Enter'); const nein = (await s.innerText('.meldung:has-text("nichts ändern")', { timeout: 10000 })).trim(); stimmt('Kein halber Auftrag', !(await app.rufe('auftraege')).length, nein);
+
+    const ab = Date.now(); await s.click('.umzug .knopf-tinte');
+    await bis('Umzug', async () => { if (await s.locator('.neuer-stand.klemmt').count()) throw new Error((await s.innerText('.neuer-stand')).trim()); return !await s.locator('.neuer-stand').count(); }, 600000); await app.foto('2-umgezogen');
+    // vorrat.md hat im Shop gemischte Zeilenenden und gilt darum in jedem frischen Ordner als geändert.
+    const offen = dort('status', '--porcelain').split('\n').filter((x) => x && !x.endsWith('vorrat.md'));
+    stimmt('Umgezogen, gleich auf dem neuesten Stand', (await app.rufe('stand')).projekt.ordner === neu && dort('rev-parse', 'HEAD') === neuester && !offen.length && fs.existsSync(hier('node_modules/express')), `${sek(ab)}, ${(await s.innerText('.meldung >> nth=-1')).trim()} ${offen.slice(0, 5).join(', ')}`);
+    stimmt('Zugangsdaten und Fremdes sind dort geblieben', ['.env', 'nur hier.txt'].every((n) => fs.existsSync(path.join(PROJEKT, n)) && !fs.existsSync(hier(n))));
+
+    await app.gib(AUFTRAG); await erlaube(s, 'node -v'); await erlaube(s, 'agb.html'); await app.fertig(); await app.foto('3-auftrag');
+    stimmt('Auftrag ändert nur den neuen Ordner', fs.readFileSync(hier('marke.css'), 'utf8').includes('.m-preis { font-size: 1.2em; font-weight') && fs.readFileSync(path.join(PROJEKT, 'marke.css')).equals(vorher));
+    await s.click('button:has-text("In Git speichern")'); await s.waitForSelector('.git-liste'); await s.fill('.git-speichern input[type=text]', 'Probe'); await s.click('.git-speichern > .knopf-tinte'); await s.waitForSelector('.meldung:has-text("Gespeichert")'); stimmt('In Git gespeichert, mit dem Namen von vorher', dort('log', '-1', '--format=%s, %an') === 'Probe, Probe', dort('log', '-1', '--format=%h %s, %an'));
+    await s.click('.schluss button:has-text("Ansehen")'); const shop = await bis('Shop in der Vorschau', () => s.frames().find((f) => /^http:\/\/127\.0\.0\.1:/.test(f.url())), 60000); await shop.waitForSelector('h1#agb', { timeout: 30000 }); await warte(1500); await app.foto('4-vorschau'); stimmt('Vorschau zeigt die Änderung im neuen Ordner', (await app.rufe('stand')).vorschau.art === 'server', shop.url());
+    stimmt('Keine Fehler in der Oberfläche', !app.fehler.length, app.fehler.slice(0, 4).join(' | ')); await app.schliesse();
+    app = await oeffne(); stimmt('Beim nächsten Start gleich der neue Ordner', (await app.rufe('stand')).projekt.ordner === neu); await app.schliesse();
+  } catch (e) { await app.foto('abbruch').catch(() => {}); bildschirm('abbruch-bildschirm'); throw e; } finally { app.brich(); await m.zu(); }
 }
 
 const [was, ...arg] = process.argv.slice(2);
 if (was === 'bilder') hole(arg[0]);
 else {
-  const tu = { programm: teilProgramm, laptop: teilLaptop, vscode: teilVscode, schutz: teilSchutz }[was]; if (!tu) throw new Error('programm, laptop, vscode, schutz oder bilder?');
+  const tu = { programm: teilProgramm, laptop: teilLaptop, vscode: teilVscode, vorschutz: vorSchutz, schutz: teilSchutz }[was]; if (!tu) throw new Error('programm, laptop, vscode, vorschutz, schutz oder bilder?');
   try { await tu(); } catch (e) { console.log(`❌ ${e.stack}`); process.exitCode = 1; }
   process.exit(process.exitCode || 0);
 }

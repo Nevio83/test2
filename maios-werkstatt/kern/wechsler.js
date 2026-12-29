@@ -137,7 +137,8 @@ class Wechsler extends EventEmitter {
   }
 
   // ── Auswahl ──────────────────────────────────────────────────────────
-  // bedarf: { art: 'code'|'text'|'schnell', tokens, werkzeuge, bild, quelle, vertraulich, modell, klebt }
+  // bedarf: { art: 'code'|'text'|'schnell', tokens, werkzeuge, bild, quelle, vertraulich, modell, klebt, lang }
+  // lang: Es entstehen ganze Dateien, das Modell auf dem Laptop darf mehr am Stück schreiben als sonst.
   // bild: true = der Nutzer hat eins beigelegt, 'gern' = Bildschirmfoto der Werkstatt, zur Not geht es ohne
   async kandidaten(bedarf) {
     const quelle = bedarf.quelle || 'auto', jetzt = Date.now();
@@ -243,7 +244,7 @@ class Wechsler extends EventEmitter {
       v.strom = (a.art === 'gemini' ? gemini : openai).sende({
         basis, modell: m.id, schluessel: (z || {}).schluessel, system: inhalt.system, nachrichten: inhalt.nachrichten, werkzeuge: inhalt.werkzeuge, signal,
         holer: a.ort === 'laptop' || a.dienst ? undefined : this.holer,
-        maxTokens: Math.min(m.ausgabe || 8192, anfrage.maxTokens || 16384), temperatur: anfrage.temperatur, denken: anfrage.denken || 'mittel',
+        maxTokens: Math.min((bedarf.lang && m.ausgabeLang) || m.ausgabe || 8192, anfrage.maxTokens || 16384), temperatur: anfrage.temperatur, denken: anfrage.denken || 'mittel',
         bilder: m.bild, eigen: a.eigen || {}, aufrufMax: a.ort === 'laptop' ? 2600 : 0, ersteMs: langsam ? 900000 : (anfrage.ersteMs || 60000), pauseMs: langsam ? 300000 : 45000, ...extra
       });
       const s = await v.strom.next();
@@ -354,7 +355,7 @@ class Wechsler extends EventEmitter {
             }
             const n = await v.strom.next();
             if (n.done) break;
-            s = n.value;
+            s = n.value; if (v.a.eingebaut) this.lokal.beruehrt();
           }
           if (!ok) throw new AnbieterFehler('leer', 'Die Antwort brach ab.');
           this._zaehle(v.key, verbrauch, true); this.emit('stand');

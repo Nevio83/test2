@@ -1,6 +1,6 @@
-// Rechte Seite: Vorschau des Shops, Änderungen, Dateien, Befehle.
+// Rechte Seite: Vorschau, Änderungen, Dateien, Befehle.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { stand, bank, vorschau, projekt, git, holt, eigene, offen, aenderungen, takt, gewaehlt, waehlt, seitenPfad, seitenFehler, dateiAuf, befehle, entwurf, seite, tu, sag, waehleStelle, nimmZurueck, zeigeBank, geheZu, neuZeichnen, oeffneDatei, starteBefehl } from '../zustand.js';
+import { stand, bank, vorschau, projekt, imShop, git, holt, eigene, offen, aenderungen, takt, gewaehlt, waehlt, seitenPfad, seitenFehler, dateiAuf, befehle, entwurf, seite, tu, sag, waehleStelle, nimmZurueck, zeigeBank, geheZu, neuZeichnen, oeffneDatei, starteBefehl } from '../zustand.js';
 import { rufe, beiEreignis } from '../bruecke.js';
 import { Symbol } from '../symbole.jsx';
 import { Block, Zahl } from '../unterschied.jsx';
@@ -50,9 +50,9 @@ function Vorschau() {
       <button class={`knopf-rand klein ${waehlt.value ? 'an' : ''}`} aria-pressed={waehlt.value} title="Stelle antippen, die geändert werden soll" disabled={!start} onClick={() => { waehlt.value = !waehlt.value; zu({ art: 'waehlen', an: waehlt.value }); }}><Symbol n="ziel" g={14} />Antippen</button>
       <Umschalter name="Gerät" wert={geraet} wahl={GERAETE.map((g) => ({ ...g, titel: g.name, name: '' }))} setze={(g) => { setGeraet(g); zu({ art: 'geraet', geraet: g }); }} /><button class="knopf-rund" aria-label="Im Browser öffnen" disabled={!start} onClick={() => tu('oeffne', { adresse: v.adresse + seitenPfad.value })}><Symbol n="raus" g={14} /></button></div>
     {seitenFehler.value.length > 0 && <div class="vorschau-fehler"><p><Symbol n="achtung" g={14} />{seitenFehler.value.length === 1 ? 'Ein Fehler auf dieser Seite' : `${seitenFehler.value.length} Fehler auf dieser Seite`}<small class="mono" title={seitenFehler.value[0].text}>{seitenFehler.value[0].text}{seitenFehler.value[0].datei ? ` (${seitenFehler.value[0].datei}${seitenFehler.value[0].zeile ? `:${seitenFehler.value[0].zeile}` : ''})` : ''}</small></p><button class="knopf-rand klein" onClick={() => behebe(seitenFehler.value)}>Beheben lassen</button></div>}
-    {start ? <div class={`vorschau-feld ${geraet}`} ref={feld}><div class="vorschau-rahmen" style={{ width: w * f, height: hoehe * f }}><iframe key={`${start}${neu}`} name={geraet} ref={rahmen} src={start} title="Vorschau des Shops" style={{ width: w, height: hoehe, transform: `scale(${f})` }} /></div></div>
+    {start ? <div class={`vorschau-feld ${geraet}`} ref={feld}><div class="vorschau-rahmen" style={{ width: w * f, height: hoehe * f }}><iframe key={`${start}${neu}`} name={geraet} ref={rahmen} src={start} title="Vorschau" style={{ width: w, height: hoehe, transform: `scale(${f})` }} /></div></div>
       : kaputt ? <div class="bank-leer"><p><b>Die Vorschau startet nicht.</b></p><pre class="ausgabe mono">{v.meldung}</pre><div class="reihe"><button class="knopf-rand klein" onClick={() => tu('vorschauStarte')}><Symbol n="neu" g={14} />Noch einmal</button><button class="knopf-text klein" onClick={() => behebe([{ text: v.meldung }])}>Beheben lassen</button></div></div>
-        : <p class="bank-leer">Der Shop wird gestartet …</p>}
+        : <p class="bank-leer">{imShop.value ? 'Der Shop wird gestartet …' : 'Die Vorschau wird gestartet …'}</p>}
     {v && v.laeuft && v.meldung && <p class="vorschau-notiz">{v.meldung}</p>}
   </div>;
 }

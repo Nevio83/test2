@@ -98,7 +98,8 @@ class Auftrag {
         text = ''; aufrufe = []; roh = null; textTeil = null; denkt = '';
       };
       const strom = this.wechsler.frage({ fuer: (u, m) => this._inhalt(u, m), signal, denken: o.denken || (n === 0 && !d.schreiben ? 'mittel' : 'wenig') }, {
-        art: d.schreiben ? 'text' : 'code', quelle: d.quelle, modell: o.modell || null, klebt, bild: this._hatBilder(), vertraulich: o.vertraulich || Boolean(d.schreiben && d.schreiben.vertraulich)
+        art: d.schreiben ? 'text' : 'code', quelle: d.quelle, modell: o.modell || null, klebt, bild: this._hatBilder(), vertraulich: o.vertraulich || Boolean(d.schreiben && d.schreiben.vertraulich),
+        lang: Boolean(werkzeuge && d.modus === 'machen' && !this.projekt.istMaios) // Etwas Neues heißt ganze Dateien
       });
       for await (const s of strom) {
         if (s.art === 'angefragt' || s.art === 'warten') sag(s);
@@ -114,7 +115,7 @@ class Auftrag {
           if (textTeil) { textTeil.text = text; sag({ art: 'text', id: textTeil.id, stueck: textTeil.neu ? s.text : text, ...(textTeil.entwurf ? { entwurf: true } : {}) }); textTeil.neu = true; }
         } else if (s.art === 'text_ersetzen') { text = s.text; if (textTeil) { if (text) { textTeil.text = text; sag({ art: 'text_neu', id: textTeil.id, text }); } else { antwort.teile.splice(antwort.teile.indexOf(textTeil), 1); sag({ art: 'text_weg', id: textTeil.id }); textTeil = null; } } }
         else if (s.art === 'aufruf') aufrufe.push(s);
-        else if (s.art === 'fortschritt') sag(s);
+        else if (s.art === 'fortschritt' || s.art === 'entsteht') sag(s);
         else if (s.art === 'ende') {
           roh = s.roh || null; antwort.anfragen++; antwort.ein += s.verbrauch.ein; antwort.aus += s.verbrauch.aus; klebt = s.key; d.klebt = s.key;
           if (s.grund === 'laenge' && !aufrufe.length) { const t = 'Die Antwort wurde hier abgeschnitten.'; antwort.teile.push({ typ: 'hinweis', text: t }); sag({ art: 'hinweis', text: t }); }
@@ -157,7 +158,8 @@ class Auftrag {
         antwort.teile.push(schritt); sag({ art: 'schritt', schritt: { ...schritt } });
         const kennung = `${a.name}:${JSON.stringify(a.args)}`, mal = (wiederholt.get(kennung) || 0) + 1; wiederholt.set(kennung, mal);
         let r;
-        if (a.args && a.args._kaputt) r = { fehler: true, text: 'Error: the arguments were not valid JSON. Call the tool again with valid JSON.', kurz: 'unlesbarer Aufruf' };
+        if (a.args && a.args._abgeschnitten) r = { fehler: true, text: 'Error: this call was cut off because it was too long, nothing was saved. Do it in smaller parts: several files (e.g. index.html, style.css, script.js) or several small edits, one call for each.', kurz: 'zu lang, abgeschnitten' };
+        else if (a.args && a.args._kaputt) r = { fehler: true, text: 'Error: the arguments were not valid JSON. Call the tool again with valid JSON.', kurz: 'unlesbarer Aufruf' };
         else if (a.args && a.args._zuLang) r = { fehler: true, text: 'Error: old_text is far too long, the call was stopped. Copy only the one or two lines that change, nothing else.', kurz: 'zu viel Text auf einmal' };
         else if (mal > 3) r = { fehler: true, text: 'Error: you already made exactly this call several times. Try something different or finish with an answer.', kurz: 'wiederholt sich' };
         else r = await werkzeuge.ausfuehren(a.name, a.args || {});
@@ -181,7 +183,7 @@ class Auftrag {
     const schon = u.schon ? u.schon(v.id, werte) : [];
     const g = await v.baue(werte, { produkte: this.produkte, projekt: this.projekt, git: u.git || null, schon });
     o.text = g.text; o.karte = v.id;
-    if (v.art === 'agent') { o.modus = o.modus || v.modus; o.dazu = g.dazu || null; return; }
+    if (v.art === 'agent') { o.modus = v.modus; o.dazu = g.dazu || null; return; }
     o.auftrag = g.auftrag; o.verborgen = (g.verborgen || []).length;
     this.d.schreiben = { karte: v.id, werte, system: g.system, wissen: g.wissen || '', produkte: (g.produkte || []).map((p) => p.id), pruefung: v.pruefung, vertraulich: Boolean(v.vertraulich), geformt: ['tiktok', 'produkttext', 'newsletter', 'kunde'].includes(v.id) };
     if (!this.d.titel) this.d.titel = titelAus(g.titel || (v.id === 'verbessern' || v.id === 'uebersetzen' ? `${v.titel}: ${werte.text}` : g.text));

@@ -1,7 +1,7 @@
 // Der Rahmen: Titelleiste, Aufträge links, Werkbank rechts, Meldungen unten.
 // In VS Code gibt es davon nur die Mitte, den Rest bringt VS Code mit.
-import { useEffect, useState } from 'preact/hooks';
-import { stand, einst, projekt, git, auftraege, modelle, seite, offen, meldungen, palette, leiste, bank, cloudDa, laptopDa, geheZu, neuerAuftrag, oeffneAuftrag, haltAn, wegMit, zeigeBank, setze, tu, waehlt, starteVorschau, holeStand } from '../zustand.js';
+import { useEffect } from 'preact/hooks';
+import { stand, einst, projekt, git, auftraege, modelle, seite, offen, meldungen, palette, ordnerwahl, leiste, bank, cloudDa, laptopDa, geheZu, neuerAuftrag, oeffneAuftrag, haltAn, wegMit, zeigeBank, setze, tu, waehlt, starteVorschau, holeStand } from '../zustand.js';
 import { ort } from '../bruecke.js';
 import { Symbol, Marke } from '../symbole.jsx';
 import { Umschalter, Klappe, tagesName, datum } from './bausteine.jsx';
@@ -11,6 +11,7 @@ import { Modelle } from './modelle.jsx';
 import { Einstellungen } from './einstellungen.jsx';
 import { Werkbank } from './werkbank.jsx';
 import { Palette } from './palette.jsx';
+import { NeuesProjekt } from './ordner.jsx';
 
 function Quelle({ gross }) {
   const da = Boolean(modelle.value), punkt = (x) => (da && !x ? 'fehlt' : null);
@@ -21,9 +22,9 @@ function Quelle({ gross }) {
 }
 
 function ProjektWahl() {
-  const [auf, setAuf] = useState(false), p = projekt.value, g = git.value, z = (einst.value.zuletzt || []).filter((x) => !p || x !== p.ordner).slice(0, 4);
-  return <div class="klapp-ort projekt-wahl"><button aria-expanded={auf} onClick={() => setAuf(!auf)} title={p ? p.ordner : 'Projektordner wählen'}><b>{p ? p.name : 'Kein Ordner offen'}</b>{g.da && g.zweig && <span class="mono">{g.zweig}</span>}<Symbol n="runter" g={10} /></button>
-    <Klappe auf={auf} zu={() => setAuf(false)} breit={340} name="Projektordner">{p && <p class="klappe-pfad mono">{p.ordner}</p>}{g.fern && <button class="wahl" onClick={() => { setAuf(false); holeStand(); }}><Symbol n="holen" g={14} /><span><b>Neuesten Stand holen</b>{g.letzter && <small>Dein Ordner ist vom {datum(g.letzter.zeit)}</small>}</span></button>}{z.map((o) => <button key={o} class="wahl" title={o} onClick={() => { setAuf(false); tu('projekt', { ordner: o }); }}><Symbol n="ordner" g={14} /><span><b>{o.split(/[\\/]/).pop()}</b><small>{o}</small></span></button>)}<button class="wahl" onClick={() => { setAuf(false); tu('waehleOrdner'); }}><Symbol n="plus" g={13} /><span>Anderen Ordner wählen</span></button></Klappe></div>;
+  const auf = ordnerwahl.value, p = projekt.value, g = git.value, z = (einst.value.zuletzt || []).filter((x) => !p || x !== p.ordner).slice(0, 4), zu = () => { ordnerwahl.value = null; }, los = (f) => () => { zu(); f(); };
+  return <div class="klapp-ort projekt-wahl"><button aria-expanded={Boolean(auf)} onClick={() => { ordnerwahl.value = auf ? null : 'liste'; }} title={p ? p.ordner : 'Projektordner wählen'}><b>{p ? p.name : 'Kein Ordner offen'}</b>{g.da && g.zweig && <span class="mono">{g.zweig}</span>}<Symbol n="runter" g={10} /></button>
+    <Klappe auf={Boolean(auf)} zu={zu} breit={340} name="Projektordner">{auf === 'neu' ? <NeuesProjekt /> : <>{p && <p class="klappe-pfad mono">{p.ordner}</p>}{g.fern && <button class="wahl" onClick={los(holeStand)}><Symbol n="holen" g={14} /><span><b>Neuesten Stand holen</b>{g.letzter && <small>Dein Ordner ist vom {datum(g.letzter.zeit)}</small>}</span></button>}{z.map((o) => <button key={o} class="wahl" title={o} onClick={los(() => tu('projekt', { ordner: o }))}><Symbol n="ordner" g={14} /><span><b>{o.split(/[\\/]/).pop()}</b><small>{o}</small></span></button>)}<button class="wahl" onClick={los(() => tu('waehleOrdner'))}><Symbol n="ordner" g={14} /><span>Anderen Ordner wählen</span></button><button class="wahl" onClick={() => { ordnerwahl.value = 'neu'; }}><Symbol n="plus" g={13} /><span>Neues Projekt</span></button></>}</Klappe></div>;
 }
 
 function Titelleiste() {
@@ -43,7 +44,7 @@ function Auftraege() {
 const Meldungen = () => <div class="meldungen" role="status" aria-live="polite">{meldungen.value.map((m) => <div key={m.id} class={`meldung ist-${m.art}`}><Symbol n={m.art === 'fehler' ? 'achtung' : 'haken'} g={15} /><span>{m.text}</span>{m.knopf && <button class="knopf-text klein" onClick={m.knopf.tun}>{m.knopf.name}</button>}<button class="knopf-rund" aria-label="Schließen" onClick={() => wegMit(m.id)}><Symbol n="kreuz" g={11} /></button></div>)}</div>;
 
 // Kurzer Kopf in VS Code: wo gedacht wird und der Weg zurück.
-const KopfVscode = () => <header class="kopf-vscode">{seite.value.name !== 'start' && <button class="knopf-rund" aria-label="Zurück zur Startseite" onClick={() => geheZu('start')}><Symbol n="links" g={15} /></button>}<Quelle /><span class="luft" /><button class="knopf-rund" aria-label="Vorschau des Shops" title="Vorschau des Shops" onClick={() => starteVorschau()}><Symbol n="auge" g={15} /></button><button class="knopf-rund" aria-label="Modelle" title="Modelle" onClick={() => geheZu('modelle')}><Symbol n="chip" g={15} /></button></header>;
+const KopfVscode = () => <header class="kopf-vscode">{seite.value.name !== 'start' && <button class="knopf-rund" aria-label="Zurück zur Startseite" onClick={() => geheZu('start')}><Symbol n="links" g={15} /></button>}<Quelle /><span class="luft" /><button class="knopf-rund" aria-label="Vorschau" title="Vorschau" onClick={() => starteVorschau()}><Symbol n="auge" g={15} /></button><button class="knopf-rund" aria-label="Modelle" title="Modelle" onClick={() => geheZu('modelle')}><Symbol n="chip" g={15} /></button></header>;
 
 export function Rahmen() {
   const s = seite.value, vs = ort === 'vscode';

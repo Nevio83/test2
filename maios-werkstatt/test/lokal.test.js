@@ -63,6 +63,8 @@ test('startet das Modell mit eigenem Schlüssel und gibt den Speicher nach der R
   const l = new Lokal({ programm: p, daten, ruheMs: 1500, extra: [{ id: 'a', name: 'A', pfad: pfad.join(daten, 'a.gguf'), rumpf: {}, code: 99 }, { id: 'k', name: 'K', pfad: pfad.join(daten, 'kaputt.gguf'), rumpf: {} }] }); danach(() => l.beende());
   const [x, y] = await Promise.all([l.starte('a'), l.starte('a')]); assert.equal(x.basis, y.basis); assert.equal(l.uebersicht().laeuft, 'a'); assert.equal((await fetch(`${x.basis}/models`)).status, 401); assert.equal((await fetch(`${x.basis}/models`, { headers: { authorization: `Bearer ${x.schluessel}` } })).status, 200);
   const args = JSON.parse(fs.readFileSync(pfad.join(daten, 'a.gguf.args'), 'utf8')); assert.equal(args[args.indexOf('--host') + 1], '127.0.0.1'); assert.ok(args.includes('none'), 'die eingebaute Intel-Grafik bleibt aus');
-  await new Promise((r) => { setTimeout(r, 2200); }); assert.equal(l.uebersicht().laeuft, null); await assert.rejects(fetch(`${x.basis}/models`));
+  // Eine Antwort, die länger dauert als die Ruhezeit, wird nicht mittendrin abgeschnitten.
+  for (let i = 0; i < 9; i++) { await new Promise((r) => { setTimeout(r, 250); }); l.beruehrt(); } assert.equal(l.uebersicht().laeuft, 'a');
+  await new Promise((r) => { setTimeout(r, 1900); }); assert.equal(l.uebersicht().laeuft, null); await assert.rejects(fetch(`${x.basis}/models`));
   await assert.rejects(l.starte('k'), /zu wenig Arbeitsspeicher/); await assert.rejects(l.starte('gibtsnicht'), (e) => e.art === 'weg');
 });

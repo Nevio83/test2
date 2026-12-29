@@ -1,12 +1,13 @@
 // Ein Auftrag: was gesagt wurde, der Laufzettel mit den Schritten und das Ergebnis.
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { memo } from 'preact/compat';
-import { offen, takt, auftraege, projekt, einst, tu, geheZu, nimmZurueck, stelleHer, oeffneDatei, zeigeAenderung, zeigeBank, starteVorschau, schicke, setze } from '../zustand.js';
+import { offen, takt, auftraege, projekt, git, vorschau, holt, einst, tu, geheZu, nimmZurueck, stelleHer, oeffneDatei, zeigeAenderung, zeigeBank, starteVorschau, schicke, setze } from '../zustand.js';
 import { rufe, ort } from '../bruecke.js';
 import { Symbol } from '../symbole.jsx';
 import { Text, kopiere } from '../text.jsx';
 import { Block, Zahl } from '../unterschied.jsx';
 import { Zettel } from './zettel.jsx';
+import { NeuerStand } from './neuer-stand.jsx';
 import { Uhr, dauer, uhrzeit, Balken, Klappe, Sicher } from './bausteine.jsx';
 
 const NACHSEHEN = ['suchen', 'lesen', 'liste', 'produkte'];
@@ -50,7 +51,7 @@ const WARUM = { ueberlastet: 'war überlastet', limit: 'macht Pause', tageslimit
 function Jetzt({ j }) {
   if (!j || j.art === 'arbeitet' || j.art === 'frage') return null;
   const l = j.lesen, anteil = l && l.gesamt ? Math.max(0, (l.gelesen - (l.schon || 0)) / Math.max(1, l.gesamt - (l.schon || 0))) : 0, wer = j.name || 'das Modell';
-  const satz = { fragt: `Fragt ${wer}`, laedt: `${wer} wird gestartet`, liest: `${wer} liest den Auftrag, ${Math.round(anteil * 100)} %`, denkt: `${wer} denkt nach`, schreibt: `${wer} schreibt`, wartet: j.grund === 'kurze Pause' ? 'Das Gratis-Limit verlangt eine kurze Pause, weiter' : 'Gerade sind alle Modelle überlastet, nächster Versuch' }[j.art] || 'Arbeitet';
+  const satz = { fragt: `Fragt ${wer}`, laedt: `${wer} wird gestartet`, liest: `${wer} liest den Auftrag, ${Math.round(anteil * 100)} %`, denkt: `${wer} denkt nach`, schreibt: `${wer} schreibt${j.zeilen ? `, ${j.zeilen} Zeilen` : ''}`, wartet: j.grund === 'kurze Pause' ? 'Das Gratis-Limit verlangt eine kurze Pause, weiter' : 'Gerade sind alle Modelle überlastet, nächster Versuch' }[j.art] || 'Arbeitet';
   return <div class="jetzt" role="status"><span class="schritt-stand"><i class="laeuft-punkt" /></span><span>{satz}</span>{l && l.gesamt ? <Balken anteil={anteil} name="Gelesen" /> : null}{j.art === 'wartet' ? <Uhr bis={j.bis} /> : <Uhr seit={j.um || j.seit} />}{j.wechsel && <small>{j.wechsel.name} {WARUM[j.wechsel.grund] || 'ging nicht'}</small>}</div>;
 }
 
@@ -70,21 +71,23 @@ function Fehler({ n, letzte }) {
   const f = n.fehler; if (!f) return null;
   const v = [...new Set((f.versuche || []).map((x) => (WARUM[x.art] ? `${x.name || x.key} ${WARUM[x.art]}` : `${x.name || x.key}: ${x.text || x.grund}`)))].slice(0, 6), nochmal = () => schicke({ text: 'Mach bitte dort weiter, wo du aufgehört hast.' });
   return <div class="fehler"><p><Symbol n="achtung" g={15} />{f.text}</p>{v.length > 0 && <details><summary>Was versucht wurde</summary><ul>{v.map((x) => <li key={x}>{x}</li>)}</ul></details>}
-    {letzte && <div class="reihe"><button class="knopf-rand klein" onClick={nochmal}><Symbol n="neu" g={14} />Noch einmal versuchen</button>{f.art !== 'programm' && <button class="knopf-text klein" onClick={() => geheZu('modelle')}>Modelle ansehen</button>}{einst.value.quelle === 'cloud' && <button class="knopf-text klein" onClick={() => { setze('quelle', 'auto'); nochmal(); }}>Auf Auto stellen</button>}</div>}</div>;
+    {letzte && !(projekt.value && projekt.value.gesperrt) && <div class="reihe"><button class="knopf-rand klein" onClick={nochmal}><Symbol n="neu" g={14} />Noch einmal versuchen</button>{!['programm', 'gesperrt'].includes(f.art) && <button class="knopf-text klein" onClick={() => geheZu('modelle')}>Modelle ansehen</button>}{einst.value.quelle === 'cloud' && <button class="knopf-text klein" onClick={() => { setze('quelle', 'auto'); nochmal(); }}>Auf Auto stellen</button>}</div>}</div>;
 }
 
 // weg kommt als eigene Eigenschaft: An a allein sähe der Baustein nicht, dass sich etwas geändert hat.
 function Schluss({ n, weg, letzte }) {
   if (n.status === 'laeuft') return null;
-  const m = n.modelle[n.modelle.length - 1], g = n.geaendert || [], web = g.find((x) => /\.(html?|css|js)$/.test(x.datei) && !/^(test|bot|Marketing)\//.test(x.datei));
+  const m = n.modelle[n.modelle.length - 1], g = n.geaendert || [], p = projekt.value, seite = g.find((x) => x.art !== 'weg' && (p && p.istMaios ? /^(produkte|infos)\/.*\.html$|^[\w-]+\.html$/ : /\.html$/).test(x.datei));
+  // Im Shop ist jede dieser Dateien irgendwo zu sehen, in einem anderen Ordner nur, wenn eine Seite dabei ist oder die Vorschau schon läuft.
+  const web = seite || (p && (p.istMaios || (vorschau.value && vorschau.value.laeuft)) && g.some((x) => /\.(html?|css|js)$/.test(x.datei) && !/^(test|bot|Marketing)\//.test(x.datei)));
   const alle = weg.length === g.length;
   return <div class="schluss">
     {g.length > 0 && <div class="geaendert">{g.map((x) => { const z = weg.includes(x.datei); return <button key={x.datei} class={`datei-zeile${z ? ' ist-weg' : ''}`} onClick={() => zeigeAenderung(x.datei)}><Symbol n={x.art === 'neu' ? 'plus' : x.art === 'weg' ? 'muell' : 'stift'} g={13} /><span class="mono">{x.datei}</span>{z ? <small>zurückgenommen</small> : <Zahl plus={x.plus} minus={x.minus} />}</button>; })}
       {letzte && <div class="reihe">
-        {web && !alle && projekt.value && projekt.value.istMaios && <button class="knopf-rand klein" onClick={() => starteVorschau(/^(produkte|infos)\/.*\.html$|^[\w-]+\.html$/.test(web.datei) ? `/${web.datei}` : null)}><Symbol n="auge" g={14} />Ansehen</button>}
+        {web && !alle && <button class="knopf-rand klein" onClick={() => starteVorschau(seite ? `/${seite.datei}` : null)}><Symbol n="auge" g={14} />Ansehen</button>}
         {!alle && <Sicher class="knopf-rand klein" frage="Wirklich zurücknehmen?" tun={() => nimmZurueck({ runde: n.runde })}><Symbol n="zurueck" g={14} />Zurücknehmen</Sicher>}
         {weg.length > 0 && <button class="knopf-rand klein" onClick={stelleHer}><Symbol n="neu" g={14} />Wiederherstellen</button>}
-        {ort !== 'vscode' && !alle && <button class="knopf-text klein" onClick={() => zeigeBank('aenderungen', { wo: 'git', nur: g.map((x) => x.datei), um: Date.now() })}><Symbol n="git" g={14} />In Git speichern</button>}
+        {ort !== 'vscode' && git.value.da && !alle && <button class="knopf-text klein" onClick={() => zeigeBank('aenderungen', { wo: 'git', nur: g.map((x) => x.datei), um: Date.now() })}><Symbol n="git" g={14} />In Git speichern</button>}
       </div>}</div>}
     <p class="schluss-zeile mono">{n.status === 'gestoppt' ? 'Angehalten, ' : ''}{dauer(n.dauer || 0)}{m ? `, ${m.name}${m.ort === 'laptop' ? ' auf dem Laptop' : ''}` : ''}{n.anfragen > 1 ? `, ${n.anfragen} Anfragen` : ''}</p>
   </div>;
@@ -109,6 +112,6 @@ export function AuftragSeite() {
     <div class="verlauf" ref={ref} onScroll={gerollt}><div class="verlauf-innen">
       {a.ansicht.map((n, i) => (n.typ === 'nutzer' ? <Nutzer key={n.id} n={n} erste={i === 0} nr={nr} /> : <article key={n.id} class="antwort"><Teile n={n} laeuft={n.status === 'laeuft'} form={Boolean(a.karte)} />{n.status === 'laeuft' && i === a.ansicht.length - 1 && <>{(a.fragen || []).map((f) => <Rueckfrage key={f.id} f={f} />)}<Jetzt j={a.jetzt} /></>}<Fehler n={n} letzte={i === a.ansicht.length - 1} /><Schluss n={n} weg={(i === a.ansicht.length - 1 && a.zurueck) || KEINE} letzte={i === a.ansicht.length - 1} /></article>))}
     </div></div>
-    <div class="auftrag-fuss">{fremd ? <p class="hinweis">Dieser Auftrag gehört zum Ordner {a.ordner}. <button class="knopf-text klein" onClick={() => tu('projekt', { ordner: a.ordner })}>Dorthin wechseln</button></p> : null}<Zettel /></div>
+    <div class="auftrag-fuss">{fremd ? <p class="hinweis">Dieser Auftrag gehört zum Ordner {a.ordner}. <button class="knopf-text klein" onClick={() => tu('projekt', { ordner: a.ordner })}>Dorthin wechseln</button></p> : !a.karte && (holt.value || (projekt.value && (projekt.value.gesperrt || projekt.value.umgezogen))) ? <NeuerStand /> : null}<Zettel /></div>
   </div>;
 }

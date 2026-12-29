@@ -8,6 +8,7 @@ const fs = require('fs');
 const os = require('os');
 const pfad = require('path');
 const http = require('http');
+const { execFileSync } = require('child_process');
 const { afterEach } = require('node:test');
 const { Werkstatt } = require('../kern/werkstatt');
 
@@ -42,6 +43,20 @@ function kleinerShop(mehr = {}) {
   s('.env', `STRIPE_SECRET_KEY=${ERFUNDEN.stripe}\n`);
   for (const [n, t] of Object.entries(mehr)) s(n, t);
   return o;
+}
+
+// Ein Shop-Ordner, der von einem GitHub im Kleinen kommt; neu() ändert dort etwas.
+function mitGithub(mehr = {}) {
+  const g = (o, ...a) => execFileSync('git', a, { cwd: o, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }), dort = kleinerShop({ '.gitignore': '.env\n', ...mehr }), fern = ordner('fern'), shop = ordner('hier'), ich = (o) => { g(o, 'config', 'user.name', 't'); g(o, 'config', 'user.email', 't@t'); };
+  g(fern, 'init', '-q', '--bare', '-b', 'rebrand'); g(dort, 'init', '-q', '-b', 'rebrand'); ich(dort); g(dort, 'add', '-A'); g(dort, 'commit', '-qm', 'Anfang'); g(dort, 'remote', 'add', 'origin', fern); g(dort, 'push', '-qu', 'origin', 'rebrand'); g(shop, 'clone', '-q', fern, '.'); ich(shop);
+  return { shop, neu(datei, f) { const p = pfad.join(dort, datei); fs.writeFileSync(p, f(fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : '')); g(dort, 'add', '-A'); g(dort, 'commit', '-qm', 'Neu'); g(dort, 'push', '-q'); } };
+}
+
+// So verhält sich ein Ordner, den Windows schützt: Lesen geht, beim Schreiben tut es, als gäbe es ihn nicht. → aufheben()
+function sperre(o, code = 'ENOENT') {
+  const namen = ['writeFileSync', 'mkdirSync', 'renameSync', 'rmSync'], echt = namen.map((n) => fs[n]);
+  namen.forEach((n, i) => { fs[n] = (p, ...r) => { if (typeof p === 'string' && p.startsWith(o + pfad.sep)) throw Object.assign(new Error(`${code}: no such file or directory, open '${p}'`), { code }); return echt[i](p, ...r); }; });
+  return () => namen.forEach((n, i) => { fs[n] = echt[i]; });
 }
 
 // Ein Modell mit OpenAI-Schnittstelle. antworten: Liste, der Reihe nach verbraucht.
@@ -79,7 +94,7 @@ const tresorAus = (t) => ({ lies: async (i) => t[i] || null, setze: async (i, w)
 // Eine ganze Werkstatt mit falschem Modell. ja: Antwort auf Rückfragen.
 async function werkstattMit(antworten, { shop = kleinerShop(), ja = true, mehr = {}, modell = {} } = {}) {
   const m = await falschesModell(antworten, modell), daten = ordner('daten');
-  const w = new Werkstatt({ daten, tresor: tresorAus({ eigen: JSON.stringify({ schluessel: 'x', basis: m.basis }) }), projektVorschlaege: [shop], version: 'test', ...mehr });
+  const w = new Werkstatt({ daten, tresor: tresorAus({ eigen: JSON.stringify({ schluessel: 'x', basis: m.basis }) }), projektVorschlaege: [shop], projekte: ordner('projekte'), version: 'test', ...mehr });
   const ereignisse = [];
   offene.add(() => w.beende());
   w.on('ereignis', (e) => { ereignisse.push(e); if (e.art === 'frage') setImmediate(() => w.rufe('antworte', { frage: e.frage.id, ...(typeof ja === 'function' ? ja(e.frage) : { ja }) })); });
@@ -95,4 +110,4 @@ async function werkstattMit(antworten, { shop = kleinerShop(), ja = true, mehr =
   };
 }
 
-module.exports = { REPO, PRODUKTE, ERFUNDEN, ordner, kleinerShop, falschesModell, tresorAus, werkstattMit, danach: (f) => offene.add(f) };
+module.exports = { REPO, PRODUKTE, ERFUNDEN, ordner, kleinerShop, mitGithub, sperre, falschesModell, tresorAus, werkstattMit, danach: (f) => offene.add(f) };

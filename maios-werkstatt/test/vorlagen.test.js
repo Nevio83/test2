@@ -15,6 +15,14 @@ test('jede Karte ist vollständig', () => {
   }
   assert.doesNotThrow(() => JSON.stringify(karten()));
 });
+test('in anderen Projekten fehlt, was nur zum Shop passt, und nichts spricht dort vom Shop', () => {
+  for (const k of karten()) {
+    for (const n of Object.keys(k.anders || {})) assert.ok(['titel', 'kurz'].includes(n) || k.felder.some((f) => f.id === n), `${k.id}: ${n} gibt es nicht`);
+    const a = k.anders || {}, text = [a.titel || k.titel, a.kurz || k.kurz, ...k.felder.flatMap((f) => [f.name, a[f.id] || f.platzhalter])].join(' ');
+    if (!k.nurMaios) assert.doesNotMatch(text, /Shop|Produkt|Warenkorb|Wunschliste|Versand|TikTok|Kunde/, k.id); else assert.ok(!k.anders, k.id);
+  }
+  assert.deepEqual(GRUPPEN.filter(([g]) => karten().some((k) => k.gruppe === g && !k.nurMaios)).map((g) => g[2] || g[1]), ['Programmieren', 'Texte schreiben', 'Fragen']);
+});
 test('liest die Antwort auch mit Fettschrift und verrutschten Zeichen', () => {
   assert.equal(feld('**NUTZEN:** Kein Kabel.\nFRAGE: a?', 'NUTZEN'), 'Kein Kabel.'); assert.equal(feld('HOOKS:\n1. a\n2. b\n\nSUCHE: c', 'HOOKS'), '1. a\n2. b');
 });

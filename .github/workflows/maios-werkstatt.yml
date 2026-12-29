@@ -127,6 +127,10 @@ jobs:
           $a::SystemParametersInfo(0x009F, 2, [IntPtr]::Zero, 1)
           Start-Sleep 3
 
+      - name: Vorbereiten, solange noch jeder in „Dokumente“ schreiben darf
+        if: matrix.schutz
+        run: node werkzeug/windows/probelauf.mjs vorschutz
+
       # Auf Nevios Laptop lässt Windows fremde Programme in „Dokumente“ nichts ändern. GitHub stellt den Virenschutz, der
       # dahintersteckt, auf seinen Rechnern ab, darum hier wieder an.
       - name: Überwachten Ordnerzugriff einschalten

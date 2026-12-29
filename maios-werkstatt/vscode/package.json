@@ -2,7 +2,7 @@
   "name": "maios-werkstatt",
   "displayName": "Maios Werkstatt",
   "description": "Programmieren und Schreiben für Maios mit Gratis-Modellen aus der Cloud oder auf dem Laptop.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "publisher": "maios",
   "private": true,
   "license": "UNLICENSED",
@@ -28,7 +28,8 @@
     "commands": [
       { "command": "maiosWerkstatt.oeffnen", "title": "Werkstatt öffnen", "category": "Maios" },
       { "command": "maiosWerkstatt.neu", "title": "Neuer Auftrag", "category": "Maios", "icon": "$(add)" },
-      { "command": "maiosWerkstatt.vorschau", "title": "Vorschau des Shops", "category": "Maios", "icon": "$(open-preview)" },
+      { "command": "maiosWerkstatt.vorschau", "title": "Vorschau", "category": "Maios", "icon": "$(open-preview)" },
+      { "command": "maiosWerkstatt.neuesProjekt", "title": "Neues Projekt", "category": "Maios" },
       { "command": "maiosWerkstatt.quelle", "title": "Cloud oder Laptop wählen", "category": "Maios" },
       { "command": "maiosWerkstatt.modelle", "title": "Modelle und Schlüssel", "category": "Maios" },
       { "command": "maiosWerkstatt.einstellungen", "title": "Einstellungen", "category": "Maios" },

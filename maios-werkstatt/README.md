@@ -13,6 +13,8 @@ Nur für den eigenen Gebrauch bei Maios. Lizenzen der mitgelieferten Teile: in d
   gegen `products.json`), sieht sich die Seite als Bild an und bessert nach. „Fragen“ erklärt nur, „Machen“ ändert.
 - **Vorschau des Shops** daneben, in Handy- und Computerbreite. „Antippen“: eine Stelle auf der Seite wählen, die geändert werden
   soll, die Werkstatt findet die passende Datei und Zeile dazu.
+- **Auch für anderes als den Shop:** „Neues Projekt“ (oben links beim Ordnernamen) legt einen leeren Ordner an, dann reicht ein Satz
+  wie „Bau ein Snake-Spiel“. Jeder andere Ordner geht genauso, auch in VS Code. Karten und Regeln, die nur zum Shop passen, fehlen dort.
 - **Karten für Alltägliches:** TikTok-Paket, Produkttext, Kunden antworten, Newsletter, Text verbessern, Übersetzen, Produkte
   durchsuchen, Fehler finden, Änderungen prüfen. Preise, Lieferzeiten und Eigenschaften kommen aus `products.json`; was dort
   nicht steht, wird angestrichen.
@@ -46,6 +48,9 @@ Geprüft wird trotzdem vom Menschen: Gratis-Modelle irren sich öfter als Claude
 
 1. `Maios-Werkstatt-Setup.exe` doppelklicken. Es fragt nichts, braucht keine Administratorrechte und öffnet danach die App.
    Sie findet den Maios-Ordner selbst. Ein neueres Setup ersetzt die alte Fassung, Aufträge und Schlüssel bleiben.
+   Liegt er in „Dokumente“ und schützt Windows diesen Ordner vor Programmen, die es nicht kennt (Überwachter Ordnerzugriff), kann die
+   Werkstatt dort nur lesen. Sie merkt das und bringt das Projekt auf Knopfdruck nach `C:\Users\<Name>\Projekte`. Der Schutz bleibt an,
+   der alte Ordner bleibt liegen, und `.env` kommt nicht mit.
 2. Ein Modell wählen, beides geht auch zusammen:
    - **Cloud:** kostenlosen Schlüssel bei Google AI Studio holen (die App öffnet die Seite) und einfügen. Läuft FreeLLMAPI auf dem
      Rechner, reicht ein Klick.
@@ -97,8 +102,8 @@ npm run bauen          # bau/Maios-Werkstatt-Setup.exe, läuft auch unter Linux 
 Schein-Modell auf dem eigenen Rechner (`test/hilfe.js`), kein Schlüssel und kein Internet nötig.
 
 **Jeder Push läuft auf echtem Windows** (`.github/workflows/maios-werkstatt.yml`), Anzeige auf 150 %: Setup per Doppelklick, ein
-Auftrag von Anfang bis Zurücknehmen, Gemma ohne Internet, das echte VS Code samt Chat. Dasselbe von Hand:
-`node werkzeug/windows/probelauf.mjs programm|laptop|vscode`. Die Bilder hängen drei Tage am Lauf und stehen als Text im
+Auftrag von Anfang bis Zurücknehmen, Gemma ohne Internet, das echte VS Code samt Chat, ein Shop in einem Ordner, den Windows schützt.
+Dasselbe von Hand: `node werkzeug/windows/probelauf.mjs programm|laptop|vscode`. Die Bilder hängen drei Tage am Lauf und stehen als Text im
 Protokoll; `probelauf.mjs bilder <protokoll.txt>` macht wieder Bilder daraus.
 
 ## Vom Auftrag zur Änderung
@@ -131,6 +136,7 @@ Ausprobieren ohne Windows das `.deb` von `packages.microsoft.com/repos/code` aus
 | `kern/lokal.js` | Modelle auf dem Laptop: laden, prüfen, starten, wieder schließen (llama.cpp) |
 | `kern/vorlagen.js`, `kern/fakten.js` | die Karten; gleicht jede Angabe im Text mit `products.json` ab |
 | `kern/sicherung.js`, `kern/git.js` | alten Stand je Auftrag merken und zurücknehmen; speichern, hochladen, neuesten Stand holen (nachgesehen wird höchstens alle zehn Minuten, ohne etwas zu laden) |
+| `kern/ort.js` | wo ein Projekt liegt: geschützte Ordner erkennen, das Projekt umziehen, ein neues anlegen |
 | `kern/vorschau.js`, `kern/stellen.js` | Server des Shops ohne Zugangsdaten starten, angetippte Stelle in Dateien finden |
 | `kern/schnittstelle.js` | Anschluss für andere Programme und für VS Code |
 | `app/` | Fenster, Schlüssel über Windows verschlüsseln, Bilder der Seiten, Einbau in VS Code |
