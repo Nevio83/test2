@@ -37,7 +37,7 @@ const KARTE = [
   ['Server, Schnittstellen, Kasse, Bestellungen', 'server.js, price-validator.js, shipping-calculator.js, voucher-validator.js, cj-bestellung.js'],
   ['Mails und Beleg', 'resend-service.js, mail-look.js, receipt-generator.js'],
   ['Admin-Seiten', 'a29715347575/*.html'],
-  ['Tests', 'test/*.test.js, ein Test: node test/suche.test.js, alle: npm test, Stil: npm run lint'],
+  ['Tests', 'test/*.test.js, ein Test: node test/suche.test.js, Stil: npm run lint'],
   ['Videos', 'Marketing/ (nur mit Marketing/VIDEO-HANDBUCH.md)']
 ];
 

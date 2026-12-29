@@ -62,6 +62,9 @@ class Sicherung {
     return { da: false, text: null };
   }
 
+  // Alles, was seit einer Runde anders ist: Datei → Inhalt davor
+  davor(abRunde) { return new Map(this.aenderungen(abRunde, false).map((a) => [a.datei, this.vorher(a.datei, abRunde).text])); }
+
   // Hat seit diesem Auftrag noch jemand anders an der Datei gearbeitet?
   _fremd(rel, jetzt) { return rel in this.nach && marke(jetzt) !== this.nach[rel]; }
   _jetzt(rel) { try { return this.projekt.leseGanz(rel).text; } catch { return null; } }

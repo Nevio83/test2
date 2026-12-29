@@ -44,11 +44,9 @@ const SCHREIBEN = [
   }, ['path', 'after_line', 'text']),
   def('write_file', 'Create a new file, or replace a small file completely. For changes in existing files use edit_file.', {
     path: T, content: T
-  }, ['path', 'content']),
-  def('run_command', 'Run a command in the project folder, e.g. "node test/suche.test.js", "npm run lint", "git diff". Not needed after changes to texts or looks. After changes to program logic run the one matching test. All tests ("npm test") take minutes: only when the user asks for them. The user may have to allow a command.', {
-    command: T
-  }, ['command'])
+  }, ['path', 'content'])
 ];
+const BEFEHL = (istMaios) => def('run_command', `Run a command in the project folder, e.g. "npm run lint" or "git diff". Not needed after changes to texts or looks. ${istMaios ? 'Do not run the tests of the shop unless the user asks for them: the app runs the matching ones itself as soon as you answer and tells you if one fails.' : 'After changes to program logic run the one matching test.'} The user may have to allow a command.`, { command: T }, ['command']);
 
 const GRENZEN = {
   gross: { zeilen: 500, zeichen: 26000, treffer: 40, jeDatei: 5, ausgabe: 9000 },
@@ -56,7 +54,7 @@ const GRENZEN = {
 };
 
 function werkzeugListe({ modus, istMaios, ansehen }) {
-  return [...LESEN, ...(istMaios ? [PRODUKTE] : []), ...(ansehen ? [ANSEHEN] : []), ...(modus === 'machen' ? SCHREIBEN : [])];
+  return [...LESEN, ...(istMaios ? [PRODUKTE] : []), ...(ansehen ? [ANSEHEN] : []), ...(modus === 'machen' ? [...SCHREIBEN, BEFEHL(istMaios)] : [])];
 }
 
 const kuerze = (t, n) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
@@ -67,10 +65,12 @@ const ALT = { blatt: 'no page loads this file', seite: 'this product is no longe
 
 class Werkzeuge {
   // umgebung: { frage(anliegen) → {ja, hinweis}, ansicht(seite, geraet, wahl) → {bild, text} }
-  constructor({ projekt, sicherung, produkte, umgebung = {}, umfang = 'gross', signal, melde = () => {} }) {
-    Object.assign(this, { projekt, sicherung, produkte, umgebung, umfang, signal, melde });
+  // ohneTests: Die passenden Prüfungen laufen nach der Antwort von selbst (nachsehen.js), alle auf einmal braucht niemand.
+  constructor({ projekt, sicherung, produkte, umgebung = {}, umfang = 'gross', signal, melde = () => {}, ohneTests = false }) {
+    Object.assign(this, { projekt, sicherung, produkte, umgebung, umfang, signal, melde, ohneTests });
     this.gelesen = new Map(); // rel -> Text beim letzten Lesen
     this.freigegeben = new Set(); // Dateien und Befehle, zu denen es in diesem Auftrag schon ein Ja gibt
+    this.gespeichert = 0; // so oft wurde schon etwas geändert
   }
 
   get g() { return GRENZEN[this.umfang] || GRENZEN.gross; }
@@ -204,7 +204,7 @@ class Werkzeuge {
     }
     this.sicherung.merke(rel, vorher, nachher);
     this.projekt.schreibe(rel, nachher);
-    this.gelesen.set(rel, nachher); this.gespeichert = true;
+    this.gelesen.set(rel, nachher); this.gespeichert++;
     // Gemessen am Stand vor dem Auftrag, sonst gälte ein eben selbst gemachter
     // Fehler beim nächsten Schritt schon als alter.
     const fehler = await neueFehler(rel, this.sicherung.vorher(rel).text, nachher);
@@ -275,6 +275,7 @@ class Werkzeuge {
   async befehl({ command }) {
     const b = String(command || '').trim(), u = schutz.pruefeBefehl(b, this.projekt.ordner);
     if (u.erlaubt === 'nein') return { fehler: true, abgelehnt: true, text: `Not allowed: ${u.grund} Do not try to get around this.`, kurz: 'gesperrt' };
+    if (this.ohneTests && ALLE_TESTS.test(b)) return { text: 'Not needed: as soon as you answer, the app itself runs the checks that fit your change and tells you if one fails. If you are done, answer now.', kurz: 'macht die Werkstatt gleich selbst' };
     if (u.erlaubt === 'fragen' && !this.freigegeben.has(`befehl:${b}`)) {
       const a = this.umgebung.frage ? await this.umgebung.frage({ art: 'befehl', befehl: b }) : { ja: false };
       if (!a || !a.ja) return { fehler: true, abgelehnt: true, text: `The user did not allow this command.${a && a.hinweis ? ` They said: "${a.hinweis}"` : ''} Continue without it.`, kurz: 'nicht erlaubt' };
@@ -312,12 +313,14 @@ function deutsch(m) {
 
 const FARBE = new RegExp(`${String.fromCharCode(27)}\\[[0-9;?]*[A-Za-z]`, 'g'); // Farbangaben fürs Terminal
 
-// Ein Befehl in der Shell des Systems, mit Zeitgrenze und ohne Zugangsdaten.
-function fuehreAus(befehl, ordner, { signal, melde = () => {}, grenzeMs = 300000 } = {}) {
+const ALLE_TESTS = /^(npm\s+(test|t|run\s+test)|node\s+(\.[\\/])?test[\\/]lauf\.js|node\s+--test)\s*$/i;
+
+// Ein Befehl in der Shell des Systems, mit Zeitgrenze und ohne Zugangsdaten. mehr: weitere Angaben für seine Umgebung
+function fuehreAus(befehl, ordner, { signal, melde = () => {}, grenzeMs = 300000, mehr = {} } = {}) {
   return new Promise((fertig) => {
     const win = process.platform === 'win32';
     const hook = require.resolve('./ohne-zugang.js').replace(/\\/g, '/').replace('app.asar/', 'app.asar.unpacked/');
-    const umgebung = { ...schutz.saubereUmgebung(), NODE_OPTIONS: `--require "${hook}"`, FORCE_COLOR: '0', NO_COLOR: '1', CI: '1' };
+    const umgebung = { ...schutz.saubereUmgebung(), NODE_OPTIONS: `--require "${hook}"`, FORCE_COLOR: '0', NO_COLOR: '1', CI: '1', ...mehr };
     delete umgebung.ELECTRON_RUN_AS_NODE;
     // cmd merkt sich beim Start, in welcher Zeichentabelle es schreibt. Darum stellt ein erstes cmd auf UTF-8 um
     // und startet ein zweites, sonst kommt „Größe“ aus echo zerschossen an. Der Befehl reist in einer Variable

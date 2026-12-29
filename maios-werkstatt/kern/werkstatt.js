@@ -22,6 +22,7 @@ const { Sicherung } = require('./sicherung');
 const { Wechsler } = require('./wechsler');
 const { Auftrag, anweisung, istFrage, id } = require('./agent');
 const { Vorschau } = require('./vorschau');
+const { pruefungen, SICHTBAR } = require('./nachsehen');
 const { Git } = require('./git');
 const ort = require('./ort');
 const { Heft, lese, schreibe } = require('./ablage');
@@ -159,6 +160,7 @@ class Werkstatt extends EventEmitter {
     return {
       frage: (f, signal) => new Promise((ja) => { this.fragen.set(f.id, { ja, frage: f }); signal.addEventListener('abort', () => this.fragen.delete(f.id), { once: true }); }),
       ansicht: this.ansicht ? async (a) => { const s = await this.vorschau.starte(); if (!s.laeuft || s.art === 'kaputt') return { fehler: s.meldung || 'the preview did not start' }; return this.ansicht({ ...a, adresse: s.adresse }); } : null,
+      pruefungen: async (o) => (projekt === this.projekt ? pruefungen({ ...o, projekt, vorschau: this.vorschau, ansicht: this.ansicht }) : []),
       git: this.git, spur: (los) => this._mitSpur(projekt, los),
       schon: (karte, w) => (karte === 'tiktok' ? this.gemerkt.wert.hooks[w.produkt] || [] : []),
       merke: (karte, w, l) => { if (karte !== 'tiktok') return; const h = this.gemerkt.wert.hooks; h[w.produkt] = [...(h[w.produkt] || []), ...l].slice(-40); this.gemerkt.geaendert(); }
@@ -184,9 +186,16 @@ class Werkstatt extends EventEmitter {
 
   _vomAuftrag(a, e) {
     this.melde({ auftrag: a.d.id, ...e });
-    if (e.art === 'datei') { this._merkeEigene(a.projekt.ordner, [e.datei]); this._bald('git'); if (this.projekt && a.projekt === this.projekt) this.vorschau.geaendert([e.datei]).catch(() => {}); }
+    if (e.art === 'datei') { this._merkeEigene(a.projekt.ordner, [e.datei]); this._bald('git'); if (this.projekt && a.projekt === this.projekt) this._zeigt(e.datei); }
     if (e.art === 'runde' || e.art === 'ende') { this._speichere(a); this.melde({ art: 'auftraege' }); }
     if (e.art === 'ende' && e.stand.fehler && e.stand.fehler.art === 'gesperrt' && a.projekt === this.projekt) this._pruefeOrt(true);
+  }
+
+  // Die Vorschau zieht nach. Läuft sie noch nicht, startet sie jetzt schon: Bis zur Antwort ist sie da und die Seite lässt sich prüfen.
+  _zeigt(datei) {
+    const v = this.vorschau;
+    if (v.betrifftServer([datei]) || (this.ansicht && SICHTBAR.test(datei))) v.starte().catch(() => {});
+    v.geaendert([datei]).catch(() => {});
   }
 
   _speichere(a) {

@@ -11,6 +11,10 @@ Nur für den eigenen Gebrauch bei Maios. Lizenzen der mitgelieferten Teile: in d
 
 - **Aufträge am Shop:** Das Modell sucht, liest und ändert Dateien, prüft jede Änderung (Syntax, Klammern, Preise und Texte
   gegen `products.json`), sieht sich die Seite als Bild an und bessert nach. „Fragen“ erklärt nur, „Machen“ ändert.
+- **Sieht selbst nach:** Ist ein Auftrag fertig, öffnet die Werkstatt die geänderte Seite am Handy und misst, ob etwas über den Rand
+  ragt oder ein Skript stolpert. Im Shop startet sie außerdem den Server neu, wenn er dabei war, und lässt die Prüfungen laufen, die zu
+  den geänderten Dateien gehören. Was vorher in Ordnung war und es jetzt nicht mehr ist, muss das Modell richten. Ragt etwas über den
+  Rand, probiert die Werkstatt in der Seite aus, was hilft, und sagt es ihm. Bleibt etwas übrig, steht es unter der Antwort.
 - **Vorschau des Shops** daneben, in Handy- und Computerbreite. „Antippen“: eine Stelle auf der Seite wählen, die geändert werden
   soll, die Werkstatt findet die passende Datei und Zeile dazu.
 - **Auch für anderes als den Shop:** „Neues Projekt“ (oben links beim Ordnernamen) legt einen leeren Ordner an, dann reicht ein Satz
@@ -117,7 +121,11 @@ VS Code sind nur zwei Hüllen darum. Eine Runde läuft so:
    Befehl). Kleine Modelle bekommen eine kürzere Anweisung und weniger Werkzeuge.
 3. Jede Änderung geht durch `aendern.js` (findet die Stelle auch bei ungenauem Zitat), `schutz.js`, `sicherung.js` und
    `pruefen.js`. Geht dabei etwas kaputt, erfährt es das Modell sofort und bessert nach.
-4. Fällt ein Modell aus, macht das nächste mit demselben Verlauf weiter.
+4. Sagt das Modell „fertig“, sieht `nachsehen.js` nach: Start des Shops, die Seite am Handy, die passenden Prüfungen aus `test/`.
+   Scheitert etwas, läuft dieselbe Prüfung mit dem alten Stand noch einmal (`ohne-zugang.js` legt ihn dem Prozess unter, auf der
+   Festplatte ändert sich nichts). Nur was dort noch ging, bekommt das Modell zum Richten, höchstens zweimal, auf dem Laptop einmal.
+   Gemessen wird in `app/ansicht.js`; dort probiert `probiere` auch die Lösung aus, die das Modell dann nur noch einträgt.
+5. Fällt ein Modell aus, macht das nächste mit demselben Verlauf weiter.
 
 Läuft die App, benutzt VS Code deren Modelle und Schlüssel (`fern.js`); ist sie zu, startet die Erweiterung sie unsichtbar.
 Ohne App verwaltet die Erweiterung eigene Schlüssel.
@@ -137,6 +145,7 @@ Ausprobieren ohne Windows das `.deb` von `packages.microsoft.com/repos/code` aus
 | `kern/vorlagen.js`, `kern/fakten.js` | die Karten; gleicht jede Angabe im Text mit `products.json` ab |
 | `kern/sicherung.js`, `kern/git.js` | alten Stand je Auftrag merken und zurücknehmen; speichern, hochladen, neuesten Stand holen (nachgesehen wird höchstens alle zehn Minuten, ohne etwas zu laden) |
 | `kern/ort.js` | wo ein Projekt liegt: geschützte Ordner erkennen, das Projekt umziehen, ein neues anlegen |
+| `kern/nachsehen.js` | nach der Änderung selbst nachsehen: Start, Handy, Prüfungen, jeweils gegen den alten Stand |
 | `kern/vorschau.js`, `kern/stellen.js` | Server des Shops ohne Zugangsdaten starten, angetippte Stelle in Dateien finden |
 | `kern/schnittstelle.js` | Anschluss für andere Programme und für VS Code |
 | `app/` | Fenster, Schlüssel über Windows verschlüsseln, Bilder der Seiten, Einbau in VS Code |

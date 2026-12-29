@@ -70,7 +70,7 @@ function vomAuftrag(e) {
     case 'text_neu': { const t = teil(e.id); if (t) t.text = e.text; else n.teile.push({ typ: 'text', id: e.id, text: e.text, ergebnis: e.ergebnis }); break; }
     case 'text_weg': n.teile = n.teile.filter((t) => t.id !== e.id); break;
     case 'text_zwischen': { const t = teil(e.id); if (t) t.zwischen = true; break; }
-    case 'schritt': { const i = n.teile.findIndex((t) => t.id === e.schritt.id); if (i === -1) n.teile.push(e.schritt); else n.teile[i] = { ...n.teile[i], ...e.schritt }; a.jetzt = { ...a.jetzt, art: e.schritt.status === 'laeuft' ? 'arbeitet' : 'fragt', schritt: e.schritt.id, um: Date.now(), lesen: null }; break; }
+    case 'schritt': { const i = n.teile.findIndex((t) => t.id === e.schritt.id), vor = e.vor ? n.teile.findIndex((t) => t.id === e.vor) : -1; if (i === -1) n.teile.splice(vor === -1 ? n.teile.length : vor, 0, e.schritt); else n.teile[i] = { ...n.teile[i], ...e.schritt }; a.jetzt = { ...a.jetzt, art: e.schritt.status === 'laeuft' ? 'arbeitet' : 'fragt', schritt: e.schritt.id, um: Date.now(), lesen: null }; break; }
     case 'ausgabe': { const s = n.teile.find((t) => t.id === (a.jetzt || {}).schritt); if (s) s.strom = ((s.strom || '') + e.text).slice(-6000); break; }
     case 'datei': ladeAenderungenBald(); break;
     case 'frage': a.fragen = [...(a.fragen || []), e.frage]; a.jetzt = { ...a.jetzt, art: 'frage' }; break;

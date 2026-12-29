@@ -62,10 +62,11 @@ class Auftrag {
       if (amProjekt) { this.sicherung.neueRunde(rundeId); this._dateien = await this.projekt.liste(); }
       const werkzeuge = amProjekt ? new Werkzeuge({
         projekt: this.projekt, sicherung: this.sicherung, produkte: this.produkte, umgebung: this._umgebung(sag, signal), signal,
+        ohneTests: Boolean(this.projekt.istMaios && this.umgebung && this.umgebung.pruefungen && !/test|prüf|check/i.test(o.text)),
         melde: (m) => { if (m.art === 'datei') { if (!geaendert.includes(m.datei)) geaendert.push(m.datei); sag({ art: 'datei', datei: m.datei }); } else if (m.art === 'ausgabe') sag({ art: 'ausgabe', text: m.text }); }
       }) : null;
       d.verlauf.push({ rolle: 'nutzer', text: await this._auftragstext(o), bilder: o.bilder || [] });
-      await this._schleife({ antwort, sag, signal, werkzeuge, o, geaendert });
+      await this._schleife({ antwort, sag, signal, werkzeuge, o, geaendert, rundeId });
       antwort.status = 'fertig';
     } catch (e) {
       if (e.name === 'AbortError' || signal.aborted) { antwort.status = 'gestoppt'; this._offeneAufrufeSchliessen('The user stopped here.'); } else {
@@ -84,8 +85,8 @@ class Auftrag {
     return antwort;
   }
 
-  async _schleife({ antwort, sag, signal, werkzeuge, o, geaendert }) {
-    const d = this.d, wiederholt = new Map(); let klebt = o.klebt || d.klebt || null, gemahnt = 0, uebersetzt = false, korrigiert = 0, umfang = 'gross';
+  async _schleife({ antwort, sag, signal, werkzeuge, o, geaendert, rundeId }) {
+    const d = this.d, wiederholt = new Map(), nach = { mal: 0, stand: 0, maengel: [] }; let klebt = o.klebt || d.klebt || null, gemahnt = 0, uebersetzt = false, korrigiert = 0, umfang = 'gross';
     const letzterFehler = new Map(); // Datei -> true, solange sie kaputt ist
     for (let n = 0; ; n++) {
       if (n >= SCHRITTE[umfang]) {
@@ -138,6 +139,11 @@ class Auftrag {
           if (textTeil) { antwort.teile.splice(antwort.teile.indexOf(textTeil), 1); sag({ art: 'text_weg', id: textTeil.id }); }
           d.verlauf.push({ rolle: 'nutzer', text: mahnung, intern: true }); continue;
         }
+        const nochmal = geaendert.length ? await this._siehNach({ nach, stand: werkzeuge.gespeichert, vor: textTeil, antwort, sag, signal, rundeId, stelle: o.stelle, hoechstens: umfang === 'klein' ? 1 : 2 }) : null;
+        if (nochmal) {
+          if (textTeil) { antwort.teile.splice(antwort.teile.indexOf(textTeil), 1); sag({ art: 'text_weg', id: textTeil.id }); }
+          d.verlauf.push({ rolle: 'nutzer', text: nochmal, intern: true }); continue;
+        }
         if (this._pruefeAbschluss(text, antwort, geaendert, new Map(), istFrage(o.text)) && behauptet(text)) {
           const t = 'Stimmt nicht: Es wurde keine Datei geändert. Beschreib die Stelle genauer, tippe sie in der Vorschau an oder nimm ein anderes Modell.';
           antwort.teile.push({ typ: 'hinweis', text: t }); sag({ art: 'hinweis', text: t });
@@ -173,6 +179,32 @@ class Auftrag {
       d.verlauf.push({ rolle: 'werkzeug', ergebnisse });
       if (signal.aborted) { const e = new Error('Abgebrochen'); e.name = 'AbortError'; throw e; }
     }
+  }
+
+  // Bevor die Antwort gilt, sieht die Werkstatt selbst nach (nachsehen.js). Die Schritte dazu stehen über der Antwort.
+  // Gibt einen Text zurück, wenn das Modell noch einmal ran muss.
+  async _siehNach({ nach, stand, vor, antwort, sag, signal, rundeId, stelle, hoechstens }) {
+    const u = this.umgebung || {}, d = this.d, l = antwort.teile; if (!u.pruefungen) return null;
+    // Hat das Modell seitdem nichts mehr geändert, bleibt es dabei.
+    const bleibt = stand === nach.stand || nach.mal >= hoechstens;
+    if (stand !== nach.stand) {
+      // Blieb in der letzten Runde etwas offen, zählt der Stand davor: Sonst gälte es jetzt als alter Mangel.
+      const seit = d.offenSeit || rundeId, alt = this.sicherung.davor(seit); nach.maengel = []; nach.stand = stand;
+      for (const p of alt.size ? await u.pruefungen({ dateien: [...alt.keys()], alt, stelle }) : []) {
+        const s = { typ: 'schritt', id: id('s'), art: 'pruefen', titel: 'Prüfen', ziel: p.ziel, status: 'laeuft', zeit: Date.now() }, i = vor ? l.indexOf(vor) : -1;
+        l.splice(i === -1 ? l.length : i, 0, s); sag({ art: 'schritt', schritt: { ...s }, vor: vor && vor.id });
+        const r = await p.los(signal).catch(() => null);
+        if (signal.aborted) { const e = new Error('Abgebrochen'); e.name = 'AbortError'; throw e; }
+        if (!r) { l.splice(l.indexOf(s), 1); sag({ art: 'text_weg', id: s.id }); continue; } // ließ sich nicht prüfen
+        Object.assign(s, { status: r.maengel.length ? 'warnung' : 'ok', kurz: r.kurz, dauer: Date.now() - s.zeit }); sag({ art: 'schritt', schritt: { ...s } });
+        nach.maengel.push(...r.maengel);
+      }
+      d.offenSeit = nach.maengel.length ? seit : null;
+    }
+    if (!nach.maengel.length) return null;
+    if (bleibt) { const t = `Beim Nachsehen aufgefallen: ${nach.maengel.map((m) => m.kurz).join('. ')}. Soll das nicht so bleiben, schreib „richte das“.`; l.push({ typ: 'hinweis', text: t }); sag({ art: 'hinweis', text: t }); return null; }
+    nach.mal++; const bisher = vor ? vor.text.trim() : ''; // Kleine Modelle berichten sonst nur noch vom Richten.
+    return `The app checked your change and found:\n${nach.maengel.map((m) => `- ${m.text}`).join('\n')}\nFix this now with edit_file and change nothing else. Keep old_text to the one or two lines that really change, one call for each place. If one of these is exactly what the user asked for, leave it and say so. ${bisher && bisher.length < 1500 ? `Then send this answer to the user again, word for word, and correct only what is no longer true:\n${bisher}` : 'Then give your short German answer about the whole change again, without mentioning this check.'}`;
   }
 
   // Eine Auftragskarte ausfüllen: für den Agenten wird daraus ein Auftrag in

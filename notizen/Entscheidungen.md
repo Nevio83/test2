@@ -6,6 +6,14 @@ tags: [maios, entscheidungen]
 Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in der es umgesetzt ist.
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
+## 2026-12-29
+- **Werkstatt 1.3: Sie sieht nach jeder Änderung selbst nach, bevor „fertig“ dasteht.** Anlass: Ein Modell baute einen Einkaufszettel fürs Handy, dessen Knopf halb aus dem Bild ragte,
+  und meldete „für Smartphones optimiert“. Jetzt misst die Werkstatt die Seite am Handy, startet den Shop neu, wenn eine Datei des Servers dabei war, und lässt die passenden Prüfungen aus
+  `test/` laufen (zusammen rund eine Sekunde statt zwei Minuten für alle). Gezählt wird nur, was vor der Änderung noch stimmte. Das Modell muss es richten; bleibt etwas übrig, steht es
+  unter der Antwort: [[maios-werkstatt/kern/nachsehen.js]].
+- **Die Lösung probiert die Werkstatt selbst aus, das Modell trägt sie nur ein.** Gemma riet beim zu breiten Knopf jedes Mal etwas anderes. Darum stellt das unsichtbare Fenster nacheinander
+  die üblichen Lösungen ein, misst nach und nennt die, die wirklich hilft, samt Regel und Datei: `probiere` in [[maios-werkstatt/app/ansicht.js]].
+
 ## 2026-12-28
 - **Eigene App „Maios Werkstatt“ und dasselbe in VS Code** (Nevio: „eine App zum programmieren oder weitere Dinge für maios wo das entweder lokal oder auch cloud geht sowas wie
   freellmapi nur als schöne app und in vscode“). Gratis-Modelle aus der Cloud oder Gemma auf dem Laptop, von selbst im Wechsel. Aufträge am Shop, Vorschau zum Antippen, Karten für

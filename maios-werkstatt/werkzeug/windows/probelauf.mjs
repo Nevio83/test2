@@ -93,6 +93,8 @@ async function pappe() {
     const l = a.messages, frage = JSON.stringify(l.filter((x) => x.role === 'user')), n = l.filter((x) => x.role === 'tool').length;
     for (const t of l.flatMap((x) => (Array.isArray(x.content) ? x.content : []))) if (t.image_url && !bilder.includes(t.image_url.url)) bilder.push(t.image_url.url);
     if (/Commit-Nachricht/.test(JSON.stringify(l))) return { text: 'Preise auf den Karten sind größer' };
+    // Der Zettel passt erst nicht aufs Handy. Das merkt die Werkstatt selbst, dann wird er gerichtet.
+    if (/Einkaufszettel/.test(frage)) return n === 0 ? { aufrufe: [{ name: 'write_file', args: { path: 'index.html', content: ZETTEL } }] } : /The app checked your change/.test(frage) && n === 1 ? { aufrufe: [{ name: 'edit_file', args: { path: 'index.html', old_text: 'width: 460px', new_text: 'width: 100%' } }] } : { text: 'Dein Einkaufszettel ist fertig und passt aufs Handy.' };
     if (!/Preise auf den Karten/.test(frage)) return { text: 'Hallo Nevio, die Werkstatt ist da.' };
     return [
       { denken: 'Ich suche die Stelle.', aufrufe: [{ name: 'search', args: { query: '.m-preis' } }] },
@@ -105,6 +107,9 @@ async function pappe() {
   return { ...m, bilder };
 }
 const AUFTRAG = 'Mach die Preise auf den Karten größer.';
+const ZETTEL = '<!DOCTYPE html>\n<html lang="de">\n<head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Einkaufszettel</title>\n<style>\nbody { margin: 16px; font: 16px system-ui; }\n.neu { display: flex; width: 460px; gap: 8px; }\ninput { flex: 1; min-width: 0; padding: 12px; }\n</style></head>\n<body>\n<h1>Einkaufszettel</h1>\n<div class="neu"><input aria-label="Neu"><button>Hinzufügen</button></div>\n<ul><li>Milch</li></ul>\n</body>\n</html>\n';
+// Was die Werkstatt nach dem Auftrag selbst nachgesehen hat: „Startseite am Handy: in Ordnung | …“
+const geprueft = async (s) => (await s.$$eval('.antwort:last-of-type .schritt.art-pruefen', (l) => l.map((x) => `${x.classList.contains('ist-ok') ? '' : 'WARNUNG '}${x.innerText.replace(/\s+/g, ' ').trim()}`))).join(' | ');
 const erlaube = async (s, was) => { await s.click(`.rueckfrage:has-text("${was}") .knopf-los`, { timeout: 90000 }); await s.waitForSelector(`.rueckfrage:has-text("${was}")`, { state: 'detached' }); };
 // GitHub im Kleinen: Der Ordner bekommt eine Gegenstelle, und dort liegt schon etwas Neueres.
 function neueresAufGithub() {
@@ -146,6 +151,7 @@ async function teilProgramm() {
     await app.gib(AUFTRAG); await erlaube(s, 'node -v'); await s.waitForSelector('.rueckfrage:has-text("agb.html")'); await app.foto('5-rueckfrage'); bildschirm('5-bildschirm'); await erlaube(s, 'agb.html');
     const t = await app.fertig(); await app.foto('6-fertig'); sag(`Auftrag nach ${sek(ab)}: ${t.slice(0, 700)}`);
     stimmt('Dateien geändert', fs.readFileSync(path.join(PROJEKT, 'marke.css'), 'utf8').includes('.m-preis { font-size: 1.2em; font-weight') && fs.readFileSync(path.join(PROJEKT, 'infos', 'agb.html'), 'utf8').includes('id="agb"'));
+    const selbst = await geprueft(s); stimmt('Danach selbst nachgesehen', /Startseite am Handy in Ordnung/.test(selbst) && /agb\.html am Handy in Ordnung/.test(selbst) && /Prüfungen des Shops \d+ in Ordnung/.test(selbst) && !/WARNUNG/.test(selbst), selbst);
     stimmt('Bilder für das Modell', m.bilder.length === 2 && breite(m.bilder[0]) === '390x844' && breite(m.bilder[1]) === '1280x800', m.bilder.map(breite).join(', '));
     m.bilder.forEach((x, i) => lege(`7-modell-sieht-${i + 1}`, Buffer.from(x.split(',')[1], 'base64')));
     const befehl = m.gesehen.at(-1).messages.filter((x) => x.role === 'tool').map((x) => String(x.content)).find((x) => /v\d+\.\d+/.test(x)) || ''; stimmt('Befehl mit Umlaut', /v\d+\.\d+[\s\S]*Größe/.test(befehl), befehl.replace(/\s+/g, ' ').slice(0, 120));
@@ -158,7 +164,14 @@ async function teilProgramm() {
     await bis('Zurücknehmen', () => fs.readFileSync(path.join(PROJEKT, 'marke.css')).equals(vorher), 8000); stimmt('Zurückgenommen, Byte für Byte', fs.readFileSync(path.join(PROJEKT, 'infos', 'agb.html')).equals(agb)); await s.waitForSelector('.datei-zeile.ist-weg'); await app.foto('9-zurueckgenommen');
     await s.click('.schluss button:has-text("Wiederherstellen")'); await bis('Wiederherstellen', () => !fs.readFileSync(path.join(PROJEKT, 'marke.css')).equals(vorher), 8000); await s.waitForSelector('.datei-zeile.ist-weg', { state: 'detached' }); stimmt('Wiederhergestellt', !git('status', '--porcelain').includes('marke.css'));
 
-    await app.rufe('einstellung', { name: 'farben', wert: 'dunkel' }); await warte(900); bildschirm('10-dunkel');
+    // Etwas Neues außerhalb des Shops: Der erste Entwurf ragt am Handy über den Rand.
+    const zettel = path.join(os.homedir(), 'Projekte', 'Probe Zettel'); fs.rmSync(zettel, { recursive: true, force: true });
+    await s.click('.projekt-wahl > button'); await s.click('.klappe .wahl:has-text("Neues Projekt")'); await s.fill('#projekt-name', 'Probe Zettel'); await s.press('#projekt-name', 'Enter'); await bis('Neues Projekt', async () => (await app.rufe('stand')).projekt.ordner === zettel);
+    await app.gib('Bau mir einen Einkaufszettel fürs Handy.'); await app.fertig(); const gerichtet = await geprueft(s); await app.foto('10-selbst-gerichtet');
+    stimmt('Zu breite Seite selbst gemerkt und gerichtet', /^WARNUNG Prüfen Startseite am Handy .*ragt \d+ px über den Rand \| Prüfen Startseite am Handy in Ordnung$/.test(gerichtet) && fs.readFileSync(path.join(zettel, 'index.html'), 'utf8') === ZETTEL.replace('460px', '100%'), gerichtet);
+    const hinweis = m.gesehen.at(-1).messages.map((x) => String(x.content)).find((t) => t.startsWith('The app checked')) || ''; stimmt('Das Modell bekam eine Lösung, die schon ausprobiert war', hinweis.includes('Tested on this page: "max-width: 100%" on div.neu fixes it. Its rule is ".neu" in /index.html.'), hinweis.slice(0, 420));
+
+    await app.rufe('einstellung', { name: 'farben', wert: 'dunkel' }); await warte(900); bildschirm('11-dunkel');
     stimmt('Keine Fehler in der Oberfläche', !app.fehler.length, app.fehler.slice(0, 4).join(' | ')); await app.schliesse();
   } catch (e) { await app.foto('abbruch').catch(() => {}); bildschirm('abbruch-bildschirm'); throw e; } finally { app.brich(); await m.zu(); }
 

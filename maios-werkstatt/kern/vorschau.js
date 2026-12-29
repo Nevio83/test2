@@ -18,6 +18,7 @@ const { spawn } = require('child_process');
 const { saubereUmgebung, istGeheim } = require('./schutz');
 const { darfSchreiben, gesperrt } = require('./ort');
 const { HILFE } = require('./vorschau-hilfe');
+const { VORHER, alsDatei, notiere } = require('./nachsehen');
 
 const ART = {
   html: 'text/html; charset=utf-8', htm: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', mjs: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json; charset=utf-8',
@@ -28,7 +29,7 @@ const ART = {
 const TOR = 41730;
 
 class Vorschau extends EventEmitter {
-  constructor({ projekt }) { super(); this.projekt = projekt; this.tor = null; this.kind = null; this.art = null; this.adresse = null; this.meldung = null; this.ausgabe = ''; this._graph = null; }
+  constructor({ projekt }) { super(); this.projekt = projekt; this.tor = null; this.kind = null; this.art = null; this.adresse = null; this.meldung = null; this.ausgabe = ''; this._graph = null; this.alt = null; }
 
   stand() { return { laeuft: Boolean(this.tor), adresse: this.adresse, art: this.art, meldung: this.meldung, startet: Boolean(this._startet && !this.tor) }; }
 
@@ -53,14 +54,15 @@ class Vorschau extends EventEmitter {
     return fs.existsSync(pfad.join(o, 'server.js')) && fs.existsSync(pfad.join(o, 'node_modules', 'express'));
   }
 
-  // Startet server.js des Projekts mit einem freien Port und ohne .env.
-  async _starteServer() {
-    const port = await freierPort();
+  // Startet server.js des Projekts mit einem freien Port und ohne .env. alt: mit diesen Dateien in ihrem alten Stand
+  async _starteServer(alt = null) {
+    const port = await freierPort(), zettel = alt && notiere(alt, this.projekt.ordner);
     const hook = require.resolve('./ohne-zugang.js').replace(/\\/g, '/').replace('app.asar/', 'app.asar.unpacked/');
-    const env = { ...saubereUmgebung(), PORT: String(port), HOST: '127.0.0.1', NODE_ENV: 'development', NODE_OPTIONS: `--require "${hook}"`, ELECTRON_RUN_AS_NODE: '1' };
+    const env = { ...saubereUmgebung(), PORT: String(port), HOST: '127.0.0.1', NODE_ENV: 'development', NODE_OPTIONS: `--require "${hook}"`, ELECTRON_RUN_AS_NODE: '1', ...(zettel ? { WERKSTATT_ALT: zettel } : {}) };
     this.ausgabe = ''; this.innen = port;
     const kind = spawn(process.execPath, ['server.js'], { cwd: this.projekt.ordner, env, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
     this.kind = kind;
+    if (zettel) kind.once('exit', () => fs.rmSync(zettel, { force: true }));
     let aus = false;
     const merke = (d) => { this.ausgabe = (this.ausgabe + d).slice(-20000); };
     kind.stdout.on('data', merke); kind.stderr.on('data', merke);
@@ -80,12 +82,12 @@ class Vorschau extends EventEmitter {
     return false;
   }
 
-  async neuStarten() {
+  async neuStarten(alt = null) {
     if (!this.tor) return this.starte();
     if (this._neu) return this._neu;
     this._neu = (async () => {
       await this._beendeKind();
-      if (this._hatServer()) this.art = (await this._starteServer()) ? 'server' : 'kaputt';
+      if (this._hatServer()) this.art = (await this._starteServer(alt)) ? 'server' : 'kaputt';
       this.emit('stand', this.stand()); return this.stand();
     })().finally(() => { this._neu = null; });
     return this._neu;
@@ -93,10 +95,27 @@ class Vorschau extends EventEmitter {
 
   // Nach einer Änderung: Server-Datei → neu starten, sonst reicht Neuladen.
   async geaendert(dateien) {
+    if (this._startet) await this._startet; // Was sich während des Starts ändert, hat der Shop vielleicht noch alt gelesen
     if (!this.tor) return;
     if (this.art === 'kaputt' || (this.art === 'server' && dateien.some((d) => this._istServerDatei(d)))) { this._graph = null; await this.neuStarten(); }
     this.emit('neu', dateien);
   }
+
+  // Solange los() läuft, bekommt der Blick aufs Handy die genannten Dateien so, wie sie vorher waren. Alle anderen sehen den neuen Stand.
+  async mitAltem(alt, los) { this.alt = alt; try { return await los(); } finally { this.alt = null; } }
+  _alterStand(q, a) {
+    if (!this.alt || !String(q.headers['user-agent'] || '').endsWith(VORHER)) return false;
+    const rel = alsDatei(q.url), t = this.alt.get(rel); if (t === undefined) return false;
+    const html = /\.html?$/i.test(rel); a.writeHead(t === null ? 404 : 200, { 'content-type': ART[(/\.(\w+)$/.exec(rel) || [])[1]] || 'application/octet-stream', 'cache-control': 'no-store' });
+    a.end(t === null ? '' : html ? mitHilfe(t) : t); return true;
+  }
+  // Wartet, bis der Shop da ist oder feststeht, dass er nicht startet. false: Es dauert zu lange.
+  async bereit(ms = 45000) {
+    this.starte().catch(() => {});
+    for (const bis = Date.now() + ms; Date.now() < bis; await new Promise((r) => { setTimeout(r, 60); })) if (this.tor && !this._startet && !this._neu) return true;
+    return false;
+  }
+  betrifftServer(dateien) { return this._hatServer() && dateien.some((d) => this._istServerDatei(d)); }
 
   _istServerDatei(rel) {
     if (!this._graph) {
@@ -121,6 +140,7 @@ class Vorschau extends EventEmitter {
       if (q.url.startsWith('/__werkstatt/hilfe.js')) { a.writeHead(200, { 'content-type': ART.js, 'cache-control': 'no-store' }); return a.end(HILFE); }
       a.writeHead(404); return a.end();
     }
+    if (this._alterStand(q, a)) return undefined;
     if (this.art === 'server') return this._weiter(q, a);
     if (this.art === 'kaputt') return this._kaputt(q, a);
     return this._datei(q, a);
@@ -181,6 +201,8 @@ class Vorschau extends EventEmitter {
   }
 
   async beende() {
+    // Mitten im Start: erst abbrechen und zu Ende kommen lassen, sonst bliebe sein Tor offen.
+    if (this._startet) { await this._beendeKind(); await this._startet.catch(() => {}); }
     const t = this.tor; this.tor = null; this.adresse = null; this.art = null; this.meldung = null;
     await this._beendeKind();
     if (t) { t.closeAllConnections(); await new Promise((r) => { t.close(r); }); }
@@ -201,8 +223,9 @@ function grundAus(t) {
   const z = String(t || '').split('\n').map((x) => x.trimEnd());
   const i = z.findIndex((x) => /^\w*(Error|Exception)\b.*:|^Error:|Cannot find module/.test(x.trim()));
   if (i === -1) return z.filter(Boolean).slice(-6).join('\n');
-  const ort = z.slice(Math.max(0, i - 6), i).find((x) => /\.(js|json|mjs):\d+/.test(x));
-  return [ort ? ort.replace(/^.*[\\/](?=[^\\/]+$)/, '') : null, z[i].trim()].filter(Boolean).join('\n');
+  // Die Stelle steht darüber, oder darunter in der ersten Zeile, die zum Projekt gehört.
+  const ort = [...z.slice(Math.max(0, i - 6), i), ...z.slice(i + 1, i + 9)].map((x) => (/node_modules|node:/.test(x) ? null : /[^\\/()\s]+\.(?:js|json|mjs|cjs):\d+/.exec(x))).find(Boolean);
+  return [ort && ort[0], z[i].trim()].filter(Boolean).join('\n');
 }
 function freierPort() { return new Promise((ja, nein) => { const s = net.createServer(); s.on('error', nein); s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => ja(port)); }); }); }
 function erreichbar(port) { return new Promise((r) => { const s = net.connect(port, '127.0.0.1'); s.setTimeout(800); s.on('connect', () => { s.destroy(); r(true); }); s.on('timeout', () => { s.destroy(); r(false); }); s.on('error', () => r(false)); }); }

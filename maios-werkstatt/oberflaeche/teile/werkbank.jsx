@@ -70,6 +70,7 @@ function Aenderungen() {
   takt.value;
   const a = offen.value && !offen.value.karte ? offen.value : null, l = aenderungen.value, [wo, setWo] = useState(bank.value.wo || (a && l.length ? 'auftrag' : 'git'));
   useEffect(() => { if (bank.value.wo) { setWo(bank.value.wo); bank.value = { ...bank.value, wo: null }; } }, [bank.value.um]);
+  if (a && !git.value.da) return <div class="aenderungen"><ImAuftrag a={a} l={l} /></div>; // ein Ordner ohne Git, zum Beispiel ein neues Projekt
   return <div class="aenderungen"><div class="bank-leiste"><Umschalter name="Welche Änderungen" wert={a ? wo : 'git'} wahl={[...(a ? [{ id: 'auftrag', name: `Dieser Auftrag${l.length ? ` (${l.length})` : ''}` }] : []), { id: 'git', name: `Noch nicht gespeichert${eigene.value.length ? ` (${eigene.value.length})` : ''}` }]} setze={setWo} /></div>{a && wo === 'auftrag' ? <ImAuftrag a={a} l={l} /> : <InGit />}</div>;
 }
 function ImAuftrag({ a, l }) {

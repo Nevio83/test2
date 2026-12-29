@@ -44,7 +44,16 @@ test('startet der Shop in einem geschützten Ordner nicht, sagt die Vorschau, wo
   try { const { s } = await starte(shop); assert.equal(s.art, 'kaputt'); assert.match(s.meldung, /nichts ändern\. Darum startet auch die Vorschau nicht\.$/); } finally { auf(); }
   assert.match((await starte(shop)).s.meldung, /receipts/);
 });
+test('was sich während des Starts ändert, kommt an, und wer mitten im Start beendet, lässt nichts offen', async () => {
+  const server = (t) => `setTimeout(() => require('http').createServer((q, a) => a.end('${t}')).listen(process.env.PORT), 400);\n`, shop = kleinerShop({ 'server.js': server('alt'), 'node_modules/express/index.js': '' });
+  const v = new Vorschau({ projekt: new Projekt(shop) }), s = v.starte(); danach(() => v.beende()); while (!v.kind) await new Promise((r) => { setTimeout(r, 10); });
+  await new Promise((r) => { setTimeout(r, 250); }); fs.writeFileSync(pfad.join(shop, 'server.js'), server('neu')); v.geaendert(['server.js']); await s; assert.equal(await v.bereit(), true); assert.equal((await hole(`${v.stand().adresse}/`)).text, 'neu');
+  const w = new Vorschau({ projekt: new Projekt(shop) }), halb = w.starte(); while (!w.kind) await new Promise((r) => { setTimeout(r, 10); });
+  const { pid } = w.kind; await w.beende(); assert.equal(w.stand().laeuft, false); await assert.rejects(hole((await halb).adresse)); assert.throws(() => process.kill(pid, 0), 'der halbe Shop läuft nicht weiter');
+});
 test('Hilfsskript und Fehlergrund', () => {
   assert.equal(mitHilfe('<html><head lang="x"><title>a</title>'), '<html><head lang="x"><script src="/__werkstatt/hilfe.js"></script><title>a</title>'); assert.ok(mitHilfe('<p>x').startsWith('<script'));
   assert.equal(grundAus("node:internal\n/x/y/cart.js:12\nfoo(\n\nReferenceError: foo is not defined\n    at x"), 'cart.js:12\nReferenceError: foo is not defined');
+  // Der Shop fängt Fehler selbst ab: Dann steht die Stelle darunter.
+  assert.equal(grundAus('💥 abgefangen:\n ReferenceError: x is not defined\n    at Module._load (node:internal/loader:9:1)\n    at los (/shop/node_modules/a/b.js:1:1)\n    at Object.<anonymous> (C:\\\\Shop\\\\server.js:4441:1)'), 'server.js:4441\nReferenceError: x is not defined');
 });
