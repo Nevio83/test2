@@ -86,7 +86,7 @@ async function testsZu({ dateien, projekt }) {
 }
 
 async function teste({ tests, alt, projekt, signal }) {
-  const r = await laufe({ tests, projekt, signal }); if (!r) return null;
+  const r = await laufe({ tests, projekt, signal, zusammen: true }); if (!r) return null;
   let rot = r.rot; const noch = async (a) => { const v = await laufe({ tests: [...new Set(rot.map((x) => x.datei))], projekt, signal, alt: a }); return v && rot.map((x) => v.rot.some((y) => y.datei === x.datei && y.name === x.name)); };
   if (rot.length) { const v = await noch(alt); if (!v) return null; rot = rot.filter((x, i) => !v[i]); }
   const schon = r.rot.length - rot.length;
@@ -98,12 +98,15 @@ async function teste({ tests, alt, projekt, signal }) {
   };
 }
 
-async function laufe({ tests, projekt, signal, alt = null }) {
+// zusammen: alle Testdateien in einem Prozess. Unter Windows kostet jeder Start eines Programms Zeit, und zu einer Seite
+// passen fast dreißig. Was dabei scheitert, prüft teste() ohnehin noch einmal einzeln.
+async function laufe({ tests, projekt, signal, alt = null, zusammen = false }) {
   const zettel = alt && notiere(alt, projekt.ordner);
   try {
-    const { ausgabe } = await fuehreAus(`node --test --test-reporter=tap ${tests.join(' ')}`, projekt.ordner, { signal, grenzeMs: 90000, mehr: zettel ? { WERKSTATT_ALT: zettel } : {} });
-    const gut = /^# pass (\d+)/m.exec(ausgabe); // fehlt, wenn es kein Node gibt oder die Zeit nicht reicht
-    return gut ? { gut: Number(gut[1]), rot: rote(ausgabe, tests) } : null;
+    // Mit dem Node, das in der App steckt: Auf dem Rechner muss keines eingerichtet sein.
+    const { ausgabe, zeitlimit } = await fuehreAus([process.execPath, '--test', '--test-reporter=tap', ...(zusammen ? ['--test-isolation=none'] : []), ...tests], projekt.ordner, { signal, grenzeMs: 90000, mehr: { ELECTRON_RUN_AS_NODE: '1', ...(zettel ? { WERKSTATT_ALT: zettel } : {}) } });
+    const gut = /^# pass (\d+)/m.exec(ausgabe); if (gut) return { gut: Number(gut[1]), rot: rote(ausgabe, tests) };
+    return zusammen && !zeitlimit && !(signal && signal.aborted) ? laufe({ tests, projekt, signal, alt }) : null; // eine Datei hat alle mitgerissen
   } finally { if (zettel) fs.rmSync(zettel, { force: true }); }
 }
 // Der alte Stand auf einem Zettel für ohne-zugang.js: Der Prozess, der ihn bekommt, liest die Dateien so, wie sie waren.

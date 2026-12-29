@@ -95,6 +95,7 @@ async function pappe() {
     if (/Commit-Nachricht/.test(JSON.stringify(l))) return { text: 'Preise auf den Karten sind größer' };
     // Der Zettel passt erst nicht aufs Handy. Das merkt die Werkstatt selbst, dann wird er gerichtet.
     if (/Einkaufszettel/.test(frage)) return n === 0 ? { aufrufe: [{ name: 'write_file', args: { path: 'index.html', content: ZETTEL } }] } : /The app checked your change/.test(frage) && n === 1 ? { aufrufe: [{ name: 'edit_file', args: { path: 'index.html', old_text: 'width: 460px', new_text: 'width: 100%' } }] } : { text: 'Dein Einkaufszettel ist fertig und passt aufs Handy.' };
+    if (/Würfel/.test(frage)) return n === 0 ? { aufrufe: [{ name: 'write_file', args: { path: 'wuerfel.html', content: WUERFEL } }] } : { text: 'Dein Würfel ist da.' };
     if (!/Preise auf den Karten/.test(frage)) return { text: 'Hallo Nevio, die Werkstatt ist da.' };
     return [
       { denken: 'Ich suche die Stelle.', aufrufe: [{ name: 'search', args: { query: '.m-preis' } }] },
@@ -108,8 +109,9 @@ async function pappe() {
 }
 const AUFTRAG = 'Mach die Preise auf den Karten größer.';
 const ZETTEL = '<!DOCTYPE html>\n<html lang="de">\n<head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Einkaufszettel</title>\n<style>\nbody { margin: 16px; font: 16px system-ui; }\n.neu { display: flex; width: 460px; gap: 8px; }\ninput { flex: 1; min-width: 0; padding: 12px; }\n</style></head>\n<body>\n<h1>Einkaufszettel</h1>\n<div class="neu"><input aria-label="Neu"><button>Hinzufügen</button></div>\n<ul><li>Milch</li></ul>\n</body>\n</html>\n';
+const WUERFEL = '<!DOCTYPE html>\n<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Würfel</title></head>\n<body><div style="width: 150px; height: 150px; margin: 80px auto; border-radius: 24px; background: #fff; box-shadow: 0 8px 30px #0003"></div></body></html>\n';
 // Was die Werkstatt nach dem Auftrag selbst nachgesehen hat: „Startseite am Handy: in Ordnung | …“
-const geprueft = async (s) => (await s.$$eval('.antwort:last-of-type .schritt.art-pruefen', (l) => l.map((x) => `${x.classList.contains('ist-ok') ? '' : 'WARNUNG '}${x.innerText.replace(/\s+/g, ' ').trim()}`))).join(' | ');
+const geprueft = async (s) => { const l = await s.$$eval('.antwort:last-of-type .schritt.art-pruefen', (x) => x.map((y) => [`${y.classList.contains('ist-ok') ? '' : 'WARNUNG '}${y.innerText.replace(/\s+/g, ' ').trim()}`, y.querySelector('.schritt-kurz').title])); sag(`Nachgesehen in ${l.map(([, d]) => d || 'unter 1 s').join(', ')}`); return l.map(([t]) => t).join(' | '); };
 const erlaube = async (s, was) => { await s.click(`.rueckfrage:has-text("${was}") .knopf-los`, { timeout: 90000 }); await s.waitForSelector(`.rueckfrage:has-text("${was}")`, { state: 'detached' }); };
 // GitHub im Kleinen: Der Ordner bekommt eine Gegenstelle, und dort liegt schon etwas Neueres.
 function neueresAufGithub() {
@@ -170,6 +172,9 @@ async function teilProgramm() {
     await app.gib('Bau mir einen Einkaufszettel fürs Handy.'); await app.fertig(); const gerichtet = await geprueft(s); await app.foto('10-selbst-gerichtet');
     stimmt('Zu breite Seite selbst gemerkt und gerichtet', /^WARNUNG Prüfen Startseite am Handy .*ragt \d+ px über den Rand \| Prüfen Startseite am Handy in Ordnung$/.test(gerichtet) && fs.readFileSync(path.join(zettel, 'index.html'), 'utf8') === ZETTEL.replace('460px', '100%'), gerichtet);
     const hinweis = m.gesehen.at(-1).messages.map((x) => String(x.content)).find((t) => t.startsWith('The app checked')) || ''; stimmt('Das Modell bekam eine Lösung, die schon ausprobiert war', hinweis.includes('Tested on this page: "max-width: 100%" on div.neu fixes it. Its rule is ".neu" in /index.html.'), hinweis.slice(0, 420));
+
+    // Gemmas Würfel hatte nur farbige Flächen und Punkte. Das galt einmal als leere Seite.
+    await s.click('.neu-knopf'); await app.gib('Bau mir einen Würfel ohne Text.'); await app.fertig(); const wuerfel = await geprueft(s); stimmt('Eine Seite ohne Text gilt nicht als leer', wuerfel === 'Prüfen wuerfel.html am Handy in Ordnung', wuerfel);
 
     await app.rufe('einstellung', { name: 'farben', wert: 'dunkel' }); await warte(900); bildschirm('11-dunkel');
     stimmt('Keine Fehler in der Oberfläche', !app.fehler.length, app.fehler.slice(0, 4).join(' | ')); await app.schliesse();
@@ -234,7 +239,8 @@ async function teilVscode() {
     if (await frei.waitFor({ timeout: 8000 }).then(() => true).catch(() => false)) { stimmt('Ordner über den Hinweis freigegeben', await gibFrei('2-fremder-ordner')); ab = Date.now(); }
     const f = await rahmen(); await f.waitForSelector('.karten', { timeout: 60000 }); stimmt('Modelle kommen aus der App im Hintergrund', laeuft() > 0 && !fenster().length, sek(ab)); await warte(1200); bildschirm('3-leiste');
     ab = Date.now(); await f.fill('.zettel textarea', AUFTRAG); await f.press('.zettel textarea', 'Enter'); await erlaube(f, 'node -v'); await f.waitForSelector('.rueckfrage:has-text("agb.html")'); await warte(500); bildschirm('4-rueckfrage'); await erlaube(f, 'agb.html'); await f.waitForSelector('.schluss-zeile', { timeout: 60000 }); await warte(600);
-    stimmt('Auftrag in VS Code', git('diff', '--stat').includes('marke.css') && m.bilder.length === 2, `${sek(ab)}, ${m.bilder.map(breite).join(', ')}`); await f.click('.datei-zeile:has-text("marke.css")'); await warte(2500); bildschirm('5-unterschied');
+    stimmt('Auftrag in VS Code', git('diff', '--stat').includes('marke.css') && m.bilder.length === 2, `${sek(ab)}, ${m.bilder.map(breite).join(', ')}`); const selbst = await geprueft(f); stimmt('Auch dort selbst nachgesehen', /Startseite am Handy in Ordnung/.test(selbst) && /Prüfungen des Shops \d+ in Ordnung/.test(selbst) && !/WARNUNG/.test(selbst), selbst);
+    await f.click('.datei-zeile:has-text("marke.css")'); await warte(2500); bildschirm('5-unterschied');
     await f.click('.kopf-vscode [aria-label="Vorschau"]'); const v = await rahmen('vorschau'); await v.waitForSelector('iframe', { timeout: 60000 }); const shop = await bis('Shop', () => s.frames().find((x) => /^http:\/\/127\.0\.0\.1:417/.test(x.url())), 30000); await shop.waitForSelector('.m-karte'); await warte(2500); bildschirm('6-vorschau');
     await chat(s, f).catch((e) => { stimmt('Chat von VS Code', false, e.message.split('\n')[0]); bildschirm('7-chat-abbruch'); });
     // Etwas ganz Neues: Mit dem anderen Ordner lädt VS Code das Fenster neu. Die Werkstatt soll danach von selbst wieder aufgehen, ohne Klick auf ihr Symbol.
@@ -276,7 +282,7 @@ async function teilSchutz() {
     stimmt('Umgezogen, gleich auf dem neuesten Stand', (await app.rufe('stand')).projekt.ordner === neu && dort('rev-parse', 'HEAD') === neuester && !offen.length && fs.existsSync(hier('node_modules/express')), `${sek(ab)}, ${(await s.innerText('.meldung >> nth=-1')).trim()} ${offen.slice(0, 5).join(', ')}`);
     stimmt('Zugangsdaten und Fremdes sind dort geblieben', ['.env', 'nur hier.txt'].every((n) => fs.existsSync(path.join(PROJEKT, n)) && !fs.existsSync(hier(n))));
 
-    await app.gib(AUFTRAG); await erlaube(s, 'node -v'); await erlaube(s, 'agb.html'); await app.fertig(); await app.foto('3-auftrag');
+    await app.gib(AUFTRAG); await erlaube(s, 'node -v'); await erlaube(s, 'agb.html'); await app.fertig(); await app.foto('3-auftrag'); const selbst = await geprueft(s); stimmt('Auch hier selbst nachgesehen', /Prüfungen des Shops \d+ in Ordnung/.test(selbst) && !/WARNUNG/.test(selbst), selbst);
     stimmt('Auftrag ändert nur den neuen Ordner', fs.readFileSync(hier('marke.css'), 'utf8').includes('.m-preis { font-size: 1.2em; font-weight') && fs.readFileSync(path.join(PROJEKT, 'marke.css')).equals(vorher));
     await s.click('button:has-text("In Git speichern")'); await s.waitForSelector('.git-liste'); await s.fill('.git-speichern input[type=text]', 'Probe'); await s.click('.git-speichern > .knopf-tinte'); await s.waitForSelector('.meldung:has-text("Gespeichert")'); stimmt('In Git gespeichert, mit dem Namen von vorher', dort('log', '-1', '--format=%s, %an') === 'Probe, Probe', dort('log', '-1', '--format=%h %s, %an'));
     await s.click('.schluss button:has-text("Ansehen")'); const shop = await bis('Shop in der Vorschau', () => s.frames().find((f) => /^http:\/\/127\.0\.0\.1:/.test(f.url())), 60000); await shop.waitForSelector('h1#agb', { timeout: 30000 }); await warte(1500); await app.foto('4-vorschau'); stimmt('Vorschau zeigt die Änderung im neuen Ordner', (await app.rufe('stand')).vorschau.art === 'server', shop.url());

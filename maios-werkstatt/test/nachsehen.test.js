@@ -5,7 +5,7 @@ const fs = require('fs');
 const pfad = require('path');
 const { execFileSync } = require('child_process');
 const { werkstattMit, kleinerShop } = require('./hilfe');
-const { seitenZu, testsZu, neue, rote, alsDatei, notiere } = require('../kern/nachsehen');
+const { pruefungen, seitenZu, testsZu, neue, rote, alsDatei, notiere } = require('../kern/nachsehen');
 const { Projekt } = require('../kern/projekt');
 
 delete process.env.NODE_TEST_CONTEXT; // sonst hält sich „node --test“ hier drin für einen Teil dieses Laufs und tut nichts
@@ -56,6 +56,10 @@ test('von den Prüfungen des Shops laufen die passenden, gezählt wird nur, was 
   assert.match(x.m.gesehen[3].messages.at(-1).content, /own check "der Kaufknopf heißt, wie er heißen muss" \(test\/knopf\.test\.js:2\) passed before your change and fails now: The input did not match[\s\S]*Never change the check/);
   // Wer nach den Prüfungen fragt, bekommt sie wirklich.
   const y = await werkstattMit([{ aufrufe: [{ name: 'run_command', args: { command: 'npm test' } }] }, { text: 'Hier gibt es keine.' }]), s = await y.mach('Lass alle Tests laufen'); assert.match(s.schritte[0].kurz, /^Fehler/);
+});
+test('beendet eine Testdatei den gemeinsamen Lauf, läuft jede für sich', async () => {
+  const projekt = new Projekt(kleinerShop({ 'test/ende.test.js': '// home.js\nprocess.exit(0);\n', 'test/knopf.test.js': TEST })), [p] = await pruefungen({ dateien: ['home.js'], alt: new Map(), projekt, vorschau: { betrifftServer: () => false } });
+  assert.deepEqual(await p.los(), { kurz: '2 in Ordnung, 1 war es schon vorher nicht', maengel: [] }); assert.equal(await p.los(AbortSignal.abort()), null, 'abgebrochen heißt: nicht geprüft');
 });
 test('startet der Shop nach der Änderung nicht mehr, erfährt es das Modell', async () => {
   const SERVER = "const http = require('http');\nhttp.createServer((q, a) => a.end('da')).listen(process.env.PORT);\n", shop = kleinerShop({ 'server.js': SERVER, 'node_modules/express/index.js': '' });

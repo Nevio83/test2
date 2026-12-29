@@ -69,7 +69,9 @@ async function messe(wahl, breite, probiere) {
   const sagtWas = (e) => (e.innerText || e.value || e.placeholder || e.alt || '').replace(/\s+/g, ' ').trim().slice(0, 40);
   const mangel = (was, text, kurz, px) => { maengel.push({ was, text, kurz, ...(px ? { px } : {}) }); };
   const alle = [...document.body.querySelectorAll('*')].filter((e) => !e.hasAttribute('data-werkstatt')), da = (e) => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1; };
-  if (!document.body.innerText.trim() && !alle.some((e) => /^(img|svg|canvas|video|iframe|input|button)$/i.test(e.tagName) && da(e))) mangel('leer', 'The page is empty, nothing is visible.', 'nichts zu sehen');
+  // Auch ein Kasten ohne Text ist etwas, zum Beispiel ein Würfel aus farbigen Flächen.
+  const malt = (e) => { const x = getComputedStyle(e); return /^(img|svg|canvas|video|iframe|input|button)$/i.test(e.tagName) || !/^(transparent|rgba\(.*, 0\))$/.test(x.backgroundColor) || x.backgroundImage !== 'none' || x.boxShadow !== 'none' || parseFloat(x.borderTopWidth) > 0; };
+  if (!document.body.innerText.trim() && !alle.some((e) => da(e) && malt(e))) mangel('leer', 'The page is empty, nothing is visible.', 'nichts zu sehen');
   // Ein Handy zoomt eine zu breite Seite klein, innerWidth wächst dann mit. Darum zählt die Breite des Geräts.
   const de = document.documentElement, fest = [de, document.body].some((e) => /hidden|clip/.test(getComputedStyle(e).overflowX)), seite = de.clientWidth, zuBreit = fest ? 0 : Math.round(de.scrollWidth - seite);
   if (breite < 700 && seite > breite + 40) mangel('viewport', 'The page has no <meta name="viewport" content="width=device-width, initial-scale=1">, so a phone shows it tiny.', 'am Handy winzig');
