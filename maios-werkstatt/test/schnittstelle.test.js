@@ -7,6 +7,7 @@ const http = require('http');
 const { Schnittstelle, neuerSchluessel, nachrichtenAus } = require('../kern/schnittstelle');
 const { FernWechsler } = require('../kern/fern');
 const { Wechsler } = require('../kern/wechsler');
+const { WER } = require('../kern/katalog');
 const { falschesModell, danach, ordner } = require('./hilfe');
 
 async function bau(antworten) {
@@ -41,8 +42,8 @@ test('Nachrichten mit Bildern und Werkzeugantworten kommen richtig an', () => {
 async function fern(x) { const daten = ordner('app'); fs.writeFileSync(pfad.join(daten, 'verbindung.json'), JSON.stringify({ port: x.port, schluessel: x.schluessel })); return new FernWechsler({ daten, starten: false }); }
 test('VS Code bekommt über die App dieselben Stücke wie direkt', async () => {
   const x = await bau([{ text: 'Hallo aus der App', denken: 'hm' }]), f = await fern(x); assert.equal(await f.verbunden(), true); assert.equal(await f.ruf('summe', { a: 2, b: 3 }), 5); await assert.rejects(f.ruf('kaputt'), /geht nicht/); await assert.rejects(f.ruf('gibtsnicht'), /Gibt es nicht/);
-  const l = []; for await (const s of f.frage({ fuer: (u) => ({ system: u, nachrichten: [{ rolle: 'nutzer', text: 'a' }], werkzeuge: [] }) }, { art: 'text' })) l.push(s);
-  assert.equal(l.filter((s) => s.art === 'text').map((s) => s.text).join(''), 'Hallo aus der App'); assert.equal(l.at(-1).art, 'ende'); assert.equal(l.find((s) => s.art === 'modell').ort, 'laptop'); assert.equal(x.m.gesehen[0].messages[0].content, 'klein');
+  const l = []; for await (const s of f.frage({ fuer: (u) => ({ system: `${u}: ${WER}`, nachrichten: [{ rolle: 'nutzer', text: 'a' }], werkzeuge: [] }) }, { art: 'text' })) l.push(s);
+  assert.equal(l.filter((s) => s.art === 'text').map((s) => s.text).join(''), 'Hallo aus der App'); assert.equal(l.at(-1).art, 'ende'); assert.equal(l.find((s) => s.art === 'modell').ort, 'laptop'); assert.match(x.m.gesehen[0].messages[0].content, /^klein: "[^"]+", in LM Studio on this laptop$/);
 });
 test('Fehler und Anhalten kommen durch die Leitung', async () => {
   const x = await bau([{ status: 500 }]), f = await fern(x);

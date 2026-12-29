@@ -51,16 +51,19 @@ function cssRegeln(css) {
 const BEGRIFFE = [
   [/knopf|knoepf|button|taste/, /knopf|knoepf|btn|button/], [/karte|kachel/, /karte|card|kachel/], [/preis/, /preis|price/], [/bild|foto/, /foto|bild|img|image|thumb/],
   [/ueberschrift|titel|headline/, /titel|title|(^|[\s>])h[1-3]\b|-h1/], [/\bkopf\b|kopfzeile|header|navigation|menue/, /-kopf\b|header|nav\b|menue|menu/], [/\bfuss\b|footer|fusszeile/, /fuss|footer/],
-  [/leiste/, /leiste|sticky|\bbar\b/], [/warenkorb|\bkorb\b/, /korb|cart|drawer|\.d-/], [/suche|suchfeld/, /such|search/], [/menge|anzahl/, /menge|qty/], [/newsletter/, /\.mn-|newsletter|nl-/],
-  [/cookie|einwilligung/, /maios-cc/], [/herz|merken|wunschliste/, /merk|wish/], [/galerie|vorschaubild/, /galler|galerie|thumb/], [/regal|kategorie/, /regal|filter|chip/], [/startbild|\bheld\b|hero/, /held|hero/],
-  [/nummer/, /-nr\b|nummer/], [/beschreibung|kurztext/, /kurz|desc|text/], [/hinweis|meldung/, /hinweis|meldung|msg/], [/tabelle/, /table|tabelle|daten/], [/farbpunkt|farbwahl|farbauswahl/, /farbe|color/],
-  [/formular|eingabefeld|\bfeld/, /feld|input|form/], [/fenster|popup/, /modal|popup|fenster|overlay/], [/sortiment|raster|produktliste/, /karten\b|grid|raster/], [/\blink\b|verweis/, /link/], [/logo|marke\b/, /marke|logo/]
+  [/kaufknopf|kaufen/, /kauf|cartbtn/], [/\bnamen?\b|produktname/, /name\b/], [/kuerzlich|zuletzt angesehen/, /recent|verlauf/], [/tipp des tages/, /\.tipp/], [/merkmal|eigenschaft/, /merkmal/],
+  [/leiste/, /leiste|sticky|\bbar\b/], [/warenkorb|\bkorb\b/, /korb|cart|drawer|\.d-/], [/suche|suchfeld/, /such|search/], [/menge|anzahl/, /menge|qty/], [/newsletter/, /\.mn-|newsletter|nl-|brief/],
+  [/cookie|einwilligung/, /maios-cc/], [/herz|merken|wunschliste/, /merk|wish/], [/galerie|vorschaubild/, /galler|galerie|thumb/], [/regal|kategorie/, /regal|filter|chip/], [/startbild|\bheld\b|hero/, /held|hero/, 'ort'],
+  [/nummer/, /-nr\b|nummer/], [/beschreibung|kurztext/, /kurz|desc|text/], [/hinweis|meldung/, /hinweis|meldung|msg|hint/], [/tabelle/, /table|tabelle|daten/], [/farbpunkt|farbwahl|farbauswahl/, /farbe|color/],
+  [/formular|eingabefeld|\bfeld/, /feld|input|form/], [/fenster|popup|vollbild/, /modal|popup|fenster|overlay|fullscreen/], [/sortiment|raster|produktliste/, /karten\b|grid|raster/], [/\blink\b|verweis/, /link/], [/logo|marke\b/, /marke|logo/]
 ];
 const EIGENSCHAFTEN = [
   [/hoeher|hoch|hoehe|niedrig|flacher/, /(^|[;\s-])(height|padding|block-size)/], [/breit|schmal/, /(^|[;\s-])(width|padding|columns|basis)/], [/groesser|gross|groesse|kleiner|klein|schrift|fett|duenn/, /font|size|width|height/], [/abstand|platz|luft|eng/, /gap|margin|padding/],
   [/farbe|hell|dunkel|grau|orange|weiss|schwarz|hintergrund/, /color|background|border/], [/rund|ecken/, /radius/], [/rand|linie|rahmen/, /border|outline/], [/mittig|links|rechts|zentrier/, /align|justify|text-align|place/], [/ausblenden|verstecken|einblenden|sichtbar/, /display|visibility|opacity/]
 ];
 const DATEI = [[/startseite|homepage/, /^(startseite|home|index)/], [/produktseite/, /produkt-premium/], [/infoseite|versand|kontakt|impressum|agb/, /info\.css/], [/gutschein/, /gutschein/], [/danke|bestellbestaetigung/, /success/], [/wunschliste|merkzettel/, /wishlist/]];
+// Was nur auf einer Seite anders werden soll, gehört in deren eigenes Blatt. Es lädt nach marke.css und gewinnt.
+const EIGENES = [[/startseite|homepage/, 'startseite.css'], [/produktseite/, 'produkte/produkt-premium.css'], [/infoseite/, 'infos/info.css'], [/gutscheinseite/, 'gutscheine.css'], [/danke-?seite/, 'success.css']];
 
 async function blaetter(projekt) { await projekt.totes(); return (await projekt.liste()).filter((d) => /\.css$/.test(d) && projekt.rang(d) <= 3); }
 
@@ -76,11 +79,18 @@ async function handyGrenze(projekt) {
 const NUR_HANDY = /\b(am|auf dem|beim|fuers|im) (handy|smartphone|telefon|mobilgeraet)|\bmobil\b/;
 const kurz = (t, n) => { const x = t.replace(/\s+/g, ' ').trim(); return x.length > n ? `${x.slice(0, n - 1)}…` : x; };
 
+// „Mach den Hintergrund heller“, „die Schrift insgesamt größer“: gemeint ist, was für alles gilt.
+function grundRegeln(projekt, t) {
+  if (!projekt.istMaios || !/hintergrund|schrift/.test(t) || (/seite/.test(t) && !EIGENES.some(([r]) => r.test(t)))) return [];
+  const l = cssRegeln(projekt.leseGanz('marke.css').text).filter((r) => !r.um.length && /^(:root|body)$/.test(r.wahl)).map((r) => ({ datei: 'marke.css', zeile: r.zeile, bis: r.bis, wahl: r.wahl, text: r.inhalt, um: [] }));
+  return /farbe|hintergrund|hell|dunkel/.test(t) ? l : l.reverse();
+}
+
 // → [{ datei, zeile, wahl, text, um }], die besten zuerst
 async function regelnZu(text, projekt, max = 4) {
-  const t = glatt(text), gemeint = BEGRIFFE.filter(([r]) => r.test(t)).map(([, r]) => r), eig = EIGENSCHAFTEN.filter(([r]) => r.test(t)).map(([, r]) => r), dat = DATEI.filter(([r]) => r.test(t)).map(([, r]) => r);
+  const t = glatt(text), gemeint = BEGRIFFE.filter(([r]) => r.test(t)).map(([, r]) => r), fremd = BEGRIFFE.filter(([r, , ort]) => !ort && !r.test(t)).map(([, r]) => r), eig = EIGENSCHAFTEN.filter(([r]) => r.test(t)).map(([, r]) => r), dat = DATEI.filter(([r]) => r.test(t)).map(([, r]) => r);
   const eigene = worte(text).filter((w) => w.length > 5 && !BEGRIFFE.some(([r]) => r.test(w)) && !EIGENSCHAFTEN.some(([r]) => r.test(w)));
-  if (!gemeint.length && !eigene.length) return [];
+  if (!gemeint.length && !eigene.length) return grundRegeln(projekt, t);
   const aus = [];
   for (const d of await blaetter(projekt)) {
     let css; try { css = projekt.leseGanz(d).text; } catch { continue; }
@@ -92,7 +102,9 @@ async function regelnZu(text, projekt, max = 4) {
         if (/:(hover|focus|active|disabled|before|after|visited|checked|not\()|::/.test(teil)) continue;
         const w = glatt(teil), n = gemeint.filter((x) => x.test(w)).length + 0.8 * eigene.filter((x) => w.includes(x.slice(0, 7))).length;
         // Ein Name, der alles enthält (.m-karte-knoepfe), schlägt eine Kette aus dreien.
-        if (n) best = Math.max(best, n * 2 + (/ueberschrift/.test(t) && /\bh1\b|-h1|titel\b/.test(w) ? 0.6 : 0) - (/(^|[\s>])(button|a|span|div|p)\b/.test(w) ? 0.3 : 0) - 0.25 * (teil.trim().split(/[\s>+~]+/).length - 1) - 0.12 * (teil.match(/[.#[]/g) || []).length);
+        if (n) best = Math.max(best, n * 2 + (/ueberschrift/.test(t) && /\bh1\b|-h1|titel\b/.test(w) ? 0.6 : 0) - (/(^|[\s>])(button|a|span|div|p)\b/.test(w) ? 0.3 : 0) - 0.25 * (teil.trim().split(/[\s>+~]+/).length - 1) - 0.12 * (teil.match(/[.#[]/g) || []).length
+          // Wer den Namen will, meint nicht das Foto: .m-karte-foto nennt etwas, von dem keine Rede war.
+          - 0.5 * Math.min(2, fremd.filter((x) => x.test(w)).length));
       }
       if (!best) continue;
       const passt = eig.some((x) => x.test(r.inhalt));
@@ -100,18 +112,23 @@ async function regelnZu(text, projekt, max = 4) {
     }
   }
   aus.sort((a, b) => b.punkte - a.punkte);
-  if (!aus.length || aus[0].punkte < 2.4) return [];
+  if (!aus.length || aus[0].punkte < 2.4) return gemeint.length ? [] : grundRegeln(projekt, t);
   return aus.filter((r) => r.punkte > aus[0].punkte - 1.3).slice(0, max);
 }
 const alsZeile = (r, n = 230) => `${r.datei}:${r.zeile}  ${kurz(r.wahl, 90)} { ${kurz(r.text, n)} }${r.um.length ? `   (inside ${r.um.join(' ')})` : ''}`;
 
-// „am Handy“ heißt: die Regel für alle bleibt, eine zweite kommt dazu.
-// Steht sie fertig da, muss auch ein kleines Modell nur noch den Wert einsetzen.
-async function handyHinweis(text, projekt, regel = null) {
-  if (!NUR_HANDY.test(glatt(text)) || (regel && regel.um && regel.um.some((u) => /max-width/.test(u)))) return null;
-  const g = await handyGrenze(projekt), zeile = `@media (max-width: ${g}) { ${regel ? regel.wahl : 'SELECTOR'} { PROPERTY: VALUE; } }`;
+// „am Handy“ und „auf der Startseite“ heißen: Die Regel für alle bleibt, eine zweite kommt dazu, am Handy
+// darunter, für eine einzelne Seite in deren eigenem Blatt. Gemini, 29.12.2026: Statt der Produktnamen auf den
+// Karten der Startseite wurden die unter „Kürzlich angesehen“ größer, weil deren Regel in startseite.css steht.
+// Steht die Zeile fertig da, muss auch ein kleines Modell nur noch den Wert einsetzen.
+async function zusatzHinweis(text, projekt, regel = null) {
+  const t = glatt(text), handy = NUR_HANDY.test(t) && !(regel && regel.um && regel.um.some((u) => /max-width/.test(u)));
+  const seiten = regel && regel.datei === 'marke.css' ? EIGENES.filter(([r]) => r.test(t)) : [], blatt = seiten.length === 1 && projekt.gibtEs(seiten[0][1]) ? seiten[0][1] : null;
+  if (!handy && !blatt) return null;
+  const kern = `${regel ? regel.wahl : 'SELECTOR'} { PROPERTY: VALUE; }`, zeile = handy ? `@media (max-width: ${await handyGrenze(projekt)}) { ${kern} }` : kern;
+  const nur = [handy && 'on phones', blatt && 'on that page'].filter(Boolean).join(' and '), nach = blatt ? projekt.leseGanz(blatt).text.trimEnd().split('\n').length : regel && regel.bis;
   // Deutlich als neuer Text gekennzeichnet: Modelle suchen die Zeile sonst in der Datei.
-  return regel && regel.bis ? `Only on phones: leave that rule as it is and add a NEW rule below it. Call insert_lines with path "${regel.datei}" and after_line ${regel.bis}. The new text (not in the file yet, fill in property and value): ${zeile}` : `Only on phones: leave the existing rule as it is and add a new one below it with insert_lines, for example: ${zeile}`;
+  return nach ? `Only ${nur}: leave that rule as it is and add a NEW rule ${blatt ? `to ${blatt}, marke.css changes every page` : 'below it'}. Call insert_lines with path "${blatt || regel.datei}" and after_line ${nach}. The new text (not in the file yet, fill in property and value): ${zeile}` : `Only ${nur}: leave the existing rule as it is and add a new one below it with insert_lines, for example: ${zeile}`;
 }
 
-module.exports = { cssRegeln, regelnZu, alsZeile, handyHinweis, handyGrenze };
+module.exports = { cssRegeln, regelnZu, alsZeile, zusatzHinweis, handyGrenze };

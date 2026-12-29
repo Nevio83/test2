@@ -90,7 +90,7 @@ test('in einem geschützten Ordner: sagt es gleich, zieht mit den Aufträgen um,
   assert.equal((await k.w.rufe('stand')).projekt.gesperrt, null); const r = await k.mach('Mach die Knöpfe höher'); x.neu('home.js', (a) => `${a}// neu\n`);
   // Ab jetzt lässt Windows hier nichts mehr ändern.
   t.after(sperre(x.shop)); await assert.rejects(k.w.rufe('sende', { text: 'Mach die Schrift größer' }), (e) => e.art === 'gesperrt'); const ziel = pfad.join(k.w.projekte, pfad.basename(x.shop));
-  assert.equal(k.ereignisse.findLast((e) => e.art === 'ort').projekt.gesperrt, ziel); assert.equal((await k.w.rufe('auftraege')).length, 1, 'kein halber Auftrag in der Liste'); assert.equal((await k.mach('Wie hoch sind die Knöpfe?')).status, 'fertig', 'fragen geht auch hier');
+  { const p = k.ereignisse.findLast((e) => e.art === 'ort').projekt; assert.deepEqual([p.gesperrt, p.nurGit], [ziel, false]); } assert.equal((await k.w.rufe('auftraege')).length, 1, 'kein halber Auftrag in der Liste'); assert.equal((await k.mach('Wie hoch sind die Knöpfe?')).status, 'fertig', 'fragen geht auch hier');
   await assert.rejects(k.w.rufe('speichereDatei', { pfad: 'marke.css', text: 'x' }), (e) => e.art === 'gesperrt'); const zieht = k.w.rufe('umziehen'); await assert.rejects(k.w.rufe('sende', { text: 'x' }), /Gleich geht es weiter/); assert.deepEqual(await zieht, { ordner: ziel, neu: 1, pakete: false, fehler: null });
   const p = await k.w.rufe('projekt', { ordner: ziel }); assert.deepEqual([p.gesperrt, p.umgezogen], [null, null]); const lies = (n) => fs.readFileSync(pfad.join(ziel, n), 'utf8'); assert.match(lies('marke.css'), /48px/); assert.match(lies('home.js'), /\/\/ neu/); assert.deepEqual((await k.w.rufe('git')).dateien.filter((d) => d.eigen).map((d) => d.datei), ['marke.css']);
   // Derselbe Auftrag geht im neuen Ordner weiter und lässt sich dort zurücknehmen.
@@ -101,7 +101,7 @@ test('in einem geschützten Ordner: sagt es gleich, zieht mit den Aufträgen um,
 });
 test('darf nur Git in diesem Ordner nichts, zeigt sich das an seinem Fehler', { skip: process.platform === 'win32' && 'prüft der Probelauf mit dem echten Schutz' }, async () => {
   const x = mitGithub(), k = await werkstattMit([{ text: 'x' }], { shop: x.shop }); x.neu('home.js', (a) => `${a}// neu\n`); assert.equal((await k.w.rufe('stand')).projekt.gesperrt, null);
-  fs.symlinkSync('/gibt/es/nicht', pfad.join(x.shop, '.git', 'FETCH_HEAD')); await assert.rejects(k.w.rufe('gitHole'), (e) => e.art === 'gesperrt' && /darf Git nichts ändern/.test(e.message)); assert.ok(k.ereignisse.findLast((e) => e.art === 'ort').projekt.gesperrt);
+  fs.symlinkSync('/gibt/es/nicht', pfad.join(x.shop, '.git', 'FETCH_HEAD')); await assert.rejects(k.w.rufe('gitHole'), (e) => e.art === 'gesperrt' && /darf Git nichts ändern/.test(e.message)); { const p = k.ereignisse.findLast((e) => e.art === 'ort').projekt; assert.ok(p.gesperrt); assert.equal(p.nurGit, true); }
   assert.equal((await k.w.rufe('umziehen')).neu, 1);
 });
 test('sperrt Windows den Ordner mitten im Auftrag, endet er mit dem Grund statt mit weiteren Versuchen', async (t) => {

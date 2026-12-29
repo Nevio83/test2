@@ -6,7 +6,7 @@
 // bei 10 Wörtern je Sekunde auf dem Laptop ist das viel.
 
 const { KARTE, worte, glatt } = require('./wissen');
-const { regelnZu, alsZeile, handyHinweis, cssRegeln } = require('./stellen');
+const { regelnZu, alsZeile, zusatzHinweis, cssRegeln } = require('./stellen');
 
 // Wörter, mit denen Leute Stellen der Seite beschreiben, auf die Landkarte gelegt.
 const GEMEINT = [
@@ -81,7 +81,8 @@ async function spur(text, projekt, hoechstens = 6, auftrag = '') {
   });
   return { orte, css };
 }
-const GESTALTUNG = /\b(farbe|farben|hoeher|hoch|hoehe|breit|breite|breiter|groesser|gross|groesse|kleiner|abstand|rand|raender|schrift|fett|duenner|rund|ecken|mittig|links|rechts|zentrier\w*|knopf|button|aussehen|look|schoener|hell|dunkel|pixel|px|handy|mobil|umbruch|ueberlapp\w*|verdeckt|sichtbar|ausblenden|einblenden|animation|schatten|linie|unterstrichen|platz)\b/;
+// Wortanfänge: „fetter“, „heller“ und „Knöpfe“ zählen wie „fett“, „hell“ und „Knopf“.
+const GESTALTUNG = /\b(farb|hoeher|hoch|hoehe|niedrig|flacher|breit|schmal|groess|gross|klein|abst(?:and|aend)|zeilenabst|rand|raend|rahmen|schrift|fett|duenn|rund|ecke|mittig|links|rechts|zentrier|knopf|knoepf|button|aussehen|look|schoen|huebsch|hell|dunk|hintergrund|kontrast|pixel|px\b|handy|mobil|umbruch|ueberlapp|verdeckt|sichtbar|ausblend|einblend|versteck|animation|schatten|linie|unterstrich|platz)/;
 
 // Letzte Zeile der Regel, die in dieser Zeile beginnt.
 const ende = (projekt, datei, zeile) => { try { const r = cssRegeln(projekt.leseGanz(datei).text).find((x) => x.zeile === zeile); return r ? r.bis : null; } catch { return null; } };
@@ -111,7 +112,7 @@ async function hinweise({ text, projekt, produkte, umfang, stelle }) {
       // Die beste Regel ganz: dann lässt sie sich ohne Nachlesen abschreiben.
       if (r.length) { aus.push(`CSS rules that fit the words of the request, best first (file:line):\n    ${r.map((x, i) => alsZeile(x, i ? 200 : 900)).join('\n    ')}`); regel = r[0]; }
     }
-    const h = await handyHinweis(text, projekt, regel).catch(() => null); if (h) aus.push(h);
+    const h = await zusatzHinweis(text, projekt, regel).catch(() => null); if (h) aus.push(h);
   }
   if (produkte && projekt.istMaios) {
     // Nur Produkte, deren Name wirklich im Auftrag steckt.

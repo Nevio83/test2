@@ -132,4 +132,15 @@ function ordne(anbieter, liste) {
   return aus.filter((m) => !(m.anbieter === 'google' && /-latest$/.test(m.id))).sort((x, y) => y.code - x.code);
 }
 
-module.exports = { ANBIETER, anbieterVon, punkteFuer, ordne, schoen };
+// Welches Modell antwortet, steht erst fest, wenn der Wechsler eins gefunden hat. Die Anweisung
+// lässt dafür diesen Platz frei, sonst wüsste auf „Welches Modell bist du?“ keins die Antwort.
+const WER = '{{wer}}';
+function vorstellung(m) {
+  const a = anbieterVon(m.anbieter);
+  if (a.eingebaut) return `"${m.name}", offline on this laptop`;
+  if (a.ort === 'laptop') return `"${m.name}", in ${a.name} on this laptop`;
+  if (a.id === 'freellmapi' && /^auto/.test(m.id)) return 'a free model that FreeLLMAPI picks for every question, you cannot see which';
+  return `"${m.name}" from ${a.freieAdresse ? 'a service the user added' : a.name}, over the internet`;
+}
+
+module.exports = { ANBIETER, anbieterVon, punkteFuer, ordne, schoen, WER, vorstellung };

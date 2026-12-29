@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { Wechsler, naechsterTag, dreht } = require('../kern/wechsler');
-const { ordne } = require('../kern/katalog');
+const { ordne, WER, vorstellung } = require('../kern/katalog');
 const { fehlerAus, sekunden } = require('../kern/anbieter/gemeinsam');
 const { nachrichtenFuer } = require('../kern/anbieter/openai');
 const { inhalte } = require('../kern/anbieter/gemini');
@@ -21,6 +21,12 @@ test('nimmt das nächste Modell, wenn eins überlastet ist, und merkt es sich', 
   assert.equal(text(l), 'Antwort von gpt-oss-20b'); assert.ok(l.some((s) => s.art === 'verwerfen' && s.grund === 'ueberlastet'));
   await sammle(w.frage(frage, { art: 'code' })); assert.equal(m.gesehen.filter((r) => r.model === 'gpt-oss-120b').length, 1);
   const u = (await w.uebersicht()).find((a) => a.id === 'eigen'); assert.equal(u.modelle.find((x) => x.id === 'gpt-oss-120b').sperre.grund, 'überlastet'); assert.equal(u.modelle.find((x) => x.id === 'gpt-oss-20b').heute.n, 2);
+});
+test('jedes Modell erfährt, wie es heißt, auch wenn ein anderes einspringt', async () => {
+  // 29.12.2026: Auf „welches llm?“ kam „Ich bin ein KI-Assistent“, denn die Anweisung nannte das Modell nicht.
+  const m = await falschesModell((r) => (r.model === 'gpt-oss-120b' ? { status: 503 } : { text: 'ok' }), { modelle: ['gpt-oss-120b', 'gpt-oss-20b'] }), w = await bau({ eigen: m });
+  await sammle(w.frage({ ...frage, system: `Du bist ${WER}.` }, { art: 'code' })); assert.deepEqual(m.gesehen.map((r) => r.messages[0].content), ['120b', '20b'].map((g) => `Du bist "gpt-oss-${g}" from a service the user added, over the internet.`));
+  const v = (anbieter, id, name) => vorstellung({ anbieter, id, name }); assert.equal(v('google', 'x', 'Gemini X'), '"Gemini X" from Google AI Studio, over the internet'); assert.equal(v('laptop', 'gemma-4-e4b', 'Gemma 4 E4B'), '"Gemma 4 E4B", offline on this laptop'); assert.match(v('ollama', 'x', 'X'), /^"X", in Ollama on this laptop$/); assert.doesNotMatch(v('freellmapi', 'auto:smart', 'Auto:smart'), /Auto/);
 });
 test('wenn ein Modell hängt, startet nach kurzer Zeit das nächste daneben', async () => {
   // 28.12.2026: 5 von 13 Google-Modellen antworteten eine Minute lang nicht.

@@ -3,6 +3,8 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { werkstattMit } = require('./hilfe');
 const { behauptet, gibtZu, istEnglisch, istFrage, titelAus } = require('../kern/agent');
+const { systemtext } = require('../kern/wissen');
+const { WER } = require('../kern/katalog');
 
 const ruf = (name, args) => ({ aufrufe: [{ name, args }] });
 
@@ -20,6 +22,11 @@ test('reicht der Platz für eine Datei nicht, wird nichts Halbes gespeichert', a
   const lang = `<h1>Ganz</h1>\n${'<p>Zeile</p>\n'.repeat(40)}`, x = await werkstattMit([{ aufrufe: [{ name: 'write_file', args: { content: '<h1>Halb' } }], grund: 'length' }, ruf('write_file', { path: 'neu.html', content: lang }), { text: 'Die Seite ist da.' }]);
   const r = await x.mach('Bau eine neue Seite neu.html.'); assert.match(x.m.gesehen[1].messages.at(-1).content, /cut off[\s\S]*nothing was saved/); assert.equal(x.lies('neu.html'), lang); assert.deepEqual(r.schritte.map((s) => s.status), ['fehler', 'ok']);
   assert.ok(x.ereignisse.some((e) => e.art === 'entsteht' && e.zeilen > 5), 'man sieht, wie viele Zeilen es schon sind');
+});
+
+test('auf „welches LLM?“ kann das Modell seinen Namen nennen, und nach Fragen verlangt niemand einen Bericht über Dateien', async () => {
+  for (const modus of ['machen', 'fragen']) { const x = await werkstattMit([{ text: 'Gerade antwortet test-modell.' }]), r = await x.mach({ text: 'welches llm?', modus }), s = x.m.gesehen[0].messages[0].content; assert.equal(r.anfragen, 1); assert.match(s, /run on the language model "test-modell" from/); assert.doesNotMatch(s, /\{\{/); }
+  const t = (umfang) => systemtext({ projekt: { name: 'Shop', istMaios: true, ordner: '.' }, modus: 'machen', umfang, dateien: ['a.js'] }); assert.match(t('gross'), /After a change say what is different now[\s\S]*question gets just its answer/); for (const u of ['gross', 'klein']) assert.ok(t(u).includes(WER), u);
 });
 
 test('ganze Dateien am Stück nur dort, wo etwas Neues entsteht, nicht im Shop', async () => {

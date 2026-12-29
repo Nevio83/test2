@@ -42,11 +42,11 @@ test('ein Befehl läuft wie im Terminal: Umlaute, Anführungszeichen, Verkettung
 });
 
 const daRepo = fs.existsSync(pfad.join(REPO, 'products.json')) && fs.existsSync(pfad.join(REPO, 'marke.css'));
-test('jede Datei auf der Landkarte gibt es wirklich', { skip: !daRepo }, () => {
+test('jede Datei auf der Landkarte gibt es wirklich, und jedes Stylesheet lädt auch eine Seite', { skip: !daRepo }, async () => {
   // Zieht eine Datei im Shop um, schickt die Landkarte sonst jedes Modell ins Leere.
   const fehlt = [];
   for (const [, wo] of KARTE) for (const [, n] of wo.matchAll(/(?:^|[\s,(])((?:[\w-]+\/)*[\w-]+\.(?:js|css|html|json|md))\b/g)) if (!fs.existsSync(pfad.join(REPO, n))) fehlt.push(n);
-  assert.deepEqual(fehlt, []); assert.ok(new Projekt(REPO).istMaios);
+  const p = new Projekt(REPO), alt = await p.totes(); assert.deepEqual(fehlt, []); assert.ok(p.istMaios); assert.deepEqual(KARTE.flatMap(([, wo]) => [...wo.matchAll(/[\w/-]+\.css/g)].map(([n]) => n)).filter((n) => alt.has(n)), []);
 });
 test('die Anweisung bleibt klein: groß unter 2.600 Token, klein unter 500', { skip: !daRepo }, () => {
   const p = new Projekt(REPO);

@@ -19,6 +19,9 @@ Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAU
 - **Werkstatt 1.2: Der Shop zieht auf dem Laptop aus „Dokumente“ aus.** „Holen“ ging dort nicht, weil der Überwachte Ordnerzugriff von Windows in „Dokumente“ keinem Programm etwas
   zu ändern erlaubt, das er nicht kennt, auch Git nicht. Der Schutz bleibt an. Die Werkstatt merkt ihn und bringt den Shop mit einem Klick nach `C:\Users\nevio\Projekte\Maios`; der
   alte Ordner bleibt liegen, `.env` kommt nicht mit: [[maios-werkstatt/kern/ort.js]].
+- **Werkstatt 1.2.1: Das Modell kennt seinen Namen, und „auf der Startseite“ heißt nur dort.** Auf „welches llm?“ kam „Ich bin ein KI-Assistent“, und eine Schrift auf den
+  Produktkarten der Startseite wurde an der falschen Stelle größer. Der Hinweis vorab nennt jetzt die richtige Regel, und was nur eine Seite betrifft, kommt in deren eigenes
+  Stylesheet statt in `marke.css`: [[maios-werkstatt/kern/stellen.js]].
 - **Programmieren auch außerhalb des Shops** (Nevio: „geht das bei vscode auch ausserhalb von maios also einfach so coden“): „Neues Projekt“ in App und VS Code. Die strengen Regeln für
   Kasse, Preise und Recht und die Karten für den Shop gibt es nur dort.
 - **„git merge“ läuft nie im Projektordner, wenn es dort eigene Stände gibt.** Scheitert es, setzt es den Ordner zurück, und wegen der gemischten Zeilenenden in

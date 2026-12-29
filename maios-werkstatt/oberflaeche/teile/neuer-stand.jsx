@@ -17,7 +17,7 @@ export function NeuerStand() {
 }
 
 const Umzug = ({ p }) => <section class="neuer-stand umzug"><Symbol n="schloss" /><div><h2>Windows schützt diesen Ordner</h2>
-    <p>Die Werkstatt darf hier lesen, aber nichts ändern.{git.value.fern ? ' Darum klappt auch das Holen von GitHub nicht.' : ''} Mit einem Klick bringt sie {p.istMaios ? 'den Shop' : 'das Projekt'} in einen freien Ordner{git.value.fern ? ' und holt dort gleich den neuesten Stand' : ''}:</p>
+    <p>{p.nurGit ? 'Git darf hier nichts ändern. Darum klappen das Holen von GitHub und das Speichern nicht.' : `Die Werkstatt darf hier lesen, aber nichts ändern.${git.value.fern ? ' Darum klappt auch das Holen von GitHub nicht.' : ''}`} Mit einem Klick bringt sie {p.istMaios ? 'den Shop' : 'das Projekt'} in einen freien Ordner{git.value.fern ? ' und holt dort gleich den neuesten Stand' : ''}:</p>
     <p class="mono">{p.gesperrt}</p>
     <button class="knopf-tinte" onClick={zieheUm}>In den neuen Ordner bringen</button>
     <small>Der alte Ordner bleibt, wie er ist. Zugangsdaten (.env) kommen nicht mit.</small></div></section>;

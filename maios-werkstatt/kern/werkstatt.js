@@ -131,9 +131,10 @@ class Werkstatt extends EventEmitter {
     return { ...s, dateien: s.dateien.map((d) => (noch.includes(d.datei) ? { ...d, eigen: true } : d)) };
   }
 
-  // gesperrt: Hier lässt sich nichts ändern, frei wäre dieser Ordner. umgezogen: Das Projekt liegt inzwischen dort.
+  // gesperrt: Hier lässt sich nichts ändern, frei wäre dieser Ordner. nurGit: Die Werkstatt dürfte, Git nicht.
+  // umgezogen: Das Projekt liegt inzwischen dort.
   _projektInfo() {
-    const p = this.projekt; return p && { ordner: p.ordner, name: p.name, istMaios: p.istMaios, gesperrt: this.gesperrt ? ort.freierOrt(p.ordner, this.projekte).ordner : null, umgezogen: this._neuerOrt(p.ordner) };
+    const p = this.projekt; return p && { ordner: p.ordner, name: p.name, istMaios: p.istMaios, gesperrt: this.gesperrt ? ort.freierOrt(p.ordner, this.projekte).ordner : null, nurGit: this.gesperrt && ort.darfSchreiben(p.ordner), umgezogen: this._neuerOrt(p.ordner) };
   }
   _neuerOrt(ordner) { const n = lese(this.umzuege, {})[gleich(ordner)]; return n && fs.existsSync(n) ? n : null; }
   // Darf die Werkstatt in diesem Ordner schreiben? Dass Git es nicht darf, zeigt sich erst an seinem Fehler:

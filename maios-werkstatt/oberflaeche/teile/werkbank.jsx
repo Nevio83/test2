@@ -52,7 +52,7 @@ function Vorschau() {
     {seitenFehler.value.length > 0 && <div class="vorschau-fehler"><p><Symbol n="achtung" g={14} />{seitenFehler.value.length === 1 ? 'Ein Fehler auf dieser Seite' : `${seitenFehler.value.length} Fehler auf dieser Seite`}<small class="mono" title={seitenFehler.value[0].text}>{seitenFehler.value[0].text}{seitenFehler.value[0].datei ? ` (${seitenFehler.value[0].datei}${seitenFehler.value[0].zeile ? `:${seitenFehler.value[0].zeile}` : ''})` : ''}</small></p><button class="knopf-rand klein" onClick={() => behebe(seitenFehler.value)}>Beheben lassen</button></div>}
     {start ? <div class={`vorschau-feld ${geraet}`} ref={feld}><div class="vorschau-rahmen" style={{ width: w * f, height: hoehe * f }}><iframe key={`${start}${neu}`} name={geraet} ref={rahmen} src={start} title="Vorschau" style={{ width: w, height: hoehe, transform: `scale(${f})` }} /></div></div>
       : kaputt ? <div class="bank-leer"><p><b>Die Vorschau startet nicht.</b></p><pre class="ausgabe mono">{v.meldung}</pre><div class="reihe"><button class="knopf-rand klein" onClick={() => tu('vorschauStarte')}><Symbol n="neu" g={14} />Noch einmal</button><button class="knopf-text klein" onClick={() => behebe([{ text: v.meldung }])}>Beheben lassen</button></div></div>
-        : <p class="bank-leer">{imShop.value ? 'Der Shop wird gestartet …' : 'Die Vorschau wird gestartet …'}</p>}
+        : <div class="bank-leer"><p>{imShop.value ? 'Der Shop wird gestartet …' : 'Die Vorschau wird gestartet …'}</p>{imShop.value && <p class="klein-text">Beim ersten Mal kann das eine halbe Minute dauern.</p>}</div>}
     {v && v.laeuft && v.meldung && <p class="vorschau-notiz">{v.meldung}</p>}
   </div>;
 }

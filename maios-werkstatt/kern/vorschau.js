@@ -69,7 +69,8 @@ class Vorschau extends EventEmitter {
       aus = true;
       if (this.kind === kind) { this.kind = null; if (this.tor && this.art === 'server') { this.art = 'kaputt'; this.meldung = grundAus(this.ausgabe); this.emit('stand', this.stand()); } }
     });
-    for (let i = 0; i < 150 && !aus; i++) {
+    // Der allererste Start dauerte auf Nevios Laptop schon rund 25 Sekunden.
+    for (const bis = Date.now() + 90000; Date.now() < bis && !aus;) {
       if (await erreichbar(port)) { this.meldung = null; return true; }
       await new Promise((r) => setTimeout(r, 200));
     }

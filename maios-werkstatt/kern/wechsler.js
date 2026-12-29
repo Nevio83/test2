@@ -6,7 +6,7 @@
 // merkt davon nur die kleine Zeile, welches Modell geantwortet hat.
 
 const { EventEmitter } = require('events');
-const { anbieterVon, ordne } = require('./katalog');
+const { anbieterVon, ordne, WER, vorstellung } = require('./katalog');
 const { AnbieterFehler, abbruch } = require('./anbieter/gemeinsam');
 const gemini = require('./anbieter/gemini');
 const openai = require('./anbieter/openai');
@@ -230,6 +230,7 @@ class Wechsler extends EventEmitter {
   _versuch(k, anfrage, bedarf) {
     const { m, key } = k, a = anbieterVon(m.anbieter), ab = new AbortController(), beginn = Date.now();
     const inhalt = ohneZugangsdaten(anfrage.fuer ? anfrage.fuer(umfangVon(m), m) : anfrage);
+    inhalt.system = String(inhalt.system || '').replaceAll(WER, vorstellung(m));
     const signal = anfrage.signal ? AbortSignal.any([anfrage.signal, ab.signal]) : ab.signal;
     const v = { m, key, a, beginn, ab, frei: () => {}, strom: null };
     v.erstes = (async () => {

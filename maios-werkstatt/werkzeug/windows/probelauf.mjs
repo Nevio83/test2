@@ -184,6 +184,7 @@ async function teilLaptop() {
     if (win) { const da = ps("(Get-Process 'llama-server').Modules.FileName").split(/\r?\n/).filter((d) => /(llama|ggml|msvcp140|vcruntime140)/i.test(path.basename(d))), fremd = da.filter((d) => !d.toLowerCase().startsWith(ORT.toLowerCase())); stimmt('Alle Bausteine kommen aus dem Setup', da.some((d) => /msvcp140/i.test(d)) && !fremd.length, da.map((d) => path.basename(d)).join(', ') + (fremd.length ? ` FREMD: ${fremd.join(', ')}` : '')); }
     await s.click('.neu-knopf'); await waehle('Machen'); await app.gib('Ändere auf der Versandseite (infos/versand.html) die große Überschrift zu „Versand und Lieferzeit“.');
     await antwort('Änderung', 15 * 60000); await app.foto('5-geaendert'); stimmt('Änderung stimmt', /<h1[^>]*>\s*Versand und Lieferzeit\s*<\/h1>/.test(fs.readFileSync(path.join(PROJEKT, 'infos', 'versand.html'), 'utf8')), git('diff', '--stat').replace(/\s+/g, ' '));
+    await s.click('.neu-knopf'); await app.gib('welches llm?'); const wer = await antwort('Wer bist du', 5 * 60000); await app.foto('6-wer'); stimmt('Nennt sein Modell und macht keinen Bericht über Dateien', /Gemma/.test(wer.split('Gemma 4 E4B auf dem Laptop')[0]) && !/Datei/i.test(wer.split('Gemma 4 E4B auf dem Laptop')[0]), wer.slice(0, 200));
     stimmt('Keine Fehler in der Oberfläche', !app.fehler.length, app.fehler.slice(0, 4).join(' | ')); await app.schliesse(); if (win) stimmt('Das Modell läuft nicht weiter', !laeuft('llama-server'));
   } catch (e) { await app.foto('abbruch').catch(() => {}); throw e; } finally { app.brich(); }
 }
