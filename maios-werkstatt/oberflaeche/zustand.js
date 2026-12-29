@@ -60,7 +60,7 @@ function vomAuftrag(e) {
     case 'warten': a.jetzt = { ...a.jetzt, art: 'wartet', grund: e.grund, bis: Date.now() + (e.ms || 0) }; break;
     case 'wechsel': a.jetzt = { ...a.jetzt, wechsel: { name: e.name, grund: e.grund } }; break;
     case 'modell': a.jetzt = { ...a.jetzt, art: 'schreibt', name: e.name, ort: e.ort }; if (!n.modelle.some((m) => m.key === e.key)) n.modelle.push({ key: e.key, name: e.name, ort: e.ort, anbieter: e.anbieterName }); break;
-    case 'fortschritt': a.jetzt = { ...a.jetzt, art: 'liest', lesen: { gelesen: e.gelesen, gesamt: e.gesamt, schon: e.schon } }; break;
+    case 'fortschritt': a.jetzt = e.gelesen < e.gesamt ? { ...a.jetzt, art: 'liest', lesen: { gelesen: e.gelesen, gesamt: e.gesamt, schon: e.schon } } : { ...a.jetzt, art: 'schreibt', lesen: null }; break;
     case 'entsteht': a.jetzt = { ...a.jetzt, art: 'schreibt', lesen: null, zeilen: e.zeilen }; break;
     case 'denken': a.jetzt = { ...a.jetzt, art: 'denkt', lesen: null }; break;
     case 'text': {

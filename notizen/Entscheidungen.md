@@ -15,6 +15,8 @@ Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAU
   die üblichen Lösungen ein, misst nach und nennt die, die wirklich hilft, samt Regel und Datei: `probiere` in [[maios-werkstatt/app/ansicht.js]].
 - **Findet die Werkstatt einen Ordner nicht mehr, fragt sie, wo er jetzt liegt.** Nevio hat `vscode` auf dem Laptop von „Dokumente“ nach „Projekte“ verschoben. Windows meldet für einen
   fehlenden Ordner denselben Fehler wie für einen geschützten, und die Werkstatt hätte von einem Schutz geredet. Seine Aufträge kommen mit: `_istNochDa` in [[maios-werkstatt/kern/werkstatt.js]].
+- **Auf dem Laptop liest Gemma in kleinen Schritten.** Beim ersten echten Auftrag dort (2 min 54 s, ohne Internet, richtig gelöst) stand die Anzeige eine Minute lang auf 0 %. Mit `-b 256` meldet
+  das Modell achtmal so oft, wie weit es ist. Das kostet 3 % Tempo: [[maios-werkstatt/kern/lokal.js]].
 
 ## 2026-12-28
 - **Eigene App „Maios Werkstatt“ und dasselbe in VS Code** (Nevio: „eine App zum programmieren oder weitere Dinge für maios wo das entweder lokal oder auch cloud geht sowas wie
