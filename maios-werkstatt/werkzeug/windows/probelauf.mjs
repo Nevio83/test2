@@ -249,8 +249,8 @@ function vorSchutz() { neueresAufGithub(); fs.writeFileSync(path.join(PROJEKT, '
 
 async function teilSchutz() {
   const neuester = git('--git-dir', path.join(os.tmpdir(), 'maios-oben.git'), 'rev-parse', 'rebrand'), neu = path.join(os.homedir(), 'Projekte', 'Maios'), hier = (n) => path.join(neu, n), dort = (...a) => execFileSync('git', a, { cwd: neu, encoding: 'utf8' }).trim(), vorher = fs.readFileSync(path.join(PROJEKT, 'marke.css'));
-  // Ohne diese Probe wäre der Rest auch dann grün, wenn der Schutz gar nicht an ist.
-  let zu = false; try { fs.writeFileSync(path.join(PROJEKT, 'probe.txt'), 'x'); } catch { zu = true; } stimmt('Windows schützt den Ordner', zu, PROJEKT);
+  // Ohne diese Probe wäre der Rest auch dann grün, wenn der Schutz gar nicht an ist. Nach dem Einschalten greift er mal sofort, mal erst später.
+  const probe = path.join(PROJEKT, 'probe.txt'), ab0 = Date.now(), zu = await bis('Schutz', () => { try { fs.writeFileSync(probe, 'x'); fs.rmSync(probe); return false; } catch { return true; } }, 180000).then(() => true, () => false); stimmt('Windows schützt den Ordner', zu, `${PROJEKT}, nach ${sek(ab0)}`);
   await richteEin(); const m = await pappe(); let app = await oeffne(); const { s } = app;
   try {
     await app.trage(m.basis); await s.waitForSelector('.umzug'); await app.foto('1-geschuetzt'); bildschirm('1-bildschirm'); sag((await s.innerText('.umzug')).replace(/\n+/g, ' | '));

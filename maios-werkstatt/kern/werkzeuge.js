@@ -45,7 +45,7 @@ const SCHREIBEN = [
   def('write_file', 'Create a new file, or replace a small file completely. For changes in existing files use edit_file.', {
     path: T, content: T
   }, ['path', 'content']),
-  def('run_command', 'Run a command in the project folder, e.g. "npm test", "npm run lint", "git diff". The user may have to allow it.', {
+  def('run_command', 'Run a command in the project folder, e.g. "node test/suche.test.js", "npm run lint", "git diff". Not needed after changes to texts or looks. After changes to program logic run the one matching test. All tests ("npm test") take minutes: only when the user asks for them. The user may have to allow a command.', {
     command: T
   }, ['command'])
 ];
