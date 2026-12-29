@@ -95,10 +95,11 @@ jobs:
       - name: Quellcode holen
         uses: actions/checkout@v7
 
+      # Dasselbe Node wie in der App: Unter Windows löscht es anders als Node 22, mit dem oben unter Linux geprüft wird.
       - name: Node einrichten
         uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
           cache-dependency-path: maios-werkstatt/package-lock.json
 

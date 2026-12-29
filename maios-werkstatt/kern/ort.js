@@ -62,6 +62,14 @@ async function kopiere(von, nach, melde, filter = () => true) {
   await Promise.all(Array.from({ length: 8 }, los)); if (fehler) throw fehler;
 }
 
+// Räumt einen halben Umzug weg, den Vermerk zuletzt: Klemmt es dabei, gilt der Rest beim nächsten Mal weiter als unfertig.
+// Git legt einiges schreibgeschützt hin. Unter Windows löscht das nur fs.promises.rm, fs.rmSync scheitert daran.
+const weg = (p) => fs.promises.rm(p, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+async function raeume(ordner) {
+  for (const e of await fs.promises.readdir(ordner).catch(() => [])) if (e !== UNFERTIG) await weg(pfad.join(ordner, e));
+  await weg(ordner);
+}
+
 // Das Projekt nach ziel bringen. Der alte Ordner wird nur gelesen und bleibt, wie er ist.
 // Mit Git kommt der zuletzt gespeicherte Stand des offenen Zweigs mit, dazu offene (Dateien, die in der Werkstatt
 // geändert, aber noch nicht gespeichert sind) und die Bausteine für die Vorschau. Ohne Git kommt alles mit,
@@ -70,16 +78,15 @@ async function zieheUm({ git, ziel, offene = [], melde = () => {} }) {
   const von = git.ordner, wo = pfad.dirname(ziel);
   fs.mkdirSync(wo, { recursive: true });
   const s = fs.statfsSync(wo), frei = s.bavail * s.bsize; if (frei < PLATZ) throw new Error(`Auf der Festplatte ist zu wenig Platz. Zum Umziehen sollten 1,5 GB frei sein, es sind noch ${(frei / 1e9).toFixed(1).replace('.', ',')} GB.`);
-  const raeume = () => fs.rmSync(ziel, { recursive: true, force: true, maxRetries: 5 });
   try {
-    raeume(); fs.mkdirSync(ziel); fs.writeFileSync(pfad.join(ziel, UNFERTIG), ''); melde({ teil: 'kopieren', prozent: 0 });
+    await raeume(ziel); fs.mkdirSync(ziel); fs.writeFileSync(pfad.join(ziel, UNFERTIG), ''); melde({ teil: 'kopieren', prozent: 0 });
     if (await git.nimmMit(ziel, (prozent) => melde({ teil: 'kopieren', prozent }))) {
       for (const d of offene) { const a = pfad.join(von, d), b = pfad.join(ziel, d); if (fs.existsSync(a)) { fs.mkdirSync(pfad.dirname(b), { recursive: true }); fs.copyFileSync(a, b); } else fs.rmSync(b, { force: true }); }
       if (fs.existsSync(pfad.join(von, 'node_modules'))) await kopiere(pfad.join(von, 'node_modules'), pfad.join(ziel, 'node_modules'), (prozent) => melde({ teil: 'bausteine', prozent }));
     } else await kopiere(von, ziel, (prozent) => melde({ teil: 'kopieren', prozent }), (q) => { const r = pfad.relative(von, q); return /(^|[\\/])node_modules([\\/]|$)/.test(r) || !istGeheim(r); });
-    fs.rmSync(pfad.join(ziel, UNFERTIG));
+    await weg(pfad.join(ziel, UNFERTIG));
   } catch (e) {
-    raeume(); // nichts Halbes liegen lassen
+    await raeume(ziel).catch(() => {}); // nichts Halbes liegen lassen, aber sagen, woran es wirklich lag
     throw VOLL.test(e.code) ? new Error('Die Festplatte ist voll. Mach etwas Platz, dann geht das Umziehen.') : e;
   }
 }

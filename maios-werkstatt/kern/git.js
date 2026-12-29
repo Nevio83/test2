@@ -189,9 +189,10 @@ class Git {
     // Adresse bei GitHub, Zweig, Name und Zeilenenden. Anderes, etwa Anmeldungen, holt sich Git wieder selbst.
     const mit = (k) => /^(remote\..+\.(url|pushurl|fetch)|user\.(name|email)|core\.(autocrlf|eol|longpaths))$/.test(k) || k === `branch.${zweig}.remote` || k === `branch.${zweig}.merge`;
     for (const z of (await this._git(['config', '--local', '--list', '-z'], { roh: true })).split('\0')) { const i = z.indexOf('\n'), k = z.slice(0, i); if (mit(k)) await dort._git(['config', '--add', k, z.slice(i + 1)]); }
-    const anteil = (muster, ab, bis) => (t) => { const m = [...t.matchAll(muster)].pop(); if (m) melde(Math.round(ab + (bis - ab) * Number(m[1]) / 100)); };
-    await dort._git(['fetch', '--progress', '--no-tags', '--update-head-ok', pathToFileURL(this.ordner).href, ...[`refs/heads/${zweig}`, ...(da ? [`refs/remotes/${o.fern}`] : [])].map((r) => `+${r}:${r}`)], { grenze: 1800000, nebenbei: anteil(/Receiving objects:\s+(\d+)%/g, 0, 60) });
-    await dort._git(['checkout', '-f', '--progress'], { grenze: 1800000, nebenbei: anteil(/Updating files:\s+(\d+)%/g, 60, 100) });
+    const lang = (args, muster, ab, bis) => dort._git(args, { grenze: 1800000, nebenbei: (t) => { const m = [...t.matchAll(muster)].pop(); if (m) melde(Math.round(ab + (bis - ab) * Number(m[1]) / 100)); } }).catch((e) => { throw deutsch(e, `Das hat nicht geklappt, dein alter Ordner ist so geblieben, wie er war. Git meldet: ${e.message}`); });
+    // --update-shallow: Kennt dieser Ordner nur die letzten Stände („git clone --depth“), ließe Git sonst den Zweig weg.
+    await lang(['fetch', '--progress', '--no-tags', '--update-shallow', '--update-head-ok', pathToFileURL(this.ordner).href, ...[`refs/heads/${zweig}`, ...(da ? [`refs/remotes/${o.fern}`] : [])].map((r) => `+${r}:${r}`)], /Receiving objects:\s+(\d+)%/g, 0, 60);
+    await lang(['checkout', '-f', '--progress'], /Updating files:\s+(\d+)%/g, 60, 100);
     return true;
   }
 

@@ -3,6 +3,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const pfad = require('path');
+const { pathToFileURL } = require('url');
 const { execFileSync } = require('child_process');
 const ort = require('../kern/ort');
 const { Git } = require('../kern/git');
@@ -35,6 +36,11 @@ test('bringt den Shop in einen freien Ordner: derselbe Stand, eigene offene Date
   assert.equal((await neu.hole()).neu, 1); assert.match(lies(f.ordner, 'marke.css'), /\.neu/); await neu.speichere(['home.js'], 'Aus dem neuen Ordner'); await neu.hochladen(); assert.equal((await neu.stand()).voraus, 0);
   assert.deepEqual(ort.freierOrt(x.shop, wo), { ordner: f.ordner, da: true }, 'beim nächsten Mal liegt es dort schon');
 });
+test('auch ein Ordner, der nur die letzten Stände kennt, kommt mit', async () => {
+  const x = mitGithub(), flach = ordner('flach'), ziel = pfad.join(ordner('projekte'), 'Maios'); x.neu('marke.css', (t) => `${t}.neu {}\n`); g(flach, 'clone', '-q', '--depth', '1', pathToFileURL(g(x.shop, 'remote', 'get-url', 'origin').trim()).href, '.');
+  await ort.zieheUm({ git: new Git(flach), ziel }); assert.match(lies(ziel, 'marke.css'), /\.neu/); assert.equal(g(ziel, 'rev-list', '--count', 'HEAD'), '1\n');
+  x.neu('home.js', (t) => `${t}// neu\n`); assert.equal((await new Git(ziel).hole()).neu, 1); assert.match(lies(ziel, 'home.js'), /\/\/ neu/);
+});
 test('ein Ordner ohne Git kommt ganz mit, nur ohne Zugangsdaten', async () => {
   const o = kleinerShop({ 'node_modules/a/cert.pem': 'x', 'schluessel/privat.pem': 'x', '.github/x.yml': 'a: 1\n' }), wo = ordner('projekte'), f = ort.freierOrt(o, wo); await ort.zieheUm({ git: new Git(o), ziel: f.ordner });
   const alle = (x) => fs.readdirSync(x, { recursive: true }).filter((n) => fs.statSync(pfad.join(x, n)).isFile()).map((n) => n.replace(/\\/g, '/')).sort(); assert.deepEqual(alle(f.ordner), alle(o).filter((n) => !['.env', 'schluessel/privat.pem'].includes(n)));
@@ -43,6 +49,9 @@ test('nimmt nie einen Ordner, in dem schon etwas anderes liegt, und räumt nach 
   const x = mitGithub(), wo = ordner('projekte'), name = pfad.basename(x.shop); schreib(wo, `${name}/fremd.txt`, 'x'); const f = ort.freierOrt(x.shop, wo); assert.deepEqual(f, { ordner: pfad.join(wo, `${name} 2`), da: false });
   const kopie = fs.promises.cp; t.after(() => { fs.promises.cp = kopie; }); schreib(x.shop, 'node_modules/a.js', '1'); fs.promises.cp = async () => { throw Object.assign(new Error('voll'), { code: 'ENOSPC' }); };
   await assert.rejects(ort.zieheUm({ git: new Git(x.shop), ziel: f.ordner }), /Festplatte ist voll/); assert.ok(!fs.existsSync(f.ordner)); fs.promises.cp = kopie;
+  // Lässt sich das Halbe nicht wegräumen, steht trotzdem da, woran es lag, und beim nächsten Mal fängt es von vorn an.
+  const weg = fs.promises.rm; t.after(() => { fs.promises.rm = weg; }); fs.promises.cp = async () => { fs.promises.rm = async (p, o) => { if (pfad.basename(p) === '.git') throw Object.assign(new Error('EPERM'), { code: 'EPERM' }); return weg(p, o); }; throw Object.assign(new Error('voll'), { code: 'ENOSPC' }); };
+  await assert.rejects(ort.zieheUm({ git: new Git(x.shop), ziel: f.ordner }), /Festplatte ist voll/); fs.promises.cp = kopie; fs.promises.rm = weg; assert.ok(da(f.ordner, '.git')); assert.deepEqual(ort.freierOrt(x.shop, wo), f);
   // Beim letzten Mal ging mittendrin der Strom aus: Was halb da ist, zählt nicht.
   schreib(f.ordner, '.werkstatt-unfertig', ''); schreib(f.ordner, 'halb.js', 'x'); assert.deepEqual(ort.freierOrt(x.shop, wo), f); await ort.zieheUm({ git: new Git(x.shop), ziel: f.ordner }); assert.ok(!da(f.ordner, 'halb.js') && !da(f.ordner, '.werkstatt-unfertig') && da(f.ordner, 'marke.css')); assert.equal(lies(wo, `${name}/fremd.txt`), 'x');
   const platz = fs.statfsSync; t.after(() => { fs.statfsSync = platz; }); fs.statfsSync = () => ({ bavail: 200, bsize: 1e6 }); await assert.rejects(ort.zieheUm({ git: new Git(x.shop), ziel: pfad.join(wo, 'neu') }), /zu wenig Platz.*0,2 GB/); assert.ok(!da(wo, 'neu'));

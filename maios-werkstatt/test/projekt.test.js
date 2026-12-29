@@ -19,6 +19,9 @@ test('kein Weg führt aus dem Projektordner heraus', () => {
   if (process.platform !== 'win32') { const fremd = ordner('fremd'); fs.writeFileSync(pfad.join(fremd, 'g.txt'), 'x'); fs.symlinkSync(fremd, pfad.join(o, 'link')); assert.throws(() => p.leseGanz('link/g.txt'), /leads out/); }
   for (const x of ['/marke.css', '.\\marke.css', `${p.name}/marke.css`, 'http://localhost:3000/marke.css?v=2', pfad.join(o, 'marke.css')]) assert.equal(p.leseGanz(x).rel, 'marke.css', x);
 });
+test('legt Dateien mit Umlauten und Leerzeichen an und löscht sie wieder', () => {
+  const o = kleinerShop(), p = new Projekt(o), n = 'produkt bilder/Größe [neu].txt', da = () => fs.existsSync(pfad.join(o, n)); p.schreibe(n, 'ä'); assert.ok(da()); assert.equal(p.leseGanz(n).text, 'ä'); p.loesche(n); assert.ok(!da());
+});
 test('Listen und Suche zeigen keine Zugangsdaten', async () => {
   const p = new Projekt(kleinerShop()); assert.ok(!(await p.liste()).includes('.env')); assert.equal((await p.suche({ text: 'STRIPE_SECRET' })).gesamt, 0);
   const r = await p.suche({ text: 'in den warenkorb' }); assert.equal(r.treffer[0].datei, 'home.js'); assert.equal(r.treffer[0].zeilen[0].zeile, 3);
