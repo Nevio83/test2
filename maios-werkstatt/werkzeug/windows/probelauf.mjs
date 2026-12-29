@@ -110,8 +110,11 @@ async function pappe() {
 const AUFTRAG = 'Mach die Preise auf den Karten größer.';
 const ZETTEL = '<!DOCTYPE html>\n<html lang="de">\n<head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Einkaufszettel</title>\n<style>\nbody { margin: 16px; font: 16px system-ui; }\n.neu { display: flex; width: 460px; gap: 8px; }\ninput { flex: 1; min-width: 0; padding: 12px; }\n</style></head>\n<body>\n<h1>Einkaufszettel</h1>\n<div class="neu"><input aria-label="Neu"><button>Hinzufügen</button></div>\n<ul><li>Milch</li></ul>\n</body>\n</html>\n';
 const WUERFEL = '<!DOCTYPE html>\n<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Würfel</title></head>\n<body><div style="width: 150px; height: 150px; margin: 80px auto; border-radius: 24px; background: #fff; box-shadow: 0 8px 30px #0003"></div></body></html>\n';
-// Was die Werkstatt nach dem Auftrag selbst nachgesehen hat: „Startseite am Handy: in Ordnung | …“
-const geprueft = async (s) => { const l = await s.$$eval('.antwort:last-of-type .schritt.art-pruefen', (x) => x.map((y) => [`${y.classList.contains('ist-ok') ? '' : 'WARNUNG '}${y.innerText.replace(/\s+/g, ' ').trim()}`, y.querySelector('.schritt-kurz').title])); sag(`Nachgesehen in ${l.map(([, d]) => d || 'unter 1 s').join(', ')}`); return l.map(([t]) => t).join(' | '); };
+// Was die Werkstatt nach dem Auftrag selbst nachgesehen hat: „Startseite am Handy: in Ordnung | …“. Ins Protokoll kommt, welcher Schritt wie lange gedauert hat.
+const geprueft = async (s) => {
+  const l = await s.$$eval('.antwort:last-of-type .schritt', (x) => x.map((y) => ({ text: `${y.classList.contains('ist-ok') ? '' : 'WARNUNG '}${y.querySelector('.schritt-zeile').innerText.replace(/\s+/g, ' ').trim()}`, dauer: y.querySelector('.schritt-kurz').title, pruefen: y.classList.contains('art-pruefen') })));
+  sag(`Dauer je Schritt: ${l.map((x) => `${x.text.slice(0, 40)} (${x.dauer || 'unter 1 s'})`).join(' | ')}`); return l.filter((x) => x.pruefen).map((x) => x.text).join(' | ');
+};
 const erlaube = async (s, was) => { await s.click(`.rueckfrage:has-text("${was}") .knopf-los`, { timeout: 90000 }); await s.waitForSelector(`.rueckfrage:has-text("${was}")`, { state: 'detached' }); };
 // GitHub im Kleinen: Der Ordner bekommt eine Gegenstelle, und dort liegt schon etwas Neueres.
 function neueresAufGithub() {
