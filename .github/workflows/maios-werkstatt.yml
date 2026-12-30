@@ -1,0 +1,159 @@
+# Baut die App „Maios Werkstatt“ samt Setup und benutzt beides auf einem echten Windows, bei 150 % Anzeigegröße wie auf
+# Nevios Laptop: einrichten, Auftrag geben, Modell auf dem Rechner laufen lassen, in VS Code einbauen.
+#
+# WARUM: Gebaut wird unter Linux. Ob das Setup eine offene App ersetzt, der Rechenkern seine Bausteine findet und VS Code
+# die Erweiterung annimmt, sieht man nur auf Windows.
+#
+# Kostenlos, das Repo ist öffentlich. Hat mit dem Shop nichts zu tun, braucht keine Schlüssel und rollt nichts aus.
+# Bilder des Laufs hängen drei Tage als „Artifacts“ am Lauf und stehen als Text im Protokoll, siehe probelauf.mjs.
+
+name: Maios Werkstatt
+
+on:
+  push:
+    paths: ['maios-werkstatt/**', '.github/workflows/maios-werkstatt.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: maios-werkstatt-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: 1
+
+defaults:
+  run:
+    shell: bash
+    working-directory: maios-werkstatt
+
+jobs:
+  setup:
+    name: Setup bauen
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Quellcode holen
+        uses: actions/checkout@v7
+
+      - name: Node einrichten
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: maios-werkstatt/package-lock.json
+
+      - name: Abhängigkeiten installieren
+        run: npm ci
+
+      - name: Prüfungen
+        run: npm test
+
+      - name: Setup-Programm holen
+        run: sudo apt-get update -q && sudo apt-get install -qy nsis
+
+      - name: Bauen
+        run: npm run bauen
+
+      - name: Setup weitergeben
+        uses: actions/upload-artifact@v7
+        with:
+          name: Setup
+          path: maios-werkstatt/bau/Maios-Werkstatt-Setup.exe
+          compression-level: 0
+          retention-days: 3
+
+  windows:
+    name: ${{ matrix.teil }}
+    needs: setup
+    runs-on: windows-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - teil: Prüfungen unter Windows
+            befehl: npm test
+          - teil: Einrichten und bedienen
+            befehl: node werkzeug/windows/probelauf.mjs programm
+          - teil: Modell auf dem Laptop
+            befehl: node werkzeug/windows/probelauf.mjs laptop
+          - teil: VS Code
+            befehl: node werkzeug/windows/probelauf.mjs vscode
+          - teil: Geschützter Ordner
+            befehl: node werkzeug/windows/probelauf.mjs schutz
+            schutz: true
+    env:
+      ANZEIGE: 150
+    steps:
+      - name: Zeilenenden lassen, wie sie sind
+        run: git config --global core.autocrlf false && git config --global core.longpaths true
+        working-directory: .
+
+      - name: Quellcode holen
+        uses: actions/checkout@v7
+
+      # Dasselbe Node wie in der App: Unter Windows löscht es anders als Node 22, mit dem oben unter Linux geprüft wird.
+      - name: Node einrichten
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: maios-werkstatt/package-lock.json
+
+      - name: Abhängigkeiten installieren
+        run: npm ci
+
+      - name: Setup holen
+        uses: actions/download-artifact@v8
+        with:
+          name: Setup
+          path: maios-werkstatt/bau
+
+      - name: Den Shop dorthin legen, wo ihn die App suchen muss
+        run: |
+          ziel="$(cygpath -u "$USERPROFILE")/Documents/vscode/Maios"
+          git clone -q "$(cygpath -u "$GITHUB_WORKSPACE")" "$ziel" && cd "$ziel"
+          git checkout -q -B rebrand && git config user.name Probe && git config user.email probe@example.invalid
+          npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+
+      - name: Anzeige auf 1920 × 1080 und 150 % stellen
+        shell: pwsh
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          $a = Add-Type -PassThru -Namespace Maios -Name Anzeige -MemberDefinition '[DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint was, uint wert, System.IntPtr zeiger, uint art);'
+          # SPI_SETLOGICALDPIOVERRIDE: so viele Stufen über der empfohlenen Größe, 2 heißt 150 %
+          $a::SystemParametersInfo(0x009F, 2, [IntPtr]::Zero, 1)
+          Start-Sleep 3
+
+      - name: Vorbereiten, solange noch jeder in „Dokumente“ schreiben darf
+        if: matrix.schutz
+        run: node werkzeug/windows/probelauf.mjs vorschutz
+
+      # Auf Nevios Laptop lässt Windows fremde Programme in „Dokumente“ nichts ändern. GitHub stellt den Virenschutz, der
+      # dahintersteckt, auf seinen Rechnern ab, darum hier wieder an.
+      - name: Überwachten Ordnerzugriff einschalten
+        if: matrix.schutz
+        shell: pwsh
+        run: |
+          # Der Dienst dahinter ist manchmal noch nicht wach (0x800106ba)
+          for ($i = 1; ; $i++) { try { Set-MpPreference -DisableRealtimeMonitoring $false -ErrorAction Stop; break } catch { if ($i -ge 20) { throw }; Start-Service WinDefend -ErrorAction SilentlyContinue; Start-Sleep 5 } }
+          foreach ($o in (Get-MpPreference).ExclusionPath) { Remove-MpPreference -ExclusionPath $o }
+          Set-MpPreference -EnableControlledFolderAccess Enabled
+          Start-Sleep 5
+          Get-MpComputerStatus | Format-List AMRunningMode, AMServiceEnabled, RealTimeProtectionEnabled, AntivirusEnabled
+          (Get-MpPreference).EnableControlledFolderAccess
+
+      - name: ${{ matrix.teil }}
+        run: ${{ matrix.befehl }}
+
+      - name: Bilder aufheben
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.teil }}
+          path: maios-werkstatt/bau/probe/*.jpg
+          if-no-files-found: ignore
+          retention-days: 3

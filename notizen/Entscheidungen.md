@@ -6,7 +6,53 @@ tags: [maios, entscheidungen]
 Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in der es umgesetzt ist.
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
+## 2026-12-30
+- **Werkstatt 1.3.2: Das Modell auf dem Laptop liest nichts zweimal.** Ein Nachtrag nach einer Pause dauerte auf Nevios Laptop drei Minuten, und fast die ganze Zeit las Gemma, was es schon
+  kannte. Jetzt liegt das Gelesene auf der Platte und ist beim Tippen gleich wieder da, auch nach einem Neustart. Höchstens 1 GB, Texte mit Kundendaten nie: „Gelesenes behalten“ in
+  [[maios-werkstatt/kern/lokal.js]].
+- **„Noch etwas größer“ ändert die Zeile von eben.** Gemma hängte stattdessen eine zweite Regel an. Nach jeder Änderung steht jetzt im Gespräch, welche Zeile es war und wie sie heißt:
+  `ebenGeaendert` in [[maios-werkstatt/kern/agent.js]].
+- **Genannte Seiten findet die Werkstatt selbst, nicht das Modell.** „Ändere auf der Versandseite die große Überschrift“: Gemma suchte selbst und nahm in einem von sieben Versuchen die falsche.
+  Jetzt liegt die Zeile schon beim Auftrag, bei „schreib darunter noch einen Satz“ der ganze Abschnitt. Neun von neun richtig, in 26 statt 81 Sekunden (hier gemessen, auf dem Laptop dauert
+  beides rund dreimal so lang): [[maios-werkstatt/kern/seiten.js]].
+- **Außerhalb von Maios zeigt die Werkstatt dem Modell selbst, was im Ordner ist.** Nevio will auch „einfach so coden“. Dort gibt es keine Landkarte, und Gemma fragte zurück, statt
+  loszulegen, setzte Code an geratene Zeilen oder baute einen Knopf, der nichts tut. Jetzt liegt ein kleines Projekt ganz bei, ein größeres als Verzeichnis mit Zeilennummern, für neue
+  Knöpfe und Felder ein Bauplan aus zwei Schritten und dazu, welche Funktion alles neu zeichnet: Vorher überschrieb ein Suchfeld die gespeicherte Liste, jetzt filtert es nur. „Bau einen
+  Knopf ein, der alle Dinge abhakt“: sechs von sechs Mal richtig, jeder Knopf im Browser gedrückt. Ein Knopf ohne Code, ein überschriebener Knopf, eine gelöschte Zeile, die noch gebraucht
+  wird, und Code, der als Text auf der Seite stünde, fallen auf, bevor „fertig“ dasteht: [[maios-werkstatt/kern/umriss.js]], [[maios-werkstatt/kern/ohne-wirkung.js]].
+
+## 2026-12-29
+- **Werkstatt 1.3: Sie sieht nach jeder Änderung selbst nach, bevor „fertig“ dasteht.** Anlass: Ein Modell baute einen Einkaufszettel fürs Handy, dessen Knopf halb aus dem Bild ragte,
+  und meldete „für Smartphones optimiert“. Jetzt misst die Werkstatt die Seite am Handy, startet den Shop neu, wenn eine Datei des Servers dabei war, und lässt die passenden Prüfungen aus
+  `test/` laufen (zusammen rund eine Sekunde statt zwei Minuten für alle). Gezählt wird nur, was vor der Änderung noch stimmte. Das Modell muss es richten; bleibt etwas übrig, steht es
+  unter der Antwort: [[maios-werkstatt/kern/nachsehen.js]].
+- **Die Lösung probiert die Werkstatt selbst aus, das Modell trägt sie nur ein.** Gemma riet beim zu breiten Knopf jedes Mal etwas anderes. Darum stellt das unsichtbare Fenster nacheinander
+  die üblichen Lösungen ein, misst nach und nennt die, die wirklich hilft, samt Regel und Datei: `probiere` in [[maios-werkstatt/app/ansicht.js]].
+- **Findet die Werkstatt einen Ordner nicht mehr, fragt sie, wo er jetzt liegt.** Nevio hat `vscode` auf dem Laptop von „Dokumente“ nach „Projekte“ verschoben. Windows meldet für einen
+  fehlenden Ordner denselben Fehler wie für einen geschützten, und die Werkstatt hätte von einem Schutz geredet. Seine Aufträge kommen mit: `_istNochDa` in [[maios-werkstatt/kern/werkstatt.js]].
+- **Auf dem Laptop liest Gemma in kleinen Schritten.** Beim ersten echten Auftrag dort (2 min 54 s, ohne Internet, richtig gelöst) stand die Anzeige eine Minute lang auf 0 %. Mit `-b 256` meldet
+  das Modell achtmal so oft, wie weit es ist. Das kostet 3 % Tempo: [[maios-werkstatt/kern/lokal.js]].
+
 ## 2026-12-28
+- **Eigene App „Maios Werkstatt“ und dasselbe in VS Code** (Nevio: „eine App zum programmieren oder weitere Dinge für maios wo das entweder lokal oder auch cloud geht sowas wie
+  freellmapi nur als schöne app und in vscode“). Gratis-Modelle aus der Cloud oder Gemma auf dem Laptop, von selbst im Wechsel. Aufträge am Shop, Vorschau zum Antippen, Karten für
+  TikTok, Produkttexte und Kundenantworten, Anschluss für andere Programme. FreeLLMAPI bleibt, wie es ist, und lässt sich als Quelle mitbenutzen. [[maios-werkstatt/README]].
+- **Was die Werkstatt nie darf, steht im Programm und nicht nur in der Anweisung an das Modell:** `.env` bleibt zu; Kasse, Preise, Bestellnummern, Lieferant, Sicherheit und
+  Rechtstexte nur nach einem Ja je Datei; nichts auf `main`, nichts live: [[maios-werkstatt/kern/schutz.js]]. Ausnahme: Im Chat, den VS Code selbst mitbringt, fragt niemand
+  eigens nach, dort werden nur Zugangsdaten unkenntlich. Das steht neben dem Knopf, der ihn öffnet.
+- **Werkstatt 1.1: neuesten Stand holen auf Knopfdruck, zum Speichern nur das Eigene angekreuzt.** Der Shop-Ordner auf dem Laptop war beim Einrichten fünf Tage alt, und 230 alte
+  Dateien (Fotos, Seiten, Notizen) standen zum Speichern bereit und wären ins öffentliche Repo gekommen. Beim Holen geht nichts verloren, was nur auf dem Laptop liegt:
+  [[maios-werkstatt/kern/git.js]].
+- **Werkstatt 1.2: Der Shop zieht auf dem Laptop aus „Dokumente“ aus.** „Holen“ ging dort nicht, weil der Überwachte Ordnerzugriff von Windows in „Dokumente“ keinem Programm etwas
+  zu ändern erlaubt, das er nicht kennt, auch Git nicht. Der Schutz bleibt an. Die Werkstatt merkt ihn und bringt den Shop mit einem Klick nach `C:\Users\nevio\Projekte\Maios`; der
+  alte Ordner bleibt liegen, `.env` kommt nicht mit: [[maios-werkstatt/kern/ort.js]].
+- **Werkstatt 1.2.1: Das Modell kennt seinen Namen, und „auf der Startseite“ heißt nur dort.** Auf „welches llm?“ kam „Ich bin ein KI-Assistent“, und eine Schrift auf den
+  Produktkarten der Startseite wurde an der falschen Stelle größer. Der Hinweis vorab nennt jetzt die richtige Regel, und was nur eine Seite betrifft, kommt in deren eigenes
+  Stylesheet statt in `marke.css`: [[maios-werkstatt/kern/stellen.js]].
+- **Programmieren auch außerhalb des Shops** (Nevio: „geht das bei vscode auch ausserhalb von maios also einfach so coden“): „Neues Projekt“ in App und VS Code. Die strengen Regeln für
+  Kasse, Preise und Recht und die Karten für den Shop gibt es nur dort.
+- **„git merge“ läuft nie im Projektordner, wenn es dort eigene Stände gibt.** Scheitert es, setzt es den Ordner zurück, und wegen der gemischten Zeilenenden in
+  `Marketing/trends/vorrat.md` ging im Test Ungespeichertes verloren. Beides wird jetzt neben dem Ordner zusammengeführt: `_zusammen` in [[maios-werkstatt/kern/git.js]].
 - **Maios Studio 2.4.0: jedes Produkt in jedem Stil, nie zweimal dasselbe Video, mehr selbst bestimmen** (Nevio: „mach noch einen knop rein wo man jedes einzelne produkte
   auswählen kann für jedes einzelne stil“, „das man mehr für das video sagen kann wie ein prompter“, „das man immer wieder ein neues resultat bekommt“). Unter jedem Stil steht
   „Produkt wählen“, das Fenster „Anpassen“ zeigt das Video sofort als Vorschau, und jede Fassung hat andere Texte, Farben, Musik und Szenen. [[maios-studio/README]].

@@ -20,7 +20,7 @@ const path = require('path');
 const WURZEL = path.join(__dirname, '..');
 const AUS = ['node_modules', '.git', 'graphify-out', 'Marketing', 'produkt bilder',
   'karten', 'excel', 'receipts', 'test', 'produkt videos', '.claude',
-  'design_handoff_warenkorb', 'maios-studio'];
+  'design_handoff_warenkorb', 'maios-studio', 'maios-werkstatt'];
 
 function sammle(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {

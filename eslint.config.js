@@ -16,8 +16,10 @@ module.exports = [
       'graphify-out/**',
       'design_handoff_*/**',
       'Claude design review-handoff/**',
-      // Fertig gebaute Fassungen der Windows-App
+      // Fertig gebaute Fassungen der Windows-Apps
       'maios-studio/bau/**',
+      'maios-werkstatt/bau/**',
+      'maios-werkstatt/oberflaeche/fertig/**',
       '**/*.min.js'
     ]
   },
@@ -46,5 +48,9 @@ module.exports = [
     // Block oben stehen, sonst überschreibt dessen sourceType 'commonjs' das hier.
     files: ['**/*.mjs', 'maios-studio/app/oberflaeche/**/*.js', 'maios-studio/app/stile/leinwand/**/*.js'],
     languageOptions: { sourceType: 'module' }
+  },
+  {
+    files: ['maios-werkstatt/oberflaeche/**/*.{js,jsx}'],
+    languageOptions: { sourceType: 'module', parserOptions: { ecmaFeatures: { jsx: true } } }
   }
 ];
