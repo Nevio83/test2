@@ -48,12 +48,14 @@ function CodeKurz({ t }) {
   return <code>{t}</code>;
 }
 const WEB = /^https:\/\/[^\s"'<>]+$/;
+// Wie in Markdown üblich: Im Fließtext wird aus „Versand &amp; Rückgabe“ das, was auf der Seite steht. In Code bleibt es.
+const ZEICHEN = { amp: '&', lt: '<', gt: '>', quot: '"', nbsp: '\u00a0' }, klar = (t) => t.replace(/&(amp|lt|gt|quot|nbsp);/g, (_, n) => ZEICHEN[n]);
 export function inline(text) {
   const aus = []; let rest = String(text), i = 0;
   const muster = /(`+)([\s\S]*?[^`])\1(?!`)|\*\*([^\n]+?)\*\*(?!\*)|(?<![\w*])\*(?!\s)([^*\n]+?)(?<!\s)\*(?!\w)|(?<!\w)_(?!\s)([^_\n]+?)(?<!\s)_(?!\w)|\[([^\]\n]+)\]\(([^)\s]+)\)|(https:\/\/[^\s<>"'`)\]]+[^\s<>"'`)\].,;:!?])|(?<![\w/.@:-])(\/?(?:[\w@-][\w@.-]*\/)+[\w@.-]+\.(?:js|mjs|jsx|css|html?|json|md|py)\b(?::\d+)?)/;
   while (rest) {
-    const m = muster.exec(rest); if (!m) { aus.push(rest); break; }
-    if (m.index) aus.push(rest.slice(0, m.index));
+    const m = muster.exec(rest); if (!m) { aus.push(klar(rest)); break; }
+    if (m.index) aus.push(klar(rest.slice(0, m.index)));
     if (m[1]) aus.push(<CodeKurz key={i++} t={m[2]} />);
     else if (m[3]) aus.push(<strong key={i++}>{inline(m[3])}</strong>);
     else if (m[4] || m[5]) aus.push(<em key={i++}>{inline(m[4] || m[5])}</em>);

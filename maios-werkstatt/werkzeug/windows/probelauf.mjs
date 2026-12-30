@@ -94,9 +94,10 @@ async function pappe() {
     const l = a.messages, frage = JSON.stringify(l.filter((x) => x.role === 'user')), n = l.filter((x) => x.role === 'tool').length;
     for (const t of l.flatMap((x) => (Array.isArray(x.content) ? x.content : []))) if (t.image_url && !bilder.includes(t.image_url.url)) bilder.push(t.image_url.url);
     if (/Commit-Nachricht/.test(JSON.stringify(l))) return { text: 'Preise auf den Karten sind größer' };
+    // Zuerst der Würfel: Bei ihm liegt der fertige Zettel schon im Ordner und steht darum mit in der Frage.
+    if (/Würfel/.test(frage)) return n === 0 ? { aufrufe: [{ name: 'write_file', args: { path: 'wuerfel.html', content: WUERFEL } }] } : { text: 'Dein Würfel ist da.' };
     // Der Zettel passt erst nicht aufs Handy. Das merkt die Werkstatt selbst, dann wird er gerichtet.
     if (/Einkaufszettel/.test(frage)) return n === 0 ? { aufrufe: [{ name: 'write_file', args: { path: 'index.html', content: ZETTEL } }] } : /The app checked your change/.test(frage) && n === 1 ? { aufrufe: [{ name: 'edit_file', args: { path: 'index.html', old_text: 'width: 460px', new_text: 'width: 100%' } }] } : { text: 'Dein Einkaufszettel ist fertig und passt aufs Handy.' };
-    if (/Würfel/.test(frage)) return n === 0 ? { aufrufe: [{ name: 'write_file', args: { path: 'wuerfel.html', content: WUERFEL } }] } : { text: 'Dein Würfel ist da.' };
     if (!/Preise auf den Karten/.test(frage)) return { text: 'Hallo Nevio, die Werkstatt ist da.' };
     if (/Wo steht das/.test(frage)) return { text: 'Das Aussehen der Preise steht in marke.css.' };
     return [

@@ -89,7 +89,7 @@ function systemtext({ projekt, modus, umfang, ansehen, dateien = [], heute = new
 Right now you run on the language model ${WER}. The person chooses with the switch "Auto", "Cloud", "Laptop", single models are under "Modelle". Changes are undone with "Zurücknehmen" below your answer.`);
   t.push(`How to work:
 ${leer ? '- The folder is still empty, this is a new project.' : '- Look things up with the tools, never guess file names or contents. Search first for words from the request (German button labels, class names), then read only the part you need. You can call several tools at once.'}
-${!machen ? '- You can only read here, not change anything. If a change is wanted, explain it briefly and say that the switch "Machen" allows it.' : `${leer ? `- Create the files you need with write_file, each one complete. For a web page, a tool or a game use plain HTML, CSS and JavaScript starting at index.html, without packages or a build step, so that the preview can show it. It has to look good and work on a phone too.
+${!machen ? '- You can only read here, not change anything. If a change is wanted, explain it briefly and say that the switch "Machen" allows it.' : `${leer ? `- Create the files you need with write_file, each one complete. For a web page, a tool or a game use plain HTML, CSS and JavaScript starting at index.html, without packages or a build step, so that the preview can show it. Everything the page shows is German, buttons too. It has to look good and work on a phone too.
 - After each file the tool checks the syntax: fix reported errors at once, with edit_file.
 - Do not only describe it, make it.` : `- Do exactly what was asked, with the smallest change that does it completely. Do not touch anything else, do not reformat, do not add extras. When a text changes, change the words and keep the buttons, links and elements around it.
 - Keep the limits named in the request. "am Handy" means only small screens: change it inside a @media (max-width: ...) rule and leave the desktop as it is. "auf der Startseite" means only that page: shared files${maios ? ' like marke.css' : ''} change every page, so add a rule for the same class to the page's own CSS file${maios ? ' (startseite.css)' : ''}.
@@ -111,7 +111,7 @@ ${!machen ? '- You can only read here, not change anything. If a change is wante
 function systemKurz({ machen, maios, leer }) {
   const t = [`You ${machen ? 'change files of' : 'answer questions about'} a software project with tools. Paths are relative to the project root, e.g. ${maios ? 'marke.css or infos/kontakt.html' : 'index.html or css/style.css'}.`];
   if (leer && machen) t.push(`The folder is still empty, this is a new project.
-1. Create the file you need with write_file, complete and ready to use. For a web page, a tool or a game that is one index.html with its CSS and JavaScript inside, without packages. It has to look good and work on a phone too.
+1. Create the file you need with write_file, complete and ready to use. For a web page, a tool or a game that is one index.html with its CSS and JavaScript inside, without packages. Everything the page shows is German, buttons too. It has to look good and work on a phone too. Write short code: one line for each CSS rule, no comments.
 2. When the file is saved, answer in German with "du" in one or two short sentences: what it can do and how to use it. Not how to save or open it, the app does that.
 Start right away and decide open details yourself. Do not describe a file without writing it.`);
   else t.push(machen ? `Steps:
