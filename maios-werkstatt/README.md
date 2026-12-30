@@ -87,10 +87,14 @@ Anbieter, die mitlesen.
 | Ling 3.0 Tiny | 4,8 GB | 5,3 GB | 103/s | 16,3/s | Code erklären, Stellen finden |
 | MiniCPM5 15B | 8,6 GB | rund 9,5 GB | – | – | bester Code der drei, aber langsam und braucht 16 GB |
 
-Tempo in Zeichenstücken (Tokens) auf vier Rechenkernen ohne Grafikkarte, Denkmodus aus. Ein Laptop liegt eher darunter. Damit das
-nicht stört, liest das Modell seine feste Anweisung schon, während man tippt (`Wechsler.waerme`): Die Antwort beginnt dann nach
-0,1 statt 12 Sekunden. Nach fünf Minuten ohne Auftrag macht es den Speicher wieder frei. Ausprobiert und verworfen: Vorhersage mit
-einem zweiten kleinen Modell oder aus dem eigenen Text (`--draft`, `ngram`), beides war bei freien Texten langsamer.
+Tempo in Zeichenstücken (Tokens) auf vier Rechenkernen ohne Grafikkarte, Denkmodus aus. Nevios Laptop (i5-8250U) liest nur rund
+26/s: die feste Anweisung 43 Sekunden, ein ganzes Gespräch gut zweieinhalb Minuten. Darum liest das Modell nichts zweimal. Was es
+gelesen hat, legt die Werkstatt auf die Platte (`modelle/gelesen` neben den Einstellungen, „Gelesenes behalten“ in `kern/lokal.js`)
+und holt es schon beim Tippen zurück (`Wechsler.waerme`), auch nach einer Pause oder einem Neustart. Es bleiben drei Anweisungen und
+die zwei neuesten Aufträge, zusammen höchstens 1 GB. Karten mit Kundendaten und Fragen anderer Programme kommen nie auf die Platte,
+ein gelöschter Auftrag verschwindet auch dort (aus VS Code nur, wenn die App läuft). Nach fünf Minuten ohne Auftrag macht das Modell
+den Arbeitsspeicher wieder frei. Ausprobiert und verworfen: Vorhersage mit einem zweiten kleinen Modell oder aus dem eigenen Text
+(`--draft`, `ngram`), beides war bei freien Texten langsamer.
 
 ## Entwickeln
 

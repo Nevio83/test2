@@ -6,6 +6,13 @@ tags: [maios, entscheidungen]
 Neueste oben. Je Eintrag: Datum, was entschieden wurde, Link auf die Datei, in der es umgesetzt ist.
 Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAUDE#10. Obsidian — Wissensablage (seit 16.11.2026, ersetzt Graphify)|CLAUDE §10]]).
 
+## 2026-12-30
+- **Werkstatt 1.3.2: Das Modell auf dem Laptop liest nichts zweimal.** Ein Nachtrag nach einer Pause dauerte auf Nevios Laptop drei Minuten, und fast die ganze Zeit las Gemma, was es schon
+  kannte. Jetzt liegt das Gelesene auf der Platte und ist beim Tippen gleich wieder da, auch nach einem Neustart. Höchstens 1 GB, Texte mit Kundendaten nie: „Gelesenes behalten“ in
+  [[maios-werkstatt/kern/lokal.js]].
+- **„Noch etwas größer“ ändert die Zeile von eben.** Gemma hängte stattdessen eine zweite Regel an. Nach jeder Änderung steht jetzt im Gespräch, welche Zeile es war und wie sie heißt:
+  `ebenGeaendert` in [[maios-werkstatt/kern/agent.js]].
+
 ## 2026-12-29
 - **Werkstatt 1.3: Sie sieht nach jeder Änderung selbst nach, bevor „fertig“ dasteht.** Anlass: Ein Modell baute einen Einkaufszettel fürs Handy, dessen Knopf halb aus dem Bild ragte,
   und meldete „für Smartphones optimiert“. Jetzt misst die Werkstatt die Seite am Handy, startet den Shop neu, wenn eine Datei des Servers dabei war, und lässt die passenden Prüfungen aus

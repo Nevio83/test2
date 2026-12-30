@@ -76,17 +76,34 @@ test('Auto nimmt die Cloud zuerst, ohne Cloud den Laptop; „Laptop“ fragt nie
   const warum = (mehr, bedarf) => sammle(w.frage({ ...frage, ...mehr }, { quelle: 'laptop', ...bedarf })).then(() => '', (e) => `${e.art}: ${e.message}`);
   assert.match(await warum({ system: 'x'.repeat(200000) }), /^zu_gross: .*zu lang/); assert.match(await warum({}, { bild: true }), /^bild: .*keine Bilder/);
 });
+// Das Modell auf dem Laptop. kennt: Anweisungen, die es schon gelesen hat · tat: was mit seinem Stand geschah
+function laptop(basis, kennt = []) {
+  const tat = [], z = (x) => (x ? `${x.anweisung} ${x.gespraech}` : 'fremd');
+  return { tat, starte: async () => ({ basis, schluessel: 'x', eigen: {} }), beruehrt() { this.wach = (this.wach || 0) + 1; }, modelle: () => [{ anbieter: 'laptop', id: 'gemma', name: 'Gemma', code: 36, text: 60, tempo: 28, kontext: 16384, ausgabe: 1800, ausgabeLang: 6000, werkzeuge: true, bild: false }],
+    kennung: (id, system) => system, bringe: async (x) => { tat.push(`bringe ${z(x)}`); return !x || kennt.includes(x.anweisung); }, merkeAnweisung: async (x) => { tat.push(`merke ${z(x)}`); kennt.push(x.anweisung); }, gelesen: () => tat.push('gelesen'), vergiss: async (g) => tat.push(`vergiss ${g}`) };
+}
 test('beim Tippen liest das Modell auf dem Laptop schon die Anweisung, der echte Auftrag geht vor', async () => {
   const m = await falschesModell((r) => ({ text: 'Da.', verzug: r.max_tokens === 1 ? 4000 : 0 }));
-  let wach = 0; const lokal = { beruehrt: () => { wach++; }, starte: async () => ({ basis: m.basis, schluessel: 'x', eigen: {} }), modelle: () => [{ anbieter: 'laptop', id: 'gemma', name: 'Gemma', code: 36, text: 60, tempo: 28, kontext: 16384, ausgabe: 1800, ausgabeLang: 6000, werkzeuge: true, bild: false }] };
-  const w = new Wechsler({ zugang: async (i) => (i === 'laptop' ? {} : null), lokal }), t = Date.now(), warm = w.waerme({ system: 'feste Anweisung', werkzeuge: [] }, { quelle: 'laptop' });
+  const lokal = laptop(m.basis), w = new Wechsler({ zugang: async (i) => (i === 'laptop' ? {} : null), lokal }), t = Date.now(), warm = w.waerme({ system: 'feste Anweisung', werkzeuge: [] }, { quelle: 'laptop' });
   while (!m.gesehen.length) await new Promise((r) => { setTimeout(r, 10); });
   assert.equal(m.gesehen[0].messages[0].content, 'feste Anweisung'); assert.equal(m.gesehen[0].max_tokens, 1);
   assert.equal(text(await sammle(w.frage(frage, { quelle: 'laptop' }))), 'Da.'); await warm; assert.ok(Date.now() - t < 2000, 'wartet nicht auf das Vorbereiten');
-  await sammle(w.frage(frage, { quelle: 'laptop', lang: true })); assert.deepEqual(m.gesehen.slice(-2).map((g) => g.max_tokens), [1800, 6000]); assert.ok(wach > 1, 'hält das Modell wach, solange die Antwort kommt');
+  await sammle(w.frage(frage, { quelle: 'laptop', lang: true })); assert.deepEqual(m.gesehen.slice(-2).map((g) => g.max_tokens), [1800, 6000]); assert.ok(lokal.wach > 1, 'hält das Modell wach, solange die Antwort kommt');
   // Ist die Cloud dran, bleibt der Laptop in Ruhe.
   let gestartet = false; const c = await falschesModell([]), beide = new Wechsler({ zugang: async (i) => (i === 'laptop' ? {} : i === 'eigen' ? { schluessel: 'x', basis: c.basis } : null), lokal: { ...lokal, starte: async () => { gestartet = true; } } });
   await beide.waerme({ system: 's', werkzeuge: [] }, { quelle: 'auto' }); assert.equal(gestartet, false); assert.equal(c.gesehen.length, 0);
+});
+test('eine Anweisung liest das Modell auf dem Laptop genau einmal, fremde Fragen bleiben von der Platte weg', async () => {
+  // 29.12.2026, Nevios Laptop: Nach jeder Pause las es drei Minuten lang alles noch einmal.
+  const m = await falschesModell(() => ({ text: 'Da.' })), lokal = laptop(m.basis), w = new Wechsler({ zugang: async (i) => (i === 'laptop' ? {} : null), lokal }), tat = () => lokal.tat.splice(0), kurz = () => m.gesehen.splice(0).map((g) => [g.messages.at(-1).content, g.max_tokens]);
+  // Zuerst die Anweisung für sich allein, dann der Auftrag. Beim nächsten nur noch der.
+  assert.equal(text(await sammle(w.frage(frage, { quelle: 'laptop', gespraech: 'g1' }))), 'Da.'); assert.deepEqual(kurz(), [['', 1], ['Hallo', 1800]]); assert.deepEqual(tat(), ['bringe s g1', 'merke s g1', 'gelesen']);
+  await sammle(w.frage(frage, { quelle: 'laptop', gespraech: 'g2' })); assert.deepEqual(kurz(), [['Hallo', 1800]]); assert.deepEqual(tat(), ['bringe s g2', 'gelesen']);
+  // Beim Tippen holt es nur den Stand. Geändert hat sich dabei nichts, also gibt es auch nichts zu speichern.
+  await w.waerme({ system: 's', werkzeuge: [] }, { quelle: 'laptop', gespraech: 'g1' }); assert.deepEqual(kurz(), []); assert.deepEqual(tat(), ['bringe s g1']);
+  // Ohne gespraech: ein anderes Programm oder ein Text mit Kundendaten
+  await sammle(w.frage({ ...frage, system: 'fremd' }, { quelle: 'laptop' })); assert.deepEqual(kurz(), [['Hallo', 1800]]); assert.deepEqual(tat(), ['bringe fremd', 'gelesen']);
+  await w.vergiss('g1'); assert.deepEqual(tat(), ['vergiss g1']); await new Wechsler({ zugang: async () => null }).vergiss('g1');
 });
 test('ein eigenes Bild braucht ein Modell mit Augen, ein Bildschirmfoto der Werkstatt nur zur Not', async () => {
   // 28.12.2026: Nach einem Bildschirmfoto stand da „alle Modelle belegt“, dabei konnte das einzige nur keine Bilder ansehen.

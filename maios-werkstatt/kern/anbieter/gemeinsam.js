@@ -54,10 +54,10 @@ function fehlerAus(status, rumpf, kopf = null) {
 // Eine Anfrage mit Datenstrom. Gibt die JSON-Stücke hinter "data:" zurück.
 // ersteMs: so lange darf es bis zum ersten Stück dauern, pauseMs: zwischen zwei.
 async function* stroeme({ url, kopf, rumpf, signal, holer = fetch, ersteMs = 45000, pauseMs = 60000 }) {
-  const ab = new AbortController(); let grund = null;
-  const weiter = () => { grund = grund || 'nutzer'; ab.abort(); };
+  const ab = new AbortController(); let grund = null, uhr = null, verbunden = false;
+  // Holt nach einem Abbruch niemand mehr etwas ab, läuft unten kein finally: Die Uhr muss schon hier stehen bleiben.
+  const weiter = () => { grund = grund || 'nutzer'; clearTimeout(uhr); ab.abort(); };
   if (signal) { if (signal.aborted) throw abbruch(); signal.addEventListener('abort', weiter, { once: true }); }
-  let uhr = null, verbunden = false;
   const stelle = (ms) => { clearTimeout(uhr); uhr = setTimeout(() => { grund = 'zeit'; ab.abort(); }, ms); };
   const deute = (e) => {
     if (grund === 'zeit') return new AnbieterFehler('zeit', 'Keine Antwort in der erwarteten Zeit.');

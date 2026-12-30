@@ -242,12 +242,13 @@ class Wechsler extends EventEmitter {
         basis = l.basis; extra = { eigen: l.eigen, schluessel: l.schluessel, temperatur: l.temperatur };
       }
       const langsam = a.ort === 'laptop' || a.id === 'freellmapi';
-      v.strom = (a.art === 'gemini' ? gemini : openai).sende({
+      const was = {
         basis, modell: m.id, schluessel: (z || {}).schluessel, system: inhalt.system, nachrichten: inhalt.nachrichten, werkzeuge: inhalt.werkzeuge, signal,
         holer: a.ort === 'laptop' || a.dienst ? undefined : this.holer,
         maxTokens: Math.min((bedarf.lang && m.ausgabeLang) || m.ausgabe || 8192, anfrage.maxTokens || 16384), temperatur: anfrage.temperatur, denken: anfrage.denken || 'mittel',
         bilder: m.bild, eigen: a.eigen || {}, aufrufMax: a.ort === 'laptop' ? 2600 : 0, ersteMs: langsam ? 900000 : (anfrage.ersteMs || 60000), pauseMs: langsam ? 300000 : 45000, ...extra
-      });
+      };
+      v.strom = a.eingebaut ? this._laptop(m, was, bedarf) : (a.art === 'gemini' ? gemini : openai).sende(was);
       const s = await v.strom.next();
       if (s.done) throw new AnbieterFehler('leer', 'Leere Antwort.');
       return s.value;
@@ -256,9 +257,19 @@ class Wechsler extends EventEmitter {
     return v;
   }
 
+  // Das Modell auf dem Laptop behält, was es gelesen hat (siehe lokal.js). Eine neue Anweisung liest es einmal für sich.
+  async *_laptop(m, was, { gespraech, nurAnweisung }) {
+    const l = this.lokal, ziel = gespraech === undefined ? null : { anweisung: l.kennung(m.id, was.system, was.werkzeuge), gespraech };
+    if (!(await l.bringe(ziel))) {
+      for await (const s of openai.sende({ ...was, nachrichten: [{ rolle: 'nutzer', text: '' }], maxTokens: 1 })) if (s.art === 'fortschritt') yield { ...s, was: 'anweisung' };
+      await l.merkeAnweisung(ziel);
+    }
+    if (!nurAnweisung) try { yield* openai.sende(was); } finally { l.gelesen(); }
+  }
+
   // Beim Tippen gerufen: Ist als Nächstes das Modell auf dem Laptop dran, wird es
-  // schon geladen und liest die feste Anweisung. Das spart beim ersten Auftrag auf
-  // einem normalen Laptop rund eine halbe Minute. Ist die Cloud dran, passiert nichts.
+  // schon geladen und holt sich, was es zu dieser Anweisung und diesem Gespräch
+  // (bedarf.gespraech) schon gelesen hatte. Ist die Cloud dran, passiert nichts.
   // Ohne inhalt wird nur geladen.
   async waerme(inhalt, bedarf = {}) {
     if (this._waermt) return;
@@ -268,10 +279,12 @@ class Wechsler extends EventEmitter {
       const b = { art: 'code', ...bedarf, tokens: { gross: n, klein: n }, werkzeuge: i.werkzeuge.length > 0 }, { drin } = await this.kandidaten(b);
       if (!drin.length || drin[0].m.anbieter !== 'laptop' || ab.signal.aborted) return;
       if (!inhalt) { await this.lokal.starte(drin[0].m.id, { signal: ab.signal }); return; }
-      const v = this._versuch(drin[0], { ...i, maxTokens: 1, signal: ab.signal }, b);
+      const v = this._versuch(drin[0], { ...i, signal: ab.signal }, { ...b, gespraech: bedarf.gespraech || null, nurAnweisung: true });
       try { await v.erstes; while (!(await v.strom.next()).done); } finally { v.ab.abort(); v.frei(); }
     } catch { /* dann liest es beim Auftrag */ } finally { if (this._waermt === ab) this._waermt = null; }
   }
+  // Ein Auftrag ist gelöscht: Auch das Modell soll nichts davon behalten.
+  async vergiss(gespraech) { if (this.lokal) await this.lokal.vergiss(gespraech); }
   // Der echte Auftrag geht vor. Was bis dahin gelesen ist, behält llama-server.
   _genugGewaermt() { if (this._waermt) { this._waermt.abort(); this._waermt = null; } }
 

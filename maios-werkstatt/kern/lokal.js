@@ -9,6 +9,8 @@
 // Die Modelldateien kommen einmalig von huggingface.co, feste Fassung mit
 // Prüfsumme. Gemma liegt auf dem Laptop schon, wenn Maios Studio den
 // Texthelfer geladen hat: dann wird diese Datei mitbenutzt.
+//
+// Was ein Modell gelesen hat, bleibt auf der Platte, siehe „Gelesenes behalten“.
 
 const fs = require('fs');
 const fsp = fs.promises;
@@ -46,14 +48,18 @@ const MODELLE = [
 ];
 
 const GB = 1e9;
+// So lange nach der letzten Antwort kommt ein Gespräch auf die Platte. Früher schriebe es bei jedem Nachtrag 300 MB.
+const RUHIG = 60000;
+// So viele Stände bleiben: Anweisungen (a-) und Gespräche (g-), je 100 bis 350 MB
+const STAENDE = [['a-', 3], ['g-', 2]];
 const gb = (n) => `${(n / GB).toFixed(1).replace('.', ',')} GB`;
 
 class Lokal {
   // programm: Ordner mit llama-server · daten: Ordner für Modelle · fremdOrdner: %APPDATA%
-  constructor({ programm, daten, fremdOrdner = null, holer = fetch, melde = () => {}, ruheMs = 5 * 60000, kontext = 16384, extra = [] }) {
-    Object.assign(this, { programm, daten, fremdOrdner, holer, melde, ruheMs, kontext });
+  constructor({ programm, daten, fremdOrdner = null, holer = fetch, melde = () => {}, ruheMs = 5 * 60000, kontext = 16384, ruhigMs = RUHIG, extra = [] }) {
+    Object.assign(this, { programm, daten, fremdOrdner, holer, melde, ruheMs, kontext, ruhigMs }); this.gemerkt = pfad.join(daten, 'gelesen');
     this.liste = [...MODELLE, ...extra];
-    this.server = null; this.laedt = null; this.stand = {}; this.zuletzt = 0;
+    this.server = null; this.laedt = null; this.stand = {}; this.zuletzt = 0; this._dran = Promise.resolve();
   }
 
   modell(id) { return this.liste.find((m) => m.id === id) || null; }
@@ -152,6 +158,7 @@ class Lokal {
     if (this.laedt && this.laedt.id === id) this.halt();
     if (this.server && this.server.id === id) await this.beende();
     for (const d of [m.datei, `${m.datei}.teil`]) await fsp.rm(pfad.join(this.daten, d), { force: true, maxRetries: 20, retryDelay: 150 }).catch(() => {});
+    await this._wirf(() => true);
     delete this.stand[id]; this.melde();
   }
 
@@ -176,9 +183,11 @@ class Lokal {
       s.port = await freierPort();
       const grafik = await this._grafik();
       // Rechnen, nicht warten: echte Kerne zählen, Hyperthreading bremst hier nur.
+      fs.mkdirSync(this.gemerkt, { recursive: true }); await this._wirf((d) => d.endsWith('.neu'));
       const kerne = Math.max(2, Math.min(16, Math.ceil(os.cpus().length / (os.cpus().length > 2 ? 2 : 1))));
       const args = ['-m', datei, '--host', '127.0.0.1', '--port', String(s.port), '-c', String(m.kontext || this.kontext), '-np', '1', '-t', String(kerne), '--jinja', '--no-ui', '--cache-ram', '400', // gelesene Gespräche, sonst bis 8 GB
         '-b', '256', // So oft sagt es, wie weit es mit dem Lesen ist. Mit 2048 stand auf dem Laptop eine Minute lang 0 % da. Kostet 3 % Tempo.
+        '--slot-save-path', this.gemerkt, '--ctx-checkpoints', '12', // Stellen, an die es zurückkann, je 20 MB
         '--api-key', s.schluessel, ...(grafik ? [] : ['--device', 'none', '-ngl', '0']), ...(m.schalter || [])];
       s.p = spawn(this.exe, args, { cwd: this.programm, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, LD_LIBRARY_PATH: this.programm } });
       const merke = (d) => { s.letztes = (s.letztes + d).slice(-4000); };
@@ -217,6 +226,70 @@ class Lokal {
     return this._karte;
   }
 
+  // ── Gelesenes behalten ───────────────────────────────────────────────
+  // Ein Laptop liest rund 25 Zeichenstücke je Sekunde: die feste Anweisung eine Dreiviertelminute, ein ganzes Gespräch
+  // drei Minuten (29.12.2026, Nevios Laptop). Nach jedem Start und jeder Pause fing das von vorn an. llama-server legt
+  // seinen Stand auf die Platte und holt ihn in einer halben Sekunde zurück.
+  //
+  // ziel: { anweisung: siehe kennung(), gespraech: id des Auftrags, null für die Anweisung allein } oder null für alles,
+  // was nicht auf die Platte soll: Texte mit Kundendaten, Fragen anderer Programme.
+  kennung(id, system, werkzeuge) {
+    const m = this.modell(id);
+    // Eine andere Fassung von llama-server kann mit alten Ständen vielleicht nichts anfangen.
+    this._fassung ||= fs.readdirSync(this.programm).map((d) => `${d} ${fs.statSync(pfad.join(this.programm, d)).size}`).join();
+    return crypto.createHash('sha256').update(JSON.stringify([this._fassung, m.pfad || m.sha, system, werkzeuge])).digest('hex').slice(0, 16);
+  }
+
+  // Vor jeder Anfrage: das Modell auf den passenden Stand bringen. false heißt, diese Anweisung hat es noch nie gelesen.
+  bringe(ziel) {
+    clearTimeout(this.merkUhr);
+    return this._nacheinander(async () => {
+      const s = this.server; if (!s) return true;
+      const drin = (g) => Boolean(s.im && ziel && s.im.anweisung === ziel.anweisung && s.im.gespraech === g);
+      if (ziel && drin(ziel.gespraech)) return true;
+      await this._behalte(s); if (!ziel) { s.im = null; return true; }
+      const da = (ziel.gespraech && await this._holeWieder(s, ziel)) || drin(null) || await this._holeWieder(s, { ...ziel, gespraech: null });
+      s.im = da ? ziel : null; return da;
+    });
+  }
+  // Die Anweisung ist gelesen, und zwar für sich allein: So passt der Stand für jeden Auftrag.
+  merkeAnweisung(ziel) { return this._nacheinander(async () => { const s = this.server; if (s) { await this._lege(s, { ...ziel, gespraech: null }); s.im = ziel; } }); }
+  // Nach jeder Anfrage. Auf die Platte kommt das Gespräch erst, wenn eine Weile Ruhe ist.
+  gelesen() {
+    const s = this.server; if (!s || !s.im || !s.im.gespraech) return;
+    s.neu = true; clearTimeout(this.merkUhr); this.merkUhr = setTimeout(() => this._nacheinander(() => this._behalte(s)), this.ruhigMs); if (this.merkUhr.unref) this.merkUhr.unref();
+  }
+  // Ein gelöschter Auftrag soll auch hier nicht liegen bleiben.
+  vergiss(gespraech) {
+    return this._nacheinander(async () => {
+      const s = this.server; if (s && s.im && s.im.gespraech === gespraech) { s.im = null; s.neu = false; }
+      await this._wirf((d) => d.startsWith(this._name({ gespraech, anweisung: '' })));
+    });
+  }
+  // Auch wenn eine Anfrage abbricht und die nächste schon kommt: Jeder Schritt sieht, was der vorige hinterlassen hat.
+  _nacheinander(f) { const p = this._dran.then(f); this._dran = p.catch(() => {}); return p; }
+
+  async _behalte(s) { if (s.neu) { s.neu = false; await this._lege(s, s.im); } }
+  _name({ anweisung, gespraech }) { return gespraech ? `g-${String(gespraech).replace(/[^\w-]/g, '')}-${anweisung}` : `a-${anweisung}`; }
+  async _lege(s, was) {
+    const name = this._name(was), frei = this._frei(); if (s.ende || (frei != null && frei < 5 * GB)) return;
+    try {
+      await this._stand(s, 'save', `${name}.neu`); await fsp.rename(pfad.join(this.gemerkt, `${name}.neu`), pfad.join(this.gemerkt, name));
+      const da = await Promise.all((await fsp.readdir(this.gemerkt)).map(async (d) => ({ d, um: (await fsp.stat(pfad.join(this.gemerkt, d))).mtimeMs })));
+      const alt = STAENDE.flatMap(([art, zahl]) => da.filter((x) => x.d.startsWith(art)).sort((x, y) => y.um - x.um).slice(zahl).map((x) => x.d)); await this._wirf((d) => alt.includes(d));
+    } catch { /* dann liest es das nächste Mal wieder selbst */ }
+  }
+  async _holeWieder(s, was) {
+    const datei = pfad.join(this.gemerkt, this._name(was)); if (s.ende || !fs.existsSync(datei)) return false;
+    s.im = null; const jetzt = new Date();
+    try { await this._stand(s, 'restore', pfad.basename(datei)); await fsp.utimes(datei, jetzt, jetzt).catch(() => {}); return true; } catch (e) { if (e.abgelehnt) await fsp.rm(datei, { force: true }).catch(() => {}); return false; }
+  }
+  async _stand(s, art, filename) {
+    const a = await fetch(`http://127.0.0.1:${s.port}/slots/0?action=${art}`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${s.schluessel}` }, body: JSON.stringify({ filename }), signal: AbortSignal.timeout(45000) });
+    if (!a.ok) throw Object.assign(new Error(`HTTP ${a.status}`), { abgelehnt: true }); await a.arrayBuffer();
+  }
+  async _wirf(welche) { for (const d of await fsp.readdir(this.gemerkt).catch(() => [])) if (welche(d)) await fsp.rm(pfad.join(this.gemerkt, d), { force: true }).catch(() => {}); }
+
   // Beendet sich, wenn ruheMs lang nichts zu tun war. Jedes Stück einer Antwort zählt als Arbeit: Eine ganze
   // Datei zu schreiben, dauert auf dem Laptop auch einmal zehn Minuten.
   _ruhe() {
@@ -226,8 +299,9 @@ class Lokal {
   beruehrt() { this.zuletzt = Date.now(); }
 
   async beende() {
-    const s = this.server; this.server = null; clearTimeout(this.uhr);
+    const s = this.server; this.server = null; clearTimeout(this.uhr); clearTimeout(this.merkUhr);
     if (!s || !s.p || s.ende) { this.melde(); return; }
+    await Promise.race([this._nacheinander(() => this._behalte(s)), new Promise((r) => { setTimeout(r, 3000).unref(); })]);
     await new Promise((r) => { const u = setTimeout(() => { try { s.p.kill('SIGKILL'); } catch { /* schon weg */ } r(); }, 4000); s.p.once('exit', () => { clearTimeout(u); r(); }); s.p.kill(); });
     this.melde();
   }

@@ -17,6 +17,15 @@ test('liest, ändert, prüft und antwortet; alles lässt sich zurücknehmen', as
   assert.deepEqual(await x.w.rufe('zurueck', { id: r.id }), ['marke.css']); assert.equal(x.lies('marke.css'), vorher);
 });
 
+test('nach einer Änderung steht im Gespräch, welche Zeile es war: „noch höher“ ändert dieselbe', async () => {
+  // Gemma, 29.12.2026: „Mach sie noch etwas größer“ hängte eine zweite Regel an, ohne die Grenze fürs Handy.
+  const aendere = (alt, neu) => ruf('edit_file', { path: 'marke.css', old_text: `min-height: ${alt}px`, new_text: `min-height: ${neu}px` }), da = { text: 'Fertig, geändert in marke.css.' };
+  const x = await werkstattMit([aendere(44, 48), da, aendere(48, 50), da, ruf('write_file', { path: 'infos/neu.html', content: '<p>Neu</p>\n' }), da, { text: 'Ja.' }]), notiz = () => x.m.gesehen.at(-1).messages.map((m) => m.content).filter((t) => /Changed just now/.test(t));
+  const { id } = await x.mach('Knöpfe höher'); await x.mach({ auftrag: id, text: 'Noch höher' });
+  assert.match(notiz()[0], /Changed just now:\n- marke\.css, line 4: \.m-karte-knoepfe > \* \{ min-height: 48px; \}\n.*edit these lines again/);
+  await x.mach({ auftrag: id, text: 'Und eine Seite dazu' }); assert.match(notiz().at(-1), /line 4: .*50px/); await x.mach({ auftrag: id, text: 'Alles gut?' }); assert.match(notiz().at(-1), /- infos\/neu\.html \(new file\)/); assert.doesNotMatch(notiz().at(-1).split('Changed just now').at(-1), /edit these lines/);
+});
+
 test('reicht der Platz für eine Datei nicht, wird nichts Halbes gespeichert', async () => {
   // Gemma, 28.12.2026: Mitten in der Datei war Schluss, der Dateiname kam nicht mehr an, und alles ging von vorn los.
   const lang = `<h1>Ganz</h1>\n${'<p>Zeile</p>\n'.repeat(40)}`, x = await werkstattMit([{ aufrufe: [{ name: 'write_file', args: { content: '<h1>Halb' } }], grund: 'length' }, ruf('write_file', { path: 'neu.html', content: lang }), { text: 'Die Seite ist da.' }]);

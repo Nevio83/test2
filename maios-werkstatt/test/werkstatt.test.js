@@ -8,6 +8,8 @@ const { werkstattMit, falschesModell, kleinerShop, mitGithub, sperre, tresorAus,
 const { Werkstatt, BEFEHLE } = require('../kern/werkstatt');
 const { Projekt } = require('../kern/projekt');
 
+// Was der letzten Antwort eines Auftrags schon wieder genommen ist
+const zurueck = async (x, id) => { const a = await x.w.rufe('auftrag', { id }); return (a.zurueck[a.ansicht.at(-1).id] || []).sort(); };
 const AENDERE = [{ aufrufe: [{ name: 'read_file', args: { path: 'marke.css' } }] }, { aufrufe: [{ name: 'edit_file', args: { path: 'marke.css', old_text: 'min-height: 44px', new_text: 'min-height: 48px' } }] }, { text: 'Die Knöpfe sind jetzt 48 Pixel hoch.' }];
 
 test('findet den Shop-Ordner von selbst und beschreibt alles, was die Oberfläche braucht', async () => {
@@ -25,13 +27,29 @@ test('ein Auftrag steht in der Liste, ist nach dem Neustart noch da und lässt s
   await n.rufe('loesche', { id: r.id }); await assert.rejects(n.rufe('auftrag', { id: r.id }), /gibt es nicht mehr/); await assert.rejects(n.rufe('auftrag', { id: '../../x' }), /Unbekannter/);
 });
 test('Zurückgenommenes lässt sich wiederherstellen, solange niemand sonst die Datei anfasst', async () => {
-  const x = await werkstattMit([{ aufrufe: [{ name: 'edit_file', args: { path: 'marke.css', old_text: 'min-height: 44px', new_text: 'min-height: 48px' } }, { name: 'write_file', args: { path: 'infos/neu.html', content: '<p>Neu</p>\n' } }] }, { text: 'Fertig.' }]), vorher = x.lies('marke.css'), r = await x.mach('Knöpfe höher, neue Seite'), nachher = x.lies('marke.css'), stand = async () => (await x.w.rufe('auftrag', { id: r.id })).zurueck;
+  const x = await werkstattMit([{ aufrufe: [{ name: 'edit_file', args: { path: 'marke.css', old_text: 'min-height: 44px', new_text: 'min-height: 48px' } }, { name: 'write_file', args: { path: 'infos/neu.html', content: '<p>Neu</p>\n' } }] }, { text: 'Fertig.' }]), vorher = x.lies('marke.css'), r = await x.mach('Knöpfe höher, neue Seite'), nachher = x.lies('marke.css'), stand = () => zurueck(x, r.id);
   assert.notEqual(nachher, vorher); assert.deepEqual(await stand(), []);
-  assert.deepEqual((await x.w.rufe('zurueck', { id: r.id })).sort(), ['infos/neu.html', 'marke.css']); assert.equal(x.lies('marke.css'), vorher); assert.ok(!fs.existsSync(pfad.join(x.shop, 'infos', 'neu.html'))); assert.deepEqual((await stand()).sort(), ['infos/neu.html', 'marke.css']);
+  assert.deepEqual((await x.w.rufe('zurueck', { id: r.id })).sort(), ['infos/neu.html', 'marke.css']); assert.equal(x.lies('marke.css'), vorher); assert.ok(!fs.existsSync(pfad.join(x.shop, 'infos', 'neu.html'))); assert.deepEqual(await stand(), ['infos/neu.html', 'marke.css']);
   await x.w.rufe('stelleHer', { id: r.id }); assert.equal(x.lies('marke.css'), nachher); assert.equal(x.lies('infos/neu.html'), '<p>Neu</p>\n'); assert.deepEqual(await stand(), []);
   // Nur eine Datei, und danach ändert jemand sie von Hand: Das darf Wiederherstellen nicht überschreiben.
   await x.w.rufe('zurueck', { id: r.id, datei: 'marke.css' }); assert.deepEqual(await stand(), ['marke.css']); fs.writeFileSync(pfad.join(x.shop, 'marke.css'), `${vorher}/* von Hand */\n`); assert.deepEqual(await stand(), []);
   assert.deepEqual(await x.w.rufe('stelleHer', { id: r.id }), []); assert.match(x.lies('marke.css'), /von Hand/);
+});
+test('jede Antwort weiß auch nach einer Nachfrage und nach weiteren Änderungen, was von ihr zurückgenommen ist', async () => {
+  // 29.12.2026, Nevios Laptop: Nach einer Frage stand an der zurückgenommenen Änderung wieder „+1“, und die Knöpfe waren weg.
+  const setze = (alt, neu) => ({ aufrufe: [{ name: 'edit_file', args: { path: 'marke.css', old_text: `min-height: ${alt}px`, new_text: `min-height: ${neu}px` } }] }), da = { text: 'Fertig, geändert in marke.css.' };
+  const x = await werkstattMit([setze(44, 48), da, { text: 'Bis 900 Pixel.' }, setze(48, 50), da, setze(44, 52), da, setze(52, 54), da]), hoehe = () => Number(/min-height: (\d+)px/.exec(x.lies('marke.css'))[1]), id = (await x.mach('Knöpfe höher')).id;
+  const karten = async () => { const a = await x.w.rufe('auftrag', { id }); return a.ansicht.filter((n) => (n.geaendert || []).length).map((n) => Boolean(a.zurueck[n.id])); }, runde = async (n) => (await x.w.rufe('auftrag', { id })).ansicht.filter((y) => (y.geaendert || []).length)[n].runde;
+  assert.deepEqual(await karten(), [false]); await x.w.rufe('zurueck', { id, runde: await runde(0) }); assert.deepEqual(await karten(), [true]);
+  // Eine Frage ändert daran nichts, und wiederherstellen geht weiter.
+  await x.mach({ auftrag: id, text: 'Bis zu welcher Breite galt das?' }); assert.deepEqual(await karten(), [true]); assert.deepEqual(await x.w.rufe('stelleHer', { id }), ['marke.css']); assert.equal(hoehe(), 48); assert.deepEqual(await karten(), [false]);
+  // Zwei Änderungen: Zurück geht erst die letzte, dann alles.
+  await x.mach({ auftrag: id, text: 'Noch höher' }); assert.equal(hoehe(), 50); assert.deepEqual(await karten(), [false, false]);
+  await x.w.rufe('zurueck', { id, runde: await runde(1) }); assert.equal(hoehe(), 48); assert.deepEqual(await karten(), [false, true]); await x.w.rufe('zurueck', { id }); assert.equal(hoehe(), 44); assert.deepEqual(await karten(), [true, true]);
+  // Dieselbe Datei wird neu geändert: Die alten bleiben zurückgenommen, auch nach einem Neustart.
+  await x.mach({ auftrag: id, text: 'Doch höher' }); assert.equal(hoehe(), 52); assert.deepEqual(await karten(), [true, true, false]); await x.w.beende();
+  const n = new Werkstatt({ daten: x.daten, tresor: tresorAus({}), projektVorschlaege: () => [x.shop] }); danach(() => n.beende()); x.w = n; assert.deepEqual(await karten(), [true, true, false]);
+  await n.rufe('zurueck', { id, datei: 'marke.css' }); assert.equal(hoehe(), 44); assert.deepEqual(await karten(), [true, true, true]);
 });
 test('ein falscher Schlüssel wird nicht behalten, ein richtiger schon', async () => {
   const m = await falschesModell([{ text: 'x' }], { schluessel: 'gut' }), t = {}, w = new Werkstatt({ daten: ordner('daten'), tresor: tresorAus(t), projektVorschlaege: () => [kleinerShop()] }); danach(() => w.beende());
@@ -69,6 +87,9 @@ test('zum Speichern steht nur bereit, was in der Werkstatt geändert wurde, auch
   await x.w.beende(); const n = new Werkstatt({ daten: x.daten, tresor: tresorAus({}), projektVorschlaege: () => [h.shop] }); danach(() => n.beende()); assert.deepEqual(await eigen(n), ['gebaut.txt', 'marke.css']);
   // Aus der Zeit, bevor das mitgeschrieben wurde: Es ergibt sich aus den Aufträgen.
   delete n.verzeichnis.wert.eigen; assert.deepEqual(await eigen(n), ['marke.css']);
+  // Gleich nach dem Speichern zurückgenommen, während Git noch gefragt wird (29.12.2026): Da stand es unter „Nicht in der Werkstatt geändert“.
+  await n.rufe('gitSpeichere', { dateien: ['marke.css'], text: 'Höher' }); const echt = n.git.stand; let weiter; n.git.stand = async function stand() { const s = await echt.call(this); await new Promise((ja) => { weiter = ja; }); return s; };
+  const alt = n.rufe('git'); while (!weiter) await new Promise((ja) => { setTimeout(ja, 10); }); n.git.stand = echt; await n.rufe('zurueck', { id: r.id }); weiter(); await alt; assert.deepEqual(await eigen(n), ['marke.css']);
 });
 test('Zurücknehmen wirft nicht weg, was inzwischen von GitHub dazukam', async () => {
   const h = mitGithub({ 'marke.css': `.titel { font-size: 32px; }\n${'.zeile {}\n'.repeat(12)}.m-karte-knoepfe > * { min-height: 44px; }\n` }), x = await werkstattMit(AENDERE, { shop: h.shop }), r = await x.mach('Mach die Knöpfe höher'); await x.w.rufe('gitSpeichere', { dateien: ['marke.css'], text: 'Knöpfe höher' });

@@ -55,10 +55,19 @@ const a = process.argv; if (a.includes('--list-devices')) { console.log('Availab
 const w = (n) => a[a.indexOf(n) + 1]; if (w('-m').includes('kaputt')) { console.error('failed to allocate buffer'); process.exit(1); }
 require('fs').writeFileSync(w('-m') + '.args', JSON.stringify(a.slice(2)));
 const start = Date.now();
-require('http').createServer((q, r) => { if (q.url === '/health') { r.statusCode = Date.now() - start > 300 ? 200 : 503; return r.end(); } r.statusCode = q.headers.authorization === 'Bearer ' + w('--api-key') ? 200 : 401; r.end('{}'); }).listen(Number(w('--port')), '127.0.0.1');
+const fs = require('fs'), notiere = (t) => fs.appendFileSync(w('-m') + '.log', t + '\\n');
+require('http').createServer(async (q, r) => {
+  if (q.url === '/health') { r.statusCode = Date.now() - start > 300 ? 200 : 503; return r.end(); }
+  if (q.headers.authorization !== 'Bearer ' + w('--api-key')) { r.statusCode = 401; return r.end('{}'); }
+  const art = (/action=(\\w+)/.exec(q.url) || [])[1]; if (!art) return r.end('{}');
+  let t = ''; for await (const d of q) t += d; const { filename } = JSON.parse(t), p = require('path').join(w('--slot-save-path'), filename); notiere(art + ' ' + filename.replace('.neu', ''));
+  if (art === 'save') fs.writeFileSync(p, 'Stand'); else if (fs.readFileSync(p, 'utf8') !== 'Stand') r.statusCode = 400;
+  r.end('{}');
+}).listen(Number(w('--port')), '127.0.0.1');
 `;
+const pappe = () => { const p = programm(); fs.writeFileSync(pfad.join(p, 'llama-server'), PAPPE); fs.chmodSync(pfad.join(p, 'llama-server'), 0o755); return p; };
 test('startet das Modell mit eigenem Schlüssel und gibt den Speicher nach der Ruhezeit frei', { skip: process.platform === 'win32' }, async () => {
-  const p = programm(), daten = ordner('modelle'); fs.writeFileSync(pfad.join(p, 'llama-server'), PAPPE, { mode: 0o755 }); fs.chmodSync(pfad.join(p, 'llama-server'), 0o755);
+  const p = pappe(), daten = ordner('modelle');
   for (const n of ['a.gguf', 'kaputt.gguf']) fs.writeFileSync(pfad.join(daten, n), 'x');
   const l = new Lokal({ programm: p, daten, ruheMs: 1500, extra: [{ id: 'a', name: 'A', pfad: pfad.join(daten, 'a.gguf'), rumpf: {}, code: 99 }, { id: 'k', name: 'K', pfad: pfad.join(daten, 'kaputt.gguf'), rumpf: {} }] }); danach(() => l.beende());
   const [x, y] = await Promise.all([l.starte('a'), l.starte('a')]); assert.equal(x.basis, y.basis); assert.equal(l.uebersicht().laeuft, 'a'); assert.equal((await fetch(`${x.basis}/models`)).status, 401); assert.equal((await fetch(`${x.basis}/models`, { headers: { authorization: `Bearer ${x.schluessel}` } })).status, 200);
@@ -67,4 +76,27 @@ test('startet das Modell mit eigenem Schlüssel und gibt den Speicher nach der R
   for (let i = 0; i < 9; i++) { await new Promise((r) => { setTimeout(r, 250); }); l.beruehrt(); } assert.equal(l.uebersicht().laeuft, 'a');
   await new Promise((r) => { setTimeout(r, 1900); }); assert.equal(l.uebersicht().laeuft, null); await assert.rejects(fetch(`${x.basis}/models`));
   await assert.rejects(l.starte('k'), /zu wenig Arbeitsspeicher/); await assert.rejects(l.starte('gibtsnicht'), (e) => e.art === 'weg');
+});
+test('behält, was das Modell gelesen hat, über Pausen und Neustarts, und räumt selbst auf', { skip: process.platform === 'win32' }, async () => {
+  const p = pappe(), daten = ordner('modelle'), log = pfad.join(daten, 'klein.gguf.log'), dort = pfad.join(daten, 'gelesen'); fs.writeFileSync(pfad.join(daten, 'klein.gguf'), INHALT);
+  const neu = (ruhigMs) => { const l = new Lokal({ programm: p, daten, ruhigMs, extra: [klein('http://127.0.0.1:9/x')] }); danach(() => l.beende()); return l; };
+  const tat = () => { const t = fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim().split('\n').filter(Boolean) : []; fs.rmSync(log, { force: true }); return t; }, da = () => fs.readdirSync(dort).sort();
+  let l = neu(60000); await l.starte('klein'); const x = l.kennung('klein', 'Anweisung', []), z = (gespraech, anweisung = x) => ({ anweisung, gespraech });
+  assert.match(x, /^[0-9a-f]{16}$/); assert.equal(l.kennung('klein', 'Anweisung', []), x); assert.notEqual(l.kennung('klein', 'Andere', []), x);
+  // Eine neue Anweisung muss es selbst lesen, danach liegt sie auf der Platte. Mit dem ersten Auftrag geht es ohne Umweg weiter.
+  assert.equal(await l.bringe(z(null)), false); await l.merkeAnweisung(z(null)); assert.deepEqual(tat(), [`save a-${x}`]); assert.equal(await l.bringe(z(null)), true); assert.equal(await l.bringe(z('g1')), true); assert.deepEqual(tat(), []); l.gelesen();
+  // Ein anderer Auftrag: Erst kommt das Alte auf die Platte, dann geht es bei der Anweisung los. Und wieder zurück.
+  assert.equal(await l.bringe(z('g2')), true); assert.deepEqual(tat(), [`save g-g1-${x}`, `restore a-${x}`]); l.gelesen(); assert.equal(await l.bringe(z('g1')), true); assert.deepEqual(tat(), [`save g-g2-${x}`, `restore g-g1-${x}`]);
+  // Fragen anderer Programme und Texte mit Kundendaten kommen nie auf die Platte.
+  assert.equal(await l.bringe(null), true); l.gelesen(); assert.equal(await l.bringe(z('g1')), true); assert.deepEqual(tat(), [`restore g-g1-${x}`]);
+  // Nach dem Neustart ist alles noch da, auch was beim Beenden noch nicht lag.
+  l.gelesen(); await l.beende(); assert.deepEqual(tat(), [`save g-g1-${x}`]); l = neu(100); await l.starte('klein'); assert.equal(await l.bringe(z('g1')), true); assert.deepEqual(tat(), [`restore g-g1-${x}`]);
+  // Nach einer Weile Ruhe von selbst, höchstens zwei Aufträge und drei Anweisungen.
+  assert.equal(await l.bringe(z('g3')), true); l.gelesen(); await new Promise((r) => { setTimeout(r, 400); }); assert.deepEqual(tat(), [`restore a-${x}`, `save g-g3-${x}`]); assert.deepEqual(da(), [`a-${x}`, `g-g1-${x}`, `g-g3-${x}`]);
+  for (const a of ['b', 'c', 'd']) { assert.equal(await l.bringe(z(null, a)), false); await l.merkeAnweisung(z(null, a)); } assert.deepEqual(da(), ['a-b', 'a-c', 'a-d', `g-g1-${x}`, `g-g3-${x}`]); tat();
+  // Was sich nicht mehr laden lässt, ist weg, und es liest neu.
+  fs.writeFileSync(pfad.join(dort, `g-g1-${x}`), 'kaputt'); assert.equal(await l.bringe(z('g1')), false); assert.ok(!da().includes(`g-g1-${x}`));
+  // Gelöscht heißt auch hier gelöscht, selbst wenn es gerade noch im Modell steckt.
+  assert.equal(await l.bringe(z('g3')), true); l.gelesen(); await l.vergiss('g3'); await l.bringe(z(null, 'b')); assert.deepEqual(da(), ['a-b', 'a-c', 'a-d']);
+  await l.entferne('klein'); assert.deepEqual(da(), []);
 });

@@ -76,8 +76,8 @@ class Auftrag {
     } finally {
       for (const t of antwort.teile) if (t.typ === 'schritt' && t.status === 'laeuft') t.status = 'gestoppt';
       if (this.projekt && !d.schreiben) {
-        antwort.geaendert = this.sicherung.aenderungen(rundeId, false);
-        if (geaendert.length) d.verlauf.push({ rolle: 'notiz', text: `Files changed so far: ${geaendert.join(', ')}` });
+        const l = this.sicherung.aenderungen(rundeId, true); antwort.geaendert = l.map(({ bloecke: _, ...a }) => a);
+        if (l.length) d.verlauf.push({ rolle: 'notiz', text: ebenGeaendert(l) });
       }
       antwort.dauer = Date.now() - beginn; d.geaendert = Date.now(); this.ab = null;
       sag({ art: 'ende', stand: antwort });
@@ -100,7 +100,8 @@ class Auftrag {
       };
       const strom = this.wechsler.frage({ fuer: (u, m) => this._inhalt(u, m), signal, denken: o.denken || (n === 0 && !d.schreiben ? 'mittel' : 'wenig') }, {
         art: d.schreiben ? 'text' : 'code', quelle: d.quelle, modell: o.modell || null, klebt, bild: this._hatBilder(), vertraulich: o.vertraulich || Boolean(d.schreiben && d.schreiben.vertraulich),
-        lang: Boolean(werkzeuge && d.modus === 'machen' && !this.projekt.istMaios) // Etwas Neues heißt ganze Dateien
+        lang: Boolean(werkzeuge && d.modus === 'machen' && !this.projekt.istMaios), // Etwas Neues heißt ganze Dateien
+        ...(d.schreiben || o.vertraulich ? {} : { gespraech: d.id }) // Das darf der Laptop auf der Platte behalten.
       });
       for await (const s of strom) {
         if (s.art === 'angefragt' || s.art === 'warten') sag(s);
@@ -326,6 +327,14 @@ class Auftrag {
       ansicht: u.ansicht || null
     };
   }
+}
+
+// „Mach es noch größer“ meint die Stelle von eben. Steht sie dabei, ändert auch
+// Gemma dort weiter, statt eine zweite Regel danebenzuschreiben (29.12.2026).
+function ebenGeaendert(liste) {
+  const l = liste.map((a) => { const neu = a.bloecke.flatMap((b) => b.zeilen).filter((z) => z.art === '+' && z.text.trim()); return { ...a, zeilen: a.art === 'geaendert' && neu.length < 5 ? neu : [] }; });
+  const satz = (a) => `- ${a.datei}${a.zeilen.length ? `, ${a.zeilen.map((z) => `line ${z.neu}: ${z.text.trim().slice(0, 160)}`).join(' | ')}` : { neu: ' (new file)', weg: ' (deleted)' }[a.art] || ''}`;
+  return `Changed just now:\n${l.slice(0, 8).map(satz).join('\n')}${l.some((a) => a.zeilen.length) ? '\nIf the user wants more or less of this, edit these lines again, do not add new ones.' : ''}`;
 }
 
 // ── Verlauf kurz halten ──────────────────────────────────────────────────

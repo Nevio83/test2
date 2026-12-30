@@ -106,6 +106,7 @@ const FERN = {
   ...Object.fromEntries(['modelle', 'schluessel', 'schluesselWeg', 'freeKeyUebernehmen', 'lokalLade', 'lokalHalt', 'lokalWeg', 'lokalEnde'].map((n) => [n, (a) => werkstatt.rufe(n, a)])),
   einstellung: ({ name, wert }) => { if (!['aus', 'reihenfolge', 'lokalAn'].includes(name)) throw new Error('Das stellt jedes Programm für sich ein.'); return werkstatt.rufe('einstellung', { name, wert }); },
   waerme: ({ inhalt, bedarf }) => { werkstatt.wechsler.waerme(inhalt, bedarf); },
+  vergiss: ({ gespraech }) => werkstatt.wechsler.vergiss(String(gespraech)),
   // Bild einer Seite, die auf diesem Rechner läuft (Vorschau in VS Code)
   ansicht: (a) => { if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(a.adresse)) throw new Error('Nur Seiten auf diesem Rechner.'); return ansicht.mache(a); },
   zeige: (ziel) => { oeffneFenster(ziel && Object.keys(ziel).length ? ziel : null); }

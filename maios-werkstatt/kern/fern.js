@@ -103,6 +103,7 @@ class FernWechsler extends EventEmitter {
   }
 
   waerme(inhalt, bedarf) { return this.ruf('waerme', { inhalt, bedarf }, { starten: false }); }
+  vergiss(gespraech) { return this.ruf('vergiss', { gespraech }, { starten: false }); }
   async uebersicht(o = {}) { return (await this.ruf('modelle', o)).anbieter; }
   async alle() { return (await this.uebersicht()).flatMap((a) => a.modelle.filter((m) => !m.aus)); }
   async modelleVon(id, o) { const a = (await this.uebersicht(o)).find((x) => x.id === id); return a ? a.modelle : []; }

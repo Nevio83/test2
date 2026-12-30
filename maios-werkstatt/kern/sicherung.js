@@ -48,6 +48,8 @@ class Sicherung {
   // vorher === null heißt: die Datei gab es noch nicht.
   merke(rel, vorher, nachher) {
     const r = this.jetzt;
+    // weg weiß es gleich nicht mehr. Frühere Antworten sollen aber weiter sagen, dass ihre Änderung zurückgenommen ist.
+    for (const x of this.runden) if (x !== r && rel in x.dateien && this._istZurueck(rel, x.id, vorher)) x.weg = [...new Set([...(x.weg || []), rel])];
     if (!(rel in r.dateien)) r.dateien[rel] = this._ablegen(vorher);
     this.nach[rel] = marke(nachher); delete this.weg[rel]; this._sichern();
   }
@@ -112,12 +114,18 @@ class Sicherung {
   }
   _setze(rel, neu, jetzt) { if (neu === null) this.projekt.loesche(rel); else if (neu !== jetzt) this.projekt.schreibe(rel, neu); }
 
-  // Welche Dateien stehen seit einer Runde wieder auf ihrem alten Stand und ließen sich wiederherstellen?
-  zurueckgenommen(abRunde, dateien) {
-    const noch = new Set(this.aenderungen(abRunde, false).map((a) => a.datei));
-    return dateien.filter((rel) => this.weg[rel] && !noch.has(rel) && this.weg[rel].ist === marke(this._jetzt(rel)));
+  // Welche Änderungen einer Runde sind zurückgenommen?
+  zurueckgenommen(runde, dateien) {
+    const r = this.runden.find((x) => x.id === runde), alt = (r && r.weg) || [];
+    return dateien.filter((rel) => alt.includes(rel) || this._istZurueck(rel, runde, this._jetzt(rel)));
   }
-  stelleHer(dateien) {
+  // Steht die Datei durchs Zurücknehmen wieder so da wie vor dieser Runde oder wie noch früher?
+  _istZurueck(rel, runde, text) {
+    const w = this.weg[rel], t = marke(text); if (!w || w.ist !== t) return false;
+    return this.runden.slice(0, this.runden.findIndex((x) => x.id === runde) + 1).some((x) => x.dateien[rel] === t);
+  }
+  stelleHer(liste) {
+    const dateien = liste.filter((rel) => this.weg[rel] && this.weg[rel].ist === marke(this._jetzt(rel)));
     for (const rel of dateien) { this._setze(rel, this._holen(this.weg[rel].war), this._jetzt(rel)); this.nach[rel] = this.weg[rel].war; delete this.weg[rel]; }
     if (dateien.length) this._sichern();
     return dateien;

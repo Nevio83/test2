@@ -97,6 +97,7 @@ async function pappe() {
     if (/Einkaufszettel/.test(frage)) return n === 0 ? { aufrufe: [{ name: 'write_file', args: { path: 'index.html', content: ZETTEL } }] } : /The app checked your change/.test(frage) && n === 1 ? { aufrufe: [{ name: 'edit_file', args: { path: 'index.html', old_text: 'width: 460px', new_text: 'width: 100%' } }] } : { text: 'Dein Einkaufszettel ist fertig und passt aufs Handy.' };
     if (/Würfel/.test(frage)) return n === 0 ? { aufrufe: [{ name: 'write_file', args: { path: 'wuerfel.html', content: WUERFEL } }] } : { text: 'Dein Würfel ist da.' };
     if (!/Preise auf den Karten/.test(frage)) return { text: 'Hallo Nevio, die Werkstatt ist da.' };
+    if (/Wo steht das/.test(frage)) return { text: 'Das Aussehen der Preise steht in marke.css.' };
     return [
       { denken: 'Ich suche die Stelle.', aufrufe: [{ name: 'search', args: { query: '.m-preis' } }] },
       { text: 'Die Preise stehen in der gemeinsamen Datei für das Aussehen.', aufrufe: [{ name: 'edit_file', args: { path: 'marke.css', old_text: '.m-preis { font-weight', new_text: '.m-preis { font-size: 1.2em; font-weight' } }] },
@@ -166,7 +167,9 @@ async function teilProgramm() {
     await s.click('.git-speichern > .knopf-tinte'); await s.waitForSelector('.meldung:has-text("Gespeichert")'); const drin = git('show', '--name-only', '--format=%s').split(/\n+/); stimmt('Commit nur mit den Dateien des Auftrags', drin.join() === 'Preise auf den Karten sind größer,infos/agb.html,marke.css', drin.join(', '));
 
     await s.click('.schluss button:has-text("Zurücknehmen")'); await s.click('button:has-text("Wirklich zurücknehmen?")');
-    await bis('Zurücknehmen', () => fs.readFileSync(path.join(PROJEKT, 'marke.css')).equals(vorher), 8000); stimmt('Zurückgenommen, Byte für Byte', fs.readFileSync(path.join(PROJEKT, 'infos', 'agb.html')).equals(agb)); await s.waitForSelector('.datei-zeile.ist-weg'); await app.foto('9-zurueckgenommen');
+    await bis('Zurücknehmen', () => fs.readFileSync(path.join(PROJEKT, 'marke.css')).equals(vorher), 8000); stimmt('Zurückgenommen, Byte für Byte', fs.readFileSync(path.join(PROJEKT, 'infos', 'agb.html')).equals(agb)); await s.waitForSelector('.datei-zeile.ist-weg');
+    // Auch nach einer Frage steht es an der Karte, und Wiederherstellen geht noch.
+    await app.gib('Wo steht das?'); await s.waitForSelector('.antwort:last-of-type:has-text("Das Aussehen der Preise steht")'); await app.fertig(); stimmt('Nach einer Frage steht weiter „zurückgenommen“ da', await s.locator('.datei-zeile.ist-weg').count() === 2); await app.foto('9-zurueckgenommen');
     await s.click('.schluss button:has-text("Wiederherstellen")'); await bis('Wiederherstellen', () => !fs.readFileSync(path.join(PROJEKT, 'marke.css')).equals(vorher), 8000); await s.waitForSelector('.datei-zeile.ist-weg', { state: 'detached' }); stimmt('Wiederhergestellt', !git('status', '--porcelain').includes('marke.css'));
 
     // Etwas Neues außerhalb des Shops: Der erste Entwurf ragt am Handy über den Rand.
@@ -213,7 +216,12 @@ async function teilLaptop() {
     await s.click('.neu-knopf'); await waehle('Machen'); await app.gib('Ändere auf der Versandseite (infos/versand.html) die große Überschrift zu „Versand und Lieferzeit“.');
     await antwort('Änderung', 15 * 60000); await app.foto('5-geaendert'); stimmt('Änderung stimmt', /<h1[^>]*>\s*Versand und Lieferzeit\s*<\/h1>/.test(fs.readFileSync(path.join(PROJEKT, 'infos', 'versand.html'), 'utf8')), git('diff', '--stat').replace(/\s+/g, ' '));
     const v = await s.evaluate(() => window.verlauf); stimmt('Anzeige beim Lesen geht voran', v.filter((t) => /liest .*, [1-9]\d? %/.test(t)).length > 3 && v.some((t) => /schreibt/.test(t)), v.join(' | ').replaceAll('Gemma 4 E4B ', '').slice(0, 700));
-    await s.click('.neu-knopf'); await app.gib('welches llm?'); const wer = await antwort('Wer bist du', 5 * 60000); await app.foto('6-wer'); stimmt('Nennt sein Modell und macht keinen Bericht über Dateien', /Gemma/.test(wer.split('Gemma 4 E4B auf dem Laptop')[0]) && !/Datei/i.test(wer.split('Gemma 4 E4B auf dem Laptop')[0]), wer.slice(0, 200));
+    // Nach einer Pause geht es da weiter, wo es war: Gelesenes kommt von der Platte, und „daraus“ meint die Zeile von eben.
+    stimmt('Die Anweisung liest es einmal', v.some((t) => /liest einmal die Anweisung/.test(t))); await app.rufe('lokalEnde'); const dort = path.join(DATEN, 'modelle', 'gelesen'), g = fs.readdirSync(dort).filter((d) => d.startsWith('g-')).map((d) => path.join(dort, d)).sort((x, y) => fs.statSync(y).mtimeMs - fs.statSync(x).mtimeMs)[0];
+    await s.evaluate(() => { window.verlauf = []; }); const seit = Date.now(); await app.gib('Mach daraus „Versand, Lieferzeit und Kosten“.'); await s.waitForFunction(() => document.querySelectorAll('.antwort').length === 2); await antwort('Nachtrag nach der Pause', 10 * 60000); await app.foto('6-nachtrag');
+    const danach = await s.evaluate(() => window.verlauf); stimmt('Der Nachtrag ändert dieselbe Zeile', /<h1[^>]*>\s*Versand, Lieferzeit und Kosten\s*<\/h1>/.test(fs.readFileSync(path.join(PROJEKT, 'infos', 'versand.html'), 'utf8')), git('diff', '--stat').replace(/\s+/g, ' '));
+    stimmt('Gelesenes kam von der Platte', Boolean(g) && fs.statSync(g).mtimeMs >= seit && !danach.some((t) => /Anweisung/.test(t)), `${g ? `${(fs.statSync(g).size / 1e6).toFixed(0)} MB, ` : ''}${danach.join(' | ').replaceAll('Gemma 4 E4B ', '').slice(0, 500)}`);
+    await s.click('.neu-knopf'); await app.gib('welches llm?'); const wer = await antwort('Wer bist du', 5 * 60000); await app.foto('7-wer'); stimmt('Nennt sein Modell und macht keinen Bericht über Dateien', /Gemma/.test(wer.split('Gemma 4 E4B auf dem Laptop')[0]) && !/Datei/i.test(wer.split('Gemma 4 E4B auf dem Laptop')[0]), wer.slice(0, 200));
     stimmt('Keine Fehler in der Oberfläche', !app.fehler.length, app.fehler.slice(0, 4).join(' | ')); await app.schliesse(); if (win) stimmt('Das Modell läuft nicht weiter', !laeuft('llama-server'));
   } catch (e) { await app.foto('abbruch').catch(() => {}); throw e; } finally { app.brich(); }
 }

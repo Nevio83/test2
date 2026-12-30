@@ -51,7 +51,7 @@ const WARUM = { ueberlastet: 'war überlastet', limit: 'macht Pause', tageslimit
 function Jetzt({ j }) {
   if (!j || j.art === 'arbeitet' || j.art === 'frage') return null;
   const l = j.lesen, anteil = l && l.gesamt ? Math.max(0, (l.gelesen - (l.schon || 0)) / Math.max(1, l.gesamt - (l.schon || 0))) : 0, wer = j.name || 'das Modell';
-  const satz = { fragt: `Fragt ${wer}`, laedt: `${wer} wird gestartet`, liest: `${wer} liest den Auftrag, ${Math.round(anteil * 100)} %`, denkt: `${wer} denkt nach`, schreibt: `${wer} schreibt${j.zeilen ? `, ${j.zeilen} Zeilen` : ''}`, wartet: j.grund === 'kurze Pause' ? 'Das Gratis-Limit verlangt eine kurze Pause, weiter' : 'Gerade sind alle Modelle überlastet, nächster Versuch' }[j.art] || 'Arbeitet';
+  const satz = { fragt: `Fragt ${wer}`, laedt: `${wer} wird gestartet`, liest: `${wer} liest ${l && l.was === 'anweisung' ? 'einmal die Anweisung' : 'den Auftrag'}, ${Math.round(anteil * 100)} %`, denkt: `${wer} denkt nach`, schreibt: `${wer} schreibt${j.zeilen ? `, ${j.zeilen} Zeilen` : ''}`, wartet: j.grund === 'kurze Pause' ? 'Das Gratis-Limit verlangt eine kurze Pause, weiter' : 'Gerade sind alle Modelle überlastet, nächster Versuch' }[j.art] || 'Arbeitet';
   return <div class="jetzt" role="status"><span class="schritt-stand"><i class="laeuft-punkt" /></span><span>{satz}</span>{l && l.gesamt ? <Balken anteil={anteil} name="Gelesen" /> : null}{j.art === 'wartet' ? <Uhr bis={j.bis} /> : <Uhr seit={j.um || j.seit} />}{j.wechsel && <small>{j.wechsel.name} {WARUM[j.wechsel.grund] || 'ging nicht'}</small>}</div>;
 }
 
@@ -104,13 +104,15 @@ export function AuftragSeite() {
   useEffect(() => { unten.current = true; const r = ref.current; if (!r) return undefined; const w = new ResizeObserver(folge); w.observe(r); w.observe(r.firstElementChild); return () => w.disconnect(); }, [a && a.id]);
   const gerollt = (e) => { const r = e.currentTarget, nah = r.scrollHeight - r.scrollTop - r.clientHeight < 60; if (nah) unten.current = true; else if (r.scrollTop < stand.current) unten.current = false; stand.current = r.scrollTop; };
   if (!a) return null;
+  // Eine Frage danach nimmt der letzten Änderung ihre Knöpfe nicht weg.
+  const mit = a.laeuft ? -1 : a.ansicht.findLastIndex((n) => (n.geaendert || []).length > 0);
   const z = auftraege.value.find((x) => x.id === a.id), nr = a.nr || (z && z.nr), fremd = projekt.value && a.ordner && a.ordner !== projekt.value.ordner && !a.karte;
   const benenne = () => { if (titel != null && titel.trim() && titel !== a.titel) { a.titel = titel.trim(); tu('umbenennen', { id: a.id, titel: a.titel }); } setTitel(null); };
   return <div class="auftrag">
     <header class="auftrag-kopf"><div>{titel != null ? <input value={titel} aria-label="Titel" ref={(x) => { if (x && document.activeElement !== x) { x.focus(); x.select(); } }} onInput={(e) => setTitel(e.currentTarget.value)} onBlur={benenne} onKeyDown={(e) => { if (e.key === 'Enter') benenne(); if (e.key === 'Escape') { e.stopPropagation(); setTitel(null); } }} /> : <h1 title={a.titel}>{a.titel}</h1>}</div>
       <div class="klapp-ort"><button class="knopf-rund" aria-label="Mehr" aria-expanded={menue} onClick={() => setMenue(!menue)}><Symbol n="mehr" /></button><Klappe auf={menue} zu={() => setMenue(false)} rechts breit={220} name="Mehr"><button class="wahl" onClick={() => { setMenue(false); setTitel(a.titel); }}><Symbol n="stift" g={14} /><span>Umbenennen</span></button><Sicher class="wahl" frage="Wirklich löschen?" tun={() => { setMenue(false); tu('loesche', { id: a.id }); geheZu('start'); }}><Symbol n="muell" g={14} /><span>Auftrag löschen</span></Sicher></Klappe></div></header>
     <div class="verlauf" ref={ref} onScroll={gerollt}><div class="verlauf-innen">
-      {a.ansicht.map((n, i) => (n.typ === 'nutzer' ? <Nutzer key={n.id} n={n} erste={i === 0} nr={nr} /> : <article key={n.id} class="antwort"><Teile n={n} laeuft={n.status === 'laeuft'} form={Boolean(a.karte)} />{n.status === 'laeuft' && i === a.ansicht.length - 1 && <>{(a.fragen || []).map((f) => <Rueckfrage key={f.id} f={f} />)}<Jetzt j={a.jetzt} /></>}<Fehler n={n} letzte={i === a.ansicht.length - 1} /><Schluss n={n} weg={(i === a.ansicht.length - 1 && a.zurueck) || KEINE} letzte={i === a.ansicht.length - 1} /></article>))}
+      {a.ansicht.map((n, i) => (n.typ === 'nutzer' ? <Nutzer key={n.id} n={n} erste={i === 0} nr={nr} /> : <article key={n.id} class="antwort"><Teile n={n} laeuft={n.status === 'laeuft'} form={Boolean(a.karte)} />{n.status === 'laeuft' && i === a.ansicht.length - 1 && <>{(a.fragen || []).map((f) => <Rueckfrage key={f.id} f={f} />)}<Jetzt j={a.jetzt} /></>}<Fehler n={n} letzte={i === a.ansicht.length - 1} /><Schluss n={n} weg={(a.zurueck && a.zurueck[n.id]) || KEINE} letzte={i === mit} /></article>))}
     </div></div>
     <div class="auftrag-fuss">{fremd ? <p class="hinweis">Dieser Auftrag gehört zum Ordner {a.ordner}. <button class="knopf-text klein" onClick={() => tu('projekt', { ordner: a.ordner })}>Dorthin wechseln</button></p> : !a.karte && (holt.value || (projekt.value && (projekt.value.gesperrt || projekt.value.umgezogen))) ? <NeuerStand /> : null}<Zettel /></div>
   </div>;

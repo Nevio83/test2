@@ -96,7 +96,7 @@ export function Zettel() {
   takt.value;
   const e = entwurf.value, a = seite.value.name === 'auftrag' ? offen.value : null, laeuft = Boolean(a && a.laeuft), k = !a && e.karte ? karten.value.find((x) => x.id === e.karte) || null : null, datei = useRef(null);
   const [zieht, setZieht] = useState(false), nr = a ? null : (auftraege.value.reduce((n, x) => Math.max(n, x.nr || 0), 0) + 1);
-  useEffect(() => { if (k || e.text) bereiteVor(Boolean(a || k)); }, [k && k.id, Boolean(e.text), e.modell, einst.value.modus, einst.value.quelle]);
+  useEffect(() => { if (k || e.text) bereiteVor({ nurLaden: Boolean(k || (a && a.karte)), auftrag: a ? a.id : null }); }, [k && k.id, a && a.id, Boolean(e.text), e.modell, einst.value.modus, einst.value.quelle]);
   const los = async () => { if (laeuft) return; if (k) { await schicke({ text: '', vorlage: k.id, werte: e.werte }); return; } if (!e.text.trim() && !e.bilder.length) return; await schicke({ text: e.text.trim() }); };
   // Solange die Modelle noch geladen werden, darf man schon abschicken.
   const ohne = Boolean(modelle.value) && !bereit.value, leer = k ? false : !e.text.trim() && !e.bilder.length, schreibt = k ? k.art === 'text' : Boolean(a && a.karte);

@@ -50,7 +50,7 @@ export const antwortVon = (a, id) => { for (let i = a.ansicht.length - 1; i >= 0
 function vomAuftrag(e) {
   const a = offen.value; if (!a || a.id !== e.auftrag) return;
   if (e.art === 'runde') {
-    a.titel = e.titel; a.laeuft = true; a.zurueck = []; a.ansicht.push(e.nutzer, e.antwort); a.jetzt = { seit: Date.now(), art: 'fragt' }; neuZeichnen(); return;
+    a.titel = e.titel; a.laeuft = true; a.ansicht.push(e.nutzer, e.antwort); a.jetzt = { seit: Date.now(), art: 'fragt' }; neuZeichnen(); return;
   }
   if (e.art === 'absturz') { a.laeuft = false; sag(e.text, 'fehler'); neuZeichnen(); return; }
   const n = antwortVon(a, e.antwort); if (!n) return;
@@ -60,7 +60,7 @@ function vomAuftrag(e) {
     case 'warten': a.jetzt = { ...a.jetzt, art: 'wartet', grund: e.grund, bis: Date.now() + (e.ms || 0) }; break;
     case 'wechsel': a.jetzt = { ...a.jetzt, wechsel: { name: e.name, grund: e.grund } }; break;
     case 'modell': a.jetzt = { ...a.jetzt, art: 'schreibt', name: e.name, ort: e.ort }; if (!n.modelle.some((m) => m.key === e.key)) n.modelle.push({ key: e.key, name: e.name, ort: e.ort, anbieter: e.anbieterName }); break;
-    case 'fortschritt': a.jetzt = e.gelesen < e.gesamt ? { ...a.jetzt, art: 'liest', lesen: { gelesen: e.gelesen, gesamt: e.gesamt, schon: e.schon } } : { ...a.jetzt, art: 'schreibt', lesen: null }; break;
+    case 'fortschritt': a.jetzt = e.was || e.gelesen < e.gesamt ? { ...a.jetzt, art: 'liest', lesen: { gelesen: e.gelesen, gesamt: e.gesamt, schon: e.schon, was: e.was } } : { ...a.jetzt, art: 'schreibt', lesen: null }; break;
     case 'entsteht': a.jetzt = { ...a.jetzt, art: 'schreibt', lesen: null, zeilen: e.zeilen }; break;
     case 'denken': a.jetzt = { ...a.jetzt, art: 'denkt', lesen: null }; break;
     case 'text': {
@@ -144,10 +144,10 @@ export async function oeffneAuftrag(id) {
 
 // Schickt den Entwurf ab: als neuen Auftrag oder als Nachtrag zum offenen.
 // Sobald jemand schreibt, darf sich das Modell auf dem Laptop schon bereit machen.
-// Karten und Nachträge haben einen anderen Anfang, da hilft nur das Laden.
+// Karten haben einen anderen Anfang, da hilft nur das Laden (nurLaden).
 let vorbereitet = '', vorbereitetUm = 0;
-export function bereiteVor(nurLaden) {
-  const o = { modus: einst.value.modus, quelle: einst.value.quelle, modell: entwurf.value.modell, nurLaden }, k = JSON.stringify(o);
+export function bereiteVor(o0) {
+  const o = { modus: einst.value.modus, quelle: einst.value.quelle, modell: entwurf.value.modell, ...o0 }, k = JSON.stringify(o);
   if (o.quelle === 'cloud' || (k === vorbereitet && Date.now() - vorbereitetUm < 120000)) return;
   vorbereitet = k; vorbereitetUm = Date.now(); rufe('vorbereiten', o).catch(() => {});
 }
@@ -166,7 +166,10 @@ export async function nimmZurueck(o) {
   const a = offen.value; if (!a) return; const f = await tu('zurueck', { id: a.id, ...o }); if (!f) { ladeAenderungen(); return; }
   if (!f.length) sag('Da war nichts mehr zurückzunehmen.'); await dateienNeu(a);
 }
-export async function stelleHer() { const a = offen.value; if (a && await tu('stelleHer', { id: a.id })) await dateienNeu(a); }
+export async function stelleHer() {
+  const a = offen.value, f = a && await tu('stelleHer', { id: a.id }); if (!f) return;
+  if (!f.length) sag('Die Datei hat sich inzwischen geändert, das geht nicht mehr.'); await dateienNeu(a);
+}
 async function dateienNeu(a) { const x = await tu('auftrag', { id: a.id }); if (x) a.zurueck = x.zurueck; await ladeAenderungen(); neuZeichnen(); }
 
 // Den neuesten Stand von GitHub in den Ordner holen. Wie weit es ist, steht in der Leiste NeuerStand.

@@ -53,6 +53,7 @@ class Werkstatt extends EventEmitter {
     this._wechslerAn();
     this.offen = new Map(); // id -> Auftrag
     this.fragen = new Map(); // id -> { ja }
+    this._fragen = 0; this._frisch = new Map(); // wie oft Git gefragt wurde, und bei welchem Stand davon eine Datei zuletzt hier geändert wurde
     this.projekt = null; this.produkte = null; this.git = null; this.vorschau = null;
     let p = projekt !== undefined ? projekt : this.e.projekt || projektVorschlaege().find((x) => new Projekt(x).istMaios) || null;
     if (p && projekt === undefined) p = this._neuerOrt(p) || p;
@@ -129,6 +130,7 @@ class Werkstatt extends EventEmitter {
     return l.eigen[ordner];
   }
   _merkeEigene(ordner, dateien) {
+    for (const d of dateien) this._frisch.set(d, this._fragen);
     const e = this._eigene(ordner), neu = dateien.filter((d) => !e.includes(d)); if (!neu.length) return;
     e.push(...neu); e.splice(0, e.length - 5000); this.verzeichnis.geaendert();
   }
@@ -139,9 +141,9 @@ class Werkstatt extends EventEmitter {
   }
   async _gitStand() {
     if (!this.git) return { da: false };
-    const o = this.projekt.ordner, e = this._eigene(o), vor = new Set(e), s = await this.git.stand(); if (!s.da) return s;
-    // Gespeichertes und Zurückgenommenes ist erledigt.
-    const offen = new Set(s.dateien.map((d) => d.datei)), noch = e.filter((d) => offen.has(d) || !vor.has(d)); if (noch.length < e.length) { this.verzeichnis.wert.eigen[o] = noch; this.verzeichnis.geaendert(); }
+    const o = this.projekt.ordner, nr = ++this._fragen, s = await this.git.stand(), e = this._eigene(o); if (!s.da) return s;
+    // Gespeichertes und Zurückgenommenes ist erledigt. Was erst seit dieser Frage geändert ist, kennt die Antwort noch nicht.
+    const offen = new Set(s.dateien.map((d) => d.datei)), noch = e.filter((d) => offen.has(d) || this._frisch.get(d) >= nr); if (noch.length < e.length) { this.verzeichnis.wert.eigen[o] = noch; this.verzeichnis.geaendert(); }
     return { ...s, dateien: s.dateien.map((d) => (noch.includes(d.datei) ? { ...d, eigen: true } : d)) };
   }
 
@@ -225,8 +227,12 @@ class Werkstatt extends EventEmitter {
   }
   _raeume(i) { this.offen.delete(i); try { fs.rmSync(this._datei(i), { force: true }); fs.rmSync(pfad.join(this.daten, 'sicherungen', i), { recursive: true, force: true }); } catch { /* beim nächsten Mal */ } }
 
-  // Dateien der letzten Antwort, deren Änderung wieder zurückgenommen ist
-  _zurueckgenommen(a) { const n = [...a.d.ansicht].reverse().find((x) => x.typ === 'antwort'), l = (n && n.geaendert) || []; return l.length && a.sicherung ? a.sicherung.zurueckgenommen(n.runde, l.map((x) => x.datei)) : []; }
+  // Je Antwort die Dateien, deren Änderung wieder zurückgenommen ist: { id der Antwort: [Datei, …] }
+  _zurueckgenommen(a) {
+    const aus = {}; if (!a.sicherung) return aus;
+    for (const n of a.d.ansicht) { const l = (n.geaendert || []).length ? a.sicherung.zurueckgenommen(n.runde, n.geaendert.map((x) => x.datei)) : []; if (l.length) aus[n.id] = l; }
+    return aus;
+  }
   // Dateien haben sich durch einen Klick geändert: Das Modell, die Liste, Git und die Vorschau sollen es wissen.
   _nachher(a, dateien, notiz) {
     if (!dateien.length) return dateien;
@@ -329,15 +335,15 @@ const BEFEHLE = {
     return { id: a.d.id };
   },
   stopp({ id: i }) { const a = this.offen.get(i); if (a) a.stopp(); },
-  // Beim Tippen: Das Modell auf dem Laptop macht sich bereit, siehe Wechsler.
-  async vorbereiten({ modus = this.e.modus, quelle = this.e.quelle, modell = null, nurLaden = false } = {}) {
+  // Beim Tippen: Das Modell auf dem Laptop macht sich bereit, bei einem Nachtrag für diesen Auftrag. Siehe Wechsler.
+  async vorbereiten({ modus = this.e.modus, quelle = this.e.quelle, modell = null, nurLaden = false, auftrag = null } = {}) {
     const p = this.projekt; if (!p) return;
     const inhalt = nurLaden ? null : anweisung({ projekt: p, modus, umfang: 'klein', ansehen: false, dateien: await p.liste() });
-    Promise.resolve(this.wechsler.waerme(inhalt, { quelle, modell })).catch(() => {});
+    Promise.resolve(this.wechsler.waerme(inhalt, { quelle, modell, gespraech: auftrag })).catch(() => {});
   },
   antworte({ frage, ja, immer = false, hinweis = '' }) { const f = this.fragen.get(frage); if (!f) return false; this.fragen.delete(frage); f.ja({ ja: Boolean(ja), immer: Boolean(immer), hinweis: String(hinweis).slice(0, 400) }); return true; },
   umbenennen({ id: i, titel }) { const a = this._hole(i); a.d.titel = String(titel).trim().slice(0, 80) || a.d.titel; this._speichere(a); this.melde({ art: 'auftraege' }); },
-  loesche({ id: i }) { const a = this.offen.get(i); if (a && a.laeuft) a.stopp(); this.verzeichnis.wert.liste = this.verzeichnis.wert.liste.filter((x) => x.id !== i); this.verzeichnis.geaendert(); this._raeume(i); this.melde({ art: 'auftraege' }); },
+  loesche({ id: i }) { const a = this.offen.get(i); if (a && a.laeuft) a.stopp(); this.verzeichnis.wert.liste = this.verzeichnis.wert.liste.filter((x) => x.id !== i); this.verzeichnis.geaendert(); this._raeume(i); Promise.resolve(this.wechsler.vergiss(i)).catch(() => {}); this.melde({ art: 'auftraege' }); },
 
   // Änderungen ansehen und zurücknehmen
   aenderungen({ id: i, runde = null }) { const a = this._hole(i); return a.sicherung ? a.sicherung.aenderungen(runde, true) : []; },
@@ -351,8 +357,11 @@ const BEFEHLE = {
     if (liegt) this.melde({ art: 'meldung', text: liegt });
     return this._nachher(a, fertig, 'The user took back changes in');
   },
-  // Zurückgenommenes der letzten Antwort wiederherstellen
-  stelleHer({ id: i }) { const a = this._hole(i); if (a.laeuft) throw new Error('Halte den Auftrag zuerst an.'); return this._nachher(a, a.sicherung.stelleHer(this._zurueckgenommen(a)), 'The user restored the changes in'); },
+  // Zurückgenommenes wiederherstellen, und zwar bei der letzten Antwort, die etwas geändert hat
+  stelleHer({ id: i }) {
+    const a = this._hole(i); if (a.laeuft) throw new Error('Halte den Auftrag zuerst an.');
+    const n = a.d.ansicht.findLast((x) => (x.geaendert || []).length); return this._nachher(a, a.sicherung.stelleHer((n && this._zurueckgenommen(a)[n.id]) || []), 'The user restored the changes in');
+  },
 
   // Speichern in Git
   git() { return this._gitStand(); },
