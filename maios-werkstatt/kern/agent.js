@@ -11,6 +11,7 @@ const { Werkzeuge, werkzeugListe } = require('./werkzeuge');
 const { systemtext } = require('./wissen');
 const { hinweise } = require('./hinweise');
 const { schwaerze } = require('./schutz');
+const { nenne } = require('./ohne-wirkung');
 const { vorlage } = require('./vorlagen');
 const { pruefeText, regelnAus, verberge } = require('./fakten');
 const { tokenVon } = require('./wechsler');
@@ -61,7 +62,7 @@ class Auftrag {
       const amProjekt = this.projekt && !d.schreiben;
       if (amProjekt) { this.sicherung.neueRunde(rundeId); this._dateien = await this.projekt.liste(); }
       const werkzeuge = amProjekt ? new Werkzeuge({
-        projekt: this.projekt, sicherung: this.sicherung, produkte: this.produkte, umgebung: this._umgebung(sag, signal), signal,
+        projekt: this.projekt, sicherung: this.sicherung, produkte: this.produkte, umgebung: this._umgebung(sag, signal), signal, modus: this.modus, gezeigt: this._gezeigt || (this._gezeigt = new Map()),
         ohneTests: Boolean(this.projekt.istMaios && this.umgebung && this.umgebung.pruefungen && !/test|prüf|check/i.test(o.text)),
         melde: (m) => { if (m.art === 'datei') { if (!geaendert.includes(m.datei)) geaendert.push(m.datei); sag({ art: 'datei', datei: m.datei }); } else if (m.art === 'ausgabe') sag({ art: 'ausgabe', text: m.text }); }
       }) : null;
@@ -88,6 +89,7 @@ class Auftrag {
   async _schleife({ antwort, sag, signal, werkzeuge, o, geaendert, rundeId }) {
     const d = this.d, wiederholt = new Map(), nach = { mal: 0, stand: 0, maengel: [] }; let klebt = o.klebt || d.klebt || null, gemahnt = 0, uebersetzt = false, korrigiert = 0, umfang = 'gross';
     const letzterFehler = new Map(); // Datei -> true, solange sie kaputt ist
+    let kreis = { ruf: '', mal: 0 }; // derselbe Aufruf, der gerade schon gescheitert ist
     for (let n = 0; ; n++) {
       if (n >= SCHRITTE[umfang]) {
         const t = `Nach ${n} Schritten angehalten, damit nicht das ganze Tageskontingent draufgeht. Schreib „weiter“, wenn es weitergehen soll.`;
@@ -124,6 +126,11 @@ class Auftrag {
         }
       }
       if (textTeil) delete textTeil.neu;
+      // Ein falscher Aufruf, der ein paar Mal dasteht, wird von kleinen Modellen immer weiter abgeschrieben (30.12.2026: 15 Mal).
+      // Darum steht er nur einmal da, mit einem deutlicheren Hinweis, und nach drei Runden im Kreis ist Schluss.
+      const ruf = aufrufe.length ? JSON.stringify(aufrufe.map((a) => [a.name, a.args])) : ''; kreis = { ...kreis, ruf, mal: ruf && ruf === kreis.ruf ? kreis.mal + 1 : 0 };
+      if (kreis.mal > 2) { verwirf(); kreis = { ruf: '', mal: 0, zu: true }; }
+      if (kreis.mal) { const v = d.verlauf; v.pop(); v.pop(); }
       d.verlauf.push({ rolle: 'modell', text: text.trim(), aufrufe: aufrufe.map((a) => ({ id: a.id, name: a.name, args: a.args })), modell: wer && wer.key, ...(roh ? { roh } : {}) });
 
       if (!aufrufe.length && d.schreiben) {
@@ -132,7 +139,7 @@ class Auftrag {
         return;
       }
       if (!aufrufe.length) {
-        let mahnung = gemahnt < 2 ? this._pruefeAbschluss(text, antwort, geaendert, letzterFehler, istFrage(o.text)) : null;
+        let mahnung = gemahnt < 2 ? this._pruefeAbschluss(text, antwort, geaendert, letzterFehler, istFrage(o.text), istAuftrag(o.text)) : null;
         if (!mahnung && !uebersetzt && istEnglisch(text)) { uebersetzt = true; gemahnt--; mahnung = 'Say that again in German, in one to three short sentences. Do not call tools.'; }
         if (mahnung) {
           gemahnt++;
@@ -140,7 +147,7 @@ class Auftrag {
           if (textTeil) { antwort.teile.splice(antwort.teile.indexOf(textTeil), 1); sag({ art: 'text_weg', id: textTeil.id }); }
           d.verlauf.push({ rolle: 'nutzer', text: mahnung, intern: true }); continue;
         }
-        const nochmal = geaendert.length ? await this._siehNach({ nach, stand: werkzeuge.gespeichert, vor: textTeil, antwort, sag, signal, rundeId, stelle: o.stelle, hoechstens: umfang === 'klein' ? 1 : 2 }) : null;
+        const nochmal = geaendert.length ? await this._siehNach({ nach, werkzeuge, geaendert, stand: werkzeuge.gespeichert, vor: textTeil, antwort, sag, signal, rundeId, stelle: o.stelle, hoechstens: umfang === 'klein' ? 1 : 2 }) : null;
         if (nochmal) {
           if (textTeil) { antwort.teile.splice(antwort.teile.indexOf(textTeil), 1); sag({ art: 'text_weg', id: textTeil.id }); }
           d.verlauf.push({ rolle: 'nutzer', text: nochmal, intern: true }); continue;
@@ -150,7 +157,7 @@ class Auftrag {
           antwort.teile.push({ typ: 'hinweis', text: t }); sag({ art: 'hinweis', text: t });
         }
         if (!text.trim()) {
-          const t = geaendert.length ? `Geändert: ${geaendert.join(', ')}.` : 'Das Modell hat keine Antwort geschrieben. Stell die Frage noch einmal, etwas genauer.';
+          const t = geaendert.length ? `Geändert: ${geaendert.join(', ')}.` : kreis.zu ? 'Das Modell kam nicht weiter, geändert ist nichts. Beschreib die Stelle genauer, tippe sie in der Vorschau an oder nimm ein anderes Modell.' : 'Das Modell hat keine Antwort geschrieben. Stell die Frage noch einmal, etwas genauer.';
           antwort.teile.push({ typ: 'text', id: id('t'), text: t }); sag({ art: 'text', id: antwort.teile[antwort.teile.length - 1].id, stueck: t });
         }
         return;
@@ -177,6 +184,8 @@ class Auftrag {
         sag({ art: 'schritt', schritt: { ...schritt } });
         ergebnisse.push({ id: a.id, name: a.name, text: schwaerze(r.text).text, ...(r.bild ? { bild: { mime: r.bild.mime, daten: r.bild.daten } } : {}), ...(r.fehler ? { fehler: true } : {}) });
       }
+      if (!ergebnisse.length || !ergebnisse.every((e) => e.fehler)) kreis.ruf = '';
+      else if (kreis.mal) { const l = ergebnisse[ergebnisse.length - 1]; l.text += `\nYou sent exactly this call ${kreis.mal + 1} times and it fails every time. Do something different now.`; }
       d.verlauf.push({ rolle: 'werkzeug', ergebnisse });
       if (signal.aborted) { const e = new Error('Abgebrochen'); e.name = 'AbortError'; throw e; }
     }
@@ -184,14 +193,14 @@ class Auftrag {
 
   // Bevor die Antwort gilt, sieht die Werkstatt selbst nach (nachsehen.js). Die Schritte dazu stehen über der Antwort.
   // Gibt einen Text zurück, wenn das Modell noch einmal ran muss.
-  async _siehNach({ nach, stand, vor, antwort, sag, signal, rundeId, stelle, hoechstens }) {
-    const u = this.umgebung || {}, d = this.d, l = antwort.teile; if (!u.pruefungen) return null;
+  async _siehNach({ nach, werkzeuge, geaendert, stand, vor, antwort, sag, signal, rundeId, stelle, hoechstens }) {
+    const u = this.umgebung || {}, d = this.d, l = antwort.teile;
     // Hat das Modell seitdem nichts mehr geändert, bleibt es dabei.
     const bleibt = stand === nach.stand || nach.mal >= hoechstens;
     if (stand !== nach.stand) {
       // Blieb in der letzten Runde etwas offen, zählt der Stand davor: Sonst gälte es jetzt als alter Mangel.
       const seit = d.offenSeit || rundeId, alt = this.sicherung.davor(seit); nach.maengel = []; nach.stand = stand;
-      for (const p of alt.size ? await u.pruefungen({ dateien: [...alt.keys()], alt, stelle }) : []) {
+      for (const p of u.pruefungen && alt.size ? await u.pruefungen({ dateien: [...alt.keys()], alt, stelle }) : []) {
         const s = { typ: 'schritt', id: id('s'), art: 'pruefen', titel: 'Prüfen', ziel: p.ziel, status: 'laeuft', zeit: Date.now() }, i = vor ? l.indexOf(vor) : -1;
         l.splice(i === -1 ? l.length : i, 0, s); sag({ art: 'schritt', schritt: { ...s }, vor: vor && vor.id });
         const r = await p.los(signal).catch(() => null);
@@ -201,11 +210,19 @@ class Auftrag {
         nach.maengel.push(...r.maengel);
       }
       d.offenSeit = nach.maengel.length ? seit : null;
+      for (const x of (await werkzeuge.vermisst(geaendert)).slice(0, 3)) nach.maengel.push({ kurz: `Der Code benutzt noch „${x.name}“, aber die Zeile, die es anlegt, ist weg (${x.datei}, Zeile ${x.zeile})`, text: `${x.datei} line ${x.zeile} still uses "${x.name}", but the line that creates it is gone: ${x.weg} . Put it back in its place.` });
+      for (const x of (await werkzeuge.ohneElement(geaendert)).slice(0, 3)) nach.maengel.push({ kurz: `Der Code sucht „${x.id}“, das gibt es auf der Seite nicht (${x.wo.replace(' line ', ', Zeile ')})`, text: `${x.wo} uses the id "${x.id}", but no element on the page has it, so the page stops working there. Add the element with insert_lines, next to the elements it belongs to.` });
+      for (const x of (await werkzeuge.codeAlsText(geaendert)).slice(0, 2)) nach.maengel.push({ kurz: `In ${x.datei} steht ab Zeile ${x.von} Programmcode mitten im Text der Seite`, text: `The JavaScript in ${x.datei}, lines ${x.von}-${x.bis}, is outside <script>, visitors see it as text. Move it into the script.` });
+      for (const x of (await werkzeuge.verwaist(geaendert)).slice(0, 3)) nach.maengel.push({ kurz: `Der Code sucht noch „${x.id}“, das es auf der Seite nicht mehr gibt`, text: `${x.wo} still uses "${x.id}", but ${x.tag} is no longer in the page, so the page stops working there. Remove that code or put the element back.` });
+      for (const x of (await werkzeuge.ohneWirkung(geaendert)).slice(0, 3)) {
+        const wer = `${x.was === 'button' ? 'Der' : 'Das'}${x.ging ? '' : ' neue'} ${x.was === 'button' ? 'Knopf' : 'Feld'}${x.text ? ` „${x.text}“` : ''}`;
+        nach.maengel.push(x.ging ? { kurz: `${wer} tut nichts mehr`, text: `The ${x.was} ${nenne(x)} worked before your change, now no code uses it. Put its code back.` } : { kurz: `${wer} tut noch nichts`, text: `The new ${x.was} ${nenne(x)} does nothing yet, no code uses it. Add its JavaScript.` });
+      }
     }
     if (!nach.maengel.length) return null;
     if (bleibt) { const t = `Beim Nachsehen aufgefallen: ${nach.maengel.map((m) => m.kurz).join('. ')}. Soll das nicht so bleiben, schreib „richte das“.`; l.push({ typ: 'hinweis', text: t }); sag({ art: 'hinweis', text: t }); return null; }
     nach.mal++; const bisher = vor ? vor.text.trim() : ''; // Kleine Modelle berichten sonst nur noch vom Richten.
-    return `The app checked your change and found:\n${nach.maengel.map((m) => `- ${m.text}`).join('\n')}\nFix this now with edit_file and change nothing else. Keep old_text to the one or two lines that really change, one call for each place. If one of these is exactly what the user asked for, leave it and say so. ${bisher && bisher.length < 1500 ? `Then send this answer to the user again, word for word, and correct only what is no longer true:\n${bisher}` : 'Then give your short German answer about the whole change again, without mentioning this check.'}`;
+    return `The app checked your change and found:\n${nach.maengel.map((m) => `- ${m.text}`).join('\n')}\nFix this now with edit_file or insert_lines and change nothing else. Keep old_text to the one or two lines that really change, one call for each place. If one of these is exactly what the user asked for, leave it and say so. ${bisher && bisher.length < 1500 ? `Then send this answer to the user again, word for word, and correct only what is no longer true:\n${bisher}` : 'Then give your short German answer about the whole change again, without mentioning this check.'}`;
   }
 
   // Eine Auftragskarte ausfüllen: für den Agenten wird daraus ein Auftrag in
@@ -250,12 +267,13 @@ class Auftrag {
 
   // Stimmt, was das Modell am Schluss sagt? Kleine Modelle beschreiben eine
   // Änderung gern, statt sie zu machen, oder hören mit einer kaputten Datei auf.
-  _pruefeAbschluss(text, antwort, geaendert, kaputt, frage = false) {
+  _pruefeAbschluss(text, antwort, geaendert, kaputt, frage = false, auftrag = false) {
     if (this.modus !== 'machen' || !this.projekt) return null;
     if (kaputt.size) return `Not finished: ${[...kaputt].map(([d, g]) => `${d} (${g})`).join(', ')} still has a syntax error from your change. Read the place and fix it.`;
     const versuche = antwort.teile.filter((t) => t.typ === 'schritt' && ['aendern', 'schreiben'].includes(t.art));
     if (geaendert.length || versuche.some((t) => t.status === 'abgelehnt' || t.kurz === 'steht schon so da')) return null;
     if (gibtZu(text) || (frage && !versuche.length)) return null;
+    if (auftrag && !versuche.length && !this.projekt.istMaios && redetNur(text, antwort.teile.some((t) => t.typ === 'schritt'))) return 'So far you only talked about it, nothing is saved. Do it now with your tools: edit_file to change something, write_file for a new file. Look things up with list_files and search instead of asking, and decide open details yourself.';
     if (versuche.length) return 'No file was changed, your edit failed. Read the exact lines with read_file and try once more. If it is not possible, say plainly in German that nothing was changed and why.';
     const codeStattTat = /```/.test(text) && !/\?\s*$/.test(text.trim());
     if (behauptet(text) || codeStattTat) return 'You have not changed any file yet. Make the change now with edit_file or write_file. If nothing needs to change, say so plainly.';
@@ -293,7 +311,7 @@ class Auftrag {
     }
     if (this.projekt) {
       const klein = this.d.quelle === 'laptop';
-      const h = await hinweise({ text: o.text, projekt: this.projekt, produkte: this.produkte, umfang: klein ? 'klein' : 'gross', stelle: o.stelle });
+      const h = await hinweise({ text: o.text, projekt: this.projekt, produkte: this.produkte, umfang: klein ? 'klein' : 'gross', stelle: o.stelle, zeigAlles: !this.d.umriss && !umDich(o.text) }); if (h.alles) this.d.umriss = true;
       if (h.length) t.push(`Hints found by the app (may be incomplete):\n${h.map((x) => `- ${x}`).join('\n')}`);
     }
     return t.join('\n\n');
@@ -397,6 +415,13 @@ const behauptet = (t) => /\b(habe|wurden?)\b(?:[^.?!]|\.(?=\S)){0,160}\b(geände
 // Ehrliche Antworten, die keine Mahnung brauchen.
 const gibtZu = (t) => /\b(nichts geändert|nicht geändert|keine (Datei|Änderung)|(konnte|kann|ließ sich|geht)\b[^.?!]{0,80}\bnicht|nicht möglich|nichts zu ändern|steht (schon|bereits)|ist (schon|bereits)|nothing (was|has been) changed|(could|can) ?not (make|change|find))\b/i.test(t);
 
+// Es soll etwas entstehen oder anders werden. „hallo“ und „was kannst du?“ sind keine Aufträge.
+const umDich = (t) => /^\s*((hallo|hi|hey|moin|servus|guten (tag|morgen|abend)|danke|ok(ay)?|super|prima|passt)\b.{0,25}$|(was|wie|wer|wobei|womit|welche\w*)\b.{0,40}\b(kannst|bist|hast|heißt) du\b|kannst du [\wäöüß]+\s*\??\s*$|welche\w* (llm|modell|ki)\b)/i.test(t);
+const istAuftrag = (t) => !umDich(t) && (BITTE.test(t) || /(?<![\wäöü])(erstell|programmier|ergänz|erweiter|verbesser|soll|möcht|will(?!kommen)|brauch|hätte|nimm|leg|übersetz|sortier|färb|bitte)/i.test(t));
+// Geredet statt getan: „Ich werde jetzt …“, „Ich kann dir dabei helfen“, „Welchen Knopf meinst du?“, ohne hineinzusehen. Nur in
+// eigenen Projekten: Im Shop gibt es hundert Knöpfe, dort ist die Frage berechtigt.
+const redetNur = (t, gesehen) => t.length < 500 && (/\b(ich (werde|muss)|(werde|muss) ich|lass mich|I('ll| will)|let me)\b/i.test(t) || (!gesehen && (/\?\s*$/.test(t.trim()) || /\b(ich kann|I can|benötige ich|brauche ich)\b/i.test(t))));
+
 // Kleine Modelle rutschen manchmal ins Englische.
 function istEnglisch(t) {
   const w = String(t || '').replace(/`[^`]*`|```[\s\S]*?```/g, ' ').toLowerCase().match(/[a-zäöüß]+/g) || [];
@@ -413,4 +438,4 @@ function titelAus(text) {
   return k ? k[0].toUpperCase() + k.slice(1) : 'Ohne Titel';
 }
 
-module.exports = { anweisung, Auftrag, verdichte, titelAus, istEnglisch, behauptet, gibtZu, istFrage, id };
+module.exports = { anweisung, Auftrag, verdichte, titelAus, istEnglisch, behauptet, gibtZu, istFrage, istAuftrag, umDich, redetNur, id };

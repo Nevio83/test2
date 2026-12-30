@@ -206,7 +206,7 @@ class Wechsler extends EventEmitter {
       case 'zu_gross': s.maxTokens = Math.min(s.maxTokens || Infinity, Math.floor((tokensFuer(bedarf, m) || 8000) * 0.9)); this.stand.set(key, s); break;
       case 'weg': this._sperre(key, 'gibt es nicht mehr', 24 * STUNDE); break;
       case 'wirr': this._sperre(key, 'hat sich verhakt', 5 * MINUTE * s.folge); break;
-      case 'leer': if (s.folge > 1) this._sperre(key, 'antwortet leer', 5 * MINUTE); break;
+      case 'leer': if (s.folge > 1 && !a.eingebaut) this._sperre(key, 'antwortet leer', 5 * MINUTE); break;
       case 'anfrage':
         if (/tool|function/i.test(e.roh || '') && bedarf.werkzeuge) { s.ohneWerkzeuge = true; this.stand.set(key, s); } else this._sperre(key, 'nimmt die Anfrage nicht an', 10 * MINUTE);
         break;
@@ -261,10 +261,19 @@ class Wechsler extends EventEmitter {
   async *_laptop(m, was, { gespraech, nurAnweisung }) {
     const l = this.lokal, ziel = gespraech === undefined ? null : { anweisung: l.kennung(m.id, was.system, was.werkzeuge), gespraech };
     if (!(await l.bringe(ziel))) {
-      for await (const s of openai.sende({ ...was, nachrichten: [{ rolle: 'nutzer', text: '' }], maxTokens: 1 })) if (s.art === 'fortschritt') yield { ...s, was: 'anweisung' };
+      // Hier zählt nur das Lesen. Das eine Zeichen, das es dabei schreibt, ist oft schon der Anfang eines Aufrufs, also kein Text.
+      try { for await (const s of openai.sende({ ...was, nachrichten: [{ rolle: 'nutzer', text: '' }], maxTokens: 1 })) if (s.art === 'fortschritt') yield { ...s, was: 'anweisung' }; } catch (e) { if (e.art !== 'leer') throw e; }
       await l.merkeAnweisung(ziel);
     }
-    if (!nurAnweisung) try { yield* openai.sende(was); } finally { l.gelesen(); }
+    if (!nurAnweisung) try { yield* this._beharrlich(was); } finally { l.gelesen(); }
+  }
+
+  // Kleine Modelle hören manchmal auf, bevor sie angefangen haben. Gelesen ist dann schon alles, ein zweiter Versuch
+  // mit einem Anstoß kostet Sekunden, und ein anderes Modell gibt es auf dem Laptop nicht.
+  async *_beharrlich(was) {
+    try { yield* openai.sende(was); return; } catch (e) { if (e.art !== 'leer' || !was.nachrichten.length) throw e; }
+    const n = [...was.nachrichten], l = n.pop(), stoss = (t) => `${t || ''}\n\nGo on now: call a tool, or answer the user in German.`;
+    yield* openai.sende({ ...was, nachrichten: [...n, l.rolle === 'werkzeug' ? { ...l, ergebnisse: l.ergebnisse.map((e, i) => (i === l.ergebnisse.length - 1 ? { ...e, text: stoss(e.text) } : e)) } : { ...l, text: stoss(l.text) }] });
   }
 
   // Beim Tippen gerufen: Ist als Nächstes das Modell auf dem Laptop dran, wird es

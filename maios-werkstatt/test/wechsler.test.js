@@ -105,6 +105,24 @@ test('eine Anweisung liest das Modell auf dem Laptop genau einmal, fremde Fragen
   await sammle(w.frage({ ...frage, system: 'fremd' }, { quelle: 'laptop' })); assert.deepEqual(kurz(), [['Hallo', 1800]]); assert.deepEqual(tat(), ['bringe fremd', 'gelesen']);
   await w.vergiss('g1'); assert.deepEqual(tat(), ['vergiss g1']); await new Wechsler({ zugang: async () => null }).vergiss('g1');
 });
+test('schreibt es beim Lesen der Anweisung nichts Sichtbares, macht das nichts', async () => {
+  // 30.12.2026: Das eine Zeichen war der Anfang eines Aufrufs statt eines Wortes. Der erste Auftrag endete mit „Leere Antwort“, jeder weitere auch.
+  for (const nichts of [{ text: '' }, { text: '', grund: 'length' }]) {
+    const m = await falschesModell((r) => (r.max_tokens === 1 ? nichts : { text: 'Da.' })), lokal = laptop(m.basis), w = new Wechsler({ zugang: async (i) => (i === 'laptop' ? {} : null), lokal });
+    assert.equal(text(await sammle(w.frage(frage, { quelle: 'laptop', gespraech: 'g1' }))), 'Da.'); assert.deepEqual(lokal.tat, ['bringe s g1', 'merke s g1', 'gelesen']);
+  }
+  const kaputt = await falschesModell([{ status: 500 }]), w = new Wechsler({ zugang: async (i) => (i === 'laptop' ? {} : null), lokal: laptop(kaputt.basis) }); await assert.rejects(sammle(w.frage(frage, { quelle: 'laptop', gespraech: 'g1' })), /hat nicht geantwortet/);
+});
+test('hört das Modell auf dem Laptop auf, bevor es angefangen hat, bekommt es einen Anstoß', async () => {
+  // Nach einer Änderung hört ein kleines Modell gern ohne ein Wort auf. Ohne den Anstoß stünde da „hat nicht geantwortet“, obwohl alles getan ist.
+  const m = await falschesModell([{ text: '' }, { text: 'Da.' }, { text: ' ' }, { text: 'Fertig.' }, { text: '' }]), w = new Wechsler({ zugang: async (i) => (i === 'laptop' ? {} : null), lokal: laptop(m.basis, ['s']) }), letzte = () => m.gesehen.splice(0).map((g) => g.messages.at(-1).content);
+  assert.equal(text(await sammle(w.frage(frage, { quelle: 'laptop' }))), 'Da.'); let l = letzte(); assert.equal(l[0], 'Hallo'); assert.match(l[1], /^Hallo\n\nGo on now: call a tool, or answer/);
+  const nachher = [...frage.nachrichten, { rolle: 'modell', text: '', aufrufe: [{ id: '1', name: 'edit_file', args: {} }] }, { rolle: 'werkzeug', ergebnisse: [{ id: '1', name: 'edit_file', text: 'Saved.' }] }];
+  assert.equal(text(await sammle(w.frage({ ...frage, nachrichten: nachher }, { quelle: 'laptop' }))).trim(), 'Fertig.'); l = letzte(); assert.equal(l[0], 'Saved.'); assert.match(l[1], /^Saved\.\n\nGo on now/); assert.equal(nachher[2].ergebnisse[0].text, 'Saved.');
+  // Kommt auch dann nichts, sagt sie es. Gesperrt wird das einzige Modell auf dem Laptop deswegen nie.
+  for (let i = 0; i < 3; i++) await assert.rejects(sammle(w.frage(frage, { quelle: 'laptop' })), /hat nicht geantwortet: Leere Antwort/);
+  assert.equal(m.gesehen.length, 6);
+});
 test('ein eigenes Bild braucht ein Modell mit Augen, ein Bildschirmfoto der Werkstatt nur zur Not', async () => {
   // 28.12.2026: Nach einem Bildschirmfoto stand da „alle Modelle belegt“, dabei konnte das einzige nur keine Bilder ansehen.
   const m = await falschesModell([{ text: 'weiter' }], { modelle: ['gpt-oss-120b'] }), w = await bau({ eigen: m }), b = { mime: 'image/png', daten: 'eA==' };
@@ -139,5 +157,12 @@ test('das Gespräch kommt bei beiden Arten von Anbietern richtig an', () => {
 test('rettet Aufrufe in fremden Schreibweisen', () => {
   const n = ['read_file', 'search'];
   for (const t of ['<tool_call>{"name":"search","arguments":{"query":"a"}}</tool_call>', '```json\n{"name": "search", "arguments": {"query": "a"}}\n```', '<function=search><parameter=query>a</parameter></function>']) { const r = rette.aufrufe(t, n); assert.equal(r.aufrufe.length, 1, t); assert.deepEqual(r.aufrufe[0], { name: 'search', args: { query: 'a' } }, t); }
+  const liste = rette.aufrufe('Ich suche.\n```json\n[\n  {"file": "x.html", "method": "search", "args": {"query": "a"}},\n  {"file": "x.html", "method": "read_file", "args": {"path": "x.html"}}\n]\n```', n);
+  assert.deepEqual(liste, { aufrufe: [{ name: 'search', args: { query: 'a' } }, { name: 'read_file', args: { path: 'x.html' } }], text: 'Ich suche.' }); assert.equal(rette.aufrufe('```json\n[{"file": "x.html", "line": 100, "text": "<b>"}]\n```', n).aufrufe.length, 0);
+  for (const t of ['search{query: "a"}', 'call:search{query:<|"|>a<|"|>}', 'search(query="a")', '```tool_code\nsearch({"query": "a"})\n```']) assert.deepEqual(rette.aufrufe(t, n), { aufrufe: [{ name: 'search', args: { query: 'a' } }], text: '' }, t);
+  // Wie in Python, 30.12.2026: „print(read_file(path='index.html', start_line=145, end_line=146))“ stand als Antwort da.
+  assert.deepEqual(rette.aufrufe("Ich sehe nach.\nprint(read_file(path='index.html', start_line=145, end_line=146))", n), { aufrufe: [{ name: 'read_file', args: { path: 'index.html', start_line: 145, end_line: 146 } }], text: 'Ich sehe nach.' });
+  assert.deepEqual(rette.aufrufe(`search(query='a) "b" it\\'s', path="""x\n"y"\n""")`, n), { aufrufe: [{ name: 'search', args: { query: 'a) "b" it\'s', path: 'x\n"y"\n' } }], text: '' });
   assert.equal(rette.aufrufe('So sieht JSON aus: {"name": "Kaffee", "preis": 3}', n).aufrufe.length, 0);
+  for (const t of ['So geht es:\nsearch(query)', 'In JavaScript heißt das search{query: 1}', 'finde{query: "a"}']) assert.equal(rette.aufrufe(t, n).aufrufe.length, 0, t);
 });

@@ -7,6 +7,8 @@
 // danach eindeutig ist. Geraten wird nie: sonst bekommt das Modell die
 // ähnlichste Stelle gezeigt und versucht es noch einmal.
 
+const { vergleiche } = require('./diff');
+
 function zeilenEnde(text) {
   const crlf = (text.match(/\r\n/g) || []).length;
   const lf = (text.match(/\n/g) || []).length - crlf;
@@ -105,11 +107,14 @@ function ersetze(inhalt, alt, neu, { alle = false } = {}) {
   if (altLf === neuLf) return { ok: false, grund: 'gleich', hilfe: 'old_text and new_text are identical, nothing would change.' };
   const { text, zurueck } = ohneCr(inhalt);
   const ende = zeilenEnde(inhalt);
+  // Dieselbe erste Zeile, nur anders eingerückt, und danach etwas Neues: Der Einzug ist ein Versehen.
+  const erste = (t) => (t.split('\n').find((z) => z.trim()) || '').trim(), gestrafft = (t) => t.split('\n').map((z) => z.trim()).join('\n');
+  const neuGerade = erste(altLf) === erste(neuLf) && gestrafft(altLf) !== gestrafft(neuLf) ? einzugAnpassen(neuLf, neuLf, altLf) : neuLf;
 
   const wege = [
-    ['genau', () => alleStellen(text, altLf), () => neuLf],
+    ['genau', () => alleStellen(text, altLf), () => neuGerade],
     ['zeilenende', () => zeilenweise(text, altLf, (z) => z.trimEnd()), () => leerRand(neuLf)],
-    ['zeichen', () => alleStellen(schlicht(text), schlicht(altLf)), () => neuLf],
+    ['zeichen', () => alleStellen(schlicht(text), schlicht(altLf)), () => neuGerade],
     ['einzug', () => zeilenweise(text, altLf, (z) => schlicht(z).trim().replace(/[ \t]+/g, ' ').replace(/…/g, '...')),
       (von, bis) => leerRand(einzugAnpassen(leerRand(neuLf), leerRand(altLf), text.slice(von, bis)))]
   ];
@@ -133,6 +138,9 @@ function ersetze(inhalt, alt, neu, { alle = false } = {}) {
     if (aus === inhalt) return { ok: false, grund: 'gleich', hilfe: 'The file already contains the new text, nothing changed.' };
     return { ok: true, inhalt: aus, stellen: stellen.length, art };
   }
+  // Vielleicht sind die Zeilennummern mitkopiert, die nur für das Modell davorstehen.
+  const ohneNr = (t) => t.replace(/^[ \t]*\d+(: | {2})/gm, '');
+  if (ohneNr(altLf) !== altLf) { const r = ersetze(inhalt, ohneNr(altLf), ohneNr(neuLf), { alle }); if (r.ok) return r; }
   if (nurLf(inhalt).includes(neuLf.trim()) && neuLf.trim().length > 12) {
     return { ok: false, grund: 'schon', hilfe: 'old_text was not found, but new_text is already in the file. The change is probably done already.' };
   }
@@ -145,4 +153,73 @@ function ersetze(inhalt, alt, neu, { alle = false } = {}) {
   };
 }
 
-module.exports = { ersetze, zeilenEnde, nurLf };
+// Neue Zeilen hinter Zeile n: so eingerückt wie die Nachbarn, und ein Listenpunkt gehört in die Liste. Gemma fügte
+// am 30.12.2026 <li> hinter </ul> ein, der Punkt stand dann außerhalb und sah anders aus. → { n, neu }
+const DRIN = { li: 'ul|ol|menu', tr: 'tbody|thead|tfoot|table', td: 'tr', th: 'tr', option: 'select|optgroup', dt: 'dl', dd: 'dl' };
+function passeEin(z, n, neu, datei) {
+  if (!/\.(html?|css|[cm]?js|jsx|tsx?|json|vue|svelte)$/i.test(datei)) return { n, neu };
+  const m = /^\s*<(li|tr|td|th|option|dt|dd)\b/i.exec(neu[0]);
+  if (m && n > 0 && new RegExp(`^\\s*</(${DRIN[m[1].toLowerCase()]})>\\s*$`, 'i').test(z[n - 1])) n--;
+  const davor = z.slice(0, n).reverse().find((x) => x.trim()) || '', danach = z.slice(n).find((x) => x.trim()) || '';
+  // Öffnet die Zeile davor etwas, gilt der Rand der Zeile danach.
+  const auf = /[{[(]\s*$/.test(davor) || (/<[a-z](?:[^<>]*[^/<>])?>\s*$/i.test(davor) && !/<(br|hr|img|input|meta|link|wbr|source)\b[^<>]*>\s*$/i.test(davor));
+  const rand = auf && einzug(danach).length > einzug(davor).length ? einzug(danach) : einzug(davor);
+  return { n, neu: rand && neu.some((x) => /^\S/.test(x)) ? neu.map((x) => (x.trim() ? rand + x : x)) : neu };
+}
+
+// insert_lines braucht die Zeilennummer, und zählen können Modelle nicht: Gemma schob am 30.12.2026 neuen Code mitten in eine
+// fremde Funktion. Jede Zeile zu nummerieren kostet halb so viel Lesezeit wie der Text selbst, darum nur, wo etwas aufhört, und
+// jede fünfte: das ist ein Sechstel.
+const nummeriert = (zeilen, ab = 1) => zeilen.map((z, i) => (z.trim() && (!i || i === zeilen.length - 1 || !zeilen[i + 1].trim() || !((i + ab) % 5)) ? `${i + ab}: ${z}` : z)).join('\n');
+
+// Was für Zeilen sind das: 'html', 'js', 'css' oder '' für gewöhnlichen Text?
+const JS = /=>|\$\{|\b(const|let|var|function|return|document|window|await)\b|\b(if|for|while|switch|catch)\s*\(|\.\w+\(|\w\(\)\s*;?\s*$/;
+function art(l) {
+  const z = l.filter((x) => x.trim()); if (!z.length || /^\s*</.test(z[0])) return z.length ? 'html' : '';
+  if (z.some((x) => JS.test(x))) return z.some((x) => /[;{}]\s*$|=>/.test(x)) ? 'js' : '';
+  return z.some((x) => x.includes('{')) && z.every((x) => /^\s*([^{};]+\{([^{}]*\})?|[\w-]+\s*:[^;{}]+;?|\}|\/\*.*\*\/)\s*$/.test(x)) ? 'css' : '';
+}
+// Worin steht die Stelle nach Zeile n: 'script', 'style' oder '' für die Seite selbst?
+function teil(z, n) { let t = ''; for (const x of z.slice(0, n)) for (const m of x.matchAll(/<(\/?)(script|style)\b/gi)) { const w = m[2].toLowerCase(); if (!t && !m[1]) t = w; else if (m[1] && w === t) t = ''; } return t; }
+
+// Code gehört ins Skript und CSS in den Stil: Gemma schrieb am 30.12.2026 den Code zum neuen Knopf direkt unter den Knopf, die Seite
+// zeigte ihn dann als Text. → { n, verlegt } oder { fehlt: 'script' }, wenn die Seite keins hat
+const TEIL = { js: 'script', css: 'style' };
+function amPlatz(z, n, neu) {
+  const soll = TEIL[art(neu)]; if (!soll || teil(z, n) === soll) return { n };
+  if (n > 0 && new RegExp(`^\\s*</${soll}>\\s*$`, 'i').test(z[n - 1])) return { n: n - 1 }; // eine Zeile zu weit
+  let ab = -1, ort = null;
+  z.forEach((x, i) => {
+    if (ab < 0 && new RegExp(`<${soll}\\b(?![^>]*\\b(src=|type=["']?(?!module|text/)))[^>]*>\\s*$`, 'i').test(x)) ab = i + 1;
+    else if (ab >= 0 && new RegExp(`</${soll}>`, 'i').test(x)) { if (!ort || i - ab > ort.bis - ort.ab) ort = { ab, bis: i }; ab = -1; }
+  });
+  if (!ort) return { n, fehlt: soll };
+  while (ort.bis > ort.ab && !z[ort.bis - 1].trim()) ort.bis--;
+  // Steckt das ganze Skript in einer Hülle, (() => { … })(), dann hinein: Draußen kennt der Code die Daten der Seite nicht.
+  const innen = z.slice(ort.ab, ort.bis).filter((x) => x.trim()), zu = innen[innen.length - 1] || '';
+  if (soll === 'script' && innen.length > 2 && /^\s*\}\)?(\(\))?\)?;?\s*$/.test(zu) && /\{\s*$/.test(innen[0]) && innen.slice(1, -1).every((x) => einzug(x).length > einzug(zu).length)) ort.bis--;
+  return { n: ort.bis, verlegt: soll };
+}
+
+// Zeilennummern altern: Kommt oben eine Zeile dazu, stimmt darunter keine mehr, die das Modell vorher gelesen hat.
+// → die Zeile in neu, die in alt die Nummer n hatte
+function versetzt(alt, neu, n) {
+  if (alt === neu || n < 1) return n;
+  let a = 0, b = 0;
+  for (const [art] of vergleiche(alt, neu)) { if (art !== '+') a++; if (art !== '-') b++; if (art !== '+' && a === n) return b; }
+  return b;
+}
+// Von mehreren möglichen Stellen die, an die der neue Block passt: Code ins Skript, Knöpfe in die Seite, und dem Einzug nach.
+// Bei Gleichstand die erste.
+function besteStelle(z, moeglich, neu) {
+  const was = z.some((x) => /<\/(script|style)>/i.test(x)) ? art(neu) : '', falsch = (n) => (was && teil(z, n) !== (TEIL[was] || '') ? 5 : 0);
+  const ein = einzug(neu.find((x) => x.trim()) || '').length, leer = (x) => x == null || !x.trim(), zu = (x) => !leer(x) && /^\s*([}\])]|<\/)/.test(x);
+  const punkte = (n) => {
+    const davor = z[n - 1], danach = z[n]; let p = leer(davor) || leer(danach) ? 1 : 0; if (!ein || leer(davor)) return p;
+    const d = einzug(davor).length; if (d === ein || (d < ein && /[{[(>]\s*$/.test(davor))) p += 2; else if (d > ein) p -= 2;
+    return p - (zu(danach) && einzug(danach).length >= ein && d >= ein ? 2 : 0); // hinter die Klammer, nicht davor
+  };
+  return [...new Set(moeglich)].map((n) => [punkte(n) - falsch(n), n]).reduce((x, y) => (y[0] > x[0] ? y : x))[1];
+}
+
+module.exports = { ersetze, passeEin, amPlatz, art, nummeriert, versetzt, besteStelle, zeilenEnde, nurLf };

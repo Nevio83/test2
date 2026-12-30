@@ -1,7 +1,7 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { ersetze } = require('../kern/aendern');
+const { ersetze, passeEin } = require('../kern/aendern');
 const diff = require('../kern/diff');
 const { pruefe, neueFehler } = require('../kern/pruefen');
 
@@ -24,6 +24,18 @@ test('rät nie: mehrdeutig oder unbekannt gibt eine Hilfe statt einer Änderung'
 
 // Zufallsproben mit festem Anfang, damit ein Fehler wiederholbar ist.
 function zufall(saat) { let s = saat; return (n) => { s = (s * 1103515245 + 12345) % 2147483648; return s % n; }; }
+test('Eingefügtes steht so weit rechts wie die Nachbarn, und ein Listenpunkt steht in der Liste', () => {
+  const setze = (z, n, neu, datei = 'a.html') => { const r = passeEin(z, n, neu, datei); return [...z.slice(0, r.n), ...r.neu, ...z.slice(r.n)]; };
+  const l = ['<div>', '  <ul>', '    <li>eins</li>', '  </ul>', '</div>'];
+  // Gemma, 30.12.2026: <li> hinter </ul>. Dort sieht der Punkt anders aus und gehört nicht hin.
+  assert.deepEqual(setze(l, 4, ['<li>zwei</li>']), ['<div>', '  <ul>', '    <li>eins</li>', '    <li>zwei</li>', '  </ul>', '</div>']);
+  assert.deepEqual(setze(l, 1, ['<p>', '  Text', '</p>']).slice(0, 5), ['<div>', '  <p>', '    Text', '  </p>', '  <ul>']);
+  assert.deepEqual(setze(l, 4, ['  <p>schon richtig</p>'])[4], '  <p>schon richtig</p>');
+  assert.deepEqual(setze(['@media x {', '  .a { b: c; }', '}'], 1, ['.n { x: y; }'], 'a.css')[1], '  .n { x: y; }');
+  assert.deepEqual(setze(['@media x {', '  .a { b: c; }', '}'], 3, ['.n { x: y; }'], 'a.css')[3], '.n { x: y; }');
+  assert.deepEqual(setze(['def a():', '    x = 1'], 2, ['def b():', '    pass'], 'a.py').slice(2), ['def b():', '    pass'], 'Bei Python heißt der Rand etwas anderes.');
+});
+
 test('Vergleich: aus Alt und Unterschied wird immer Neu, jeder Block lässt sich zurücknehmen', () => {
   for (let saat = 1; saat <= 400; saat++) {
     const z = zufall(saat), a = Array.from({ length: z(30) }, () => `zeile ${z(8)}`), b = a.slice();

@@ -121,7 +121,7 @@ Protokoll; `probelauf.mjs bilder <protokoll.txt>` macht wieder Bilder daraus.
 VS Code sind nur zwei Hüllen darum. Eine Runde läuft so:
 
 1. `hinweise.js` sucht vorab, welche Stellen zum Auftrag passen (Text auf der Seite → HTML/JS → passende CSS-Regel). Kleine Modelle
-   finden sonst die richtige Datei nicht.
+   finden sonst die richtige Datei nicht. In eigenen Projekten gibt es keine Landkarte, dort zeigt `umriss.js` einmal, was da ist.
 2. `agent.js` fragt über `wechsler.js` ein Modell und führt dessen Aufrufe aus (`werkzeuge.js`: suchen, lesen, ändern, ansehen,
    Befehl). Kleine Modelle bekommen eine kürzere Anweisung und weniger Werkzeuge.
 3. Jede Änderung geht durch `aendern.js` (findet die Stelle auch bei ungenauem Zitat), `schutz.js`, `sicherung.js` und
@@ -152,6 +152,10 @@ Ausprobieren ohne Windows das `.deb` von `packages.microsoft.com/repos/code` aus
 | `kern/ort.js` | wo ein Projekt liegt: geschützte Ordner erkennen, das Projekt umziehen, ein neues anlegen |
 | `kern/nachsehen.js` | nach der Änderung selbst nachsehen: Start, Handy, Prüfungen, jeweils gegen den alten Stand |
 | `kern/vorschau.js`, `kern/stellen.js` | Server des Shops ohne Zugangsdaten starten, angetippte Stelle in Dateien finden |
+| `kern/hinweise.js`, `kern/seiten.js` | vor dem ersten Modell selbst nachsehen, wo etwas steht; „auf der Versandseite“ wird zu Datei, Zeile und Überschrift |
+| `kern/umriss.js` | eigene Projekte: dem Modell einmal zeigen, was im Ordner ist, kleine Projekte ganz, größere als Verzeichnis mit Zeilen; welche Funktion alles neu zeichnet; Bauplan für neue Knöpfe und Felder |
+| `kern/aendern.js` | die gemeinte Stelle treffen, auch mit ungenauem Zitat oder Zeilennummern von vorhin; Code ins Skript, CSS in den Stil |
+| `kern/ohne-wirkung.js` | Knöpfe finden, auf die kein Code hört, Code, dessen Knopf weg ist, Namen, deren Zeile verschwunden ist, und Code, der als Text auf der Seite steht |
 | `kern/schnittstelle.js` | Anschluss für andere Programme und für VS Code |
 | `app/` | Fenster, Schlüssel über Windows verschlüsseln, Bilder der Seiten, Einbau in VS Code |
 | `oberflaeche/` | Preact, eine Oberfläche für App und VS Code; Aussehen nach `DESIGN.md` in `stil.css` |
@@ -164,5 +168,6 @@ Ausprobieren ohne Windows das `.deb` von `packages.microsoft.com/repos/code` aus
 - **Neues Modell zu weit hinten?** Muster mit Punkten in `PUNKTE` (`kern/katalog.js`) dazuschreiben.
 - **Neues Laptop-Modell:** Eintrag in `MODELLE` (`kern/lokal.js`) mit Adresse, Größe und Prüfsumme der GGUF-Datei.
 - **Neue Karte:** Eintrag in `kern/vorlagen.js`, Symbol in `oberflaeche/symbole.jsx`.
-- **Datei im Shop umbenannt oder dazugekommen:** Landkarte `KARTE` in `kern/wissen.js` anpassen, der Test nennt fehlende Dateien.
+- **Datei im Shop umbenannt oder dazugekommen:** Landkarte `KARTE` in `kern/wissen.js` anpassen, der Test nennt fehlende Dateien. Heißt
+  eine Seite im Gespräch anders als ihre Datei („Warenkorb“, `cart.html`), auch `ANDERS` in `kern/seiten.js`.
 - **Neuer heikler Bereich im Shop:** `kern/schutz.js`, dann fragt die Werkstatt vor jeder Änderung daran.

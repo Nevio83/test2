@@ -44,7 +44,7 @@ app.commandLine.appendSwitch('disable-component-update'); // die App lädt nicht
 app.userAgentFallback = app.userAgentFallback.replace(/\S+ (?=Chrome\/)/, '').replace(/ Electron\/\S+/, '');
 protocol.registerSchemesAsPrivileged([{ scheme: 'werkstatt', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 
-let fenster = null, werkstatt = null, schnittstelle = null, verbindung = null, ansicht = null, wunsch = null, endet = false, mitFenster = !HINTERGRUND, bereit = false;
+let fenster = null, werkstatt = null, schnittstelle = null, verbindung = null, ansicht = null, wunsch = null, endet = false, nochmal = null, mitFenster = !HINTERGRUND, bereit = false;
 
 // ── Protokoll für den Fall, dass etwas klemmt ────────────────────────────
 function notiere(was, e) {
@@ -224,16 +224,22 @@ async function starte() {
 if (!app.requestSingleInstanceLock({ hintergrund: HINTERGRUND, beenden: BEENDEN }) || BEENDEN) app.exit(0);
 else {
   app.on('second-instance', (_e, _argv, _ort, mehr = {}) => {
+    // Zugemacht und gleich wieder aufgemacht, während sie noch ablegt, was das Modell gelesen
+    // hat: Danach geht sie von selbst wieder auf. Nur nicht, wenn das Setup ihre Dateien tauscht.
+    if (endet) { if (mehr.beenden) nochmal = 'nein'; else if (!nochmal || nochmal === 'hintergrund') nochmal = mehr.hintergrund ? 'hintergrund' : 'fenster'; return; }
     if (mehr.hintergrund) return;
     // Mitten in einem Auftrag schließt sie auch das Setup nicht, dann sieht man das Fenster.
-    if (mehr.beenden && !arbeitet()) { app.quit(); return; }
+    if (mehr.beenden && !arbeitet()) { nochmal = 'nein'; app.quit(); return; }
     mitFenster = true; if (bereit) oeffneFenster(); // zweiter Doppelklick
   });
   app.on('window-all-closed', () => { /* entscheidet „closed“ weiter oben */ });
   app.on('before-quit', (e) => {
     if (endet) return; e.preventDefault(); endet = true;
     const zu = Promise.all([werkstatt ? werkstatt.beende() : null, schnittstelle ? schnittstelle.beende() : null]);
-    Promise.race([zu, new Promise((r) => { setTimeout(r, 6000); })]).catch((f) => notiere('Ende', f)).finally(() => app.exit(0));
+    Promise.race([zu, new Promise((r) => { setTimeout(r, 9000); })]).catch((f) => notiere('Ende', f)).finally(() => {
+      if (nochmal && nochmal !== 'nein') app.relaunch({ args: [...process.argv.slice(1).filter((x) => x !== '--hintergrund'), ...(nochmal === 'hintergrund' ? ['--hintergrund'] : [])] });
+      app.exit(0);
+    });
   });
   app.whenReady().then(starte).catch((e) => { notiere('Start', e); dialog.showErrorBox(NAME, `Die Werkstatt lässt sich nicht starten.\n\n${e.message}`); app.exit(1); });
 }

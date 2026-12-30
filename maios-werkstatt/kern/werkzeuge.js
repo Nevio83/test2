@@ -9,7 +9,8 @@
 
 const { spawn, execFile } = require('child_process');
 const schutz = require('./schutz');
-const { ersetze, zeilenEnde, nurLf } = require('./aendern');
+const { ersetze, passeEin, amPlatz, art, nummeriert, versetzt, besteStelle, zeilenEnde, nurLf } = require('./aendern');
+const { ohneWirkung, verwaist, ohneElement, vermisst, codeAlsText, skriptVon, nenne } = require('./ohne-wirkung');
 const { neueFehler } = require('./pruefen');
 const diff = require('./diff');
 
@@ -36,7 +37,7 @@ const ANSEHEN = def('look_at_page', 'Take a screenshot of a page in the running 
   selector: { ...T, description: 'Optional CSS selector to scroll to' }
 }, ['page']);
 const SCHREIBEN = [
-  def('edit_file', 'Change a file: replaces old_text by new_text. old_text must be copied exactly from the file and occur only once (include neighbouring lines). Use several calls for several places.', {
+  def('edit_file', 'Change a file: replaces old_text by new_text. old_text must be copied exactly from the file and occur only once (include neighbouring lines). It is gone afterwards: repeat in new_text what should stay. Use several calls for several places.', {
     path: T, old_text: T, new_text: T, replace_all: { ...W, description: 'true to replace every occurrence' }
   }, ['path', 'old_text', 'new_text']),
   def('insert_lines', 'Add new lines to a file after a given line, without repeating the old text. Line numbers as shown by read_file, search and the hints.', {
@@ -66,9 +67,13 @@ const ALT = { blatt: 'no page loads this file', seite: 'this product is no longe
 class Werkzeuge {
   // umgebung: { frage(anliegen) → {ja, hinweis}, ansicht(seite, geraet, wahl) → {bild, text} }
   // ohneTests: Die passenden Prüfungen laufen nach der Antwort von selbst (nachsehen.js), alle auf einmal braucht niemand.
-  constructor({ projekt, sicherung, produkte, umgebung = {}, umfang = 'gross', signal, melde = () => {}, ohneTests = false }) {
-    Object.assign(this, { projekt, sicherung, produkte, umgebung, umfang, signal, melde, ohneTests });
+  constructor({ projekt, sicherung, produkte, umgebung = {}, umfang = 'gross', signal, melde = () => {}, ohneTests = false, modus = 'machen', gezeigt = new Map() }) {
+    Object.assign(this, { projekt, sicherung, produkte, umgebung, umfang, signal, melde, ohneTests, modus });
     this.gelesen = new Map(); // rel -> Text beim letzten Lesen
+    this.gezeigt = gezeigt; // rel -> [{ von, bis, text }]: welche Zeilen das Modell in welchem Stand gesehen hat, auch in früheren Runden
+    this.gewollt = new Set(); // Änderungen, nach denen der Code ein Element vermisst und die das Modell trotzdem noch einmal schickt
+    this.vergeblich = 0; // Suchen hintereinander ohne Treffer
+    this.eingefuegt = new Set(); // Datei und Zeilen, die insert_lines schon eingefügt hat
     this.freigegeben = new Set(); // Dateien und Befehle, zu denen es in diesem Auftrag schon ein Ja gibt
     this.gespeichert = 0; // so oft wurde schon etwas geändert
   }
@@ -116,9 +121,12 @@ class Werkzeuge {
   async suchen({ query, path, regex }) {
     const r = await this.projekt.suche({ text: query, pfad: path, regex, max: this.g.treffer, jeDatei: this.g.jeDatei });
     if (!r.gesamt) {
-      const n = await this.projekt.aehnlich(query, 5);
-      return { text: `No match for "${query}"${path ? ` in ${path}` : ''}.${n.length ? ` Files with a similar name: ${n.join(', ')}` : ' Try a shorter or different word.'}`, kurz: 'nichts gefunden' };
+      // Gemma suchte am 30.12.2026 achtzehnmal hintereinander nach etwas, das es erst bauen sollte.
+      const n = await this.projekt.aehnlich(query, 5), oft = ++this.vergeblich > 2;
+      return { ...(this.vergeblich > 4 ? { fehler: true } : {}), text: `No match for "${query}"${path ? ` in ${path}` : ''}.${oft ? ` That is ${this.vergeblich} searches without a match: it is not there yet. Stop searching${this.modus === 'machen' ? ', read the file where it belongs with read_file and add it' : ' and say so'}.` : n.length ? ` Files with a similar name: ${n.join(', ')}` : ' Try a shorter or different word.'}`, kurz: 'nichts gefunden' };
     }
+    this.vergeblich = 0;
+    for (const f of r.treffer) try { const { text } = this.projekt.leseGanz(f.datei); for (const x of f.zeilen) this._zeige(f.datei, text, x.zeile, x.zeile); } catch { /* zu groß */ }
     const z = r.treffer.map((d) => `${d.datei}${d.tot ? ` (old, ${ALT[d.tot]})` : ''}${d.gleich ? ` (and ${d.gleich} more files in this folder with the same lines)` : ''}\n`
       + d.zeilen.map((x) => `  ${x.zeile}: ${x.text.trim()}`).join('\n') + (d.weitere ? `\n  … ${d.weitere} more in this file` : ''));
     const rest = r.abgeschnitten ? `\n… and ${r.abgeschnitten} more files. Narrow the search with path.` : '';
@@ -144,11 +152,11 @@ class Werkzeuge {
       if (n + z.length > g.zeichen && aus.length) { letzte = i; break; }
       n += z.length + 1; aus.push(z);
     }
-    this.gelesen.set(d.rel, d.text);
+    this.gelesen.set(d.rel, d.text); this._zeige(d.rel, d.text, von, letzte);
     const tot = (await this.projekt.totes()).get(d.rel);
     const mehr = letzte < ende || (!bis && letzte < zeilen.length);
     return {
-      text: `${d.rel}, lines ${von}-${letzte} of ${zeilen.length}${mehr ? ` (more: read_file with start_line ${letzte + 1})` : ''}${gefunden ? '. Credentials were removed from this text.' : ''}${tot ? `. OLD FILE: ${ALT[tot]}, changes here have no effect.${tot === 'blatt' ? ' Look for the rule in another stylesheet.' : ''}` : ''}\n\n${aus.join('\n')}`,
+      text: `${d.rel}, lines ${von}-${letzte} of ${zeilen.length}${mehr ? ` (more: read_file with start_line ${letzte + 1})` : ''}${gefunden ? '. Credentials were removed from this text.' : ''}${tot ? `. OLD FILE: ${ALT[tot]}, changes here have no effect.${tot === 'blatt' ? ' Look for the rule in another stylesheet.' : ''}` : ''}\n\n${this.modus === 'machen' ? nummeriert(aus, von) : aus.join('\n')}`,
       kurz: von === 1 && letzte === zeilen.length ? mehrzahl(zeilen.length, 'Zeile', 'Zeilen') : `Zeile ${von} bis ${letzte} von ${zeilen.length}`,
       stelle: { datei: d.rel, zeile: von }
     };
@@ -204,25 +212,59 @@ class Werkzeuge {
     }
     this.sicherung.merke(rel, vorher, nachher);
     this.projekt.schreibe(rel, nachher);
+    if (vorher !== null) this._zeige(rel, vorher);
     this.gelesen.set(rel, nachher); this.gespeichert++;
     // Gemessen am Stand vor dem Auftrag, sonst gälte ein eben selbst gemachter
     // Fehler beim nächsten Schritt schon als alter.
-    const fehler = await neueFehler(rel, this.sicherung.vorher(rel).text, nachher);
+    const davor = this.sicherung.vorher(rel).text, fehler = await neueFehler(rel, davor, nachher), tote = await ohneWirkung(this.projekt, rel, davor, nachher, this._davor()).catch(() => []), tot = tote.filter((x) => !x.ging), stumm = tote.filter((x) => x.ging), wo = tot.length ? skriptVon(this.projekt, rel, nachher) : null, weg = verwaist(this.projekt, rel, davor, nachher), lesbar = codeAlsText(rel, davor, nachher), fehlt = await vermisst(this.projekt, rel, davor, nachher).catch(() => []), leer = await ohneElement(this.projekt, rel, davor, nachher).catch(() => []);
     const zahl = diff.zaehle(diff.vergleiche(vorher || '', nachher));
     const geprueft = fehler === null ? '' : fehler.length
-      ? ` WARNING, the file is now broken:\n${fehler.slice(0, 5).map((f) => `  line ${f.zeile}: ${f.text}`).join('\n')}\nFix this now.`
+      ? ` WARNING, the file is now broken:\n${fehler.slice(0, 5).map((f) => `  line ${f.zeile}: ${f.text}`).join('\n')}${this._entfernt(vorher, nachher)}\nFix this now.`
       : ' Syntax check: ok.';
     this.melde({ art: 'datei', datei: rel, vorher, nachher });
     return {
       // Kleine Modelle hören sonst nach getaner Arbeit nicht auf.
-      text: `Saved ${rel} (+${zahl.plus} -${zahl.minus} lines).${geprueft}${this.umfang === 'klein' && !(fehler && fehler.length) ? ' If this is what the user asked for, stop now and answer in German.' : ''}`,
+      text: `Saved ${rel} (+${zahl.plus} -${zahl.minus} lines).${geprueft}${fehler && fehler.length ? '' : fehlt.length ? ` WARNING: ${fehlt.slice(0, 3).map((x) => `line ${x.zeile} still uses "${x.name}", but the line that creates it is gone: ${x.weg}`).join('; ')} . Put it back.` : lesbar ? ` WARNING: the JavaScript in ${lesbar.von === lesbar.bis ? `line ${lesbar.von}` : `lines ${lesbar.von}-${lesbar.bis}`} is outside <script>, visitors see it as text. Move it into ${wo || skriptVon(this.projekt, rel, nachher) || 'a <script> before </body>'}.` : weg.length ? ` WARNING: ${weg.slice(0, 3).map((x) => `${x.wo} still uses "${x.id}", which is no longer in the page`).join('; ')}. The page stops working there. Remove that code or put the element back.` : leer.length ? ` Not finished: ${leer.slice(0, 3).map((x) => `${x.wo} uses the id "${x.id}", but no element has it`).join('; ')}. The page stops working there. Add the element now with insert_lines, next to the elements it belongs to.` : stumm.length ? ` WARNING: ${stumm.slice(0, 3).map(nenne).join(', ')} worked before and ${stumm.length > 1 ? 'do' : 'does'} nothing now, your change removed the code for it. Put that code back, unless the user wanted it gone.` : tot.length ? ` Not finished: ${tot.slice(0, 3).map(nenne).join(', ')} ${tot.length > 1 ? 'do' : 'does'} nothing yet, no code uses ${tot.length > 1 ? 'them' : `it${tot[0].name ? ` (${tot[0].name})` : ''}`}. ${wo ? `The code of this page is in ${wo}: read it, then add the JavaScript there, with the functions and data it already has.` : 'Add the JavaScript for it now.'}` : this.umfang === 'klein' ? ' If this is what the user asked for, stop now and answer in German.' : ''}`,
       kurz: fehler && fehler.length ? `Fehler in Zeile ${fehler[0].zeile}` : fehler ? 'geprüft, in Ordnung' : 'gespeichert',
       warnung: Boolean(fehler && fehler.length), plus: zahl.plus, minus: zahl.minus, datei: rel, geaendert: true
     };
   }
 
+  // Ein kleines Modell findet sich in einer Datei, die es gerade zerbrochen hat, nicht mehr zurecht: Gemma schickte denselben Aufruf noch
+  // zweimal und meldete „korrigiert“ (30.12.2026, drei Minuten). Darum bleibt die Datei heil, und es versucht es mit weniger noch einmal.
+  async _heil(rel, vorher, nachher, alt = '', neu = '') {
+    if (this.umfang !== 'klein') return null;
+    const f = await neueFehler(rel, vorher, nachher); if (!f || !f.length) return null;
+    const teile = (t) => nurLf(t).split('\n').map((x) => x.replace(/^\s*\d+: ?/, '').trim()).filter(Boolean), rest = teile(neu), weg = teile(alt).filter((x) => { const i = rest.indexOf(x); if (i !== -1) rest.splice(i, 1); return i === -1; });
+    return { fehler: true, text: `Not saved, ${rel} is unchanged. This call would break it: line ${f[0].zeile}: ${f[0].text}.${weg.length && weg.length < 8 ? ` These lines would be gone: ${weg.map((x) => x.slice(0, 140)).join(' | ')} .` : ''} Send a smaller call that only touches the lines that change. Close every bracket and tag you open and keep those that were there.`, kurz: 'hätte die Datei zerbrochen' };
+  }
+
+  // Kleine Modelle nehmen edit_file, um etwas dazuzuschreiben, und merken nicht, dass old_text dabei verschwindet.
+  _entfernt(vorher, nachher) {
+    const f = diff.vergleiche(vorher || '', nachher), neu = f.filter(([a]) => a === '+').map(([, z]) => z.trim()), weg = f.filter(([a, z]) => a === '-' && z.trim().length > 1 && !neu.includes(z.trim())).map(([, z]) => z.trim().slice(0, 140));
+    return weg.length && weg.length < 6 ? `\nYour edit removed: ${weg.join(' | ')} . Put back what should stay.` : '';
+  }
+
+  // Kommt eine Datei zum ersten Mal vor, gilt ihr Stand für alle Zeilen: So stand sie in den Hinweisen.
+  _zeige(rel, text, von = 0, bis = 0) {
+    const l = this.gezeigt.get(rel) || [{ von: 1, bis: Infinity, text }]; if (von) l.push({ von, bis, text });
+    this.gezeigt.set(rel, l.length > 60 ? [l[0], ...l.slice(-40)] : l);
+  }
+
+  // Knöpfe und Felder in den Dateien dieses Auftrags, auf die kein Code hört, neue und solche, die vorher noch gingen.
+  async ohneWirkung(dateien) { return this._jede(dateien, (...a) => ohneWirkung(...a, this._davor())); }
+  _davor() { return { has: (d) => this.sicherung.vorher(d).da, get: (d) => this.sicherung.vorher(d).text }; }
+  // Was die Seite verloren hat, obwohl ihr Code es noch braucht.
+  async verwaist(dateien) { return this._jede(dateien, verwaist); }
+  async vermisst(dateien) { return this._jede(dateien, async (p, d, alt, neu) => (await vermisst(p, d, alt, neu)).map((x) => ({ ...x, datei: d }))); }
+  async ohneElement(dateien) { return this._jede(dateien, ohneElement); }
+  async codeAlsText(dateien) { return this._jede(dateien, (_, d, alt, neu) => { const r = codeAlsText(d, alt, neu); return r ? [{ ...r, datei: d }] : []; }); }
+  async _jede(dateien, was) {
+    const aus = []; for (const d of dateien) try { aus.push(...await was(this.projekt, d, this.sicherung.vorher(d).text, this.projekt.leseGanz(d).text)); } catch { /* wieder weg */ }
+    return aus;
+  }
+
   async aendern({ path, old_text: alt, new_text: neu, replace_all: alle }) {
-    if (typeof alt !== 'string' || typeof neu !== 'string') return { fehler: true, text: 'Error: old_text and new_text are required.', kurz: 'unvollständig' };
     let d;
     try { d = this.projekt.leseGanz(path); } catch (e) {
       if (e.code !== 'ENOENT') throw e;
@@ -233,22 +275,59 @@ class Werkzeuge {
       this.gewarnt = true;
       return { fehler: true, text: `Error: no page loads ${d.rel}, a change there has no effect. Find the rule in a stylesheet that is used${this.projekt.istMaios ? ' (marke.css, startseite.css, produkte/produkt-premium.css)' : ''}.`, kurz: 'alte Datei, ohne Wirkung' };
     }
+    if (typeof alt !== 'string' || typeof neu !== 'string') {
+      // Statt der Zeile selbst schickt ein kleines Modell manchmal ihre Nummer, und dann immer wieder.
+      const z = d.text.split(/\r?\n/), nr = [alt, neu].filter((x) => typeof x === 'number').map(Math.trunc).find((x) => x > 0 && x <= z.length);
+      return { fehler: true, text: `Error: old_text and new_text are both required and must be text from the file${nr ? `, not line numbers. Line ${nr} of ${d.rel} is:\n${z[nr - 1]}\nCopy it into old_text to change it` : '. Copy the line to change into old_text'}, or call insert_lines with after_line${nr ? ` ${nr}` : ''} and text to add lines.`, kurz: 'unvollständig' };
+    }
     if (/\[geschützt/.test(neu) && !/\[geschützt/.test(d.text)) return { fehler: true, text: 'Error: new_text contains a removed credential placeholder. Leave that line untouched.', kurz: 'Platzhalter für Zugangsdaten' };
     const r = ersetze(d.text, alt, neu, { alle });
     if (!r.ok) return { fehler: true, text: `Error: ${r.hilfe}${this.umfang === 'klein' && this.gespeichert ? ' Your earlier change is saved. If it already does what was asked, answer now.' : ''}`, kurz: { fehlt: 'Stelle nicht gefunden', mehrfach: 'Stelle nicht eindeutig', gleich: 'nichts zu ändern', schon: 'steht schon so da' }[r.grund] || 'geht nicht' };
-    const aus = await this.speichern(d.rel, d.text, r.inhalt);
+    // Gemma nimmt gern edit_file, um einen Knopf dazuzustellen, und überschreibt damit den alten. Ist es einer gegen einen, bleiben
+    // beide stehen. Sonst wird nichts gespeichert, und wer es wirklich will, schickt es noch einmal. Kommt nichts Neues an die
+    // Stelle, ist das Löschen gemeint.
+    const weg = /<\w[^>]*\sid\s*=/i.test(neu) ? verwaist(this.projekt, d.rel, d.text, r.inhalt) : [], merk = `${d.rel}\n${alt}\n${neu}`;
+    if (weg.length && !this.gewollt.has(merk)) {
+      const wo = (text) => weg[0].wo.replace(/^(.*) line (\d+)$/, (t, datei, z) => (datei === d.rel ? `${datei} line ${versetzt(r.inhalt, text, Number(z))}` : t)); // die Zeile in dem Stand, der jetzt gilt
+      const a = alt.trim(), b = neu.trim(), einer = (t) => /^<(\w+)\b[^>]*>[^<]*<\/\1>$/.test(t), i = d.text.indexOf(a);
+      if (einer(a) && einer(b) && i !== -1 && i === d.text.lastIndexOf(a)) {
+        if (d.text.includes(b)) return { fehler: true, text: 'Error: your new element is already in the page, next to the old one. To remove the old one, call edit_file with an empty new_text.', kurz: 'steht schon so da' };
+        const inhalt = d.text.slice(0, i + a.length) + zeilenEnde(d.text) + /[ \t]*$/.exec(d.text.slice(0, i))[0] + b + d.text.slice(i + a.length), beide = await this.speichern(d.rel, d.text, inhalt);
+        if (!beide.fehler) beide.text += ` The old element ${a.slice(0, 120)} stayed, because ${wo(inhalt)} uses it. Yours comes right after it. If the user wants the old one gone, remove it and its code.`;
+        return beide;
+      }
+      this.gewollt.add(merk);
+      return { fehler: true, text: `Not saved: this would remove ${weg.slice(0, 3).map((x) => x.tag).join(', ')}, but ${wo(d.text)} still uses it and the page would stop working. To add something next to it, use insert_lines. Only if the user wants it gone, send this call again and then remove its code.`, kurz: 'hätte etwas gelöscht' };
+    }
+    const aus = await this._heil(d.rel, d.text, r.inhalt, alt, neu) || await this.speichern(d.rel, d.text, r.inhalt);
     if (r.stellen > 1 && !aus.fehler) aus.text += ` Replaced ${r.stellen} places.`;
     return aus;
   }
 
   async einfuegen({ path, after_line: nach, text }) {
     if (typeof text !== 'string' || !text.trim() || !Number.isFinite(Number(nach))) return { fehler: true, text: 'Error: after_line and text are required.', kurz: 'unvollständig' };
-    const d = this.projekt.leseGanz(path), ende = zeilenEnde(d.text), z = d.text.split(/\r?\n/), letzte = z.length - (z[z.length - 1] === '' ? 1 : 0), n = Math.max(0, Math.min(Math.floor(Number(nach)), letzte));
+    const d = this.projekt.leseGanz(path), ende = zeilenEnde(d.text), z = d.text.split(/\r?\n/), letzte = z.length - (z[z.length - 1] === '' ? 1 : 0); let n = Math.max(0, Math.min(Math.floor(Number(nach)), letzte));
     if (Number(nach) > letzte + 1) return { fehler: true, text: `Error: ${d.rel} has only ${letzte} lines.`, kurz: `nur ${letzte} Zeilen` };
     if ((await this.projekt.totes()).get(d.rel) === 'blatt') return { fehler: true, text: `Error: no page loads ${d.rel}, a change there has no effect.`, kurz: 'alte Datei, ohne Wirkung' };
-    const neu = nurLf(text).replace(/^\n+|\n+$/g, '').split('\n');
-    if (neu.every((x, i) => (z[n + i] || '').trim() === x.trim())) return { fehler: true, text: 'Error: these lines are already there.', kurz: 'steht schon so da' };
-    const aus = await this.speichern(d.rel, d.text, [...z.slice(0, n), ...neu, ...z.slice(n)].join(ende));
+    let neu = nurLf(text).replace(/^\n+|\n+$/g, '').split('\n');
+    const damals = (this.gezeigt.get(d.rel) || []).findLast((x) => x.von <= n && n <= x.bis); if (damals) n = besteStelle(z, [versetzt(damals.text, d.text, n), n], neu);
+    const platz = /\.html?$/i.test(d.rel) ? amPlatz(z, n, neu) : { n };
+    if (platz.fehlt) {
+      const wo = platz.fehlt === 'script' ? skriptVon(this.projekt, d.rel, d.text) : null;
+      return { fehler: true, text: `Not saved: this is ${platz.fehlt === 'script' ? 'JavaScript' : 'CSS'}, but line ${n} of ${d.rel} is HTML, visitors would see it as text. ${wo ? `The code of this page is in ${wo}: add it there.` : `Put it into <${platz.fehlt}>…</${platz.fehlt}> ${platz.fehlt === 'script' ? 'before </body>' : 'in the <head>'}.`}`, kurz: 'gehört nicht in den Text der Seite' };
+    }
+    n = platz.n; ({ n, neu } = passeEin(z, n, neu, d.rel));
+    const merk = `${d.rel}\n${neu.map((x) => x.trim()).join('\n')}`, da = neu.every((x, i) => (z[n + i] || '').trim() === x.trim());
+    // Derselbe Aufruf noch einmal ist kein Fehler, der Schritt ist getan. „Error“ stand sonst in Gemmas Antwort an den Nutzer.
+    if (da) return this.eingefuegt.has(merk) ? { text: `Already done, these lines are in ${d.rel} since your last call (line ${n + 1}). Do not repeat it: do the next step, or answer the user in German if nothing is missing.`, kurz: 'steht schon so da' } : { fehler: true, text: 'Error: these lines are already there.', kurz: 'steht schon so da' };
+    // Dieselben Zeilen noch einmal woanders: Das Modell will verschieben und hätte sie dann doppelt.
+    if (this.eingefuegt.has(merk) && z.some((x) => x.trim() === neu[0].trim())) return { fehler: true, text: `Error: you already added exactly these lines to ${d.rel} (line ${z.findIndex((x) => x.trim() === neu[0].trim()) + 1}). If that is the wrong place, remove them there with edit_file first. If it is right, go on.`, kurz: 'steht schon so da' };
+    const inhalt = [...z.slice(0, n), ...neu, ...z.slice(n)].join(ende), zu = await this._heil(d.rel, d.text, inhalt), aus = zu || await this.speichern(d.rel, d.text, inhalt); if (!aus.fehler) { this.eingefuegt.add(merk); this._zeige(d.rel, this.projekt.leseGanz(d.rel).text, n, n + neu.length + 1); }
+    if (zu && /\.html?$/i.test(d.rel) && art(neu) === 'html') {
+      const auf = z.findIndex((x) => /<body\b/i.test(x)) + 1, ab = z.findIndex((x, i) => i >= auf && /<script\b/i.test(x));
+      aus.text = `Not saved: this is HTML, but line ${n} of ${d.rel} is inside the JavaScript. Insert it next to the element it belongs to${auf && ab > auf ? `, with after_line between ${auf} and ${ab}` : ''}. The JavaScript for it is a call of its own.`;
+    }
+    if (!aus.fehler && platz.verlegt) aus.text += ` Line ${Math.floor(Number(nach))} is not inside <${platz.verlegt}>, so it went to the end of it, line ${n + 1}.`;
     if (!aus.fehler) aus.text += `\nThe file now reads:\n${[...z.slice(Math.max(0, n - 1), n).map((x, i) => `${n - Math.min(1, n) + i + 1}: ${kuerze(x, 160)}`), ...neu.map((x, i) => `${n + i + 1}: ${x}`), ...z.slice(n, n + 1).map((x) => `${n + neu.length + 1}: ${kuerze(x, 160)}`)].join('\n')}`;
     return aus;
   }

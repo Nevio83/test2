@@ -65,8 +65,9 @@ async function draht(port) {
   return bis('Verbindung zum Fenster', () => chromium.connectOverCDP(`http://127.0.0.1:${port}`, { timeout: 5000 }).catch(() => null), 90000);
 }
 
-async function oeffne(umgebung = {}) {
-  const k = spawn(programm, [...vorne, '--remote-debugging-port=9333'], { stdio: 'ignore', env: { ...process.env, ...(win ? {} : { WERKSTATT_ORDNER: DATEN, WERKSTATT_PROJEKT: PROJEKT, WERKSTATT_TEST: '1' }), ...umgebung } }), b = await draht(9333);
+// erst: worauf nach dem Start noch zu warten ist, bevor es ans Fenster geht
+async function oeffne(umgebung = {}, erst = null) {
+  const k = spawn(programm, [...vorne, '--remote-debugging-port=9333'], { stdio: 'ignore', env: { ...process.env, ...(win ? {} : { WERKSTATT_ORDNER: DATEN, WERKSTATT_PROJEKT: PROJEKT, WERKSTATT_TEST: '1' }), ...umgebung } }); await erst; const b = await draht(9333);
   const s = await bis('Fenster der App', () => b.contexts().flatMap((c) => c.pages()).find((x) => x.url().startsWith('werkstatt://app')), 30000), fehler = [];
   s.setDefaultTimeout(30000); s.on('pageerror', (e) => fehler.push(e.message)); s.on('console', (m) => { if (m.type() === 'error') fehler.push(m.text().slice(0, 300)); });
   await s.waitForSelector('.rahmen .zettel');
@@ -222,7 +223,11 @@ async function teilLaptop() {
     const danach = await s.evaluate(() => window.verlauf); stimmt('Der Nachtrag ändert dieselbe Zeile', /<h1[^>]*>\s*Versand, Lieferzeit und Kosten\s*<\/h1>/.test(fs.readFileSync(path.join(PROJEKT, 'infos', 'versand.html'), 'utf8')), git('diff', '--stat').replace(/\s+/g, ' '));
     stimmt('Gelesenes kam von der Platte', Boolean(g) && fs.statSync(g).mtimeMs >= seit && !danach.some((t) => /Anweisung/.test(t)), `${g ? `${(fs.statSync(g).size / 1e6).toFixed(0)} MB, ` : ''}${danach.join(' | ').replaceAll('Gemma 4 E4B ', '').slice(0, 500)}`);
     await s.click('.neu-knopf'); await app.gib('welches llm?'); const wer = await antwort('Wer bist du', 5 * 60000); await app.foto('7-wer'); stimmt('Nennt sein Modell und macht keinen Bericht über Dateien', /Gemma/.test(wer.split('Gemma 4 E4B auf dem Laptop')[0]) && !/Datei/i.test(wer.split('Gemma 4 E4B auf dem Laptop')[0]), wer.slice(0, 200));
-    stimmt('Keine Fehler in der Oberfläche', !app.fehler.length, app.fehler.slice(0, 4).join(' | ')); await app.schliesse(); if (win) stimmt('Das Modell läuft nicht weiter', !laeuft('llama-server'));
+    stimmt('Keine Fehler in der Oberfläche', !app.fehler.length, app.fehler.slice(0, 4).join(' | '));
+    // Zu und gleich wieder auf, während sie noch ablegt, was das Modell gelesen hat: Sie geht danach von selbst auf.
+    const ab2 = Date.now(), zu = app.schliesse(); await warte(100); const neu = await oeffne({}, zu); stimmt('Zugemacht und gleich wieder geöffnet', (await neu.rufe('stand')).projekt.ordner === PROJEKT, sek(ab2));
+    neu.s.evaluate(() => window.close()).catch(() => {}); await bis('Ende der App', () => fetch('http://127.0.0.1:9333/json/version').then(() => false, () => true), 20000); await warte(1500);
+    if (win) stimmt('Das Modell läuft nicht weiter', !laeuft() && !laeuft('llama-server'));
   } catch (e) { await app.foto('abbruch').catch(() => {}); throw e; } finally { app.brich(); }
 }
 

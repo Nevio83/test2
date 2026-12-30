@@ -301,7 +301,7 @@ class Lokal {
   async beende() {
     const s = this.server; this.server = null; clearTimeout(this.uhr); clearTimeout(this.merkUhr);
     if (!s || !s.p || s.ende) { this.melde(); return; }
-    await Promise.race([this._nacheinander(() => this._behalte(s)), new Promise((r) => { setTimeout(r, 3000).unref(); })]);
+    await Promise.race([this._nacheinander(() => this._behalte(s)), new Promise((r) => { setTimeout(r, 6000).unref(); })]);
     await new Promise((r) => { const u = setTimeout(() => { try { s.p.kill('SIGKILL'); } catch { /* schon weg */ } r(); }, 4000); s.p.once('exit', () => { clearTimeout(u); r(); }); s.p.kill(); });
     this.melde();
   }

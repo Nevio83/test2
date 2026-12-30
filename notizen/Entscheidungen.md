@@ -12,6 +12,14 @@ Wird von Claude nach jeder Sitzung mit einer Entscheidung ergänzt (siehe [[CLAU
   [[maios-werkstatt/kern/lokal.js]].
 - **„Noch etwas größer“ ändert die Zeile von eben.** Gemma hängte stattdessen eine zweite Regel an. Nach jeder Änderung steht jetzt im Gespräch, welche Zeile es war und wie sie heißt:
   `ebenGeaendert` in [[maios-werkstatt/kern/agent.js]].
+- **Genannte Seiten findet die Werkstatt selbst, nicht das Modell.** „Ändere auf der Versandseite die große Überschrift“: Gemma suchte selbst und nahm in einem von sieben Versuchen die falsche.
+  Jetzt liegt die Zeile schon beim Auftrag, bei „schreib darunter noch einen Satz“ der ganze Abschnitt. Neun von neun richtig, in 26 statt 81 Sekunden (hier gemessen, auf dem Laptop dauert
+  beides rund dreimal so lang): [[maios-werkstatt/kern/seiten.js]].
+- **Außerhalb von Maios zeigt die Werkstatt dem Modell selbst, was im Ordner ist.** Nevio will auch „einfach so coden“. Dort gibt es keine Landkarte, und Gemma fragte zurück, statt
+  loszulegen, setzte Code an geratene Zeilen oder baute einen Knopf, der nichts tut. Jetzt liegt ein kleines Projekt ganz bei, ein größeres als Verzeichnis mit Zeilennummern, für neue
+  Knöpfe und Felder ein Bauplan aus zwei Schritten und dazu, welche Funktion alles neu zeichnet: Vorher überschrieb ein Suchfeld die gespeicherte Liste, jetzt filtert es nur. „Bau einen
+  Knopf ein, der alle Dinge abhakt“: sechs von sechs Mal richtig, jeder Knopf im Browser gedrückt. Ein Knopf ohne Code, ein überschriebener Knopf, eine gelöschte Zeile, die noch gebraucht
+  wird, und Code, der als Text auf der Seite stünde, fallen auf, bevor „fertig“ dasteht: [[maios-werkstatt/kern/umriss.js]], [[maios-werkstatt/kern/ohne-wirkung.js]].
 
 ## 2026-12-29
 - **Werkstatt 1.3: Sie sieht nach jeder Änderung selbst nach, bevor „fertig“ dasteht.** Anlass: Ein Modell baute einen Einkaufszettel fürs Handy, dessen Knopf halb aus dem Bild ragte,

@@ -205,7 +205,7 @@ class Projekt {
     let muster;
     const fl = grossKlein ? 'g' : 'gi';
     if (regex) { try { muster = new RegExp(such, fl); } catch { muster = null; } }
-    if (!muster) muster = new RegExp(such.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+'), fl);
+    if (!muster) muster = new RegExp(such.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/&(?!amp;|nbsp;)/g, '&(?:amp;)?').replace(/\s+/g, '(?:\\s|&nbsp;)+'), fl); // „Versand & Lieferzeiten“ steht im HTML mit &amp;
     let ort = '';
     if (wo && !/^[./\\]*$/.test(wo)) ort = norm(this.aufloesen(wo).rel).toLowerCase();
     const passtOrt = (p) => {
